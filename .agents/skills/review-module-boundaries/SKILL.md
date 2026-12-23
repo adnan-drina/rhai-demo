@@ -6,7 +6,7 @@ description: >
   which Argo CD Application owns a resource in rhai-demo.
 metadata:
   author: rhai-demo
-  version: 1.1.0
+  version: 1.3.0
   skill-group: Architecture
 ---
 
@@ -21,15 +21,15 @@ Identify the current decision and the owner of the affected component. Classify 
 ## Trace the smallest working deployment
 
 1. **Find the consumer.** Name the user-visible outcome. Identify what must work for that outcome and which features are optional. Inspect the affected paths, including new files shown by `git status --short --untracked-files=all`.
-2. **Choose the owner.** Use the ownership table in PROJECT.md. Follow the resource through its Application in `gitops/applications/` to its desired state. Check for duplicate ownership by API group, kind, namespace and name across rendered components when available.
-3. **Follow dependencies.** Start with the profile in `profiles/` or the proposed selection. Trace prerequisites through manifests, configuration, scripts and readiness checks. Include implicit dependencies such as a required CRD, a model ID or a Secret produced elsewhere. Flag cycles and any dependency that would force Platform to install a demo.
+2. **Choose the owner.** Use the ownership table in PROJECT.md. Follow the resource through its Application in `gitops/applications/` to its owner’s `manifests/` or selected overlay. Check that demo-only components live under `gitops/demos/`. Ignore module numbers when resolving IDs. Check for duplicate ownership by API group, kind, namespace and name across rendered components when available.
+3. **Follow dependencies.** Start with the profile in `deployment/profiles/` or the proposed selection. Trace prerequisites through manifests, configuration, scripts and readiness checks. Include implicit dependencies such as a required CRD, a model ID or a Secret produced elsewhere. Flag cycles and any dependency that would force Platform to install a demo.
 4. **Try leaving things out.** Keep Platform and GPU infrastructure. Remove each unrelated capability from the proposed selection in turn. Identify the first failing reference and whether to declare a dependency, split a component or narrow a check. Then combine two profiles and verify they would reuse shared resources.
-5. **Check the trust boundary.** Trace model requests through MaaS. Identify which data could reach external providers, which identity accesses tools and what a human approves. Flag changes to existing controls or Argo CD ownership for explicit review.
+5. **Check the trust boundary.** Follow [ADR 0021](../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md). Trace evaluation and consumer requests through MaaS. Check restricted candidate access, test evidence and human approval for the specific model revision and configuration. Identify which data could reach external providers, which identity accesses tools and what a human approves. Flag changes to existing controls or Argo CD ownership for explicit review.
 
 ## Two examples
 
-- A RAG demo proposes its own MaaS gateway. Reuse Platform’s gateway, request the model from Inference and keep retrieval in Data. Check that the demo can run without Agents.
-- A developer workspace checks for the Agent Sandbox API on every install. Trace which workflow needs that API. If only autonomous migration needs it, attach the prerequisite to that workflow. If a shared operator really needs it, declare that dependency explicitly.
+- A RAG demo proposes its own MaaS gateway. Reuse Platform’s gateway, reuse its approved model and keep retrieval in Data. Check that the demo can run without AI Development or Agents.
+- An AI Development Platform workspace checks for the Agent Sandbox API on every install. Trace which workflow needs that API. If only autonomous migration needs it, attach the prerequisite to that workflow. If a shared operator really needs it, declare that dependency explicitly.
 
 ## Report
 

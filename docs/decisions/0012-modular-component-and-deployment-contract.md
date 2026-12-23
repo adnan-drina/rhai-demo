@@ -2,35 +2,37 @@
 
 **Status** — Accepted by the project owner on 2026-12-23 in the component contract review and request to document the Platform inventory, dependencies and Red Hat alignment.
 
+> [ADR 0021](0021-enterprise-ai-platform-and-capability-modules.md) updates the module list and profile names.
+
 ## Context
 
 Profiles share services on one cluster. Agents need a consistent way to discover dependencies, deploy a component once, verify it and maintain it without disrupting other consumers. Implementation must preserve [single ownership](0005-gitops-and-profiles.md) and [Red Hat lifecycle alignment](0011-red-hat-product-alignment-and-lifecycle-management.md).
 
 ## Decision
 
-Use this contract for independently deployable components in Platform, Inference, Data, Agents and Demos. A component owns a distinct operational responsibility. The [Platform inventory and graph](../../platform/README.md) define the initial deployment. Bootstrap establishes GitOps before the first managed Application and has its own lifecycle.
+Use this contract for independently deployable components in the [four reusable modules](../../gitops/README.md) and Demos. A component owns a distinct operational responsibility. The [Platform inventory and graph](../../gitops/01-enterprise-ai-platform/ARCHITECTURE.md) define the initial deployment. Bootstrap establishes GitOps before the first managed Application and has its own lifecycle.
 
 ### Identity and layout
 
 Use a stable, globally unique `<module>-<component>` ID for the descriptor, Application name and filename stem, dependency references, profile selections and validation output. Keep sequence numbers, releases and environments out of the ID. Each component has one Argo CD Application. Each managed resource has one owner.
 
-The MLflow example shows the mirrored paths. Replace the module, area and component for other owners.
+The MLflow example uses the layout in [ADR 0020](0020-repository-layout-and-component-ownership.md). The module number is for navigation only.
 
 ```text
 gitops/applications/platform-mlflow.yaml
-gitops/platform/shared-services/mlflow/
+gitops/01-enterprise-ai-platform/model-services/mlflow/
     README.md
     component.yaml
-    kustomization.yaml
-    <resource>.yaml
-platform/shared-services/mlflow/
+    manifests/
+        kustomization.yaml
+        <resource>.yaml
     validate.sh
     preflight.sh          optional
     configure.sh          optional
     tests/functional.sh   optional
 ```
 
-Keep desired state in [GitOps](../../gitops/AGENTS.md). Use one YAML file per resource. Add overlays only for real variants and Kustomize components only for optional features. Keep [operational automation](../../scripts/AGENTS.md) in the owning module.
+Keep desired state in `manifests/` and follow the [GitOps rules](../../gitops/AGENTS.md). Use one YAML file per resource. Add overlays only for real variants and Kustomize components only for optional features. Keep [operational automation](../../deployment/scripts/AGENTS.md) in the owning module.
 
 ### Dependencies and profiles
 
@@ -43,7 +45,7 @@ requires:
   - platform-object-storage
 ```
 
-List only direct component IDs that must be ready before deployment. Use `requires: []` for a root. Check environment prerequisites separately. Profiles select components and determine which are mandatory. Every complete deployment includes the Platform profile. A targeted component operation does not certify the full Platform.
+List only direct component IDs that must be ready before deployment. Use `requires: []` for a root. Check environment prerequisites separately. Profiles select components and determine which are mandatory. Every complete deployment includes the `platform-core` selection. A targeted component operation does not certify the full Platform.
 
 Resolve transitive dependencies once per ID. Reject missing or duplicate IDs, cycles and dependencies from reusable modules to demos. Platform must stand alone. New cross-module dependencies require [owner approval](0007-architectural-authority.md). If an installation cannot wait for a dependency to be ready, review the contract before introducing a second dependency mechanism.
 
@@ -52,11 +54,11 @@ Resolve transitive dependencies once per ID. Reject missing or duplicate IDs, cy
 Use one shared Bash deployment entry point and one shared validation entry point. Components supply checks without individual deployment scripts. The following examples describe the planned interface. The scripts have yet to be implemented.
 
 ```bash
-./deploy.sh --profile platform
+./deploy.sh --profile platform-core
 ./deploy.sh --component platform-mlflow
 ./deploy.sh --profile enterprise-rag --plan
 ./validate.sh --component platform-mlflow --readiness
-./validate.sh --profile platform
+./validate.sh --profile platform-core
 ```
 
 1. **Plan.** Select a profile or component, resolve the graph and show the ordered plan without writes. Check rendered resource identities across the selection. Reuse shared Applications. Removing a selection never authorizes an uninstall.
@@ -83,7 +85,7 @@ Record product and support status, Git version pin, channel and update strategy 
 
 ## Consequences
 
-- The planned offline check `scripts/validate-components.sh` must verify IDs, required files and README sections, Application names and paths, profile references, graph validity, Bash syntax, Kustomize renders, manifest inclusion and unique resource ownership.
+- The planned offline check `deployment/scripts/validate-components.sh` must verify IDs, required files and README sections, Application names and paths, profile references, graph validity, Bash syntax, Kustomize renders, manifest inclusion and unique resource ownership.
 - Human review evaluates the actual configuration and operational evidence. A successful render or healthy Application alone cannot establish product alignment.
 - Changes to component ownership, dependencies or lifecycle must update the inventory, graph and affected evidence together. Protect retained state and check all consumers before an approved removal.
 

@@ -2,6 +2,8 @@
 
 **Status** — Accepted by the project owner as part of the founding decisions.
 
+> [ADR 0021](0021-enterprise-ai-platform-and-capability-modules.md) updates ownership of model hardware profiles.
+
 ## Context
 
 The project demonstrates private inference and its operating costs. A deployment that relies entirely on an external provider cannot demonstrate that foundation.

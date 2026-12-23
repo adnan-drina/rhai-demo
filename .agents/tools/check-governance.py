@@ -24,10 +24,13 @@ def git(*args):
     return subprocess.check_output(["git", *args])
 
 
+PLATFORM_ARCH = "gitops/01-enterprise-ai-platform/ARCHITECTURE.md"
+
+
 def snapshot(staged):
-    paths = ["versions.yaml", "PROJECT.md", "platform/ARCHITECTURE.md", "AGENTS.md", ":(glob)**/AGENTS.md",
+    paths = ["versions.yaml", "PROJECT.md", PLATFORM_ARCH, "AGENTS.md", ":(glob)**/AGENTS.md",
              "docs/decisions/", ".agents/", "CONTRIBUTING.md", ".gitignore",
-             "scripts/lib.sh", "env.example", ".mcp.json", ".cursor/mcp.json",
+             "deployment/scripts/lib.sh", "env.example", ".mcp.json", ".cursor/mcp.json",
              ".claude/settings.json", ".claude/skills", ".codex/hooks.json"]
     options = ["--cached"] if staged else ["--cached", "--others", "--exclude-standard"]
     names = git("ls-files", "-z", *options, "--", *paths).decode().split("\0")
@@ -70,7 +73,10 @@ def review(current, baseline, full):
         sys.exit("Missing or invalid local governance baseline. Full owner review required.\n"
                  + "\n".join(sorted(current)))
 
-    full = full or not {"versions.yaml", "platform/ARCHITECTURE.md"} <= approved.keys()
+    # ADRs 0020 and 0021 moved the architecture. Recognize its former location only
+    # in the previous snapshot, so the owner can review the move incrementally.
+    full = full or "versions.yaml" not in approved or not (
+        {PLATFORM_ARCH, "platform/ARCHITECTURE.md"} & approved.keys())
     if current == approved and not full:
         print(f"Governance check passed for {len(current)} protected files.")
         return
@@ -108,7 +114,7 @@ def main():
     if args.accept_reviewed and not args.staged:
         if "versions.yaml" not in current:
             sys.exit("Missing versions.yaml release catalog.")
-        if not {"AGENTS.md", "PROJECT.md", "platform/ARCHITECTURE.md"} <= current.keys():
+        if not {"AGENTS.md", "PROJECT.md", PLATFORM_ARCH} <= current.keys():
             sys.exit("Missing project charter, Platform architecture or agent instructions.")
         hook = Path(git("rev-parse", "--git-path", "hooks/pre-commit").decode().strip())
         body = Path(__file__).read_text()

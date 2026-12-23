@@ -2,6 +2,8 @@
 
 **Status** — Accepted by the project owner as part of the founding decisions.
 
+> [ADR 0021](0021-enterprise-ai-platform-and-capability-modules.md) updates ownership of model publication.
+
 ## Context
 
 Applications, development tools and agents need a consistent way to consume private and approved external models.

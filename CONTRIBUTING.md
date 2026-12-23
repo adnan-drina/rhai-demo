@@ -30,6 +30,8 @@ If compatibility, support status or the procedure is unclear, stop the affected 
 5. **Execute and verify.** Follow the product’s order and approval procedure. Change the Git source, checks and documentation together. Verify each step before continuing. Repeat the affected profile checks, including access controls, model requests and retained data. If a check fails, stop and preserve diagnostics. Use documented recovery or escalate to Red Hat Support. A Git revert alone cannot restore migrated data or guarantee a supported downgrade.
 6. **Retire.** Identify all consumers across profiles. Agree retention and removal with the owner, prevent unintended reconciliation, then follow the documented uninstall procedure. Verify remaining profiles, retained data and cleanup. Deleting an Application alone is insufficient proof of removal.
 
+For model changes, follow the [model lifecycle](gitops/01-enterprise-ai-platform/model-lifecycle/README.md). Include the intended use, exact candidate configuration, test results, human approval and recovery target in the promotion review.
+
 ## Git workflow
 
 [ADR 0017](docs/decisions/0017-git-workflow-and-demo-releases.md) keeps `main` as the only long-lived branch. Pull requests are optional.
@@ -41,7 +43,7 @@ If compatibility, support status or the procedure is unclear, stop the affected 
 
 ### Argo CD revisions
 
-For each project Application, declare the approved GitHub repository in `spec.source.repoURL`, the owning component directory in `path` and an explicit [targetRevision](https://argo-cd.readthedocs.io/en/stable/user-guide/tracking_strategies/).
+For each project Application, declare the approved GitHub repository in `spec.source.repoURL`, the owning component’s `manifests/` directory or selected overlay in `spec.source.path` and an explicit [targetRevision](https://argo-cd.readthedocs.io/en/stable/user-guide/tracking_strategies/).
 
 | Use | Project Git revision |
 | --- | --- |
@@ -52,13 +54,13 @@ Keep temporary branches and implicit `HEAD` out of deployed Applications. A loca
 
 ### Demo releases
 
-1. Validate the exact published `main` commit on [RHDP](environments/rhdp-aws/README.md). Record the commit, profiles, observed builds and successful live results. Resolve pending checks for the release scope before tagging.
+1. Validate the exact published `main` commit on [RHDP](deployment/environments/rhdp-aws/README.md). Record the commit, profiles, observed builds and successful live results. Resolve pending checks for the release scope before tagging.
 2. Read `products.openshift.version` and `products.openshift-ai.version` from that commit’s [versions.yaml](versions.yaml). Use `rhocp-<ocp>-rhoai-<ai>-r<N>`. Start each pair at `r1`, then increment its highest revision. For example, `rhocp-5.0-rhoai-3.6-r1` and `rhocp-5.0-rhoai-3.6-r2` identify two demo releases on the same pair.
 3. Check local and remote tags for collisions. Obtain owner approval for the tag name, commit and publication. Create an [annotated tag](https://git-scm.com/docs/git-tag) on that SHA with the validation summary. Push only that tag and verify the remote tag resolves to the same commit. Never replace or delete a release tag.
 
 ## Work and review
 
-- Keep desired state under [gitops/](gitops/AGENTS.md). Follow the [script contract](scripts/AGENTS.md) for all operational scripts, wherever they live.
+- Keep desired state in each GitOps component’s `manifests/` directory and register Applications in `gitops/applications/`. Follow the [GitOps rules](gitops/AGENTS.md). Follow the [script contract](deployment/scripts/AGENTS.md) for all operational scripts, wherever they live.
 - Run the offline checks from the repository root with Git, Bash, Python 3 and Ruby. Hook tests use a simulated client. Local manifest rendering requires `oc` once components exist.
 
 ```bash

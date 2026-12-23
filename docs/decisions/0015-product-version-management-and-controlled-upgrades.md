@@ -12,7 +12,7 @@ Use the protected root [versions.yaml](../../versions.yaml) as the single source
 
 - **Catalog.** Use one entry per independently selected product. Quote the version and any applicable update channel. A minor release selects a release line. Exact builds still need review. A missing selection or `null` means pending. Never infer a default or deploy an unresolved selection.
 - **GitOps.** Manifests carry the actual deployment pins and settings. Compare them with the catalog before rollout. The catalog is project metadata and changing it alone deploys nothing.
-- **Evidence.** Keep observed versions, exact Red Hat sections, support deadlines, configuration differences, deviations and validation results in each [component README](../../platform/README.md#component-index).
+- **Evidence.** Keep observed versions, exact Red Hat sections, support deadlines, configuration differences, deviations and validation results in each [component README](../../gitops/01-enterprise-ai-platform/README.md#component-index).
 
 ## Controlled upgrades
 

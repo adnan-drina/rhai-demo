@@ -2,6 +2,8 @@
 
 **Status** — Accepted by the project owner as part of the founding decisions.
 
+> [ADR 0021](0021-enterprise-ai-platform-and-capability-modules.md) updates the module boundaries.
+
 ## Context
 
 The three demonstrations need common infrastructure and controls, but each has a different audience.

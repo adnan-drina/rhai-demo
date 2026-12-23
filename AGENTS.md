@@ -18,9 +18,9 @@ A local pre-commit hook checks the staged versions. It detects file changes only
 
 ## Module layout
 
-Keep reusable logic and checks in the owning module, shared scripts in `scripts/` and walkthroughs in `demos/`. Put desired state under `gitops/` by owner and Application definitions in `gitops/applications/`. Profiles select existing components.
+Follow [ADR 0020](docs/decisions/0020-repository-layout-and-component-ownership.md). Use [ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) for ownership. Platform owns inference, model evaluation and promotion. Require restricted MaaS evaluation and human approval before consumer access. Keep reusable developer tooling in AI Development Platform. Place reusable components in the numbered [GitOps modules](gitops/README.md#reusable-ai-modules). Put scenario-specific components in [gitops/demos/](gitops/demos/README.md) and walkthroughs, example code and fixtures in [demos/](demos/README.md). Module numbers never determine dependencies or component IDs. Keep each component’s `README.md`, `component.yaml` and checks beside `manifests/`. Point its `gitops/applications/<id>.yaml` at the Kustomize directory. Profiles in `deployment/profiles/` select components.
 
-Read [gitops/AGENTS.md](gitops/AGENTS.md) for manifests and [scripts/AGENTS.md](scripts/AGENTS.md) for operational automation in any module. Follow decisions 0008–0010. Use Kustomize for delivery and Bash for operations. Keep tool-specific files limited to wiring.
+Read [gitops/AGENTS.md](gitops/AGENTS.md) for GitOps changes anywhere in the repository and [deployment/scripts/AGENTS.md](deployment/scripts/AGENTS.md) for operational automation. Follow decisions 0008–0010. Use Kustomize for delivery and Bash for operations. Keep tool-specific files limited to wiring.
 
 ## Use the shared skills
 
@@ -38,7 +38,7 @@ Read the linked skill when the task matches, even if your tool does not list it.
 - Follow the [lifecycle review](CONTRIBUTING.md#platform-lifecycle) for every installation, update and removal. Verify support, compatibility, the documented procedure, retention and recovery. Stop an affected rollout on missing evidence.
 - Use Red Hat articles for context and official documentation for the target release to verify configuration and support status. Label planned work, previews and upstream experiments accurately.
 - Keep credentials, kubeconfigs, private endpoints, customer data and private source out of Git. Use placeholders in examples.
-- Work offline by default. Open this checkout as its own project. Before any live command, source `scripts/lib.sh`, run `load_env` and `check_oc_logged_in`. Require this checkout’s untracked `.env` with the full `RHOAI_EXPECTED_API_SERVER` and `RHOAI_EXPECTED_USER`. Stop on missing settings or mismatch. Never borrow another checkout’s configuration. Get explicit approval for cluster-wide changes outside Git, destructive actions and storage mutations.
+- Work offline by default. Open this checkout as its own project. Before any live command, source `deployment/scripts/lib.sh`, run `load_env` and `check_oc_logged_in`. Require this checkout’s untracked `.env` with the full `RHOAI_EXPECTED_API_SERVER` and `RHOAI_EXPECTED_USER`. Stop on missing settings or mismatch. Never borrow another checkout’s configuration. Get explicit approval for cluster-wide changes outside Git, destructive actions and storage mutations.
 - Check existing Argo CD ownership before moving resources or changing Application names or source paths. Plan the handoff and rollback before any sync that could prune resources.
 
 ### RHDP demo security

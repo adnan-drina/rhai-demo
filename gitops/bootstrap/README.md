@@ -2,9 +2,9 @@
 
 ## Product alignment
 
-**OpenShift GitOps 1.23** · Documentation reviewed 2026-12-23 · [Release and evidence status](../../platform/README.md#review-status)
+**OpenShift GitOps 1.23** · Documentation reviewed 2026-12-23 · [Release and evidence status](../01-enterprise-ai-platform/README.md#review-status)
 
-Bootstrap establishes the reconciler before any managed Application. [Bootstrap scope](../../platform/ARCHITECTURE.md#mandatory-components) · [ADR 0012](../../docs/decisions/0012-modular-component-and-deployment-contract.md)
+Bootstrap establishes the reconciler before any managed Application. [Bootstrap scope](../01-enterprise-ai-platform/ARCHITECTURE.md#mandatory-components) · [ADR 0012](../../docs/decisions/0012-modular-component-and-deployment-contract.md)
 
 **Target** — [versions.yaml](../../versions.yaml) selects OpenShift GitOps 1.23 on `gitops-1.23`. On 2026-12-23 the reference cluster’s catalog offered 1.23.1. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists OpenShift 5.0 support, full support until 2027-04-30 and maintenance until 2027-09-30. Next support deadline 2027-04-30. Nothing is installed or pinned yet.
 

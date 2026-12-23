@@ -21,7 +21,7 @@ Run `bash .agents/tools/check-harness.sh` for offline validation, including a si
 Before live work, the operator configures this checkout’s ignored `.env` from [env.example](../env.example) and selects the intended login outside the agent. Use the complete API server URL and exact username. Keep the existing login unchanged between checks and commands. From the root, run the following in the same shell as the intended operation.
 
 ```bash
-source scripts/lib.sh && load_env && check_oc_logged_in
+source deployment/scripts/lib.sh && load_env && check_oc_logged_in
 ```
 
 Continue only on success. Use an explicit namespace. The tool hook checks recognized direct CLI and deployment commands and rejects target overrides. It cannot inspect every wrapper or expansion. Scripts must perform their own checks. No login probe runs at session start. Human authorization for sensitive operations remains separate.

@@ -8,17 +8,21 @@ The project demonstrates how an enterprise can serve private models, connect the
 
 | Area | Owns |
 | --- | --- |
-| [Platform](platform/) | Mandatory GPU infrastructure, scheduling, identity, storage, OpenShift AI, shared serving infrastructure, governance, MaaS, observability and shared MLflow |
-| [Inference](inference/) | Catalog, registry, model hardware profiles, model deployment, publishing, performance and scaling |
-| [Data](data/) | Private data processing, retrieval, evaluation workflows and application guardrails |
-| [Agents](agents/) | Isolated execution, agent identities, access to tools, collaboration and AgentOps |
-| [Demos](demos/) | Scenario-specific applications, fixtures and walkthroughs |
-| [Profiles](profiles/) | Selection of components and their dependencies |
-| [Environments](environments/rhdp-aws/README.md) | Provider inputs, ownership boundaries and lifecycle expectations |
+| [Enterprise AI Platform](gitops/01-enterprise-ai-platform/) | Mandatory GPU infrastructure, scheduling, identity, storage, OpenShift AI, serving, MaaS, monitoring, MLflow and model lifecycle from onboarding to retirement |
+| [AI Development Platform](gitops/02-ai-development-platform/) | Portal, workspaces, coding assistants, templates, CI/CD and modernization workflows |
+| [Enterprise Data](gitops/03-enterprise-data/) | Private data processing, retrieval, customization, RAG evaluation and application guardrails |
+| [Agentic AI](gitops/04-agentic-ai/) | Isolated execution, agent identities, access to tools, collaboration, evaluation and AgentOps |
+| [Demos](demos/) | Example code, fixtures and walkthroughs, with [deployable components](gitops/demos/README.md) under GitOps |
+| [Profiles](deployment/profiles/) | Selection of components and their dependencies |
+| [Environments](deployment/environments/rhdp-aws/README.md) | Provider inputs, ownership boundaries and lifecycle expectations |
 
-Deploy Platform first. Add only the capabilities the chosen scenario requires. Every consumer uses MaaS for model access. Each deployable component has one Argo CD Application and each managed resource has one owner. Profiles reuse components across demonstrations.
+“Platform” means Enterprise AI Platform. Deploy its [three layers](gitops/01-enterprise-ai-platform/ARCHITECTURE.md#platform-deployment-layers) in order, stopping when the selected profile is ready. Add only the capabilities the chosen scenario requires. Every consumer uses MaaS for model access. Each deployable component has one Argo CD Application and each managed resource has one owner. Profiles reuse components across demonstrations.
+
+Platform owns [model evaluation and promotion](gitops/01-enterprise-ai-platform/model-lifecycle/README.md). Keep candidates restricted to evaluators through MaaS. Require passing evidence and explicit human approval of the model revision, serving configuration and intended use before consumers receive access.
 
 ## Current decisions
+
+[ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) takes precedence over earlier module assignments and profile examples.
 
 - [0001 · Build on a shared Platform](docs/decisions/0001-platform-and-capability-areas.md)
 - [0002 · Require GPU infrastructure](docs/decisions/0002-mandatory-gpu-infrastructure.md)
@@ -39,16 +43,20 @@ Deploy Platform first. Add only the capabilities the chosen scenario requires. E
 - [0017 · Git workflow and demo releases](docs/decisions/0017-git-workflow-and-demo-releases.md)
 - [0018 · Pragmatic engineering and lightweight governance](docs/decisions/0018-pragmatic-engineering-and-lightweight-governance.md)
 - [0019 · Lightweight demo security](docs/decisions/0019-lightweight-demo-security.md)
+- [0020 · Repository layout and component ownership](docs/decisions/0020-repository-layout-and-component-ownership.md)
+- [0021 · Enterprise AI Platform and capability modules](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md)
 
 ## Component contract
 
-Use [rhdp-aws](environments/rhdp-aws/README.md) as the primary validation environment. Keep provider details out of reusable components. Platform manages demo identities and adopts Lightspeed configuration after a verified handoff. Lightspeed consumes an approved model through MaaS after Platform readiness.
+Follow [ADR 0020](docs/decisions/0020-repository-layout-and-component-ownership.md) for the [four numbered modules](gitops/README.md) and [deployment layout](deployment/README.md). Numbers are for navigation only. Keep reusable components in the numbered `gitops/` modules and [demo-specific components](gitops/demos/README.md) under `gitops/demos/`. Keep each component’s documentation, descriptor and checks beside `manifests/`. Register its Application in `gitops/applications/`.
+
+Use [rhdp-aws](deployment/environments/rhdp-aws/README.md) as the primary validation environment. Keep provider details out of reusable components. Platform manages demo identities and adopts Lightspeed configuration after a verified handoff. Lightspeed consumes an approved model through MaaS after Platform readiness.
 
 Use [versions.yaml](versions.yaml) for approved product targets and channels. Follow [ADR 0014](docs/decisions/0014-platform-operator-and-readiness-order.md) for Operator prerequisites and post-Core verification. Confirm the complete release combination before deployment.
 
-The [protected Platform architecture](platform/ARCHITECTURE.md) defines the mandatory inventory, ownership and dependency graph. Keep [operational evidence](platform/README.md) separate. Bootstrap GitOps first. Require all 15 Platform components, including GPUs, object storage and MLflow, to pass readiness before deploying the selected capabilities.
+The [protected Platform architecture](gitops/01-enterprise-ai-platform/ARCHITECTURE.md) defines the mandatory inventory, ownership and dependency graph. Keep [operational evidence](gitops/01-enterprise-ai-platform/README.md) separate. Bootstrap GitOps first. Require all 15 `platform-core` components, including GPUs, object storage and MLflow, to pass readiness before preparing runtimes and hardware profiles in `platform-inference`. Require both layers before `platform-model-lifecycle` manages individual models. [Profiles](deployment/profiles/README.md) reuse approved models across capabilities.
 
-Follow [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md) for stable component IDs, mirrored GitOps and operational paths, direct dependencies in `component.yaml` and shared Bash deployment and validation. Gate dependents on readiness and verify user outcomes separately.
+Follow [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md) for stable component IDs, direct dependencies in `component.yaml` and shared Bash deployment and validation. Gate dependents on readiness and verify user outcomes separately.
 
 Track each component’s alignment with release-specific Red Hat guidance throughout its lifecycle. Document every deviation and obtain explicit owner approval before implementing it. Pause the affected rollout while evidence or approval is missing.
 
@@ -88,7 +96,7 @@ Approval applies to the specific change the owner authorized. A task assignment,
 3. **Record the approved decision.** Add the next numbered Markdown file under `docs/decisions/`. Include status, owner approval date and a non-sensitive reference to the approval, context, decision and consequences. Link any superseded decision from its successor. Preserve the earlier record and update the current list above in the same change.
 4. **Align and verify.** Update affected guidance, implementation and checks. Report the approval scope, changed files and validation. If records and implementation disagree, surface the conflict to the owner.
 
-See [AGENTS.md](AGENTS.md) for the local check. The local Git hook compares staged files with a baseline for this checkout. It protects `versions.yaml`, `PROJECT.md`, `platform/ARCHITECTURE.md`, every `AGENTS.md`, `docs/decisions/`, `.agents/`, the shared tool configuration, `.gitignore`, `CONTRIBUTING.md`, `env.example` and the cluster guard in `scripts/lib.sh`. It cannot verify a person's identity or detect design changes hidden in implementation code.
+See [AGENTS.md](AGENTS.md) for the local check. The local Git hook compares staged files with a baseline for this checkout. It protects `versions.yaml`, `PROJECT.md`, `gitops/01-enterprise-ai-platform/ARCHITECTURE.md`, every `AGENTS.md`, `docs/decisions/`, `.agents/`, the shared tool configuration, `.gitignore`, `CONTRIBUTING.md`, `env.example` and the cluster guard in `deployment/scripts/lib.sh`. It cannot verify a person's identity or detect design changes hidden in implementation code.
 
 Run `python3 .agents/tools/check-governance.py` at the repository root before acceptance.
 

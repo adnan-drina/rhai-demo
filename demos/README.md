@@ -2,6 +2,8 @@
 
 **Presenter guide · Planned demonstrations.** Use this story to connect the three demos or choose one for a focused session. The examples below are synthetic. No application, deployment or recorded results are included yet.
 
+Keep walkthroughs, example code and fixtures here. [Demo-specific GitOps components](../gitops/demos/README.md) follow the same scenario names.
+
 ## Start with the decision
 
 > Our order service sometimes returns customer details in an error message. Can the team fix it with a private coding model, show which standard applies and prove who authorized the change? What did it cost to get a change we can accept?
@@ -10,14 +12,20 @@ Use the same change request throughout. A lookup for a missing order must return
 
 ## Tell the story
 
-Before presenting, follow the [environment lifecycle checks](../environments/rhdp-aws/README.md#lifecycle) for a fresh, resumed or rebuilt cluster. After [Platform readiness](../platform/ARCHITECTURE.md#readiness-gates), Inference publishes a restricted model. Verify the model’s policies, authorized access, rejection of missing or invalid credentials and throttling before allowing consumer traffic. Keep access closed if any check is missing or fails.
+Before presenting, follow the [environment lifecycle checks](../deployment/environments/rhdp-aws/README.md#lifecycle) for a fresh, resumed or rebuilt cluster. After [core and inference readiness](../gitops/01-enterprise-ai-platform/ARCHITECTURE.md#readiness-gates), follow the [model lifecycle](../gitops/01-enterprise-ai-platform/model-lifecycle/README.md).
+
+## Offer a model
+
+**From token consumer to token provider.** Start with a candidate restricted to evaluators through MaaS. Show a developer being denied. Compare the candidate’s task results, performance, cost and safety with the agreed criteria. Show the human decision for this revision and configuration. A failed or unapproved candidate stays restricted. Verify the model’s policies, authorized access, rejection of missing or invalid credentials and throttling before allowing consumer traffic. Keep access closed if any check is missing or fails.
+
+## Use the approved model
 
 | Scene | What to show | Question for the audience |
 | --- | --- | --- |
 | Offer a model | Show a developer’s allowed request through MaaS, a denied request and usage attributed to the test team. | Who can use the service and how much capacity is available? |
 | [Develop](enterprise-development/README.md) | Compare a coding suggestion with a tested migration using the same acceptance criteria. | Did faster inference produce an acceptable change at lower cost? |
 | [Retrieve](enterprise-rag/README.md) | Ask where the error contract came from. Inspect the authorized passage and repeat with a restricted identity. | Can the team explain and reproduce the answer? |
-| [Delegate](collaborative-agents/README.md) | Let one agent propose the change and a second review it. Show a denied action and a human decision. | Can the operator trace and withdraw access? |
+| [Delegate](enterprise-agents/README.md) | Let one agent propose the change and a second review it. Show a denied action and a human decision. | Can the operator trace and withdraw access? |
 
 Close with the proposed diff, test results, source revision, policy decisions and cost estimate side by side. Ask the human reviewer to accept or reject the change and explain why.
 
@@ -34,7 +42,7 @@ Before each run, agree on the expected outcome and failure cases. Keep a baselin
 | Resource use | Elapsed time, input and output tokens including retries, GPU allocation and utilization over the same interval |
 | Accountability | Test role, allowed and denied operations, source references and sanitized evidence identifiers |
 
-Use the shared MLflow service to compare runs. Data owns reusable evaluation workflows. A demo can compare its own results without installing another demo. Keep temporary results outside Git. Mark missing measurements as unavailable and separate estimates from observations.
+Use the shared MLflow service to compare runs. Enterprise AI Platform evaluates models. AI Development Platform measures coding outcomes. Enterprise Data evaluates retrieval and answers. Agentic AI evaluates delegated actions. A demo can compare its own results without installing another demo. Keep temporary results outside Git. Mark missing measurements as unavailable and separate estimates from observations.
 
 ## Keep the evidence credible
 

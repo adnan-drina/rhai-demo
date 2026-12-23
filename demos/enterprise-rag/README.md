@@ -33,4 +33,6 @@ Compare two retrieval settings on the same document snapshot and question set. C
 
 Data owns the evaluation workflow. Where supported, compare EvalHub experiments using shared MLflow tracking. Follow the [common comparison guide](../README.md#compare-runs-fairly).
 
+Use the [Enterprise Data module](../../gitops/03-enterprise-data/README.md) with approved models from the [enterprise-rag profile](../../deployment/profiles/README.md).
+
 **Data flow.** Use synthetic documents and on-cluster processing. Send embedding, reranking, generation and model-based evaluation calls through MaaS. No external web search is part of this scenario. The [Red Hat RAG example](https://developers.redhat.com/articles/2026/01/29/deploy-enterprise-rag-chatbot-red-hat-openshift-ai) illustrates a workflow. Its deployment method and external tools are outside this walkthrough.

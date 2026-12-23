@@ -11,7 +11,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 GUARD = ".agents/hooks/guard-openshift-command.py"
 CHECK = ".agents/tools/check-governance.py"
-ARCH = "platform/ARCHITECTURE.md"
+ARCH = "gitops/01-enterprise-ai-platform/ARCHITECTURE.md"
 
 
 class Harness(unittest.TestCase):
@@ -21,7 +21,7 @@ class Harness(unittest.TestCase):
         self.root = Path(tmp.name)
         self.env = {"PATH": str(self.root) + os.pathsep + os.environ["PATH"],
                     "HOME": tmp.name, "GIT_CONFIG_NOSYSTEM": "1"}
-        for path in (GUARD, CHECK, ARCH, "versions.yaml", "scripts/lib.sh", "AGENTS.md", "PROJECT.md", ".gitignore"):
+        for path in (GUARD, CHECK, ARCH, "versions.yaml", "deployment/scripts/lib.sh", "AGENTS.md", "PROJECT.md", ".gitignore"):
             (self.root / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / path, self.root / path)
         self.invoke("git", "init", "-q")
@@ -43,10 +43,10 @@ class Harness(unittest.TestCase):
         return self.invoke(sys.executable, GUARD, data=payload, code=code)
 
     def test_target(self):
-        self.guard("oc kustomize gitops/platform/example")
+        self.guard("oc kustomize gitops/01-enterprise-ai-platform/infrastructure/compute/example/manifests")
         self.guard("cat <<'DOC'\noc get pods\nDOC")
         self.guard("oc apply -f example.yaml", 2)
-        self.guard("./platform/deploy.sh", 2)
+        self.guard("./deploy.sh", 2)
         settings = "RHOAI_EXPECTED_API_SERVER=https://api.demo.invalid:6443\nRHOAI_EXPECTED_USER=demo-user\n"
         env = self.root / ".env"
         env.write_text(settings.replace("demo.invalid", "wrong.invalid"))
@@ -58,7 +58,7 @@ class Harness(unittest.TestCase):
         self.guard("oc apply --dry-run=server -f example.yaml")
         self.guard("kubectl --context other get pods", 2)
         self.guard("KUBECONFIG=/tmp/other oc get pods", 2)
-        self.guard("./platform/deploy.sh")
+        self.guard("./deploy.sh")
 
     def test_guard_library_shells(self):
         settings = "RHOAI_EXPECTED_API_SERVER=https://api.demo.invalid:6443\nRHOAI_EXPECTED_USER=demo-user\n"
@@ -72,17 +72,17 @@ class Harness(unittest.TestCase):
                     self.skipTest(f"{shell[0]} is not installed")
                 env.unlink(missing_ok=True)
                 self.assertIn("Missing project-local .env",
-                              self.invoke(*shell, "-c", f"source scripts/lib.sh && {check}", code=1))
+                              self.invoke(*shell, "-c", f"source deployment/scripts/lib.sh && {check}", code=1))
                 env.write_text(settings)
-                self.invoke(*shell, "-c", f"set -u; source scripts/lib.sh && {check}")
-                self.invoke(*shell, "-c", f"cd elsewhere && source '{self.root}/scripts/lib.sh' && {check}")
-                self.invoke(*shell, "-c", f"chpwd() {{ echo noise; }}; source scripts/lib.sh && {check}")
+                self.invoke(*shell, "-c", f"set -u; source deployment/scripts/lib.sh && {check}")
+                self.invoke(*shell, "-c", f"cd elsewhere && source '{self.root}/deployment/scripts/lib.sh' && {check}")
+                self.invoke(*shell, "-c", f"chpwd() {{ echo noise; }}; source deployment/scripts/lib.sh && {check}")
                 env.write_text(settings.replace("demo-user", "another-user"))
                 self.assertIn("intended OpenShift identity",
-                              self.invoke(*shell, "-c", f"source scripts/lib.sh && {check}", code=1))
+                              self.invoke(*shell, "-c", f"source deployment/scripts/lib.sh && {check}", code=1))
                 env.write_text(settings.replace("demo.invalid", "wrong.invalid"))
                 self.assertIn("intended OpenShift server",
-                              self.invoke(*shell, "-c", f"source scripts/lib.sh && {check}", code=1))
+                              self.invoke(*shell, "-c", f"source deployment/scripts/lib.sh && {check}", code=1))
 
     def test_git(self):
         self.guard("git commit -sm test", 2)
@@ -155,8 +155,8 @@ class Harness(unittest.TestCase):
         self.invoke(sys.executable, CHECK, "--accept-reviewed")
         self.invoke("git", "add", ".")
         hook = ".git/hooks/pre-commit"
-        (self.root / "platform/README.md").write_text("updated release evidence")
-        self.invoke("git", "add", "platform/README.md")
+        (self.root / "gitops/01-enterprise-ai-platform/README.md").write_text("updated release evidence")
+        self.invoke("git", "add", "gitops/01-enterprise-ai-platform/README.md")
         self.invoke(sys.executable, CHECK)
         self.invoke(hook)
         architecture.write_text(original.replace("OBS --> MAAS", "OBS --> READY"))
@@ -167,6 +167,15 @@ class Harness(unittest.TestCase):
         architecture.unlink()
         self.invoke("git", "add", "-u", ARCH)
         self.assertIn(ARCH, self.invoke(hook, code=1))
+
+    def test_relocated_cluster_guard(self):
+        library = "deployment/scripts/lib.sh"
+        self.invoke(sys.executable, CHECK, "--accept-reviewed")
+        self.invoke("git", "add", ".")
+        (self.root / library).write_text("# changed guard")
+        self.assertIn(library, self.invoke(sys.executable, CHECK, code=1))
+        self.invoke("git", "add", library)
+        self.assertIn(library, self.invoke(".git/hooks/pre-commit", code=1))
 
     def test_version_catalog(self):
         catalog = self.root / "versions.yaml"
@@ -215,10 +224,10 @@ class Harness(unittest.TestCase):
         baseline = self.root / ".git/rhai-governance.json"
         original = baseline.read_bytes()
         (self.root / "PROJECT.md").write_text("updated charter")
-        (self.root / "platform/AGENTS.md").write_text("new instructions")
+        (self.root / "gitops/01-enterprise-ai-platform/AGENTS.md").write_text("new instructions")
         (self.root / ".gitignore").unlink()
         report = self.invoke(*check, code=1)
-        self.assertIn("Added     platform/AGENTS.md", report)
+        self.assertIn("Added     gitops/01-enterprise-ai-platform/AGENTS.md", report)
         self.assertIn("Modified  PROJECT.md", report)
         self.assertIn("Removed   .gitignore", report)
         self.assertNotIn("versions.yaml", report)

@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
-for file in scripts/*.sh .agents/tools/*.sh; do
+for file in deployment/scripts/*.sh .agents/tools/*.sh; do
     bash -n "$file"
 done
 test "$(readlink .claude/skills)" = ../.agents/skills
@@ -54,8 +54,13 @@ records.each do |path|
   end
   check(body.include?("**Status**"), "#{path} missing status")
 end
-files = %w[README.md platform/ARCHITECTURE.md platform/README.md PROJECT.md CONTRIBUTING.md BACKLOG.md AGENTS.md .agents/README.md scripts/AGENTS.md gitops/AGENTS.md]
-(files + records + Dir[".agents/skills/*/SKILL.md"]).each do |path|
+%w[README.md BACKLOG.md CONTRIBUTING.md AGENTS.md .agents/README.md gitops/AGENTS.md deployment/scripts/AGENTS.md
+   gitops/01-enterprise-ai-platform/ARCHITECTURE.md gitops/01-enterprise-ai-platform/README.md
+   gitops/02-ai-development-platform/README.md gitops/03-enterprise-data/README.md gitops/04-agentic-ai/README.md].each do |path|
+  check(File.file?(path), "Missing #{path}")
+end
+files = Dir["*.md", "{gitops,deployment,demos,docs}/**/*.md", ".agents/README.md", ".agents/skills/*/SKILL.md"]
+files.each do |path|
   File.read(path).scan(/\]\(([^)#\s]+)(?:#[^)]*)?\)/).flatten.each do |link|
     next if link.match?(%r{\Ahttps?://})
     check(File.exist?(File.expand_path(link, File.dirname(path))), "#{path} missing link #{link}")

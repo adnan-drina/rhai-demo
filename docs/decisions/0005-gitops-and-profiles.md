@@ -8,7 +8,7 @@ Several profiles may share one cluster. Overlapping desired state can cause comp
 
 ## Decision
 
-Use one Argo CD Application per deployable component and one owner per managed resource. Keep desired state under `gitops/`. Profiles select components and their dependencies, including Platform, in dependency order.
+Use one Argo CD Application per deployable component and one owner per managed resource. Keep desired state under each component’s `manifests/` directory as specified in [ADR 0020](0020-repository-layout-and-component-ownership.md). Profiles select components and their dependencies, including Platform, in dependency order.
 
 ## Consequences
 

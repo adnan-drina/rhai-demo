@@ -154,7 +154,7 @@ def main():
     if OVERRIDE.search(text):
         block("Use the verified OpenShift context without inline target or identity overrides.")
     try:
-        subprocess.run(["bash", "-c", "source scripts/lib.sh && load_env && check_oc_logged_in"],
+        subprocess.run(["bash", "-c", "source deployment/scripts/lib.sh && load_env && check_oc_logged_in"],
                        cwd=ROOT, timeout=20, check=True, stdout=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError):
         block("OpenShift command blocked. Check this checkout’s .env and active login.")

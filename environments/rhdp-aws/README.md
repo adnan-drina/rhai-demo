@@ -20,7 +20,7 @@ Read-only review of a fresh cluster on 2026-12-23, before any project deployment
 | --- | --- | --- |
 | Cluster | OpenShift 5.0.5 on `stable-5.0`. All cluster operators healthy. Node counts and base worker type match the request. Control-plane nodes also accept workloads. | Matches the approved target. |
 | GPUs | No GPU nodes or MachineSets. | Verify regional AWS quota before provisioning workers. |
-| Lightspeed | **Not installed**, contrary to the expected request. | Check the RHDP order. The handoff stays paused. |
+| Lightspeed | **Not installed**, although the owner confirmed it was selected in the RHDP order. A second check the same day found no Operator, API or install attempt. | Raise it with RHDP or order a replacement. The handoff stays paused. |
 | cert-manager | Operator 1.21.1 on `stable-v1` with automatic updates and ready issuers, supplied by RHDP. | Meets the Kueue prerequisite here. Published life cycle data did not list 1.21, so confirm its support dates. |
 | Identity | One OpenID provider backed by an in-cluster Keycloak with a single replica and database. One user with cluster-admin. `kubeadmin` is absent. | Administrator login depends on Keycloak. Check it first after a restart and preserve the provider when adding demo identities. |
 | Certificates | Ingress uses a publicly trusted certificate renewed by cert-manager. The API uses a self-signed chain. | Verify the API with its CA under [ADR 0019](../../docs/decisions/0019-lightweight-demo-security.md). |

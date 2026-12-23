@@ -60,6 +60,30 @@ class Harness(unittest.TestCase):
         self.guard("KUBECONFIG=/tmp/other oc get pods", 2)
         self.guard("./platform/deploy.sh")
 
+    def test_guard_library_shells(self):
+        settings = "RHOAI_EXPECTED_API_SERVER=https://api.demo.invalid:6443\nRHOAI_EXPECTED_USER=demo-user\n"
+        env = self.root / ".env"
+        other = self.root / "elsewhere"
+        other.mkdir()
+        check = "load_env && check_oc_logged_in"
+        for shell in (["bash", "--norc"], ["zsh", "-f"]):
+            with self.subTest(shell=shell[0]):
+                if not shutil.which(shell[0]):
+                    self.skipTest(f"{shell[0]} is not installed")
+                env.unlink(missing_ok=True)
+                self.assertIn("Missing project-local .env",
+                              self.invoke(*shell, "-c", f"source scripts/lib.sh && {check}", code=1))
+                env.write_text(settings)
+                self.invoke(*shell, "-c", f"set -u; source scripts/lib.sh && {check}")
+                self.invoke(*shell, "-c", f"cd elsewhere && source '{self.root}/scripts/lib.sh' && {check}")
+                self.invoke(*shell, "-c", f"chpwd() {{ echo noise; }}; source scripts/lib.sh && {check}")
+                env.write_text(settings.replace("demo-user", "another-user"))
+                self.assertIn("intended OpenShift identity",
+                              self.invoke(*shell, "-c", f"source scripts/lib.sh && {check}", code=1))
+                env.write_text(settings.replace("demo.invalid", "wrong.invalid"))
+                self.assertIn("intended OpenShift server",
+                              self.invoke(*shell, "-c", f"source scripts/lib.sh && {check}", code=1))
+
     def test_git(self):
         self.guard("git commit -sm test", 2)
         self.guard("git push --force origin main", 2)

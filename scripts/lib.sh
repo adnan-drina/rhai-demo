@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
-# Source from Bash before live operations. Guard configuration stays local.
+# Source from Bash or an interactive zsh before live operations. Guard configuration stays local.
 # Usage: source scripts/lib.sh && load_env && check_oc_logged_in
 
 load_env() {
-    local root line
-    root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P) || return 1
+    local self root line
+    # zsh does not set BASH_SOURCE. Its %x prompt escape names the file that defines this function.
+    if [[ -n ${ZSH_VERSION:-} && -z ${BASH_VERSION:-} ]]; then
+        self=${(%):-%x}
+    else
+        self=${BASH_SOURCE[0]}
+    fi
+    root=$(cd "$(dirname "$self")/.." >/dev/null && pwd -P) || return 1
     RHOAI_EXPECTED_API_SERVER=
     RHOAI_EXPECTED_USER=
     if [[ ! -f "$root/.env" || -L "$root/.env" ]]; then

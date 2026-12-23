@@ -1,0 +1,21 @@
+# Red Hat Demo Platform on AWS
+
+Our primary test environment starts with a preinstalled, multi-node OpenShift cluster. Request **Enable OpenShift Lightspeed** and leave **pre-created users** unchecked. [environment.yaml](environment.yaml) records the expected starting state and schedule. It does not provision infrastructure or trigger power operations.
+
+## Handoff
+
+| Responsibility | What to verify |
+| --- | --- |
+| RHDP supplies the cluster | Compare the three control-plane nodes and four `m5a.4xlarge` base workers with the request. Count project GPU workers separately. Check the actual release against [versions.yaml](../../versions.yaml). |
+| Platform provisions access and GPUs | Expect one supplied administrator with cluster-admin privileges. Verify the login name. It may differ from `kubeadmin`. Check the configured [identity providers](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/secure-identity_provider_overview_2). Preserve admin access and let `platform-access` establish missing demo identities, groups and permissions. Confirm GPU capacity before provisioning separate workers. |
+| Platform adopts Lightspeed | Discover the Operator, installed release, existing `OLSConfig`, provider references and current writer. Review ownership, rollback and supported configuration before handoff. Preserve the installation and avoid a second controller or configuration owner. |
+
+If the cluster differs from the request, record the discrepancy and pause the affected handoff. Use the [Lightspeed integration guide](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_integrate_with_llms) for the installed release. The linked edition is a reference only. Verify that the provider supports the governed endpoint. After model publication, test a synthetic prompt and confirm MaaS attribution. Keep Lightspeed pending if compatibility or ownership is unclear.
+
+## Lifecycle
+
+- **Deploy** on a fresh cluster. Verify this checkout’s [cluster and user guard](../../AGENTS.md#evidence-and-safety), run [preflight](../../platform/README.md#before-the-first-application), bootstrap GitOps and reconcile the selected profiles. Seed reproducible demo data from approved sources.
+- **Resume** after RHDP restarts the same environment. For overnight and weekend stops, verify separately that added GPU instances actually stop and return. Recheck the target and user guard, then verify [nodes and Operators](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/administer-graceful_restart), storage, GitOps, GPUs, Platform readiness, published models, MaaS controls and Lightspeed in order. Preserve existing data. Diagnose failures before any targeted recovery.
+- **Rebuild** typically monthly and within three months. Before destruction, agree which data to export and account for project-created AWS resources. Refresh local credentials and target settings, verify the replacement API and administrator, then repeat deployment from Git. Recreate fixtures and restore only approved retained data. Verify the same demo outcomes without relying on the old cluster.
+
+These are planned checks. Record live evidence and unresolved items in the [backlog](../../BACKLOG.md#rhdp-validation). See [ADR 0016](../../docs/decisions/0016-demo-environment-ownership-and-lifecycle.md).

@@ -1,0 +1,33 @@
+# Local credentials and cluster configuration
+.env
+.env.*
+!.env.example
+*.secret
+*.secrets
+kubeconfig
+*.kubeconfig
+.kube/
+*.key
+*.pem
+
+# Keep only shared tool wiring in Git
+.claude/*
+!.claude/settings.json
+!.claude/skills
+.codex/*
+!.codex/hooks.json
+.cursor/*
+!.cursor/mcp.json
+AGENTS.local.md
+.idea/
+.vscode/
+
+# Local artifacts
+/tmp/
+/output/
+.DS_Store
+*.swp
+*.bak
+__pycache__/
+*.pyc
+.venv/

@@ -1,0 +1,36 @@
+---
+name: review-module-boundaries
+description: >
+  Use when deciding where a capability belongs, reviewing dependencies between
+  modules or demos, checking what a deployment profile pulls in, or changing
+  which Argo CD Application owns a resource in rhai-demo.
+metadata:
+  author: rhai-demo
+  version: 1.1.0
+  skill-group: Architecture
+---
+
+# Review module boundaries
+
+Review a proposal or change without editing files or contacting a cluster. Read [AGENTS.md](../../../AGENTS.md), [PROJECT.md](../../../PROJECT.md) and the affected decision records. Use the README for demo context. State whether you are reviewing a design, a working tree or a Git revision. For design work, identify assumptions separately from findings about files.
+
+## Check decision authority
+
+Identify the current decision and the owner of the affected component. Classify the proposal using the authority table in PROJECT.md. Check for explicit project owner approval covering this exact change, including indirect changes to dependencies or trust boundaries. If approval is required and missing, flag the affected work as blocked. Present options, consequences and a recommendation to the owner. Never authorize a change through a review.
+
+## Trace the smallest working deployment
+
+1. **Find the consumer.** Name the user-visible outcome. Identify what must work for that outcome and which features are optional. Inspect the affected paths, including new files shown by `git status --short --untracked-files=all`.
+2. **Choose the owner.** Use the ownership table in PROJECT.md. Follow the resource through its Application in `gitops/applications/` to its desired state. Check for duplicate ownership by API group, kind, namespace and name across rendered components when available.
+3. **Follow dependencies.** Start with the profile in `profiles/` or the proposed selection. Trace prerequisites through manifests, configuration, scripts and readiness checks. Include implicit dependencies such as a required CRD, a model ID or a Secret produced elsewhere. Flag cycles and any dependency that would force Platform to install a demo.
+4. **Try leaving things out.** Keep Platform and GPU infrastructure. Remove each unrelated capability from the proposed selection in turn. Identify the first failing reference and whether to declare a dependency, split a component or narrow a check. Then combine two profiles and verify they would reuse shared resources.
+5. **Check the trust boundary.** Trace model requests through MaaS. Identify which data could reach external providers, which identity accesses tools and what a human approves. Flag changes to existing controls or Argo CD ownership for explicit review.
+
+## Two examples
+
+- A RAG demo proposes its own MaaS gateway. Reuse Platform’s gateway, request the model from Inference and keep retrieval in Data. Check that the demo can run without Agents.
+- A developer workspace checks for the Agent Sandbox API on every install. Trace which workflow needs that API. If only autonomous migration needs it, attach the prerequisite to that workflow. If a shared operator really needs it, declare that dependency explicitly.
+
+## Report
+
+Report the decision ID, whether owner approval is required and whether it is present. Lead with any blocking finding and its consequence. Cite the file and line or the proposal text. Give the smallest correction, the owner and the minimal deployment order. Name one check that proves independence and one that proves reuse. If a resource changes hands, identify the previous owner, proposed owner and pruning risk. Distinguish checks performed from checks still needed.

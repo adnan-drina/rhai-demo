@@ -1,0 +1,17 @@
+# Owner-approved release targets. Quote versions and channels.
+# null means no selection yet. See ADR 0015 before changing this file.
+products:
+  openshift:
+    version: "5.0"
+  openshift-ai:
+    version: "3.6"
+    channel: null
+  openshift-gitops:
+    version: null
+    channel: null
+  connectivity-link:
+    version: null
+    channel: null
+  kueue:
+    version: null
+    channel: null

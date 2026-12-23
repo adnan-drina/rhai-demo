@@ -1,0 +1,43 @@
+# Modernize an order service
+
+**Presenter guide · Planned demonstrations.** Use this story to connect the three demos or choose one for a focused session. The examples below are synthetic. No application, deployment or recorded results are included yet.
+
+## Start with the decision
+
+> Our order service sometimes returns customer details in an error message. Can the team fix it with a private coding model, show which standard applies and prove who authorized the change? What did it cost to get a change we can accept?
+
+Use the same change request throughout. A lookup for a missing order must return HTTP 404 with only `{"code":"ORDER_NOT_FOUND"}` in the response body. An existing order must still return its original successful response. This is the fictional team’s current standard, revision 2.
+
+## Tell the story
+
+Before presenting, follow the [environment lifecycle checks](../environments/rhdp-aws/README.md#lifecycle) for a fresh, resumed or rebuilt cluster. After [Platform readiness](../platform/ARCHITECTURE.md#readiness-gates), Inference publishes a restricted model. Verify the model’s policies, authorized access, rejection of missing or invalid credentials and throttling before allowing consumer traffic. Keep access closed if any check is missing or fails.
+
+| Scene | What to show | Question for the audience |
+| --- | --- | --- |
+| Offer a model | Show a developer’s allowed request through MaaS, a denied request and usage attributed to the test team. | Who can use the service and how much capacity is available? |
+| [Develop](enterprise-development/README.md) | Compare a coding suggestion with a tested migration using the same acceptance criteria. | Did faster inference produce an acceptable change at lower cost? |
+| [Retrieve](enterprise-rag/README.md) | Ask where the error contract came from. Inspect the authorized passage and repeat with a restricted identity. | Can the team explain and reproduce the answer? |
+| [Delegate](collaborative-agents/README.md) | Let one agent propose the change and a second review it. Show a denied action and a human decision. | Can the operator trace and withdraw access? |
+
+Close with the proposed diff, test results, source revision, policy decisions and cost estimate side by side. Ask the human reviewer to accept or reject the change and explain why.
+
+The sequence is for presentation. Each standalone demo starts with its own synthetic input. In the combined story the presenter can supply the approved standard to the next scene. No live integration between demos is assumed.
+
+## Compare runs fairly
+
+Before each run, agree on the expected outcome and failure cases. Keep a baseline, change one variable and repeat with the same test cases. Use a fresh test session for each identity. A faster response that violates an access rule fails the comparison.
+
+| Record per run | What to capture |
+| --- | --- |
+| Reproduction | Run ID, scenario, code revision, model and serving configuration, prompt or policy version, input revision and concurrency |
+| Quality | Expected and observed result, passed cases out of total cases, failed checks and reviewer disposition |
+| Resource use | Elapsed time, input and output tokens including retries, GPU allocation and utilization over the same interval |
+| Accountability | Test role, allowed and denied operations, source references and sanitized evidence identifiers |
+
+Use the shared MLflow service to compare runs. Data owns reusable evaluation workflows. A demo can compare its own results without installing another demo. Keep temporary results outside Git. Mark missing measurements as unavailable and separate estimates from observations.
+
+## Keep the evidence credible
+
+Use only synthetic code, documents and test identities. Route all model calls through MaaS to on-cluster models for this scenario. Check tool destinations separately. If a call would send content to an unapproved destination, stop that scene. Keep prompts, credentials and raw traces out of presentation captures.
+
+When profiles exist, verify Enterprise RAG works without the developer portal or agent runtime. Then add a second profile and confirm the same shared Applications and model publication still serve the first one. These checks are pending. See [open work](../BACKLOG.md).

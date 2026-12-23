@@ -1,0 +1,19 @@
+# Expected RHDP inputs and operating pattern. Descriptive only.
+name: rhdp-aws
+provider: rhdp
+cloud: aws
+cluster:
+  preinstalled: true
+  controlPlaneNodes: 3
+  baseWorkers:
+    count: 4
+    instanceType: m5a.4xlarge
+  suppliedAdmin: true
+options:
+  precreateUsers: false
+  enableOpenShiftLightspeed: true
+lifecycle:
+  typicalLifetimeMonths: 1
+  maximumLifetimeMonths: 3
+  stopOvernight: true
+  stopWeekends: true

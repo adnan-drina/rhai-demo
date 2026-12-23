@@ -1,0 +1,20 @@
+# 0017 · Git workflow and demo releases
+
+**Status** — Accepted by the project owner on 2026-12-23 in the request for a lightweight GitHub workflow, product-based tags and command guard.
+
+## Context
+
+One maintainer works with multiple agents. Development needs a single source of desired state. A [fresh demo environment](0016-demo-environment-ownership-and-lifecycle.md) must also be able to reproduce the Git state of a validated release as development continues.
+
+## Decision
+
+- Keep `main` as the only long-lived branch. Small isolated changes may land directly. Squash short-lived branches for larger changes, upgrades or parallel work. Pull requests are optional.
+- Agents may make validated local commits within approved scope. Only the owner authorizes merges into `main`, pushes and the creation and publication of release tags. [Architecture approval](0007-architectural-authority.md) remains separate.
+- Derive immutable annotated tags from both product targets in the validated commit’s [version catalog](0015-product-version-management-and-controlled-upgrades.md). Use `rhocp-<ocp>-rhoai-<ai>-r<N>` with a revision sequence per pair. Require successful live validation of that exact commit.
+- Argo CD tracks `main` for development. For a release, resolve the approved tag to one commit and pin every selected project Application to it. Preserve [single ownership](0005-gitops-and-profiles.md) and [readiness gates](0012-modular-component-and-deployment-contract.md).
+
+## Consequences
+
+Treat a push to `main` as a potential deployment. Correct published changes with a new commit. Never force-push, rewrite published history or move a release tag. A tag identifies Git state. Product compatibility, data recovery and the [release checks](../../CONTRIBUTING.md#demo-releases) still apply.
+
+[Current decisions and approval process](../../PROJECT.md)

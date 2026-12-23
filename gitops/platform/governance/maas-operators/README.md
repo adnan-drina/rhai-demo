@@ -8,6 +8,8 @@ This component owns Connectivity Link, Kuadrant and gateway infrastructure. The 
 
 [ADR 0014](../../../../docs/decisions/0014-platform-operator-and-readiness-order.md) distinguishes pre-Core installation from post-Core enforcement. Keep both checks with the same resource owner. See [validation still required](../../../../BACKLOG.md#platform-ordering).
 
+**Target** — [versions.yaml](../../../../versions.yaml) selects Connectivity Link 1.5 on `stable-1.5`. On 2026-12-23 the reference cluster’s catalog offered 1.5.3, above the 1.5.1 minimum recommended for MaaS. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists OpenShift 5.0 support, full support until 2027-08-31 and maintenance until 2027-12-31. Next support deadline 2027-08-31. Nothing is installed or pinned yet.
+
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
 | Compatibility | [Platform and Operator prerequisites](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | For the 3.6 MaaS path check Connectivity Link 1.5.1 or later against the support matrix. The generic llm-d minimum alone is insufficient. | Verify installed CSV, channel, gateway provider and supported combination. | Pending |

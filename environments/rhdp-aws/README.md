@@ -12,6 +12,21 @@ Our primary test environment starts with a preinstalled, multi-node OpenShift cl
 
 If the cluster differs from the request, record the discrepancy and pause the affected handoff. Use the [Lightspeed integration guide](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_integrate_with_llms) for the installed release. The linked edition is a reference only. Verify that the provider supports the governed endpoint. After model publication, test a synthetic prompt and confirm MaaS attribution. Keep Lightspeed pending if compatibility or ownership is unclear.
 
+## Observed state
+
+Read-only review of a fresh cluster on 2026-12-23, before any project deployment.
+
+| Area | Observation | Consequence |
+| --- | --- | --- |
+| Cluster | OpenShift 5.0.5 on `stable-5.0`. All cluster operators healthy. Node counts and base worker type match the request. Control-plane nodes also accept workloads. | Matches the approved target. |
+| GPUs | No GPU nodes or MachineSets. | Verify regional AWS quota before provisioning workers. |
+| Lightspeed | **Not installed**, contrary to the expected request. | Check the RHDP order. The handoff stays paused. |
+| cert-manager | Operator 1.21.1 on `stable-v1` with automatic updates and ready issuers, supplied by RHDP. | Meets the Kueue prerequisite here. Published life cycle data did not list 1.21, so confirm its support dates. |
+| Identity | One OpenID provider backed by an in-cluster Keycloak with a single replica and database. One user with cluster-admin. `kubeadmin` is absent. | Administrator login depends on Keycloak. Check it first after a restart and preserve the provider when adding demo identities. |
+| Certificates | Ingress uses a publicly trusted certificate renewed by cert-manager. The API uses a self-signed chain. | Verify the API with its CA under [ADR 0019](../../docs/decisions/0019-lightweight-demo-security.md). |
+| Storage | `gp3-csi` is the default storage class. No object storage service. | Dynamic provisioning is available. |
+| GitOps | No OpenShift GitOps or Argo CD resources. | Bootstrap has no existing owner to reconcile with. |
+
 ## Lifecycle
 
 - **Deploy** on a fresh cluster. Verify this checkout’s [cluster and user guard](../../AGENTS.md#evidence-and-safety), run [preflight](../../platform/README.md#before-the-first-application), bootstrap GitOps and reconcile the selected profiles. Seed reproducible demo data from approved sources.

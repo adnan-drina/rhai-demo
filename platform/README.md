@@ -2,7 +2,7 @@
 
 See the [protected inventory, ownership and dependency graph](ARCHITECTURE.md) for the architecture referenced by [ADR 0012](../docs/decisions/0012-modular-component-and-deployment-contract.md). [ADR 0013](../docs/decisions/0013-protected-platform-architecture.md) records the separation of architecture and operational evidence.
 
-**Design status** — Use [versions.yaml](../versions.yaml) for approved product targets and channels. Patch versions, implementation and live checks are pending. The table describes the evidence to collect. Component directories currently contain documentation only. Routine updates here cannot change a dependency, owner or gate.
+**Design status** — Use [versions.yaml](../versions.yaml) for approved product targets and channels. Deployment pins, implementation and readiness checks are pending. The table describes the evidence to collect. Component directories currently contain documentation only. Routine updates here cannot change a dependency, owner or gate.
 
 ## Before the first Application
 
@@ -13,9 +13,9 @@ For a restart or replacement, follow the [RHDP lifecycle checks](../environments
 
 ## Review status
 
-**Reviewed 2026-12-23.** [Red Hat’s support matrix](https://access.redhat.com/kb/rhoai-supported-configs) includes OpenShift 5.0 for OpenShift AI 3.6. Verify the actual builds, platform architecture, accelerator stack and [Operator support windows](https://access.redhat.com/support/policy/updates/openshift_operators) before rollout. The GitOps 1.23, OpenShift Data Foundation 4.21 and Connectivity Link 1.5 chapters are reference editions. Confirm compatibility separately before choosing their versions.
+**Reviewed 2026-12-23.** [Red Hat’s support matrix](https://access.redhat.com/kb/rhoai-supported-configs) includes OpenShift 5.0 for OpenShift AI 3.6. Verify the actual builds, platform architecture, accelerator stack and [Operator support windows](https://access.redhat.com/support/policy/updates/openshift_operators) before rollout. The targets for OpenShift GitOps, Connectivity Link and Kueue also list OpenShift 5.0. Their component READMEs record available builds and support dates. OpenShift Data Foundation 5.0 is a reference edition until a storage provider is chosen.
 
-All entries currently share the same starting state. No deployment pins, update channels, observed releases, support deadlines or live results exist yet. **Pending** means evidence is incomplete. **—** means deviations have yet to be assessed. [ADR 0014](../docs/decisions/0014-platform-operator-and-readiness-order.md) settles the order. The [installation and upgrade checks](../BACKLOG.md#platform-ordering) remain open.
+All entries currently share the same starting state. No component is installed. Deployment pins and live readiness results do not exist yet. A read-only [environment review](../environments/rhdp-aws/README.md#observed-state) on 2026-12-23 recorded the starting point. **Pending** means evidence is incomplete. **—** means deviations have yet to be assessed. [ADR 0014](../docs/decisions/0014-platform-operator-and-readiness-order.md) settles the order. The [installation and upgrade checks](../BACKLOG.md#platform-ordering) remain open.
 
 ## Component index
 

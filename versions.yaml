@@ -5,13 +5,13 @@ products:
     version: "5.0"
   openshift-ai:
     version: "3.6"
-    channel: null
+    channel: "stable-3.6"
   openshift-gitops:
-    version: null
-    channel: null
+    version: "1.23"
+    channel: "gitops-1.23"
   connectivity-link:
-    version: null
-    channel: null
+    version: "1.5"
+    channel: "stable-1.5"
   kueue:
-    version: null
-    channel: null
+    version: "1.5"
+    channel: "stable-v1.5"

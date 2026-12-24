@@ -7,12 +7,12 @@ Record the affected capability, impact, workaround if any, and evidence needed t
 
 ## Component deployment
 
-[The deployment commands](deployment/README.md#deploy-a-component) installed `platform-kueue` on the reference cluster on 2026-12-24, and a rerun changed nothing. Close each item with live evidence.
+[The deployment commands](deployment/README.md#deploy-a-component) installed three Operators on the reference cluster on 2026-12-24, and a rerun changed nothing. Close each item with live evidence.
 
-- **Connectivity Link startup** — The first installation failed because the cluster had no Istio APIs. The GatewayClass in [platform-maas-operators](gitops/01-enterprise-ai-platform/governance/maas-operators/README.md#architecture) provides them. Close when the Operator is available on the cluster and a rerun changes nothing.
-- **First deployment** — Install `platform-maas-operators` and `platform-rhoai-operator`, and rerun each without changes. Validate all three Operators again after an overnight stop.
-- **OpenShift AI defaults** — The [Operator](gitops/01-enterprise-ai-platform/infrastructure/openshift-ai/operator/README.md#architecture) is expected to create a `DSCInitialization` by itself. Confirm its name and settings after installation, then design Core to manage that object instead of a second one.
+- **First deployment** — Validate all three Operators again after an overnight stop. A deployment of Connectivity Link on a cluster that never had Istio is still untested.
+- **OpenShift AI defaults** — The [Operator](gitops/01-enterprise-ai-platform/infrastructure/openshift-ai/operator/README.md#architecture) created `default-dsci`, a gateway and a login proxy. Design Core to manage that `DSCInitialization` instead of a second one.
 - **Observability Operators** — Approve targets before writing manifests. Red Hat lists OpenTelemetry 0.158 and Tempo as rolling releases with a full support date of 2026-12-18, although the catalog still receives builds. Confirm the current support status.
+- **Argo CD access** — Argo CD grants its administrator role to the groups `cluster-admins` and `system:cluster-admins` only. An administrator with a direct cluster role sees no Applications in its UI. Decide on the group.
 - **Profiles** — `deploy.sh` has no `--profile` until every `platform-core` component exists.
 
 ## Platform ordering

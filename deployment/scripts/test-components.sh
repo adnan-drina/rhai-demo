@@ -40,6 +40,9 @@ APIS = { "kueue-operator" => %w[kueues.kueue.openshift.io],
          "opentelemetry-product" => %w[opentelemetrycollectors.opentelemetry.io instrumentations.opentelemetry.io],
          "tempo-product" => %w[tempomonolithics.tempo.grafana.com],
          "rhods-operator" => %w[datascienceclusters.datasciencecluster.opendatahub.io dscinitializations.dscinitialization.opendatahub.io] }
+# The Deployments of the real builds. Others get one with a made-up name.
+WORKLOADS = { "cluster-observability-operator" => %w[obo-prometheus-operator obo-prometheus-operator-admission-webhook observability-operator perses-operator],
+              "opentelemetry-product" => %w[opentelemetry-operator-controller-manager opentelemetry-operator-webhook], "tempo-product" => %w[tempo-operator-controller] }
 def fault?(name) S["faults"].include?(name) end
 def save() File.write("#{FIX}/state.json", JSON.generate(S)) end
 def die(text) warn text; exit 1 end
@@ -73,7 +76,7 @@ def reconcile
       id_key = key(want["kind"], meta["namespace"], meta["name"])
       R[id_key] = merge(R[id_key] || {}, want)
       R[id_key]["metadata"]["annotations"] = { "argocd.argoproj.io/installation-id" => "rhai-demo",
-        "argocd.argoproj.io/tracking-id" => "#{id}:#{group}/#{want["kind"]}:#{meta["namespace"]}/#{meta["name"]}" }
+        "argocd.argoproj.io/tracking-id" => "#{fault?("copied-tracking") ? "other" : id}:#{group}/#{want["kind"]}:#{meta["namespace"]}/#{meta["name"]}" }
       olm(R[id_key]) if want["kind"] == "Subscription"
       if want["kind"] == "GatewayClass" && !fault?("no-istio")
         R[id_key]["status"] = { "conditions" => %w[Accepted ControllerInstalled CRDsReady].map { |t| { "type" => t, "status" => "True" } } }
@@ -83,6 +86,7 @@ def reconcile
     revision = format("%040d", fault?("old-revision") ? 6 : 7) if revision == "refs/heads/main"
     pending = R.values.any? { |r| r["kind"] == "Subscription" && r.dig("metadata", "annotations", "argocd.argoproj.io/tracking-id").to_s.start_with?("#{id}:") && !r.dig("status", "installedCSV") }
     app["status"] = { "sync" => { "status" => "Synced", "revision" => revision }, "health" => { "status" => pending ? "Progressing" : "Healthy" } }
+    app["status"]["conditions"] = [{ "type" => "InvalidSpecError", "message" => "https://api.demo.invalid:6443" }] if fault?("synced-error")
   end
 end
 def olm(sub)
@@ -90,13 +94,20 @@ def olm(sub)
   pin = sub["spec"]["startingCSV"]
   plan = "install-#{pin.tr(".", "-")}"
   return if sub.dig("status", "installedCSV") == pin
+  sub["metadata"]["uid"] ||= "uid-#{name}"
   if !R[key("InstallPlan", ns, plan)] && !fault?("no-plan")
-    put("InstallPlan", ns, plan, "spec" => { "approved" => false, "clusterServiceVersionNames" => [pin] + (fault?("mixed-plan") ? ["other-operator.v1"] : []) })
+    put("InstallPlan", ns, plan, "metadata" => { "uid" => "uid-#{plan}", "resourceVersion" => "1", "ownerReferences" => [{ "kind" => "Subscription", "name" => name, "uid" => "uid-#{name}" }] },
+        "spec" => { "approval" => "Manual", "approved" => false, "clusterServiceVersionNames" => [pin] + (fault?("mixed-plan") ? ["other-operator.v1"] : []) },
+        "status" => { "phase" => "RequiresApproval" })
+    sub["status"] = (sub["status"] || {}).merge("installPlanRef" => { "name" => plan, "namespace" => ns, "uid" => "uid-#{plan}" })
   end
   return unless R.dig(key("InstallPlan", ns, plan), "spec", "approved")
-  put("ClusterServiceVersion", ns, pin, "status" => { "phase" => fault?("csv-failed") ? "Failed" : "Succeeded" })
-  sub["status"] = { "installedCSV" => pin }
-  put("Deployment", ns, "#{name}-controller", "metadata" => { "labels" => { "olm.owner" => pin } }, "spec" => { "replicas" => 1 }, "status" => { "availableReplicas" => 1 })
+  R[key("InstallPlan", ns, plan)]["status"] = { "phase" => "Complete" }
+  workloads = WORKLOADS.fetch(name, ["#{name}-controller"])
+  put("ClusterServiceVersion", ns, pin, "spec" => { "install" => { "spec" => { "deployments" => workloads.map { |w| { "name" => w } } } } },
+      "status" => { "phase" => fault?("csv-failed") ? "Failed" : "Succeeded" })
+  sub["status"]["installedCSV"] = pin
+  workloads.each { |w| put("Deployment", ns, w, "metadata" => { "labels" => { "olm.owner" => pin } }, "spec" => { "replicas" => 1 }, "status" => { "availableReplicas" => 1, "updatedReplicas" => 1 }) }
   put("ConsolePlugin", nil, "kuadrant-console-plugin") if name == "rhcl-operator" && !fault?("no-plugin")
   APIS.fetch(name).each { |api| put("CustomResourceDefinition", nil, api, "status" => { "conditions" => [{ "type" => "Established", "status" => "True" }] }) } unless fault?("no-api")
 end
@@ -140,7 +151,15 @@ when "patch"
   end
   File.write("#{FIX}/violations", "patch #{args}\n", mode: "a") unless args[1] == "installplan"
   id = key("InstallPlan", flag(args, "-n"), args[2])
-  R[id] = merge(R.fetch(id), JSON.parse(flag(args, "-p")))
+  change = JSON.parse(flag(args, "-p"))
+  if fault?("plan-changed") # OLM updates the plan between our read and our write, once.
+    S["faults"].delete("plan-changed")
+    R[id]["metadata"]["resourceVersion"] = "2"
+    save
+  end
+  sent = change.dig("metadata", "resourceVersion")
+  die "Operation cannot be fulfilled: the object has been modified" if sent && sent != R[id]["metadata"]["resourceVersion"]
+  R[id] = merge(R.fetch(id), change)
   reconcile
   save
 else
@@ -155,8 +174,8 @@ chmod +x "$tmp"/bin/{ruby,git,oc}
 base="$tmp/base"
 mkdir -p "$base/repo/deployment/scripts" "$base/repo/gitops" "$base/private"
 cp -R "$root/gitops/bootstrap" "$root/gitops/applications" "$root/gitops/01-enterprise-ai-platform" "$base/repo/gitops/"
-cp "$root/versions.yaml" "$root/deploy.sh" "$root/validate.sh" "$base/repo/"
-cp "$root"/deployment/scripts/{lib,components,validate-components}.sh "$base/repo/deployment/scripts/"
+cp "$root/versions.yaml" "$base/repo/"
+cp "$root"/deployment/scripts/{lib,operations,components,deploy,validate,validate-components}.sh "$base/repo/deployment/scripts/"
 printf 'RHOAI_EXPECTED_API_SERVER=https://api.demo.invalid:6443\nRHOAI_EXPECTED_USER=demo-operator\n' >"$base/repo/.env"
 printf '#!/bin/bash\nexit "$(cat "$FIXTURE/bootstrap")"\n' >"$base/repo/gitops/bootstrap/validate.sh"
 echo 0 >"$base/bootstrap"
@@ -171,7 +190,8 @@ jq -n '{server: "https://api.demo.invalid:6443", faults: [], resources: ([
 
 KUEUE=kueue-operator.v1.5.1 RHCL=rhcl-operator.v1.5.3 RHOAI=rhods-operator.3.6.0
 COO=cluster-observability-operator.v1.5.8 OTEL=opentelemetry-operator.v0.158.0-202612181007 TEMPO=tempo-operator.v0.22.0-7
-DEPLOY="deploy.sh --component platform-kueue"
+DEPLOY="deployment/scripts/deploy.sh --component platform-kueue"
+VALIDATE="deployment/scripts/validate.sh --component platform-kueue"
 APPROVE="$DEPLOY --approve-install-plan $KUEUE"
 CHECK=deployment/scripts/validate-components.sh
 
@@ -224,6 +244,12 @@ P=gitops/01-enterprise-ai-platform
 K=$P/infrastructure/compute/kueue
 APP='.resources["Application/openshift-gitops/platform-kueue"]'
 SUB='.resources["Subscription/openshift-kueue-operator/kueue-operator"]'
+PLAN='.resources["InstallPlan/openshift-kueue-operator/install-kueue-operator-v1-5-1"]'
+CONTROLLER='.resources["Deployment/openshift-kueue-operator/kueue-operator-controller"]'
+save() { cp "$dir/state.json" "$dir/saved"; }
+restore() { cp "$dir/saved" "$dir/state.json"; }
+is() { jq -e "$1" "$dir/state.json" >/dev/null || errors="$errors
+    expected $1"; }
 
 # ---- Deploy ----
 
@@ -242,42 +268,42 @@ rerun() {
     mark; expect 0 "$DEPLOY --plan" "Unchanged: Application platform-kueue" "!Would"; unchanged
 }
 all_three() {
-    expect 0 "deploy.sh --component platform-rhoai-operator --component platform-maas-operators --component platform-kueue --approve-install-plan $KUEUE --approve-install-plan $RHCL --approve-install-plan $RHOAI" \
+    expect 0 "deployment/scripts/deploy.sh --component platform-rhoai-operator --component platform-maas-operators --component platform-kueue --approve-install-plan $KUEUE --approve-install-plan $RHCL --approve-install-plan $RHOAI" \
         "$KUEUE is installed" "$RHCL is installed" "$RHOAI is installed" "One default storage class" "OpenShift has installed Istio" "The API kuadrants.kuadrant.io is served"
-    expect 0 "validate.sh --component platform-kueue --component platform-maas-operators --component platform-rhoai-operator" "$RHCL is installed" "$RHOAI is installed"
+    expect 0 "deployment/scripts/validate.sh --component platform-kueue --component platform-maas-operators --component platform-rhoai-operator" "$RHCL is installed" "$RHOAI is installed"
 }
 no_istio() {
     fault no-istio
-    limit=8 expect 2 "deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "openshift-default is not ready (Accepted, ControllerInstalled, CRDsReady)" "Stopped at platform-maas-operators"
+    limit=8 expect 2 "deployment/scripts/deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "openshift-default is not ready (Accepted, ControllerInstalled, CRDsReady)" "Stopped at platform-maas-operators"
 }
 foreign_class() {
     state '.resources["GatewayClass//openshift-default"] = {kind: "GatewayClass", metadata: {name: "openshift-default"}}'
-    expect 1 "deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "GatewayClass openshift-default exists, but platform-maas-operators did not create it"; unchanged
+    expect 1 "deployment/scripts/deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "GatewayClass openshift-default exists, but platform-maas-operators did not create it"; unchanged
 }
 plugins() { jq -e --argjson want "$1" '.resources["Console//cluster"].spec.plugins == $want' "$dir/state.json" >/dev/null || errors="$errors
     wrong console plugins"; }
 console_plugin() { # Appended once, after the entries of other Operators.
-    local maas="deploy.sh --component platform-maas-operators" all='["monitoring-plugin", "gitops-plugin", "kuadrant-console-plugin"]'
+    local maas="deployment/scripts/deploy.sh --component platform-maas-operators" all='["monitoring-plugin", "gitops-plugin", "kuadrant-console-plugin"]'
     expect 0 "$maas --plan" "Would enable the console plugin kuadrant-console-plugin"; unchanged
     expect 0 "$maas --approve-install-plan $RHCL" "The console plugin kuadrant-console-plugin is enabled"; plugins "$all"
     expect 0 "$maas"; plugins "$all"; expect 0 "$maas --plan" "!Would"
     state '.resources["Console//cluster"].spec.plugins = ["monitoring-plugin", "gitops-plugin"]'; mark
-    expect 1 "validate.sh --component platform-maas-operators" "kuadrant-console-plugin is disabled"; unchanged
+    expect 1 "deployment/scripts/validate.sh --component platform-maas-operators" "kuadrant-console-plugin is disabled"; unchanged
     expect 0 "$maas"; plugins "$all"
 }
-console_forbidden() { fault console-forbidden; expect 1 "deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "could not be enabled" "platform-maas-operators could not be configured"; }
-console_missing() { fault no-plugin; limit=8 expect 1 "deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "did not provide the console plugin"; }
+console_forbidden() { fault console-forbidden; expect 1 "deployment/scripts/deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "could not be enabled" "platform-maas-operators could not be configured"; }
+console_missing() { fault no-plugin; limit=8 expect 1 "deployment/scripts/deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "did not provide the console plugin"; }
 observability() { # Three Operators in one component. Two of them name their builds differently from their package.
-    local obs="deploy.sh --component platform-observability-operators"
+    local obs="deployment/scripts/deploy.sh --component platform-observability-operators"
     expect 0 "$obs --plan" "installs $COO" "installs $OTEL" "installs $TEMPO"; unchanged
     expect 2 "$obs --approve-install-plan $COO --approve-install-plan $TEMPO" "$COO" "waits for approval to install $OTEL"
     expect 0 "$obs --approve-install-plan $OTEL --approve-install-plan $TEMPO" "$COO is installed and available" "$OTEL is installed and available" "$TEMPO is installed and available" \
         "The API perses.perses.dev is served" "The API tempomonolithics.tempo.grafana.com is served"
     state '.resources["InstallPlan/openshift-opentelemetry-operator/later"] = {kind: "InstallPlan", metadata: {namespace: "openshift-opentelemetry-operator", name: "later"}, spec: {approved: false, clusterServiceVersionNames: ["opentelemetry-operator.v0.159.0-1"]}}'
-    expect 0 "validate.sh --component platform-observability-operators" "Update available and not approved: opentelemetry-operator.v0.159.0-1"
+    expect 0 "deployment/scripts/validate.sh --component platform-observability-operators" "Update available and not approved: opentelemetry-operator.v0.159.0-1"
 }
 one_approval() { # Approving one build must not approve another.
-    expect 2 "deploy.sh --component platform-kueue --component platform-maas-operators --approve-install-plan $KUEUE" "$KUEUE is installed" "waits for approval to install $RHCL"
+    expect 2 "deployment/scripts/deploy.sh --component platform-kueue --component platform-maas-operators --approve-install-plan $KUEUE" "$KUEUE is installed" "waits for approval to install $RHCL"
 }
 dependency() { # Kueue stands in for a component that requires the OpenShift AI Operator.
     edit "$K/component.yaml" "requires: []" "requires: [platform-rhoai-operator]"
@@ -298,27 +324,64 @@ interrupted() { # The Application was registered, and the run stopped before app
 pinned() {
     local sha; sha=$(printf 'a%.0s' {1..40})
     expect 0 "$APPROVE --revision $sha" "Synced and Healthy at aaaaaaaaaaaa"
-    expect 0 "validate.sh --component platform-kueue" "Healthy at aaaaaaaaaaaa"
+    expect 0 "deployment/scripts/validate.sh --component platform-kueue" "Healthy at aaaaaaaaaaaa"
     expect 0 "$DEPLOY --plan" "Would update Application platform-kueue"
 }
 upgrade() {
     expect 0 "$APPROVE"; edit "$K/manifests/subscription.yaml" "$KUEUE" kueue-operator.v1.5.9
     expect 1 "$APPROVE" "No selected component pins $KUEUE"
-    expect 1 "validate.sh --component platform-kueue" "OLM reports $KUEUE"
+    expect 1 "deployment/scripts/validate.sh --component platform-kueue" "OLM reports $KUEUE"
     expect 0 "$DEPLOY --approve-install-plan kueue-operator.v1.5.9" "kueue-operator.v1.5.9 is installed"
 }
 update_available() {
     expect 0 "$APPROVE"
-    state '.resources["InstallPlan/openshift-kueue-operator/later"] = {kind: "InstallPlan", metadata: {namespace: "openshift-kueue-operator", name: "later"}, spec: {approved: false, clusterServiceVersionNames: ["kueue-operator.v1.5.2"]}}'
+    state '.resources["InstallPlan/openshift-kueue-operator/later"] = {kind: "InstallPlan", metadata: {namespace: "openshift-kueue-operator", name: "later", uid: "uid-later"}, spec: {approved: false, clusterServiceVersionNames: ["kueue-operator.v1.5.2"]}}
+        | '"$SUB"'.status.installPlanRef = {name: "later", namespace: "openshift-kueue-operator", uid: "uid-later"}'
     expect 0 "$DEPLOY" "Update available and not approved: kueue-operator.v1.5.2" "!Approved"
+    expect 0 "$VALIDATE" "Update available and not approved: kueue-operator.v1.5.2"
 }
+# ---- Approval: only the InstallPlan that our own Subscription names. ----
+
+plan_unrelated() { # Another Subscription in the namespace waits for the same build, and its plan comes first in the list.
+    expect 2 "$DEPLOY"
+    state '.resources = {"InstallPlan/openshift-kueue-operator/a-other": {kind: "InstallPlan", metadata: {namespace: "openshift-kueue-operator", name: "a-other", uid: "uid-a-other", ownerReferences: [{kind: "Subscription", name: "other", uid: "uid-other"}]},
+        spec: {approval: "Manual", approved: false, clusterServiceVersionNames: ["'$KUEUE'"]}, status: {phase: "RequiresApproval"}}} + .resources'
+    expect 0 "$APPROVE" "Approved InstallPlan install-kueue-operator-v1-5-1" "!InstallPlan a-other"
+    is '.resources["InstallPlan/openshift-kueue-operator/a-other"].spec.approved == false'
+}
+plan_evidence() { # Missing or stale evidence waits. Conflicting evidence fails at once.
+    local change text
+    expect 2 "$DEPLOY"; save
+    while IFS='|' read -r change text; do
+        restore; state "$change"; mark
+        limit=1 expect 1 "$APPROVE" "$text" "!Approved"
+        if grep -q '^patch' "$dir/calls"; then errors="$errors
+    approved despite: $change"; fi
+    done <<EOF
+del($SUB.status.installPlanRef)|has not named an InstallPlan
+$SUB.status.installPlanRef.uid = "uid-old"|is not the one that the Subscription names
+$SUB.status.installPlanRef.name = "install-gone"|is not the one that the Subscription names
+$PLAN.status.phase = "Failed"|is Failed
+del($PLAN.metadata.ownerReferences)|belongs to another Subscription
+$PLAN.metadata.ownerReferences[0].uid = "uid-other"|belongs to another Subscription
+$PLAN.spec.approval = "Automatic"|does not use Manual approval
+EOF
+}
+plan_shared() { # OLM lists every Subscription in the namespace as an owner.
+    expect 2 "$DEPLOY"; state "$PLAN.metadata.ownerReferences += [{kind: \"Subscription\", name: \"other\", uid: \"uid-other\"}]"
+    expect 0 "$APPROVE" "Approved InstallPlan" "$KUEUE is installed and available"
+}
+plan_changed() { fault plan-changed; expect 0 "$APPROVE" "Approved InstallPlan" "$KUEUE is installed and available"; }
+plan_tracking() { fault copied-tracking; limit=1 expect 1 "$APPROVE" "Argo CD does not track Subscription kueue-operator for platform-kueue" "!Approved"; }
+plan_synced_error() { fault synced-error; limit=1 expect 1 "$APPROVE" "did not sync commit 000000000000: Synced Progressing" "InvalidSpecError" "!Approved"; }
+
 bootstrap_failed() { echo 1 >"$dir/bootstrap"; expect 1 "$APPROVE" "OpenShift GitOps does not pass validation"; unchanged; }
 bootstrap_pending() { echo 2 >"$dir/bootstrap"; expect 2 "$APPROVE" "OpenShift GitOps is not ready"; unchanged; }
 no_cert_manager() { state 'del(.resources["Deployment/cert-manager/cert-manager-webhook"])'; expect 1 "$APPROVE" "Only 2 of 3 cert-manager workloads"; unchanged; }
-no_storage() { state 'del(.resources["StorageClass//gp3-csi"])'; expect 1 "deploy.sh --component platform-rhoai-operator" "found 0"; unchanged; }
+no_storage() { state 'del(.resources["StorageClass//gp3-csi"])'; expect 1 "deployment/scripts/deploy.sh --component platform-rhoai-operator" "found 0"; unchanged; }
 open_data_hub() {
     state '.resources["Subscription/odh/odh"] = {kind: "Subscription", metadata: {namespace: "odh", name: "odh"}, spec: {name: "opendatahub-operator"}}'
-    expect 1 "deploy.sh --component platform-rhoai-operator" "Open Data Hub is installed"; unchanged
+    expect 1 "deployment/scripts/deploy.sh --component platform-rhoai-operator" "Open Data Hub is installed"; unchanged
 }
 unpublished() {
     touch "$dir/unpublished"; expect 0 "$DEPLOY --plan" "is not published as shown here"
@@ -353,25 +416,183 @@ csv_failed() { fault csv-failed; expect 1 "$APPROVE" "$KUEUE failed to install";
 no_plan() { fault no-plan; limit=1 expect 1 "$APPROVE" "kueue-operator was not ready in time (installed build: none"; }
 no_api() { fault no-api; limit=8 expect 2 "$APPROVE" "The API kueues.kueue.openshift.io is not served (absent)" "Stopped at platform-kueue"; }
 arguments() {
-    expect 1 deploy.sh "Usage:"; expect 1 "deploy.sh --component" "Usage:"; expect 1 "$APPROVE --plan" "Usage:"; expect 1 "$DEPLOY --force yes" "Usage:"
+    expect 1 deployment/scripts/deploy.sh "Usage:"; expect 1 "deployment/scripts/deploy.sh --component" "Usage:"; expect 1 "$APPROVE --plan" "Usage:"; expect 1 "$DEPLOY --force yes" "Usage:"
     expect 1 "$DEPLOY --revision main" "Usage:"; expect 1 "$DEPLOY --approve-install-plan $RHCL" "No selected component pins $RHCL"
-    expect 1 "deploy.sh --component platform-none" "platform-none does not exist"
-    expect 1 validate.sh "Usage:"; expect 1 "validate.sh --component platform-kueue --fix" "Usage:"; unchanged
+    expect 1 "deployment/scripts/deploy.sh --component platform-none" "platform-none does not exist"
+    expect 1 deployment/scripts/validate.sh "Usage:"; expect 1 "deployment/scripts/validate.sh --component platform-kueue --fix" "Usage:"; unchanged
 }
 
 # ---- Validate ----
 
-validate_absent() { expect 1 "validate.sh --component platform-kueue" "Application platform-kueue is not registered"; unchanged; }
-validate_waiting() { expect 2 "$DEPLOY"; mark; expect 2 "validate.sh --component platform-kueue --readiness" "is Synced and Progressing" "is not installed yet"; unchanged; }
+validate_absent() { expect 1 "deployment/scripts/validate.sh --component platform-kueue" "Application platform-kueue is not registered"; unchanged; }
+validate_waiting() { expect 2 "$DEPLOY"; mark; expect 2 "deployment/scripts/validate.sh --component platform-kueue --readiness" "is Synced and Progressing" "is not installed yet"; unchanged; }
 validate_restarting() {
     expect 0 "$APPROVE"; state '.resources["Deployment/openshift-kueue-operator/kueue-operator-controller"].status = {}'
-    expect 2 "validate.sh --component platform-kueue" "not available: kueue-operator-controller" "!FAIL"
+    expect 2 "deployment/scripts/validate.sh --component platform-kueue" "not available: kueue-operator-controller" "!FAIL"
 }
-validate_drift() { expect 0 "$APPROVE"; state "$APP.spec.syncPolicy.automated.prune = true"; expect 1 "validate.sh --component platform-kueue" "is not the one in Git"; expect 0 "$DEPLOY"; }
-validate_branch() { expect 0 "$APPROVE"; state "$APP.spec.source.targetRevision = \"HEAD\""; expect 1 "validate.sh --component platform-kueue" "unapproved revision"; }
-validate_degraded() { expect 0 "$APPROVE"; state "$APP.status.health.status = \"Degraded\""; expect 1 "validate.sh --component platform-kueue" "is Degraded"; }
-validate_behind() { expect 0 "$APPROVE"; state "$APP.status.sync.revision = \"$(printf '%040d' 6)\""; expect 2 "validate.sh --component platform-kueue" "not yet at"; }
-validate_unreadable() { expect 0 "$APPROVE"; fault forbidden; expect 2 "validate.sh --component platform-kueue" "could not be read"; }
+validate_drift() { expect 0 "$APPROVE"; state "$APP.spec.syncPolicy.automated.prune = true"; expect 1 "deployment/scripts/validate.sh --component platform-kueue" "is not the one in Git"; expect 0 "$DEPLOY"; }
+validate_branch() { expect 0 "$APPROVE"; state "$APP.spec.source.targetRevision = \"HEAD\""; expect 1 "deployment/scripts/validate.sh --component platform-kueue" "unapproved revision"; }
+validate_degraded() { expect 0 "$APPROVE"; state "$APP.status.health.status = \"Degraded\""; expect 1 "deployment/scripts/validate.sh --component platform-kueue" "is Degraded"; }
+validate_behind() { expect 0 "$APPROVE"; state "$APP.status.sync.revision = \"$(printf '%040d' 6)\""; expect 2 "deployment/scripts/validate.sh --component platform-kueue" "not yet at"; }
+
+# ---- Readiness: every Deployment that the build defines. ----
+
+controller_missing() {
+    expect 0 "$APPROVE"; save; state "del($CONTROLLER)"; mark
+    expect 1 "$VALIDATE" "$KUEUE has no kueue-operator-controller" "!is installed and available"; unchanged
+    restore; expect 0 "$VALIDATE" "$KUEUE is installed and available"
+    state "$CONTROLLER.metadata.labels[\"olm.owner\"] = \"kueue-operator.v1.5.0\""; expect 1 "$VALIDATE" "has no kueue-operator-controller" # Left over from another build.
+    restore; state 'del(.resources["ClusterServiceVersion/openshift-kueue-operator/'$KUEUE'"].spec)'; expect 1 "$VALIDATE" "does not define a Deployment"
+}
+controller_stopped() {
+    expect 0 "$APPROVE"; save; state "$CONTROLLER.spec.replicas = 0 | $CONTROLLER.status = {}"
+    expect 1 "$VALIDATE" "is scaled to zero: kueue-operator-controller"
+    restore; expect 0 "$VALIDATE"
+}
+controller_updating() { # Old pods still serve, or the status is older than the last change.
+    expect 0 "$APPROVE"; save; state "$CONTROLLER.status.updatedReplicas = 0"; expect 2 "$VALIDATE" "not available: kueue-operator-controller" "!FAIL"
+    restore; state "$CONTROLLER.metadata.generation = 2 | $CONTROLLER.status.observedGeneration = 1"; expect 2 "$VALIDATE" "not available: kueue-operator-controller" "!FAIL"
+}
+OBSERVE="deployment/scripts/deploy.sh --component platform-observability-operators" WATCH="deployment/scripts/validate.sh --component platform-observability-operators"
+OBS_APPROVE="$OBSERVE --approve-install-plan $COO --approve-install-plan $OTEL --approve-install-plan $TEMPO"
+one_controller_missing() { # Three Operators with seven Deployments. Each one counts on its own.
+    local namespace workload build other
+    expect 0 "$OBS_APPROVE"; save
+    while read -r namespace workload build other; do
+        restore; state "del(.resources[\"Deployment/$namespace/$workload\"])"
+        expect 1 "$WATCH" "$build has no $workload" "$other is installed and available" "!$build is installed and available"
+        restore; state ".resources[\"Deployment/$namespace/$workload\"].spec.replicas = 0"; expect 1 "$WATCH" "$build is scaled to zero: $workload" "$other is installed and available"
+        restore; state ".resources[\"Deployment/$namespace/$workload\"].status = {}"; expect 2 "$WATCH" "$build is installed, but not available: $workload" "$other is installed and available" "!FAIL"
+    done <<EOF
+openshift-cluster-observability-operator perses-operator $COO $OTEL
+openshift-opentelemetry-operator opentelemetry-operator-webhook $OTEL $TEMPO
+openshift-tempo-operator tempo-operator-controller $TEMPO $COO
+EOF
+    restore; expect 0 "$WATCH"
+}
+observability_updates() { # Two packages name their builds differently. Another Operator’s plan is not an update of ours.
+    local later
+    expect 0 "$OBS_APPROVE"
+    later() { state ".resources[\"InstallPlan/$1/$2\"] = {kind: \"InstallPlan\", metadata: {namespace: \"$1\", name: \"$2\"}, spec: {approved: false, clusterServiceVersionNames: [\"$2\"]}}"; }
+    later openshift-cluster-observability-operator cluster-observability-operator.v1.5.9; later openshift-opentelemetry-operator opentelemetry-operator.v0.159.0-1
+    later openshift-tempo-operator tempo-operator.v0.23.0-1; later openshift-tempo-operator tempo-operator-extras.v1.0.0
+    expect 0 "$WATCH" "not approved: cluster-observability-operator.v1.5.9" "not approved: opentelemetry-operator.v0.159.0-1" "not approved: tempo-operator.v0.23.0-1. Plan" "!extras"
+}
+partly_installed() { # One Operator lost its Subscription and its build. Argo CD recreates the Subscription and only that build needs approval.
+    expect 0 "$OBS_APPROVE"
+    state 'del(.resources["Subscription/openshift-tempo-operator/tempo-product"], .resources["ClusterServiceVersion/openshift-tempo-operator/'$TEMPO'"], .resources["InstallPlan/openshift-tempo-operator/install-tempo-operator-v0-22-0-7"])'
+    expect 2 "$WATCH" "Subscription tempo-product does not exist" "$TEMPO is not installed yet" "$OTEL is installed and available"
+    expect 2 "$OBSERVE" "waits for approval to install $TEMPO"
+    expect 0 "$OBSERVE --approve-install-plan $TEMPO" "$TEMPO is installed and available"
+}
+leftover_build() { # Never take over an installation that this project did not create.
+    local csv='{kind: "ClusterServiceVersion", metadata: {namespace: "NS", name: "'$TEMPO'"}, status: {phase: "Succeeded"}}' namespace
+    for namespace in openshift-tempo-operator elsewhere; do
+        state ".resources = {\"ClusterServiceVersion/$namespace/$TEMPO\": ${csv/NS/$namespace}}  + (.resources | with_entries(select(.value.kind != \"ClusterServiceVersion\")))"; mark
+        expect 1 "$OBS_APPROVE" "$TEMPO is already installed in $namespace without a Subscription that Git defines"; unchanged
+    done
+    state ".resources[\"ClusterServiceVersion/elsewhere/$TEMPO\"].metadata.labels = {\"olm.copiedFrom\": \"openshift-tempo-operator\"}"
+    expect 0 "$OBS_APPROVE" "$TEMPO is installed and available"; expect 0 "$OBSERVE"
+}
+dependency_stopped() { # A dependency without its controller must stop the next component.
+    edit "$K/component.yaml" "requires: []" "requires: [platform-rhoai-operator]"
+    expect 0 "deployment/scripts/deploy.sh --component platform-rhoai-operator --approve-install-plan $RHOAI"
+    state '.resources["Deployment/redhat-ods-operator/rhods-operator-controller"].spec.replicas = 0'
+    expect 1 "$APPROVE" "is scaled to zero" "Stopped at platform-rhoai-operator"; is "$APP == null"
+}
+
+# ---- Lifecycle settings ----
+
+refused() { # What deploy.sh cannot undo stops it before the first write. Reads "<change>|<finding>".
+    local change text
+    expect 0 "$APPROVE"; save
+    while IFS='|' read -r change text; do
+        restore; state "$change"; mark
+        expect 1 "$VALIDATE" "$text"; expect 1 "$DEPLOY" "$text"; unchanged
+    done
+}
+settings_sync() {
+    refused <<EOF
+$APP.spec.syncPolicy.automated.enabled = false|spec.syncPolicy.automated.enabled
+$APP.spec.syncPolicy.automated.allowEmpty = true|spec.syncPolicy.automated.allowEmpty
+$APP.spec.syncPolicy.syncOptions = ["Replace=true"]|spec.syncPolicy.syncOptions
+EOF
+    expect 1 "$DEPLOY --plan" "spec.syncPolicy.syncOptions"
+}
+settings_source() {
+    refused <<EOF
+$APP.spec.ignoreDifferences = [{group: "operators.coreos.com", kind: "Subscription", jsonPointers: ["/spec"]}]|spec.ignoreDifferences
+$APP.spec.sources = [{repoURL: "https://example.com/x.git"}]|spec.sources
+EOF
+}
+settings_metadata() {
+    refused <<EOF
+$APP.metadata.finalizers = ["resources-finalizer.argocd.argoproj.io"]|metadata.finalizers
+$APP.metadata.finalizers = ["resources-finalizer.argocd.argoproj.io/background"]|metadata.finalizers
+$APP.metadata.annotations["argocd.argoproj.io/skip-reconcile"] = "true"|metadata.annotations.argocd.argoproj.io/skip-reconcile
+EOF
+}
+settings_allowed() {
+    expect 0 "$APPROVE"; save; state "$APP.spec.syncPolicy.automated.enabled = true | $APP.spec.syncPolicy.syncOptions = [] | $APP.metadata.annotations[\"argocd.argoproj.io/refresh\"] = \"normal\""
+    expect 0 "$VALIDATE"; expect 0 "$DEPLOY" # The same meaning as Git.
+    restore; state "del($APP.spec.syncPolicy.automated)"; expect 1 "$VALIDATE" "spec.syncPolicy.automated.selfHeal"; expect 0 "$DEPLOY"; expect 0 "$VALIDATE"
+}
+conditions() { # Argo CD can still report the last good state next to an error.
+    expect 0 "$APPROVE"; save
+    state "$APP.status.conditions = [{type: \"SyncError\", message: \"https://api.demo.invalid:6443\"}]"; expect 1 "$VALIDATE" "Application platform-kueue reports SyncError"
+    state "$APP.status.conditions = [{type: \"InvalidSpecError\"}, {type: \"ComparisonError\"}]"; expect 1 "$VALIDATE" "reports ComparisonError InvalidSpecError"
+    state "$APP.status.conditions = [{type: \"SharedResourceWarning\"}]"; expect 1 "$VALIDATE" "reports SharedResourceWarning"
+    state "$APP.status.conditions = [{type: \"ComparisonError\"}]"; expect 2 "$VALIDATE" "reports ComparisonError" "!FAIL" # For example GitHub is unavailable.
+    state "$APP.status.conditions = [{type: \"OrphanedResourceWarning\"}]"; expect 0 "$VALIDATE"
+    restore; expect 0 "$VALIDATE"
+}
+subscription_drift() {
+    expect 0 "$APPROVE"; save
+    state "$SUB.spec.installPlanApproval = \"Automatic\""; expect 1 "$VALIDATE" "The Subscription kueue-operator differs from Git: installPlanApproval"
+    expect 0 "$DEPLOY"; expect 0 "$VALIDATE" # Self-healing restores it.
+    restore; state "$SUB.spec.channel = \"other\""; expect 1 "$VALIDATE" "differs from Git: channel"
+    restore; state "$SUB.spec.config = {resources: {}}"; expect 0 "$VALIDATE" # Git does not set this field.
+}
+
+# ---- Ownership: the complete tracking identity and the installation ID. ----
+
+ID="$SUB.metadata.annotations[\"argocd.argoproj.io/tracking-id\"]"
+not_ours() { # Reads one change per line.
+    local change
+    expect 0 "$APPROVE"; save
+    while read -r change; do
+        restore; state "$change"; mark
+        expect 1 "$VALIDATE" "Argo CD does not track Subscription kueue-operator for platform-kueue"
+        expect 1 "$DEPLOY" "Subscription kueue-operator exists, but platform-kueue did not create it"; unchanged
+    done
+}
+tracking_identity() {
+    not_ours <<EOF
+$ID = "platform-kueue:operators.coreos.com/Subscription:openshift-kueue-operator/other"
+$ID = "platform-kueue:operators.coreos.com/Subscription:other/kueue-operator"
+$ID = "platform-kueue:/ConfigMap:openshift-kueue-operator/kueue-operator"
+$ID = "platform-other:operators.coreos.com/Subscription:openshift-kueue-operator/kueue-operator"
+EOF
+}
+tracking_missing() {
+    not_ours <<EOF
+$SUB.metadata.annotations["argocd.argoproj.io/installation-id"] = "other"
+del($ID)
+del($SUB.metadata.annotations)
+EOF
+    restore; state 'del(.resources["Namespace//openshift-kueue-operator"].metadata.annotations)'; expect 1 "$VALIDATE" "does not track Namespace openshift-kueue-operator"
+    restore; expect 0 "$VALIDATE" "Argo CD tracks all 3 resources of platform-kueue"
+}
+missing_resource() { expect 0 "$APPROVE"; state 'del(.resources["OperatorGroup/openshift-kueue-operator/openshift-kueue-operator"])'; expect 2 "$VALIDATE" "OperatorGroup openshift-kueue-operator does not exist"; }
+registered_again() { # Without the finalizer, resources outlive their Application and keep their identity.
+    expect 0 "$APPROVE"; state "del($APP)"; expect 1 "$VALIDATE" "is not registered"
+    expect 0 "$DEPLOY" "Argo CD tracks all 3 resources" "!Approved"
+}
+managed_application() { # An app of apps would overrule deploy.sh.
+    expect 0 "$APPROVE"; state "$APP.metadata.annotations[\"argocd.argoproj.io/tracking-id\"] = \"root:argoproj.io/Application:openshift-gitops/platform-kueue\""; mark
+    expect 1 "$VALIDATE" "is not the one in Git"; expect 1 "$DEPLOY" "Another Application named platform-kueue exists"; unchanged
+}
+validate_unreadable() { expect 0 "$APPROVE"; fault forbidden; expect 2 "deployment/scripts/validate.sh --component platform-kueue" "could not be read"; }
 
 # ---- Offline check ----
 
@@ -414,10 +635,16 @@ contract_script() { echo 'if' >>"$dir/repo/$K/preflight.sh"; expect 1 "$CHECK" "
 all="fresh rerun all_three no_istio foreign_class console_plugin console_forbidden console_missing contract_executable contract_build_name observability one_approval dependency dependency_fails interrupted pinned upgrade update_available bootstrap_failed bootstrap_pending
     no_cert_manager no_storage open_data_hub unpublished never_committed not_fetched no_github foreign_application foreign_namespace foreign_tracking installed_elsewhere
     wrong_server unreadable conflict sync_error old_revision mixed_plan csv_failed no_plan no_api arguments validate_absent validate_waiting
-    validate_restarting validate_drift validate_branch validate_degraded validate_behind validate_unreadable contract contract_descriptor contract_missing
+    plan_evidence settings_sync settings_source settings_metadata settings_allowed tracking_identity tracking_missing plan_unrelated plan_shared plan_changed plan_tracking plan_synced_error controller_missing controller_stopped controller_updating one_controller_missing observability_updates partly_installed leftover_build dependency_stopped
+    conditions subscription_drift missing_resource registered_again managed_application validate_restarting validate_drift validate_branch validate_degraded validate_behind validate_unreadable contract contract_descriptor contract_missing
     contract_cycle contract_duplicate contract_demo contract_inventory contract_application contract_path contract_orphan contract_unused contract_owner
     contract_cluster_kind contract_version contract_automatic contract_untargeted contract_readme contract_script"
+# Helpers are functions too, so only the names above count as scenarios.
+# shellcheck disable=SC2086
+known=" $(echo $all) "
+for flow; do [[ $known == *" $flow "* ]] || { echo "No scenario is named $flow"; exit 1; }; done
 if (($#)); then all=$*; fi
+for flow in $all; do declare -F "$flow" >/dev/null || { echo "Scenario $flow is not defined"; exit 1; }; done
 for flow in $all; do scenario "$flow"; done
 wait
 

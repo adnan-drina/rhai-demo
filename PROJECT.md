@@ -46,7 +46,11 @@ Each active ADR describes the current owner-approved decision on one subject. Gi
 - [0020 · Repository layout and component ownership](docs/decisions/0020-repository-layout-and-component-ownership.md)
 - [0021 · Enterprise AI Platform and capability modules](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md)
 
-**Retired records** — [0014](docs/decisions/0014-platform-operator-and-readiness-order.md) is consolidated into 0013. [0022](docs/decisions/0022-rhdp-demo-certificate-verification.md) is consolidated into 0019. These numbers remain reserved, as does 0023, withdrawn during the alignment into 0016 and 0021.
+**Retired records** give no current guidance. Their numbers remain reserved. The next available number is 0024.
+
+- [0014 · Order Platform Operators and readiness checks](docs/decisions/retired/0014-platform-operator-and-readiness-order.md), consolidated into 0013
+- [0022 · Certificate verification on RHDP demo clusters](docs/decisions/retired/0022-rhdp-demo-certificate-verification.md), consolidated into 0019
+- 0023, withdrawn into 0016 and 0021 before it had a file
 
 ## Component contract
 
@@ -66,7 +70,7 @@ Follow [ADR 0015](docs/decisions/0015-product-version-management-and-controlled-
 
 ## Engineering principles
 
-**[Governance serves delivery](docs/decisions/0018-pragmatic-engineering-and-lightweight-governance.md).** Choose the simplest approach that meets the requirement. Add rules, tools or abstractions only for demonstrated needs or material risks. Avoid duplication and propose retiring controls that no longer earn their upkeep. Preserve owner authority, security and Red Hat alignment.
+**[Governance serves delivery](docs/decisions/0018-pragmatic-engineering-and-lightweight-governance.md).** Choose the simplest approach that meets the requirement. Add rules, tools or abstractions only for demonstrated needs or material risks. Avoid duplication and propose retiring controls that no longer earn their upkeep. Validate in proportion to risk and reuse evidence that still applies. Preserve owner authority, security and Red Hat alignment.
 
 Before adding complexity, ask “Does this improve the demo, make it more reliable to operate or reduce future maintenance?”
 
@@ -95,7 +99,7 @@ Approval applies to the specific change the owner authorized. A task assignment,
 
 1. **Propose before editing.** In conversation, cite the affected decision and describe the problem, options, recommendation, affected consumers and how to verify the change. Continue independent work while the affected change waits.
 2. **Confirm scope.** Use explicit owner approval already given for that exact change. Otherwise wait for the owner. If scope expands or concurrent work changes the assumptions, raise the difference before proceeding.
-3. **Update the decision at its source.** Follow [ADR 0007](docs/decisions/0007-architectural-authority.md). Amend the existing ADR when a decision changes. Create a file under `docs/decisions/` only for a new subject. Retire obsolete records in place. Keep the index above current. Include status, context, decision and consequences. Preserve the original acceptance date and record the latest owner approval date and a non-sensitive description of its scope.
+3. **Update the decision at its source.** Follow [ADR 0007](docs/decisions/0007-architectural-authority.md). Amend the existing ADR when a decision changes. Create a file under `docs/decisions/` only for a new subject. Move a retired record to `docs/decisions/retired/`. Keep the index above current. Include status, context, decision and consequences. Preserve the original acceptance date and record the latest owner approval date and a non-sensitive description of its scope.
 4. **Align and verify.** Update affected guidance, implementation and checks. Report the approval scope, changed files and validation. If records and implementation disagree, surface the conflict to the owner.
 
 See [AGENTS.md](AGENTS.md) for the local check. The local Git hook compares staged files with a baseline for this checkout. It protects `versions.yaml`, `PROJECT.md`, `gitops/01-enterprise-ai-platform/ARCHITECTURE.md`, every `AGENTS.md`, `docs/decisions/`, `.agents/`, the shared tool configuration, `.gitignore`, `CONTRIBUTING.md`, `env.example` and the cluster guard in `deployment/scripts/lib.sh`. It cannot verify a person's identity or detect design changes hidden in implementation code.

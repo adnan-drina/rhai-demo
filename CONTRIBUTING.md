@@ -38,7 +38,7 @@ For model changes, follow the [model lifecycle](gitops/01-enterprise-ai-platform
 
 1. **Start cleanly.** Check the branch, status, remote and upstream. Fetch when configured. Fast-forward a clean, behind-only `main`. Stop on divergence or overlapping edits. Use the primary checkout for one agent at a time. For concurrent work, use independent clones, each with its own [owner-reviewed baseline and hook](PROJECT.md#changing-a-decision). Linked worktrees share hooks and are unsupported.
 2. **Choose the scope.** Commit small isolated changes locally on `main`. Use `feat/<name>`, `fix/<name>` or `upgrade/<name>` for larger or parallel changes. Keep each commit to one logical change with its tests and documentation. Use a short `type(scope): description` such as `fix(platform): correct GPU readiness check`.
-3. **Review and integrate.** Stage explicit paths, inspect the staged diff and run the [checks](#work-and-review). Obtain owner approval to squash a temporary branch into `main`. Test the integrated result. Remove only your own temporary branch after verifying integration. If Git refuses safe deletion after a squash, leave it for owner review.
+3. **Review and integrate.** Stage explicit paths, inspect the staged diff and run the [validation level](#validation-levels) that the change needs. Obtain owner approval to squash a temporary branch into `main`. Test the integrated result. Remove only your own temporary branch after verifying integration. If Git refuses safe deletion after a squash, leave it for owner review.
 4. **Publish deliberately.** Review all outgoing commits, the destination and the affected Applications. With explicit owner approval, name the verified GitHub remote and exactly one ref per push, for example `git push origin main` or `git push origin refs/tags/rhocp-5.0-rhoai-3.6-r1`. Confirm the remote SHA and report any remaining local changes. Use `git revert` for published mistakes and follow the [recovery procedure](#platform-lifecycle) for stateful changes.
 
 ### Argo CD revisions
@@ -61,15 +61,29 @@ Keep temporary branches and implicit `HEAD` out of deployed Applications. A loca
 ## Work and review
 
 - Keep desired state in each GitOps component’s `manifests/` directory and register Applications in `gitops/applications/`. Follow the [GitOps rules](gitops/AGENTS.md). Follow the [script contract](deployment/scripts/AGENTS.md) for all operational scripts, wherever they live.
-- Run the offline checks from the repository root with Git, Bash, Python 3 and Ruby. Hook tests use a simulated client. Local manifest rendering requires `oc` once components exist.
+- Consult the evidence in component READMEs before researching a product again. Return to the official documentation when a change affects product behavior, versions or a lifecycle procedure.
+- A change to protected files requires the [owner review step](PROJECT.md#changing-a-decision). Include untracked and staged files in the review.
 
-```bash
-bash .agents/tools/check-harness.sh
-python3 .agents/tools/check-governance.py
-git diff --check
-git status --short --untracked-files=all
-```
+### Validation levels
 
-A change to protected files requires the [owner review step](PROJECT.md#changing-a-decision). Include untracked and staged files in the review. Run live checks only on a verified target with appropriate authorization.
+Run the offline checks from the repository root. They need Git, Bash, Python 3, Ruby, `jq` and `oc`, and never contact a cluster.
+
+| Level | Use it for | Command |
+| --- | --- | --- |
+| Quick | Routine work, documentation and every commit. The default. | `bash .agents/tools/check-harness.sh --quick` |
+| Targeted | A change to a script, its tests or the manifests that they read | `bash .agents/tools/check-harness.sh --targeted components` |
+| Full | High-impact changes | `bash .agents/tools/check-harness.sh --full` |
+
+The targeted suites are `components`, `bootstrap`, `preflight` and `harness`. Name several for a change that affects several. Scenario names after a suite narrow it while you work, for example `--targeted components fresh rerun`.
+
+**High-impact changes** are changes to the shared libraries in `deployment/scripts/`, the command guard or the harness itself, moves of scripts or components, Operator upgrades and removals, and the commit for a demo release.
+
+Run the final level once, against the finished change. Reuse a result while the revision, dependencies and environment that it covers are unchanged, and repeat only what a later edit affects. Exit code 2 means that only the owner’s review of protected files is outstanding.
+
+Live validation is separate. Check what the change can affect, on a verified target with appropriate authorization. A [demo release](#demo-releases) always needs its complete live validation.
+
+### Report and review
+
+Summarize passing suites in one line and give the details of failures. Reviewers start from the reported evidence and look for architectural errors, regression risks and failure scenarios that no test covers. They repeat a check only when they doubt its result or its assumptions changed.
 
 Report the change, rationale, affected files, actual checks, risks, deployment path and recovery. Disclose material AI assistance and human review status. Keep temporary reports outside Git. Record limitations and their exit criteria in [BACKLOG.md](BACKLOG.md).

@@ -10,8 +10,10 @@ Record the affected capability, impact, workaround if any, and evidence needed t
 [The deployment commands](deployment/README.md#deploy-a-component) installed the Operators of four components on the reference cluster on 2026-12-24, and a rerun changed nothing. Close each item with live evidence.
 
 - **First deployment** — Validate all four components again after an overnight stop. A deployment of Connectivity Link on a cluster that never had Istio is still untested.
+- **InstallPlan approval** — Since 2026-12-24 only the plan that our Subscription names is approved. Offline tests cover this, but no live plan has been approved this way. Close with the next Operator installation or upgrade.
 - **OpenShift AI defaults** — The [Operator](gitops/01-enterprise-ai-platform/infrastructure/openshift-ai/operator/README.md#architecture) created `default-dsci`, a gateway and a login proxy. Design Core to manage that `DSCInitialization` instead of a second one.
-- **Observability Operators** — After Core configures metrics storage, verify that `default-monitoring` reports `COOVersionCompatible` for [the installed build](gitops/01-enterprise-ai-platform/observability/operators/README.md#settings). Red Hat’s listed full support for OpenTelemetry 0.158 and Tempo 0.22 ended on 2026-12-18 without a newer release. Recheck by 2027-01-24 and update when one appears.
+- **Observability Operators** — After Core configures metrics storage, verify that `default-monitoring` reports `COOVersionCompatible` for [the installed build](gitops/01-enterprise-ai-platform/observability/operators/README.md#settings).
+- **Observability support** — Red Hat’s listed full support for OpenTelemetry 0.158 and Tempo 0.22 ended on 2026-12-18 without a newer release. The owner decides on the [proposed exception](gitops/01-enterprise-ai-platform/observability/operators/README.md#support) before Core turns monitoring on. Recheck by 2027-01-24. Close with a newer release or a confirmation from Red Hat.
 - **Profiles** — `deploy.sh` has no `--profile` until every `platform-core` component exists.
 
 ## Platform ordering

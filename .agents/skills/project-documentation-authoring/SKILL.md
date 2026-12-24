@@ -2,7 +2,7 @@
 name: project-documentation-authoring
 metadata:
   author: rhai-demo
-  version: 1.0.0
+  version: 1.0.1
   skill-group: Project
 description: >
   Use when changing the project README, a component guide, lifecycle evidence, a demo walkthrough or the backlog.
@@ -16,4 +16,4 @@ Check [the architecture](../../../PROJECT.md) for intent and Git for implemented
 - In a component README explain the need, owner, dependencies, installation, status, verification and recovery. Use the [lifecycle review](../../../CONTRIBUTING.md#platform-lifecycle) to source current and proposed versions, support windows and procedures. Cite the section matching the release.
 - Label previews, upstream examples and untested behavior. A blog supports positioning. A deployed claim needs evidence from the target environment.
 - Put limitations, workarounds and removal conditions in [BACKLOG.md](../../../BACKLOG.md). Keep temporary plans and run evidence out of the repository.
-- Update the existing guides in the same change as behavior. Check relative links, inspect referenced manifests and scripts, and run the offline harness checks. Only report tests actually performed.
+- Update the existing guides in the same change as behavior. Inspect referenced manifests and scripts, and run the quick [validation level](../../../CONTRIBUTING.md#validation-levels), which checks relative links. Reuse verified product evidence that is already recorded. Only report tests actually performed.

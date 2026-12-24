@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Offline tests for bootstrap.sh, validate.sh and functional.sh. A fake oc imitates OLM, the Operator and Argo CD.
-# Usage: bash gitops/bootstrap/tests/test-bootstrap.sh
+# Usage: bash gitops/bootstrap/tests/test-bootstrap.sh [<scenario>...]
 # Side effects: temporary files only, removed on exit. Never contacts a cluster or GitHub. Exit codes: 0 passed, 1 failed.
 # The simulation encodes our reading of the products. Only a live run can confirm their real behavior.
 set -euo pipefail
@@ -41,26 +41,33 @@ def flag(args, name) (i = args.index(name)) && args[i + 1] end
 
 GITOPS = "openshift-gitops"
 OPERATOR = "openshift-gitops-operator"
+READY = { "spec" => { "replicas" => 1 }, "status" => { "readyReplicas" => 1, "availableReplicas" => 1, "updatedReplicas" => 1 } }
 # What the controllers would do after each write.
 def reconcile
   sub = R[key("Subscription", OPERATOR, OPERATOR)]
   if sub
+    sub["metadata"]["uid"] ||= "uid-subscription"
     pin = sub["spec"]["startingCSV"]
     installed = sub.dig("status", "installedCSV")
     plan = "install-#{pin.split(".").last}"
     if installed != pin && !R[key("InstallPlan", OPERATOR, plan)] && !fault?("no-plan")
-      put("InstallPlan", OPERATOR, plan, "spec" => { "approved" => false,
-        "clusterServiceVersionNames" => [pin] + (fault?("mixed-plan") ? ["other-operator.v1"] : []) })
+      put("InstallPlan", OPERATOR, plan, "spec" => { "approval" => "Manual", "approved" => false,
+        "clusterServiceVersionNames" => [pin] + (fault?("mixed-plan") ? ["other-operator.v1"] : []) }, "status" => { "phase" => "RequiresApproval" })
+      R[key("InstallPlan", OPERATOR, plan)]["metadata"].merge!("uid" => "uid-#{plan}", "resourceVersion" => "1",
+        "ownerReferences" => [{ "kind" => "Subscription", "name" => OPERATOR, "uid" => "uid-subscription" }])
+      sub["status"] = (sub["status"] || {}).merge("installPlanRef" => { "name" => plan, "namespace" => OPERATOR, "uid" => "uid-#{plan}" })
     end
     if R.dig(key("InstallPlan", OPERATOR, plan), "spec", "approved") && installed != pin
-      put("ClusterServiceVersion", OPERATOR, pin, "status" => { "phase" => fault?("csv-failed") ? "Failed" : "Succeeded" })
-      sub["status"] = { "installedCSV" => pin }
+      put("ClusterServiceVersion", OPERATOR, pin, "spec" => { "install" => { "spec" => { "deployments" => [{ "name" => "operator" }] } } },
+          "status" => { "phase" => fault?("csv-failed") ? "Failed" : "Succeeded" })
+      put("Deployment", OPERATOR, "operator", READY)["metadata"]["labels"] = { "olm.owner" => pin }
+      sub["status"]["installedCSV"] = pin
       S["crds"] = true
       put("ConsolePlugin", nil, "gitops-plugin")
       unless R[key("ArgoCD", GITOPS, GITOPS)]
         put("ArgoCD", GITOPS, GITOPS, "spec" => { "server" => {} }, "status" => { "phase" => "Available" })
-        put("Deployment", GITOPS, "server", "spec" => { "replicas" => 1 }, "status" => { "readyReplicas" => 1, "updatedReplicas" => 1 })
-        put("StatefulSet", GITOPS, "controller", "spec" => { "replicas" => 1 }, "status" => { "readyReplicas" => 1, "updatedReplicas" => 1 })
+        %w[server repo-server redis dex-server].each { |name| put("Deployment", GITOPS, "openshift-gitops-#{name}", READY) }
+        put("StatefulSet", GITOPS, "openshift-gitops-application-controller", READY)
         put("ClusterRoleBinding", nil, "gitops", "roleRef" => { "name" => "openshift-gitops-openshift-gitops-argocd-application-controller" },
             "subjects" => [{ "kind" => "ServiceAccount", "namespace" => GITOPS, "name" => "openshift-gitops-argocd-application-controller" }])
       end
@@ -154,13 +161,13 @@ BOOT="bootstrap.sh --environment test-env"
 APPROVE="$BOOT --approve-install-plan $pin"
 
 # scenario <name> <function>: run one flow in its own checkout and cluster. Eight at a time.
-names="" started=0
+names=""
 scenario() {
     names="$names $1"
     { ( dir="$tmp/$1" errors=""; mkdir -p "$dir/repo/deployment/scripts" "$dir/repo/gitops" "$dir/private"
         cp -R "$root/gitops/bootstrap" "$dir/repo/gitops/"
         cp "$root/versions.yaml" "$dir/repo/"
-        cp "$root/deployment/scripts/lib.sh" "$dir/repo/deployment/scripts/"
+        cp "$root"/deployment/scripts/{lib,operations}.sh "$dir/repo/deployment/scripts/"
         printf 'RHOAI_EXPECTED_API_SERVER=https://api.demo.invalid:6443\nRHOAI_EXPECTED_USER=demo-operator\n' >"$dir/repo/.env"
         printf '#!/bin/bash\necho "preflight $*" >>"$FIXTURE/calls"\nexit "$(cat "$FIXTURE/preflight")"\n' >"$dir/repo/deployment/scripts/preflight.sh"
         chmod +x "$dir/repo/deployment/scripts/preflight.sh"
@@ -176,8 +183,7 @@ scenario() {
     left temporary files"; fi
         if [[ -n $errors ]]; then { echo "FAIL $1$errors"; sed 's/^/    | /' "$dir/out"; } >"$dir/result"; else echo "ok   $1" >"$dir/result"; fi
     ) || echo "FAIL $1 stopped" >"$tmp/$1/result"; } &
-    started=$((started + 1))
-    if ((started % 8 == 0)); then wait; fi
+    while (($(jobs -rp | grep -c .) >= 8)); do sleep 0.1; done
 }
 
 # expect <exit code> "<script> <arguments>" <text>... A leading ! means the text must be absent.
@@ -211,6 +217,10 @@ plugins() { jq -e --argjson want "$1" '.resources["Console//cluster"].spec.plugi
     wrong console plugins"; }
 SUBSCRIPTION='.resources["Subscription/openshift-gitops-operator/openshift-gitops-operator"]'
 ARGOCD='.resources["ArgoCD/openshift-gitops/openshift-gitops"]'
+CONTROLLER='.resources["StatefulSet/openshift-gitops/openshift-gitops-application-controller"]'
+MANAGER='.resources["Deployment/openshift-gitops-operator/operator"]'
+save() { cp "$dir/state.json" "$dir/saved"; }
+restore() { cp "$dir/saved" "$dir/state.json"; }
 PROJECT='.resources["AppProject/openshift-gitops/rhai-demo"]'
 
 # ---- Bootstrap ----
@@ -249,7 +259,8 @@ upgrade() {
 }
 skipped_build() { # OLM may offer a later build than the pin.
     expect 0 "$APPROVE"; repin "${pin%.*}.8"; fault no-plan
-    state '.resources["InstallPlan/openshift-gitops-operator/later"] = {kind: "InstallPlan", metadata: {namespace: "openshift-gitops-operator", name: "later"}, spec: {approved: false, clusterServiceVersionNames: ["later.v9"]}}'
+    state '.resources["InstallPlan/openshift-gitops-operator/later"] = {kind: "InstallPlan", metadata: {namespace: "openshift-gitops-operator", name: "later", uid: "uid-later"}, spec: {approved: false, clusterServiceVersionNames: ["later.v9"]}}
+        | '"$SUBSCRIPTION"'.status.installPlanRef = {name: "later", namespace: "openshift-gitops-operator", uid: "uid-later"}'
     limit=1 expect 1 "$BOOT --approve-install-plan ${pin%.*}.8" "OLM offers: later.v9" "!Approved"
 }
 update_available() {
@@ -261,6 +272,8 @@ drift() {
     expect 0 "$APPROVE"; state "$PROJECT.spec.sourceRepos = [\"*\"]"
     expect 1 validate.sh "AppProject rhai-demo differs from Git"
     expect 0 "$BOOT" "AppProject rhai-demo matches Git"
+    state "$PROJECT.spec.syncWindows = [{kind: \"deny\", schedule: \"* * * * *\", duration: \"24h\"}]"
+    expect 1 validate.sh "AppProject rhai-demo differs from Git"
 }
 plugin_disabled() { # Someone turned it off, and another plugin was added.
     expect 0 "$APPROVE"; state '.resources["Console//cluster"].spec.plugins = ["monitoring-plugin", "other-plugin"]'
@@ -302,9 +315,40 @@ arguments() {
 validate_absent() { expect 1 validate.sh "OpenShift GitOps is not installed" "!missing"; unchanged; }
 validate_partial() { expect 2 "$BOOT"; expect 1 validate.sh "AppProject rhai-demo is missing" "OLM reports nothing"; }
 validate_restarting() {
-    expect 0 "$APPROVE"; state "$ARGOCD.status.phase = \"Pending\" | .resources[\"StatefulSet/openshift-gitops/controller\"].status = {}"; mark
-    expect 2 validate.sh "The Argo CD instance is Pending" "workloads are not ready: controller" "!FAIL"; unchanged
+    expect 0 "$APPROVE"; state "$ARGOCD.status.phase = \"Pending\" | $CONTROLLER.status = {}"; mark
+    expect 2 validate.sh "The Argo CD instance is Pending" "not available: openshift-gitops-application-controller" "!FAIL"; unchanged
 }
+validate_controller() { # Missing or stopped is a failure. Starting is not.
+    expect 0 "$APPROVE"; save
+    state "del($CONTROLLER)"; mark; expect 1 validate.sh "Argo CD has no openshift-gitops-application-controller"; unchanged
+    restore; state "$CONTROLLER.spec.replicas = 0 | $CONTROLLER.status = {}"; expect 1 validate.sh "is scaled to zero: openshift-gitops-application-controller"
+    restore; state 'del(.resources["Deployment/openshift-gitops/openshift-gitops-repo-server"])'; expect 1 validate.sh "Argo CD has no openshift-gitops-repo-server"
+    restore; state 'del(.resources["Deployment/openshift-gitops/openshift-gitops-dex-server"])'; expect 0 validate.sh # Sign-in only.
+    restore; state '.resources["Deployment/openshift-gitops/openshift-gitops-dex-server"].status = {}'; expect 2 validate.sh "not available: openshift-gitops-dex-server" "!FAIL"
+    restore; state "del($CONTROLLER) | $ARGOCD.status.phase = \"Pending\""; expect 2 validate.sh "Argo CD is still creating openshift-gitops-application-controller" "!FAIL"
+    restore; expect 0 validate.sh
+}
+validate_operator() {
+    expect 0 "$APPROVE"; save
+    state "del($MANAGER)"; expect 1 validate.sh "$pin has no operator"
+    restore; state "$MANAGER.spec.replicas = 0 | $MANAGER.status = {}"; expect 1 validate.sh "$pin is scaled to zero: operator"
+    restore; state "$MANAGER.status = {}"; expect 2 validate.sh "$pin is installed, but not available: operator" "!FAIL"
+    restore; expect 0 validate.sh "$pin is installed and available"
+}
+validate_automatic() { expect 0 "$APPROVE"; state "$SUBSCRIPTION.spec.installPlanApproval = \"Automatic\""; expect 1 validate.sh "Subscription openshift-gitops-operator differs from Git"; expect 0 "$BOOT"; }
+validate_tracked() { # An Application that also manages bootstrap would fight with it.
+    expect 0 "$APPROVE"; state "$PROJECT.metadata.annotations = {\"argocd.argoproj.io/tracking-id\": \"other:argoproj.io/AppProject:openshift-gitops/rhai-demo\"}"; mark
+    expect 1 validate.sh "AppProject rhai-demo is not managed by this bootstrap"; expect 1 "$BOOT" "AppProject rhai-demo exists"; unchanged
+}
+unrelated_plan() { # Another Subscription waits for the same build, and its plan comes first in the list.
+    expect 2 "$BOOT"
+    state '.resources = {"InstallPlan/openshift-gitops-operator/a-other": {kind: "InstallPlan", metadata: {namespace: "openshift-gitops-operator", name: "a-other", uid: "uid-other", ownerReferences: [{kind: "Subscription", uid: "uid-x"}]},
+        spec: {approval: "Manual", approved: false, clusterServiceVersionNames: ["'"$pin"'"]}, status: {phase: "RequiresApproval"}}} + .resources'
+    expect 0 "$APPROVE" "Approved InstallPlan install-1" "!InstallPlan a-other"
+    jq -e '.resources["InstallPlan/openshift-gitops-operator/a-other"].spec.approved == false' "$dir/state.json" >/dev/null || errors="$errors
+    approved an unrelated InstallPlan"
+}
+no_reference() { expect 2 "$BOOT"; state "del($SUBSCRIPTION.status.installPlanRef)"; mark; limit=1 expect 1 "$APPROVE" "has not named an InstallPlan" "!Approved"; }
 validate_admin() {
     expect 0 "$APPROVE"; state '.resources["ClusterRoleBinding//gitops"].roleRef.name = "cluster-admin"'
     expect 1 validate.sh "The Argo CD controller has cluster-admin"
@@ -349,13 +393,18 @@ functional_foreign_namespace() {
     expect 1 tests/functional.sh "exists without the test Application"; unchanged
 }
 
-for flow in fresh rerun interrupted_operator interrupted_instance upgrade skipped_build update_available drift plugin_disabled plugin_missing plugin_forbidden preflight_blocked preflight_open \
+all="validate_controller validate_operator validate_automatic validate_tracked unrelated_plan no_reference fresh rerun interrupted_operator interrupted_instance upgrade skipped_build update_available drift plugin_disabled plugin_missing plugin_forbidden preflight_blocked preflight_open \
     foreign_subscription foreign_instance foreign_namespace foreign_project wrong_server unreadable conflict mixed_plan csv_failed no_plan \
     no_instance wrong_pin arguments validate_absent validate_partial validate_restarting validate_admin validate_group_admin validate_second_instance \
     validate_other_project validate_unreadable functional functional_pinned functional_unpublished functional_old_revision functional_no_heal \
-    functional_tracking functional_no_github functional_foreign functional_foreign_namespace; do
-    scenario "$flow" "$flow"
-done
+    functional_tracking functional_no_github functional_foreign functional_foreign_namespace"
+# Helpers are functions too, so only the names above count as scenarios.
+# shellcheck disable=SC2086
+known=" $(echo $all) "
+for flow; do [[ $known == *" $flow "* ]] || { echo "No scenario is named $flow"; exit 1; }; done
+if (($#)); then all=$*; fi
+for flow in $all; do declare -F "$flow" >/dev/null || { echo "Scenario $flow is not defined"; exit 1; }; done
+for flow in $all; do scenario "$flow" "$flow"; done
 wait
 
 status=0 count=0

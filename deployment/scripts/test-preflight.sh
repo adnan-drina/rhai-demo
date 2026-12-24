@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Offline tests for preflight.sh. Uses synthetic data, fake oc and curl clients and disposable directories.
-# Usage: bash deployment/scripts/test-preflight.sh
+# Usage: bash deployment/scripts/test-preflight.sh [<scenario name prefix>...]
 # Side effects: temporary files only, removed on exit. Never contacts a cluster. Exit codes: 0 passed, 1 failed.
 set -euo pipefail
 
 scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null && pwd -P)
+only=$*
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/rhai-preflight-test.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 
@@ -155,6 +156,14 @@ def reversed: .api.subscriptions.items |= reverse;
 def halfinstalled($package): .api.subscriptions.items += [{metadata: {namespace: "elsewhere", name: $package}, spec: {name: $package, channel: "beta"}, status: {}}];
 def nogpus: .api.nodes.items[-1].status.allocatable = {};
 def records($names): {items: ($names | map({metadata: {name: .}}))};
+# The three observability Operators as OLM records them. Two name their builds differently from their package.
+def named($package): {"cluster-observability-operator": "cluster-observability-operator.v1.5.8", "opentelemetry-product": "opentelemetry-operator.v0.158.0-1", "tempo-product": "tempo-operator.v0.22.0-7"}[$package];
+def observe($package): install($package; "stable") | renamecsv($package; named($package));
+def observability: settled | observe("cluster-observability-operator") | observe("opentelemetry-product") | observe("tempo-product");
+def remove($package): unsubscribe($package) | .api.clusterserviceversions.items |= map(select(.metadata.name != named($package)));
+# A CSV that outlived its Subscription and lost its package label.
+def leftbehind($name): .api.clusterserviceversions.items += [{metadata: {namespace: "elsewhere", name: $name}, status: {phase: "Succeeded"}}];
+def property($package): {"operatorframework.io/properties": ({properties: [{type: "olm.package", value: {packageName: $package}}]} | tojson)};
 '
 
 # ---- Runner ----
@@ -187,7 +196,11 @@ cluster: {controlPlaneNodes: 3, baseWorkers: {count: 4, instanceType: m5a.4xlarg
 options: {precreateUsers: false, enableOpenShiftLightspeed: $lightspeed_requested}
 YAML
     cp -R "$tmp/template/.git" "$dir/repo/.git"
+    # The pinned builds in Git tell how each package names its CSV.
+    mkdir -p "$dir/repo/$observability"
+    cp "$scripts/../../$observability/"*-subscription.yaml "$dir/repo/$observability/"
 }
+observability=gitops/01-enterprise-ai-platform/observability/operators/manifests
 
 run() {
     local dir="$tmp/$1" code=0
@@ -225,13 +238,21 @@ verify() {
     fi
 }
 
-# scenario <name> <exit code> <jq change> <expected text>... Eight run at a time.
-names="" started=0
+# selected <name>: whether to run it. Without arguments, all run. Remembers which prefixes match a scenario.
+matched=" "
+selected() {
+    local prefix code=1
+    [[ -n $only ]] || return 0
+    for prefix in $only; do [[ $1 != "$prefix"* ]] || { matched="$matched$prefix "; code=0; }; done
+    return "$code"
+}
+# scenario <name> <exit code> <jq change> <expected text>... Ten run at a time.
+names=""
 scenario() {
+    selected "$1" || return 0
     names="$names $1"
     { setup "$1" "$3"; run "$1" --environment "$scenario_env"; verify "$1" "$2" "${@:4}"; } &
-    started=$((started + 1))
-    if ((started % 8 == 0)); then wait; fi
+    while (($(jobs -rp | grep -c .) >= 10)); do sleep 0.1; done
 }
 
 # ---- Scenarios ----
@@ -461,7 +482,7 @@ scenario csv-failed 1 'settled | ours | editcsv("openshift-gitops-operator"; .st
 # OLM cuts the label of a long package and namespace to 63 characters.
 long='settled | install("cluster-observability-operator"; "stable")
     | (.api.subscriptions.items[-1], .api.clusterserviceversions.items[-1]).metadata.namespace = "openshift-cluster-observability-operator"'
-scenario csv-long-label 0 "$long"' | editcsv("cluster-observability-operator"; .metadata.labels = {"operators.coreos.com/cluster-observability-operator.openshift-cluster-observability": ""})' \
+scenario csv-long-label 2 "$long"' | editcsv("cluster-observability-operator"; .metadata.labels = {"operators.coreos.com/cluster-observability-operator.openshift-cluster-observability": ""})' \
     "PASS      cluster-observability-operator runs on stable" "!identifies another package"
 scenario csv-long-label-other 2 "$long"' | editcsv("cluster-observability-operator"; .metadata.labels = {"operators.coreos.com/cluster-observability-other.openshift-cluster-observability-o": ""})' \
     "WARN      The cluster-observability-operator subscription references a CSV that identifies another package"
@@ -471,6 +492,32 @@ scenario csv-other-package-lightspeed 2 'aiops | othercsv("lightspeed-operator")
 scenario csv-other-package-cert-manager 2 'settled | editcsv("cert-manager.v1"; .metadata.labels = {"operators.coreos.com/unrelated.cert-manager-operator": ""})' \
     "WARN      The openshift-cert-manager-operator subscription references a CSV" "$PROCEEDS" "!PASS      cert-manager Operator"
 scenario csv-other-package-component 2 'settled | install("nfd"; "stable") | othercsv("nfd")' "WARN      The nfd subscription references a CSV" "Affects: platform-node-feature-discovery" "$PROCEEDS" "!nfd runs on"
+
+# One component with three Operators.
+OBS=platform-observability-operators
+scenario observability-complete 0 observability "PASS      cluster-observability-operator runs on stable" "PASS      opentelemetry-product runs on stable" "PASS      tempo-product runs on stable" "!$OBS" "$PROCEEDS"
+scenario observability-none 0 settled "platform-node-feature-discovery, $OBS." "!is partly installed" "!$OBS, $OBS"
+for package in cluster-observability-operator opentelemetry-product tempo-product; do
+    scenario "observability-without-$package" 2 "observability | remove(\"$package\")" "WARN      $OBS is partly installed. Missing: $package" "Affects: $OBS" "1 warnings" "$PROCEEDS" "!$package runs on"
+    scenario "observability-only-$package" 2 "settled | observe(\"$package\")" "WARN      $OBS is partly installed. Missing: " "PASS      $package runs on stable" "$PROCEEDS" "!Missing: $package" "!, $package"
+    scenario "observability-orphaned-$package" 2 "observability | unsubscribe(\"$package\") | editcsv(named(\"$package\"); .metadata.labels = {})" \
+        "WARN      $package is installed (Succeeded) without a subscription" "Affects: $OBS" "$PROCEEDS" "!is partly installed" "!not installed yet: platform-kueue, platform-node-feature-discovery, $OBS"
+    scenario "observability-leftover-$package" 2 "settled | leftbehind(named(\"$package\"))" "WARN      $package is installed (Succeeded) without a subscription" "WARN      $OBS is partly installed. Missing: " "!Missing: $package" "$PROCEEDS"
+    scenario "observability-failed-$package" 1 "observability | editcsv(named(\"$package\"); .status.phase = \"Failed\")" "FAIL      $package on stable is Failed" "Affects: $OBS" "$PROCEEDS" "!is partly installed"
+    scenario "observability-copied-$package" 0 "settled | leftbehind(named(\"$package\")) | editcsv(named(\"$package\"); .metadata.labels = {\"olm.copiedFrom\": \"other\"})" "$OBS." "!without a subscription" "!partly"
+    scenario "observability-unlabelled-$package" 0 "observability | editcsv(named(\"$package\"); .metadata.labels = {})" "PASS      $package runs on stable" "$PROCEEDS"
+    scenario "observability-elsewhere-$package" 2 "observability | leftbehind(named(\"$package\"))" "WARN      $package is also installed outside its subscription’s namespace" "$PROCEEDS"
+done
+scenario observability-pending 1 'observability | remove("tempo-product") | halfinstalled("tempo-product")' "FAIL      tempo-product on beta is NotInstalled" "Affects: $OBS" "$PROCEEDS" "!is partly installed"
+# The community Operators name their builds alike and define the same APIs.
+scenario observability-community 2 'settled | leftbehind(named("tempo-product")) | editcsv(named("tempo-product"); .metadata.annotations = property("tempo-operator"))' \
+    "WARN      A CSV named like a build of tempo-product identifies another package" "Affects: $OBS" "$PROCEEDS" "!tempo-product is installed" "!not installed yet: platform-kueue, platform-node-feature-discovery, $OBS"
+scenario observability-mismatched 2 'observability | editcsv(named("opentelemetry-product"); .metadata.annotations = property("opentelemetry-operator"))' \
+    "WARN      The opentelemetry-product subscription references a CSV that identifies another package" "$PROCEEDS" "!opentelemetry-product runs on"
+scenario observability-similar-name 0 'settled | leftbehind("tempo-operator-extras.v1.0.0") | leftbehind("tempo-operator.version")' "$OBS." "!tempo-product"
+scenario leftover-without-v 2 'settled | leftbehind("rhods-operator.3.6.0") | leftbehind("nfd.5.0.0-1")' "WARN      rhods-operator is installed (Succeeded) without a subscription" "WARN      nfd is installed (Succeeded) without a subscription" "$PROCEEDS"
+scenario leftover-cert-manager 2 'settled | unsubscribe("openshift-cert-manager-operator") | .api.clusterserviceversions.items |= map(select(.metadata.name != "cert-manager.v1")) | leftbehind("cert-manager-operator.v1.21.1")' \
+    "WARN      openshift-cert-manager-operator is installed (Succeeded) without a subscription" "$PROCEEDS" "!runs without the Red Hat Operator"
 
 # Missing evidence is never a success.
 for client in unknown 9 v9.x 9.beta; do
@@ -505,31 +552,40 @@ wait
 scenario_env=test-env
 
 # Cases that change the invocation or the checkout.
-names="$names rerun no-env no-tool unknown-environment bad-catalog gate-proceeds gate-blocked gate-review"
-{ setup gate-proceeds 'settled | nogpus'; run gate-proceeds --environment test-env --for-bootstrap; verify gate-proceeds 0 "1 blocking" "$PROCEEDS"; } &
-{ setup gate-blocked 'settled | .api.clusteroperators.items[0].status.conditions[0].status = "False"'; run gate-blocked --for-bootstrap --environment test-env; verify gate-blocked 1 "$BLOCKED"; } &
-{ setup gate-review 'settled | bootstrapped | foreign("else"; [])'; run gate-review --environment test-env --for-bootstrap; verify gate-review 2 "$REVIEW"; } &
-{ setup rerun .; run rerun --environment test-env; mv "$tmp/rerun/out" "$tmp/rerun/first"; : >"$tmp/rerun/calls"; run rerun --environment test-env
-  verify rerun 2 "$PROCEEDS"; cmp -s "$tmp/rerun/first" "$tmp/rerun/out" || echo "FAIL rerun output differs" >"$tmp/rerun/result"; } &
-{ setup no-env .; rm "$tmp/no-env/repo/.env"; run no-env --environment test-env; verify no-env 1 "no usable .env" "Stopped"; } &
-{ setup no-tool .; mkdir "$tmp/partial"; cp -R "$tmp/bin/." "$tmp/partial/"; rm "$tmp/partial/jq"
-  TEST_PATH="$tmp/partial" run no-tool --environment test-env; verify no-tool 1 "Missing local tools: jq" "Stopped"; } &
-{ setup unknown-environment .; run unknown-environment --environment ../test-env; verify unknown-environment 1 "Unknown environment" "Usage:"; } &
-{ setup bad-catalog .; echo 'products: [' >"$tmp/bad-catalog/repo/versions.yaml"; run bad-catalog --environment test-env; verify bad-catalog 1 "invalid YAML"; } &
+# flow <name>: run the function of this name.
+flow() {
+    selected "$1" || return 0
+    names="$names $1"
+    "$1" &
+}
+gate-proceeds() { setup gate-proceeds 'settled | nogpus'; run gate-proceeds --environment test-env --for-bootstrap; verify gate-proceeds 0 "1 blocking" "$PROCEEDS"; }
+gate-blocked() { setup gate-blocked 'settled | .api.clusteroperators.items[0].status.conditions[0].status = "False"'; run gate-blocked --for-bootstrap --environment test-env; verify gate-blocked 1 "$BLOCKED"; }
+gate-review() { setup gate-review 'settled | bootstrapped | foreign("else"; [])'; run gate-review --environment test-env --for-bootstrap; verify gate-review 2 "$REVIEW"; }
+rerun() { setup rerun .; run rerun --environment test-env; mv "$tmp/rerun/out" "$tmp/rerun/first"; : >"$tmp/rerun/calls"; run rerun --environment test-env
+  verify rerun 2 "$PROCEEDS"; cmp -s "$tmp/rerun/first" "$tmp/rerun/out" || echo "FAIL rerun output differs" >"$tmp/rerun/result"; }
+no-env() { setup no-env .; rm "$tmp/no-env/repo/.env"; run no-env --environment test-env; verify no-env 1 "no usable .env" "Stopped"; }
+no-tool() { setup no-tool .; mkdir "$tmp/partial"; cp -R "$tmp/bin/." "$tmp/partial/"; rm "$tmp/partial/jq"
+  TEST_PATH="$tmp/partial" run no-tool --environment test-env; verify no-tool 1 "Missing local tools: jq" "Stopped"; }
+unknown-environment() { setup unknown-environment .; run unknown-environment --environment ../test-env; verify unknown-environment 1 "Unknown environment" "Usage:"; }
+bad-catalog() { setup bad-catalog .; echo 'products: [' >"$tmp/bad-catalog/repo/versions.yaml"; run bad-catalog --environment test-env; verify bad-catalog 1 "invalid YAML"; }
+bad-subscription() { setup bad-subscription .; echo 'kind: [' >"$tmp/bad-subscription/repo/$observability/extra.yaml"; run bad-subscription --environment test-env; verify bad-subscription 1 "An Operator Subscription in gitops/ is invalid" "Stopped"; }
+for name in rerun no-env no-tool unknown-environment bad-catalog bad-subscription gate-proceeds gate-blocked gate-review; do flow "$name"; done
 wait
 
 # A rejected login must never reach the API.
 for name in insecure-login bad-tls no-env; do
+    [[ -d $tmp/$name ]] || continue
     if grep -qE '^(whoami|get|auth)' "$tmp/$name/calls"; then echo "FAIL $name contacted the cluster" >"$tmp/$name/result"; fi
 done
 
 for name in demo-wrong-server demo-wrong-user; do
+    [[ -d $tmp/$name ]] || continue
     if grep -qE '^(get|auth) ' "$tmp/$name/calls"; then echo "FAIL $name queried resources" >"$tmp/$name/result"; fi
 done
 
 # Compare whole reports, so that no finding depends on the order in which the API lists subscriptions.
 for name in gpu-conflict gpu-conflict-incomplete gpu-conflict-no-capacity gpu-conflict-rolling-out; do
-    cmp -s "$tmp/$name/out" "$tmp/$name-reversed/out" || echo "FAIL $name-reversed differs from $name" >"$tmp/$name-reversed/result"
+    [[ ! -d $tmp/$name ]] || cmp -s "$tmp/$name/out" "$tmp/$name-reversed/out" || echo "FAIL $name-reversed differs from $name" >"$tmp/$name-reversed/result"
 done
 
 status=0 count=0
@@ -538,5 +594,6 @@ for name in $names; do
     cat "$tmp/$name/result" || status=1
     grep -q '^ok ' "$tmp/$name/result" || status=1
 done
+for prefix in $only; do [[ $matched == *" $prefix "* ]] || { echo "No scenario name starts with: $prefix"; status=1; }; done
 echo "$count scenarios"
 exit "$status"

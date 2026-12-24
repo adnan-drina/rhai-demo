@@ -2,7 +2,7 @@
 name: review-gitops-change
 metadata:
   author: rhai-demo
-  version: 1.1.0
+  version: 1.1.1
   skill-group: Architecture
 description: >
   Use when reviewing Kustomize, Argo CD Applications, Operator configuration or changes to the platform lifecycle, including installation, upgrades and removal.
@@ -10,7 +10,7 @@ description: >
 
 # Review a GitOps or lifecycle change
 
-Review without deploying. Read [GitOps rules](../../../gitops/AGENTS.md) and [the lifecycle checklist](../../../CONTRIBUTING.md#platform-lifecycle). Use [review-module-boundaries](../review-module-boundaries/SKILL.md) when ownership or dependencies change.
+Review without deploying. Start from the reported [validation](../../../CONTRIBUTING.md#report-and-review) and repeat a check only when you doubt it or its assumptions changed. Read [GitOps rules](../../../gitops/AGENTS.md) and [the lifecycle checklist](../../../CONTRIBUTING.md#platform-lifecycle). Use [review-module-boundaries](../review-module-boundaries/SKILL.md) when ownership or dependencies change.
 
 1. Identify affected profiles, the component owner, the Application source and the actual Git pin. Compare current and proposed behavior. For product changes verify release-specific documentation, lifecycle phase, known issues, compatibility and update path. Flag unknown support and missing recovery evidence before rollout.
 2. Check `spec.source.path` against the component’s `manifests/` or selected overlay in a numbered GitOps module or `gitops/demos/`. Run `oc kustomize <source-path>` locally for each affected component and variant. Compare before and after identities by API group, kind, namespace and name across the profile. Check omitted files, duplicate YAML keys, orphaned resources, lost sync options and unexpected deletions. Account for generated names and scoped patches.

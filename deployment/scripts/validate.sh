@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Check deployed components and everything they require. Read-only. See deployment/README.md.
-# Usage: ./validate.sh --component <ID>... [--readiness]
+# Usage: ./deployment/scripts/validate.sh --component <ID>... [--readiness]
 #   --readiness  Check only what dependent components need.
 # Exit codes: 0 passed, 1 failed, 2 pending.
 set -euo pipefail
-# shellcheck source=deployment/scripts/components.sh
-source "$(dirname "${BASH_SOURCE[0]}")/deployment/scripts/components.sh"
+# shellcheck source=components.sh
+source "$(dirname "${BASH_SOURCE[0]}")/components.sh"
 
 selection="" mode=""
 while (($#)); do

@@ -125,15 +125,16 @@ def copied: (.metadata.labels // {} | has("olm.copiedFrom")) or .status.reason =
 def packages: [(.metadata.labels // {} | keys[] | select(startswith("operators.coreos.com/")) | ltrimstr("operators.coreos.com/")),
     (.metadata.annotations["operatorframework.io/properties"] // "{}" | fromjson? | .properties[]? | select(.type == "olm.package") | .value.packageName)];
 def names($package; $ns): . == $package or . == ("\($package).\($ns)" | .[:63] | sub("[-._]+$"; ""));
-def installs($package): select(copied | not) | .metadata.namespace as $ns | .metadata.name as $name | packages as $known
-    | select(any($known[]; names($package; $ns)) or ($known == [] and ($name == $package or ($name | startswith("\($package).v")))));
+def build($package): .metadata.name | . == $package or (split(".") | .[0] == ($builds[$package] // $package) and (.[1] // "" | test("^v?[0-9]")));
+def installs($package): select(copied | not) | .metadata.namespace as $ns | packages as $known
+    | select(any($known[]; names($package; $ns)) or ($known == [] and build($package)));
 def counted: group_by(.) | map("\(length) × \(.[0])") | join(", ");
 '
 # query <key> <filter> [jq arguments]
 query() {
     local key=$1 filter=$2
     shift 2
-    jq -r "$@" "$JQ_DEFS $filter" "$work/$key.json"
+    jq -r --argjson builds "$builds" "$@" "$JQ_DEFS $filter" "$work/$key.json"
 }
 
 has_crd() { grep -qE "/($1)\$" "$work/crds"; }
@@ -191,6 +192,10 @@ check_local() {
         and (.options.enableOpenShiftLightspeed | type == "boolean") and (.options.precreateUsers | type == "boolean")' \
         "$work/environment.json" >/dev/null ||
         stop "environment.yaml lacks an expected field" "Compare it with the rhdp-aws definition."
+    # Some Operators name their builds differently from their package. The builds pinned in Git show how. RHDP supplies cert-manager, so Git has no pin for it.
+    builds=$(ruby -E UTF-8 -ryaml -rjson -e 'found = Dir[ARGV[0]].flat_map { |f| YAML.load_stream(File.read(f)).select { |r| r.is_a?(Hash) && r["kind"] == "Subscription" } }
+        puts JSON.generate(found.to_h { |r| [r["spec"]["name"], r["spec"]["startingCSV"].split(".")[0]] }.merge("openshift-cert-manager-operator" => "cert-manager-operator"))' \
+        "$root/gitops/**/manifests/**/*.yaml" 2>/dev/null) || stop "An Operator Subscription in gitops/ is invalid" "Restore the file from Git."
     jq -e '.products.openshift.version | type == "string"' "$work/versions.json" >/dev/null ||
         stop "versions.yaml has no approved OpenShift release" "Ask the project owner to select a target."
     report PASS "Tools, environment definition and version catalog are available"
@@ -553,17 +558,18 @@ api_for() {
 #   unknown    apparently absent, but the APIs could not be read
 #   leftover   only APIs remain
 #   orphaned   installed without a subscription
+#   conflicting  no subscription, but a CSV named like a build of this package identifies another one
 #   ambiguous  several subscriptions, or an installed version outside the subscription's namespace
 #   mismatched the subscription references a CSV whose package metadata names another Operator
 #   unproven   the subscription references a CSV whose package cannot be established
 # Copied CSVs never count, so a subscription that references only a copy is NotInstalled.
-# OLM labels each installed CSV with its package and namespace, cut to the 63 characters that a label allows. Without that evidence, a matching CSV name still counts.
+# OLM labels each installed CSV with its package and namespace, cut to the 63 characters that a label allows. Without that evidence, the name of the build counts.
 operator_state() {
     local state api
-    state=$(jq -rn --arg package "$1" --slurpfile subs "$work/subscriptions.json" --slurpfile csvs "$work/csvs.json" "$JQ_DEFS"'
+    state=$(jq -rn --arg package "$1" --argjson builds "$builds" --slurpfile subs "$work/subscriptions.json" --slurpfile csvs "$work/csvs.json" "$JQ_DEFS"'
         [$subs[0].items[] | select(.spec.name == $package)] as $found
         | [$csvs[0].items[] | installs($package)] as $installed
-        | if $found == [] then (if $installed == [] then "absent" else "orphaned" end)
+        | if $found == [] then (if $installed != [] then "orphaned" elif any($csvs[0].items[]; (copied | not) and build($package)) then "conflicting" else "absent" end)
           else $found[0] as $s
           | if ($found | length) > 1 or any($installed[]; .metadata.namespace != $s.metadata.namespace) then "ambiguous"
             else [$csvs[0].items[] | select(.metadata.name == $s.status.installedCSV and .metadata.namespace == $s.metadata.namespace and (copied | not))][0] as $csv
@@ -595,6 +601,7 @@ unresolved() {
         orphaned)
             found=$(query csvs '[.items[] | installs($package) | .status.phase // "unknown"] | unique | join(", ")' --arg package "$1")
             report WARN "$1 is installed ($found) without a subscription" "$3" "Identify what installed it and who owns it. Preflight removes nothing." ;;
+        conflicting) report WARN "A CSV named like a build of $1 identifies another package" "$3" "Identify that Operator and its owner. Both can define the same APIs." ;;
         mismatched) report WARN "The $1 subscription references a CSV that identifies another package" "$3" "Inspect the subscription and its installed CSV. Preflight changes neither." ;;
         unproven) report PENDING "The package of the CSV that the $1 subscription references is not established" "$3" "Inspect the CSV’s package label and properties." ;;
         leftover) report WARN "APIs of $1 remain without an installed version" "$3" "Identify the earlier installation and its remaining resources." ;;
@@ -794,7 +801,7 @@ check_gpu_capacity() {
         case "$operator" in
             absent | leftover) ;;
             unknown) operator=unreadable ;;
-            orphaned | ambiguous | mismatched | unproven) operator=unresolved ;;
+            orphaned | conflicting | ambiguous | mismatched | unproven) operator=unresolved ;;
             *) read -r _ operator _ <<<"$operator" ;;
         esac
     fi
@@ -859,15 +866,16 @@ check_gpu_workers() {
 }
 
 check_platform_components() {
-    local package component approved state channel phase owned absent=""
+    local package component approved state channel phase owned absent="" missing="" found=" "
     section "Provisioned by this project · Operators and services"
     if loaded subscriptions "Operator subscriptions" "platform-core" && loaded csvs "Installed Operators" "platform-core"; then
         while read -r package component approved; do
             state=$(operator_state "$package")
             if [[ $state == absent ]]; then
-                [[ "$absent," == *" $component,"* ]] || absent="$absent, $component"
+                missing="$missing$component $package"$'\n'
                 continue
             fi
+            found="$found$component "
             if unresolved "$package" "$state" "$component"; then continue; fi
             read -r channel phase owned <<<"$state"
             if [[ $phase != Succeeded ]]; then
@@ -888,6 +896,16 @@ check_platform_components() {
             "cluster-observability-operator platform-observability-operators \(channel("cluster-observability"))",
             "opentelemetry-product platform-observability-operators \(channel("opentelemetry"))",
             "tempo-product platform-observability-operators \(channel("tempo"))"' "$work/versions.json")
+        # A component without any of its Operators awaits its deployment. One with only some of them is incomplete.
+        while read -r state component package; do
+            if [[ $state == partly ]]; then
+                report WARN "$component is partly installed. Missing: $package" "$component" "Rerun its deployment if it was interrupted. Otherwise find out what removed the Operator."
+            else
+                absent="$absent, $component"
+            fi
+        done < <(jq -rn --arg missing "$missing" --arg found "$found" '[$missing | split("\n")[] | select(. != "") | split(" ")] as $all
+            | reduce $all[][0] as $c ([]; if index($c) then . else . + [$c] end) | .[] as $c
+            | "\(if $found | contains(" \($c) ") then "partly" else "absent" end) \($c) \([$all[] | select(.[0] == $c) | .[1]] | join(", "))"')
         [[ -z $absent ]] || report EXPECTED "Operators not installed yet: ${absent#, }."
     fi
     if [[ ! -s "$work/crds" ]]; then

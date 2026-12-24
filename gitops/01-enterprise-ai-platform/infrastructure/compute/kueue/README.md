@@ -17,17 +17,17 @@ No other component. The Operator needs cert-manager, which RHDP supplies. [prefl
 Review the plan, deploy, then approve the build. [Deployment](../../../../../deployment/README.md#deploy-a-component) explains the commands and exit codes.
 
 ```bash
-./deploy.sh --component platform-kueue --plan
+./deployment/scripts/deploy.sh --component platform-kueue --plan
 ```
 
 ```bash
-./deploy.sh --component platform-kueue --approve-install-plan kueue-operator.v1.5.1
+./deployment/scripts/deploy.sh --component platform-kueue --approve-install-plan kueue-operator.v1.5.1
 ```
 
 ## Verify
 
 ```bash
-./validate.sh --component platform-kueue
+./deployment/scripts/validate.sh --component platform-kueue
 ```
 
 [validate.sh](validate.sh) checks that the pinned build is installed and available and that the `kueues.kueue.openshift.io` API is served. This is the readiness that Core needs. Admission and quotas are tested after Core.

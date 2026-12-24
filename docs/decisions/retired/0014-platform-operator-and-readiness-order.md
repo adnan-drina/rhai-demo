@@ -8,10 +8,10 @@ Operator ordering and Platform ownership govern the same dependency graph. Keepi
 
 ## Decision
 
-The owner consolidated this decision into [ADR 0013](0013-protected-platform-architecture.md). Use that record for current guidance.
+The owner consolidated this decision into [ADR 0013](../0013-protected-platform-architecture.md). Use that record for current guidance.
 
 ## Consequences
 
 This number remains reserved. Git retains the original decision and its rationale.
 
-[Current decisions and approval process](../../PROJECT.md)
+[Current decisions and approval process](../../../PROJECT.md)

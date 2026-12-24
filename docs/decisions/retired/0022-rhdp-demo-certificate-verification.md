@@ -8,10 +8,10 @@ The RHDP API exception belongs alongside the general certificate policy so agent
 
 ## Decision
 
-The owner consolidated this decision into [ADR 0019](0019-lightweight-demo-security.md). Use that record for current guidance.
+The owner consolidated this decision into [ADR 0019](../0019-lightweight-demo-security.md). Use that record for current guidance.
 
 ## Consequences
 
 This number remains reserved. Git retains the original decision and its rationale.
 
-[Current decisions and approval process](../../PROJECT.md)
+[Current decisions and approval process](../../../PROJECT.md)

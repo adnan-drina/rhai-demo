@@ -35,7 +35,7 @@ The first real run creates the Subscription and stops with exit code 2, because 
 ./gitops/bootstrap/bootstrap.sh --environment rhdp-aws --approve-install-plan openshift-gitops-operator.v1.23.1
 ```
 
-The script approves only an InstallPlan that contains exactly this build and nothing else, and only if Git pins the same build. It then waits for the Operator and the instance, applies the project settings and runs the validation. If the approved build is known in advance, start with this command and skip the second one.
+The script approves only the InstallPlan that our own Subscription names, and only if it contains exactly this build and Git pins the same one. It leaves every other plan alone. If the evidence is missing or out of date, it waits. If it conflicts, it stops. It then waits for the Operator and the instance, applies the project settings and runs the validation. If the approved build is known in advance, start with this command and skip the second one.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -47,7 +47,7 @@ Rerun the same command after an interruption. Each run checks the cluster and us
 
 ## Verify
 
-`validate.sh` is read-only. It checks the installation against Git, the installed build, workload health, tracking settings, the console plugin and controller permissions.
+`validate.sh` is read-only. It checks the installation against Git, the installed build, tracking settings, the console plugin and controller permissions. The Operator’s Deployment and Argo CD’s application controller, repository server, API server and Redis must exist and run. If one is missing or scaled to zero, validation fails. If one is still starting, it reports exit code 2.
 
 ```bash
 ./gitops/bootstrap/validate.sh
@@ -73,6 +73,7 @@ bash gitops/bootstrap/tests/test-bootstrap.sh
 - Set `targetRevision` to `refs/heads/main` for development or the approved commit SHA for a release, as described in [CONTRIBUTING](../../CONTRIBUTING.md#argo-cd-revisions).
 - Set `automated: {prune: false, selfHeal: true}`. Removal is a separate, approved operation.
 - Leave out the `resources-finalizer.argocd.argoproj.io` finalizer. With it, deleting an Application also deletes its resources. Only the smoke test uses it.
+- Add no other setting. Validation compares the complete Application, because an extra field such as `automated.enabled: false` or `ignoreDifferences` can turn reconciliation off while the status still looks healthy.
 - The AppProject allows two cluster-scoped kinds, `Namespace` and `GatewayClass`. A component that needs another adds it to [app-project.yaml](manifests/instance/app-project.yaml) in the same reviewed change. Rerun `bootstrap.sh` to apply it.
 - If the controller lacks a permission, add a narrow rule to [controller-role.yaml](manifests/instance/controller-role.yaml), as [Red Hat describes](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/deploy-gitops_additional_permissions_for_cluster_config). Validation fails if the controller has `cluster-admin`.
 
@@ -80,7 +81,7 @@ bash gitops/bootstrap/tests/test-bootstrap.sh
 
 - **Restart** — Run preflight and then `validate.sh`. Exit code 2 usually means that pods are still starting. Bootstrap needs no rerun if validation passes.
 - **Argo CD sign-in** — Argo CD gives its administrator role to the OpenShift groups `cluster-admins` and `system:cluster-admins`. An administrator without one of them sees no Applications. On a new cluster create the group with `oc adm groups new cluster-admins <your-user>`, then sign in to Argo CD again. The group stays out of Git because it names an account.
-- **Drift** — Bootstrap resources do not heal themselves. `validate.sh` reports a difference and `bootstrap.sh` restores the state in Git. It also enables the console plugin again if someone turned it off.
+- **Drift** — Bootstrap resources do not heal themselves. `validate.sh` reports a difference and `bootstrap.sh` restores the state in Git. It cannot remove a setting that someone added to the AppProject, such as a sync window. Remove that yourself. It also enables the console plugin again if someone turned it off.
 - **Upgrade** — Follow [ADR 0015](../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). Change `startingCSV`, and for a new minor release also `channel` and [versions.yaml](../../versions.yaml). Review the release notes, then run `bootstrap.sh` with `--approve-install-plan` for the new build. Finish with both verification scripts.
 - **Later builds** — `validate.sh` lists an available update as information. `startingCSV` selects the first build only. For upgrades OLM chooses the next build and may skip the pinned one. Bootstrap then approves nothing and reports what OLM offers.
 - **Replacement cluster** — Repeat [Deploy](#deploy). No state is carried over. If the catalog no longer offers the pinned build, bootstrap times out and says so. Choose a new pin under ADR 0015.
@@ -99,7 +100,7 @@ bash gitops/bootstrap/tests/test-bootstrap.sh
 | --- | --- | --- | --- | --- |
 | Operator installation | [CLI installation](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/install-installing_gitops_operator_using_cli) in `openshift-gitops-operator`, with monitoring label | Same resources in [operator/](manifests/operator/) | Live. The build is `Succeeded` and its pods run in both namespaces. | Aligned |
 | Channel | [Versioned channels](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/install-installing_openshift_gitops) for a specific release. The example uses `latest`. | `gitops-1.23` in [subscription.yaml](manifests/operator/subscription.yaml) | Live. Compared with `versions.yaml` on every run. | Aligned |
-| Update approval | The example uses `Automatic`. OpenShift also supports [manual approval](https://docs.redhat.com/en/documentation/openshift_container_platform/4.19/html/operators/administrator-tasks). | `Manual`, approved by the owner in Task 002 for controlled upgrades. The Operator has its own namespace, so an approval affects no other Operator. | Live. One InstallPlan, for the pinned build only, was approved. No OpenShift 5.0 page was found. The CLI command matches a [current Red Hat example](https://docs.redhat.com/en/documentation/openshift_sandboxed_containers/1.14/upgrade-upgrade_osc_azure_workload_identity). | Aligned |
+| Update approval | The example uses `Automatic`. OpenShift 5.0 also supports [manual approval](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/extend-olm_approving_pending_upgrade_3) in the web console. | `Manual`, approved by the owner in Task 002 for controlled upgrades. The Operator has its own namespace, so an approval affects no other Operator. | Live. One InstallPlan, for the pinned build only, was approved. The script sets the same approval from the command line, as in a [current Red Hat example](https://docs.redhat.com/en/documentation/openshift_sandboxed_containers/1.14/upgrade-upgrade_osc_azure_workload_identity). | Aligned |
 | Argo CD instance | [Default instance](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/configure-con_setting_up_argocd_instance) in `openshift-gitops`, cluster-scoped | Used as created. No second instance. | Live. `Available`, with all seven workloads ready. | Aligned |
 | Controller permissions | [Do not elevate](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/deploy-gitops_using_argo_cd_instance_to_manage_cluster_scoped_resources) without need. [Add rules](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/deploy-gitops_additional_permissions_for_cluster_config) for further resources. | The Operator’s own role, plus creating and updating a `GatewayClass` for `platform-maas-operators`. It cannot delete one. | Live. The Operator’s role lacks this permission. With the addition Argo CD created the class. | Aligned |
 | Project boundary | [Restrict the default AppProject](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/configure-con_setting_up_argocd_instance) when people without admin rights create Applications | Separate `rhai-demo` project in [app-project.yaml](manifests/instance/app-project.yaml): one repository, this cluster, no GitOps namespaces. The default project is unchanged because only administrators create Applications. | Live. Repository access and one Application work through this project. Rejection of other repositories, kinds or namespaces is not tested. | Aligned |
@@ -113,5 +114,6 @@ There are no deviations.
 - The Operator’s default controller role can change RBAC and impersonate service accounts. In practice it can reach cluster administration, so Red Hat warns against giving others access to `openshift-gitops`. The AppProject is the working boundary. Treat write access to `main` as administrator access to the cluster.
 - The AppProject blocks namespaced resources in the two GitOps namespaces. It does not restrict which `Namespace` objects a component may define.
 - Argo CD reads `main` from public GitHub over HTTPS. Without GitHub access, running components are unaffected but receive no changes.
-- Red Hat’s documentation does not describe the format of the tracking annotation. The smoke test checks the format that Argo CD’s own documentation describes.
+- Red Hat’s documentation does not describe the format of the tracking annotation. Our checks expect the format in Argo CD’s own documentation. All 17 component resources matched it on 2026-12-24.
+- No Red Hat page was found for the fields that link a Subscription to its InstallPlan. The approval check follows [OLM’s source](https://github.com/operator-framework/operator-lifecycle-manager/blob/master/pkg/controller/operators/catalog/operator.go), and the completed plans on the cluster match it. The check itself has not approved a live plan yet.
 - The simulated tests rely on our reading of the products. Live runs matched them for installation, rerun and reconciliation. Interruption and upgrade are not confirmed live.

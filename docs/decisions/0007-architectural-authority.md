@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner as part of the founding baseline recorded on 2026-12-23.
 
-**Last amended** — 2026-12-24. The owner approved living ADRs and the one-time alignment of existing decisions.
+**Last amended** — 2026-12-24. The owner approved living ADRs with the one-time alignment of existing decisions, and a separate directory for retired records with checks of the index.
 
 ## Context
 
@@ -12,14 +12,14 @@ Multiple agents can implement work concurrently. A local shortcut can quietly ch
 
 The project owner alone approves changes to architecture, scope, module ownership, cross-module dependencies, platform components, technology choices and governance. Agents may propose changes and carry out approved work. For any of these decisions they must obtain explicit, specific approval before editing files or implementing the change.
 
-An active architecture decision record (ADR) describes the current approved decision on one subject. Keep its number and path stable.
+An active architecture decision record (ADR) describes the current approved decision on one subject. Active records live directly in `docs/decisions/`, retired ones in `docs/decisions/retired/`. A number never changes, and a path changes only on retirement. The [project index](../../PROJECT.md#current-decisions) is the only index. It lists every active and retired record once, every withdrawn number and the next available one.
 
 - **Amend** the existing ADR when the decision evolves. Update the affected text in place and keep the original acceptance date. Record the latest owner-approved amendment date and a brief description of what the owner approved.
-- **Create** a numbered ADR only for a new architectural subject. Use the next number after the highest recorded or reserved number in the [project index](../../PROJECT.md#current-decisions). Keep component details, version selections and walkthroughs in their owning documents when they implement an existing decision.
-- **Retire** an obsolete or consolidated ADR. Keep its file and number, mark it retired with the date and reason, and link to the current rule if one exists. Remove obsolete instructions. Never reuse a retired number.
+- **Create** a numbered ADR only for a new architectural subject. Use the next available number in the index and advance it. Keep component details, version selections and walkthroughs in their owning documents when they implement an existing decision.
+- **Retire** an obsolete or consolidated ADR. Move its file to `docs/decisions/retired/` and its index entry to the retired records. Mark it retired with the date and reason, and link to the current rule if one exists. Remove obsolete instructions. Never reuse a retired or withdrawn number.
 
 ## Consequences
 
-Routine work within the approved design can proceed independently. Git preserves earlier wording and rationale. Follow the [owner review process](../../PROJECT.md#changing-a-decision) for every creation, amendment or retirement. Approval of a decision and acceptance of the protected baseline are separate actions. If approval is missing or concurrent work conflicts, stop the affected work and present the decision to the owner.
+Routine work within the approved design can proceed independently. Git preserves earlier wording and rationale. The [harness](0010-shared-agent-harness.md) compares the records with the index. Follow the [owner review process](../../PROJECT.md#changing-a-decision) for every creation, amendment or retirement. Approval of a decision and acceptance of the protected baseline are separate actions. If approval is missing or concurrent work conflicts, stop the affected work and present the decision to the owner.
 
 [Current decisions and approval process](../../PROJECT.md)

@@ -6,13 +6,13 @@ description: >
   which Argo CD Application owns a resource in rhai-demo.
 metadata:
   author: rhai-demo
-  version: 1.3.0
+  version: 1.3.1
   skill-group: Architecture
 ---
 
 # Review module boundaries
 
-Review a proposal or change without editing files or contacting a cluster. Read [AGENTS.md](../../../AGENTS.md), [PROJECT.md](../../../PROJECT.md) and the affected decision records. Use the README for demo context. State whether you are reviewing a design, a working tree or a Git revision. For design work, identify assumptions separately from findings about files.
+Review a proposal or change without editing files or contacting a cluster. Start from the reported [validation](../../../CONTRIBUTING.md#report-and-review) and concentrate on what no test covers. Read [AGENTS.md](../../../AGENTS.md), [PROJECT.md](../../../PROJECT.md) and the affected decision records. Use the README for demo context. State whether you are reviewing a design, a working tree or a Git revision. For design work, identify assumptions separately from findings about files.
 
 ## Check decision authority
 

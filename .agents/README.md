@@ -16,7 +16,7 @@ The [project MCP configuration](../.mcp.json) and [Cursor configuration](../.cur
 
 ## Local checks and live access
 
-Run `bash .agents/tools/check-harness.sh` for offline validation, including a simulated cluster guard. Run `python3 .agents/tools/check-governance.py` separately. The [owner approval procedure](../PROJECT.md#changing-a-decision) applies even when the offline tests pass.
+[check-harness.sh](tools/check-harness.sh) validates offline at three [levels](../CONTRIBUTING.md#validation-levels). Quick is the default and takes seconds. It covers governance and [the repository structure](tools/check-structure.rb). The `harness` suite tests the guard, the governance checker, the structure rules and the levels in disposable checkouts. The [owner approval procedure](../PROJECT.md#changing-a-decision) applies even when the offline tests pass.
 
 Before live work, the operator configures this checkout’s ignored `.env` from [env.example](../env.example) and selects the intended login outside the agent. Use the complete API server URL and exact username. Keep the existing login unchanged between checks and commands. From the root, run the following in the same shell as the intended operation.
 

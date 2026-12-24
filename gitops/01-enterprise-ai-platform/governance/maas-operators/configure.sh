@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Enable the Connectivity Link pages in the OpenShift web console. Normally called by the root deploy.sh, after the Operator is ready.
+# Enable the Connectivity Link pages in the OpenShift web console. Normally called by the shared deploy.sh, after the Operator is ready.
 # Usage: configure.sh [--plan]
 # Side effects: adds one entry to the console Operator’s list of enabled plugins. It is no manifest, because several Operators share that list.
 # Changes nothing if the plugin is already enabled. Exit codes: 0 done, 1 failed.

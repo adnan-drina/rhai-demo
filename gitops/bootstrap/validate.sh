@@ -23,16 +23,17 @@ while read -r state kind name; do
         current) report PASS "$kind $name matches Git" ;;
         absent) report FAIL "$kind $name is missing" "Run bootstrap.sh." ;;
         foreign) report FAIL "$kind $name is not managed by this bootstrap" "Identify its owner before any change." ;;
-        *) report FAIL "$kind $name differs from Git" "Find out what changed it, then rerun bootstrap.sh." ;;
+        *) report FAIL "$kind $name differs from Git" "Find out what changed it, then rerun bootstrap.sh. It restores changed fields, but you have to remove added ones." ;;
     esac
 done <"$work/states"
 
 # ---- Operator ----
 pin=$(jq -r 'select(.kind == "Subscription") | .spec.startingCSV' "$work/want")
 installed=$(jq -r 'select(.want.kind == "Subscription") | .live.status.installedCSV // "nothing"' "$work/compared")
-phase=$(read_resource ClusterServiceVersion.v1alpha1.operators.coreos.com "$pin" "$OPERATOR_NS" | jq -r '.status.phase // "absent"') || unreadable "The installed build"
+build=$(read_resource ClusterServiceVersion.v1alpha1.operators.coreos.com "$pin" "$OPERATOR_NS") || unreadable "The installed build"
+phase=$(jq -r '.status.phase // "absent"' <<<"$build")
 if [[ $installed == "$pin" && $phase == Succeeded ]]; then
-    report PASS "$pin is installed"
+    check_build "$build" "$OPERATOR_NS"
 else
     report FAIL "Git pins $pin ($phase), and OLM reports $installed" "Continue the installation or upgrade with bootstrap.sh."
 fi
@@ -43,21 +44,17 @@ updates=$(read_list InstallPlan.v1alpha1.operators.coreos.com "$OPERATOR_NS" |
 # ---- Argo CD ----
 instances=$(read_list ArgoCD.v1beta1.argoproj.io | jq -r '.items | length') || instances=unknown
 [[ $instances == 1 ]] || report FAIL "Expected one Argo CD instance on the cluster, found $instances" "Agree which instance owns the platform."
+starting=""
 if phase=$(instance_phase) && [[ $phase == Available ]]; then
     report PASS "The Argo CD instance is Available"
 else
+    starting=true
     report PENDING "The Argo CD instance is ${phase:-unreadable}" "Allow a few minutes after a change or restart, then rerun."
 fi
 workloads=$(read_list Deployment.v1.apps,StatefulSet.v1.apps "$INSTANCE_NS") || unreadable "Argo CD workloads"
-IFS=$'\t' read -r total unready < <(jq -r '[(.items | length),
-    ([.items[] | select((.status.readyReplicas // 0) < (.spec.replicas // 1) or (.status.updatedReplicas // 0) < (.spec.replicas // 1)) | .metadata.name] | join(", "))] | @tsv' <<<"$workloads")
-if ((total == 0)); then
-    report PENDING "No Argo CD workloads exist yet" "Allow the Operator to create them, then rerun."
-elif [[ -n $unready ]]; then
-    report PENDING "Argo CD workloads are not ready: $unready" "Inspect: oc get pods -n $INSTANCE_NS"
-else
-    report PASS "All $total Argo CD workloads are ready"
-fi
+# Reconciliation needs these. Others, such as sign-in, only have to be ready if they exist.
+required='["openshift-gitops-application-controller", "openshift-gitops-redis", "openshift-gitops-repo-server", "openshift-gitops-server"]'
+check_workloads "Argo CD" "$required" "$workloads" "$INSTANCE_NS" $starting
 tracking=$(read_resource ConfigMap argocd-cm "$INSTANCE_NS" | jq -r '"\(.data["application.resourceTrackingMethod"] // "unset") \(.data.installationID // "unset")"') || unreadable "Argo CD settings"
 if [[ $tracking == "annotation rhai-demo" ]]; then
     report PASS "Argo CD tracks resources by annotation, with installation ID rhai-demo"

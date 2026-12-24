@@ -12,13 +12,13 @@ Read [PROJECT.md](PROJECT.md) and the applicable [decision records](docs/decisio
 
 ## Local governance check
 
-Run `python3 .agents/tools/check-governance.py` before work and at handoff. It compares protected files against the baseline in this checkout. Report unexplained changes or a missing baseline to the owner. Never refresh the baseline, install exceptions or disable the hook on the owner’s behalf.
+Run `python3 .agents/tools/check-governance.py` before work. The [validation levels](CONTRIBUTING.md#validation-levels) include it at handoff. It compares protected files against the baseline in this checkout. Report unexplained changes or a missing baseline to the owner. Never refresh the baseline, install exceptions or disable the hook on the owner’s behalf.
 
 A local pre-commit hook checks the staged versions. It detects file changes only. Review architectural effects in ordinary code separately. The [tool](.agents/tools/check-governance.py) documents owner setup for a fresh clone and accepting a reviewed update.
 
 ## Module layout
 
-Follow [ADR 0020](docs/decisions/0020-repository-layout-and-component-ownership.md). Use [ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) for ownership. Platform owns inference, model evaluation and promotion. Require restricted MaaS evaluation and human approval before consumer access. Keep reusable developer tooling in AI Development Platform. Place reusable components in the numbered [GitOps modules](gitops/README.md#reusable-ai-modules). Put scenario-specific components in [gitops/demos/](gitops/demos/README.md) and walkthroughs, example code and fixtures in [demos/](demos/README.md). Module numbers never determine dependencies or component IDs. Keep each component’s `README.md`, `component.yaml` and checks beside `manifests/`. Point its `gitops/applications/<id>.yaml` at the Kustomize directory. Profiles in `deployment/profiles/` select components.
+Follow [ADR 0020](docs/decisions/0020-repository-layout-and-component-ownership.md). Use [ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) for ownership. Platform owns inference, model evaluation and promotion. Require restricted MaaS evaluation and human approval before consumer access. Keep reusable developer tooling in AI Development Platform. Place reusable components in the numbered [GitOps modules](gitops/README.md#reusable-ai-modules). Put operational scripts in `deployment/scripts/`, in bootstrap or beside the component they serve. A new root file or directory needs explicit owner approval. Put scenario-specific components in [gitops/demos/](gitops/demos/README.md) and walkthroughs, example code and fixtures in [demos/](demos/README.md). Module numbers never determine dependencies or component IDs. Keep each component’s `README.md`, `component.yaml` and checks beside `manifests/`. Point its `gitops/applications/<id>.yaml` at the Kustomize directory. Profiles in `deployment/profiles/` select components.
 
 Read [gitops/AGENTS.md](gitops/AGENTS.md) for GitOps changes anywhere in the repository and [deployment/scripts/AGENTS.md](deployment/scripts/AGENTS.md) for operational automation. Follow decisions 0008–0010. Use Kustomize for delivery and Bash for operations. Keep tool-specific files limited to wiring.
 
@@ -32,6 +32,15 @@ Read the linked skill when the task matches, even if your tool does not list it.
 - [agentskills-authoring](.agents/skills/agentskills-authoring/SKILL.md) for skill design and trigger checks.
 - [project-documentation-authoring](.agents/skills/project-documentation-authoring/SKILL.md) for guides, lifecycle evidence and limitations.
 - [prepare-pr-summary](.agents/skills/prepare-pr-summary/SKILL.md) for human review and AI disclosure.
+
+## Work efficiently
+
+Governance serves delivery. Follow [ADR 0018](docs/decisions/0018-pragmatic-engineering-and-lightweight-governance.md).
+
+- Choose the [validation level](CONTRIBUTING.md#validation-levels) by scope and risk. Run quick or targeted checks while working and the final level once, against the finished change.
+- Reuse evidence while its revision, dependencies and environment are unchanged. Repeat the affected checks when one changes.
+- Read what the task needs. Consult the product evidence already recorded in component READMEs before researching it again.
+- Report decisions, progress, blockers and results. One line is enough for a passing suite. Detail failures.
 
 ## Evidence and safety
 
@@ -60,6 +69,6 @@ The shared command guard blocks common destructive Git commands in supported cli
 
 ## Before handing back a change
 
-Run [the offline checks](CONTRIBUTING.md#work-and-review). Disclose material AI assistance, outstanding approvals and the deployment and recovery path. Keep temporary reports outside Git.
+Run the [validation level](CONTRIBUTING.md#validation-levels) that the change needs, unless its evidence is still current. Disclose material AI assistance, outstanding approvals and the deployment and recovery path. Keep temporary reports outside Git.
 
-Keep the README aligned with the implementation. Check the affected paths and links, inspect the diff including new files, and run the narrowest available validation. For a deployment, verify the user-visible outcome and report any untested steps. Never claim a cluster result from static checks.
+Keep the README aligned with the implementation. Inspect the diff including new files. For a deployment, verify the user-visible outcome and report any untested steps. Never claim a cluster result from static checks.

@@ -23,17 +23,17 @@ No other component. Later parts of this component need [OpenShift AI Core](../..
 Review the plan, deploy, then approve the build. [Deployment](../../../../deployment/README.md#deploy-a-component) explains the commands and exit codes.
 
 ```bash
-./deploy.sh --component platform-maas-operators --plan
+./deployment/scripts/deploy.sh --component platform-maas-operators --plan
 ```
 
 ```bash
-./deploy.sh --component platform-maas-operators --approve-install-plan rhcl-operator.v1.5.3
+./deployment/scripts/deploy.sh --component platform-maas-operators --approve-install-plan rhcl-operator.v1.5.3
 ```
 
 ## Verify
 
 ```bash
-./validate.sh --component platform-maas-operators
+./deployment/scripts/validate.sh --component platform-maas-operators
 ```
 
 [validate.sh](validate.sh) checks that OpenShift has installed Istio, that the pinned build is installed and available, that the Kuadrant and policy APIs are served and that the console plugin is enabled. This is the readiness that Core needs. It says nothing about policy enforcement, so model access stays closed.

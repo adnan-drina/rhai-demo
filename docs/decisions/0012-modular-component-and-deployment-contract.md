@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23 in the component contract review and request to document the Platform inventory, dependencies and Red Hat alignment.
 
-**Last amended** — 2026-12-24. The owner approved applying the component contract regardless of module count, direct Application registration with its synchronization defaults in Task 002, and in Task 003 the wording that records which parts are implemented.
+**Last amended** — 2026-12-24. The owner approved applying the component contract regardless of module count, direct Application registration with its synchronization defaults in Task 002, in Task 003 the wording that records which parts are implemented, and the entry points in `deployment/scripts/`.
 
 ## Context
 
@@ -51,14 +51,14 @@ Resolve transitive dependencies once per ID. Reject missing or duplicate IDs, cy
 
 ### Deployment and evidence
 
-Use one shared Bash deployment entry point and one shared validation entry point. Components supply checks without individual deployment scripts. [deploy.sh](../../deploy.sh) and [validate.sh](../../validate.sh) implement the `--component` form. The `--profile` form is planned.
+Use one shared Bash deployment entry point and one shared validation entry point. Components supply checks without individual deployment scripts. [deploy.sh](../../deployment/scripts/deploy.sh) and [validate.sh](../../deployment/scripts/validate.sh) implement the `--component` form. The `--profile` form is planned.
 
 ```bash
-./deploy.sh --profile platform-core
-./deploy.sh --component platform-mlflow
-./deploy.sh --profile enterprise-rag --plan
-./validate.sh --component platform-mlflow --readiness
-./validate.sh --profile platform-core
+./deployment/scripts/deploy.sh --profile platform-core
+./deployment/scripts/deploy.sh --component platform-mlflow
+./deployment/scripts/deploy.sh --profile enterprise-rag --plan
+./deployment/scripts/validate.sh --component platform-mlflow --readiness
+./deployment/scripts/validate.sh --profile platform-core
 ```
 
 1. **Plan.** Select a profile or component, resolve the graph and show the ordered plan without writes. Check rendered resource identities across the selection. Reuse shared Applications. Removing a selection never authorizes an uninstall.

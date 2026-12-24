@@ -2,7 +2,7 @@
 
 These three Operators provide the building blocks for metrics, traces and dashboards in OpenShift AI. This component installs only the Operators. Nothing is collected until Core turns monitoring on.
 
-> **Status, 2026-12-24** — All three Operators installed on the reference cluster in under three minutes. Validation passes and a rerun changed nothing. Restart and upgrade still need live evidence. Metrics, traces and dashboards follow after Core.
+> **Status, 2026-12-24** — All three Operators installed on the reference cluster in under three minutes. Validation passes and a rerun changed nothing. [Red Hat support for OpenTelemetry and Tempo is unconfirmed](#support). Restart and upgrade still need live evidence. Metrics, traces and dashboards follow after Core.
 
 ## Architecture
 
@@ -25,11 +25,11 @@ No other component. The monitoring stack that Core turns on also needs cert-mana
 Review the plan, deploy, then approve the three builds. [Deployment](../../../../deployment/README.md#deploy-a-component) explains the commands and exit codes.
 
 ```bash
-./deploy.sh --component platform-observability-operators --plan
+./deployment/scripts/deploy.sh --component platform-observability-operators --plan
 ```
 
 ```bash
-./deploy.sh --component platform-observability-operators \
+./deployment/scripts/deploy.sh --component platform-observability-operators \
   --approve-install-plan cluster-observability-operator.v1.5.8 \
   --approve-install-plan opentelemetry-operator.v0.158.0-202612181007 \
   --approve-install-plan tempo-operator.v0.22.0-7
@@ -38,7 +38,7 @@ Review the plan, deploy, then approve the three builds. [Deployment](../../../..
 ## Verify
 
 ```bash
-./validate.sh --component platform-observability-operators
+./deployment/scripts/validate.sh --component platform-observability-operators
 ```
 
 [validate.sh](validate.sh) checks that the pinned builds are installed and available and that the monitoring, Perses, OpenTelemetry and Tempo APIs are served. This is the readiness that Core needs. Metrics, traces and dashboards are tested after Core.
@@ -47,11 +47,14 @@ Review the plan, deploy, then approve the three builds. [Deployment](../../../..
 
 - **Restart** — Run the verification. Exit code 2 usually means that pods are still starting.
 - **Upgrade** — OpenTelemetry and Tempo are [rolling releases](#support). Only the latest version stays supported, and Red Hat estimates a new one every three months. The verification names any newer build that waits for approval. Check it before each demo and at least monthly. Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md): change `startingCSV` in the Subscription, publish it, then deploy with approval for the new build. A new minor release also needs an approved target in [versions.yaml](../../../../versions.yaml).
+- **Known issue** — Keep automatic creation of RBAC resources off in the OpenTelemetry Operator. In this build it can [grant permissions that the creator of a collector lacks](https://docs.redhat.com/en/documentation/red_hat_build_of_opentelemetry/3.11/whats_new-otel_rn_3_11_8). Check this when Core creates the first collector.
 - **Expected alerts** — `GoogleCloudExporterDeprecationWarning` fires as long as OpenTelemetry 0.158 is installed, even without a collector. It announces that release 3.12 removes this exporter, so never configure it in Core. `InstallPlanStepAppliedWithWarnings` appears for a few minutes after an installation or upgrade. On 2026-12-24 its events named only older API versions that the Operators still serve beside the current ones.
 
 ## Recovery and removal
 
-An interrupted deployment continues with the same command. The three Operators install independently, so one that fails does not affect the others. Inspect its CSV and InstallPlan before changing anything.
+An interrupted deployment continues with the same command. The three Operators install independently, so one that fails does not affect the others. Inspect its CSV and InstallPlan before changing anything. Preflight reports a partial installation and names the missing Operators. Validation fails if any controller is missing or stopped.
+
+A build that lost its Subscription stops the deployment before the first write, because deploying could take over an installation that this project did not create. Find out who owns it first. How OLM treats such a build has not been tested.
 
 Removal needs owner approval. First turn monitoring off in Core and confirm that its instances are gone, because they stop being managed without their Operator. Decide whether to keep stored metrics and traces. Deleting the Application leaves the Operators running, because Applications have no finalizer. Red Hat documents the removal of [Cluster Observability](https://docs.redhat.com/en/documentation/red_hat_openshift_cluster_observability_operator/1-latest/install-uninstall_coo).
 
@@ -68,10 +71,17 @@ Track the lifecycle of these Operators independently of the OpenShift AI Operato
 | Operator | Pinned build | Full support listed until |
 | --- | --- | --- |
 | Cluster Observability 1.5 | 1.5.8 | 2030-03-31 |
-| OpenTelemetry 0.158 | 0.158.0-202612181007 | 2026-12-18, already passed |
+| OpenTelemetry 0.158 | 0.158.0-202612181007, which is [release 3.11.8](https://docs.redhat.com/en/documentation/red_hat_build_of_opentelemetry/3.11/whats_new-otel_rn_3_11_8) | 2026-12-18, already passed |
 | Tempo 0.22 | 0.22.0-7, which is [distributed tracing 3.11.6](https://docs.redhat.com/en/documentation/red_hat_openshift_distributed_tracing_platform/3.11/whats_new-distr_tracing_rn) | 2026-12-18, already passed |
 
-For OpenTelemetry and Tempo, Red Hat lists no newer release, and the catalog received builds in the same week as that date. [Red Hat’s policy](https://access.redhat.com/support/policy/updates/openshift_operators) asks for the latest version of a rolling release, so we treat these builds as current. Red Hat does not confirm this explicitly. Next check 2027-01-24.
+**Support for OpenTelemetry and Tempo is unconfirmed.** Red Hat’s sources disagree, checked on 2026-12-24:
+
+- The life cycle data ends full support on 2026-12-18 and lists no later phase. It still labels both releases “Full Support”.
+- [Red Hat’s policy](https://access.redhat.com/support/policy/updates/openshift_operators) requires the latest release of a rolling Operator. These are the latest. The life cycle data, the release notes and the `stable` channel offer nothing newer.
+- Other rolling Operators, such as Trustee and sandboxed containers, ended full support the day before their next release. The date may therefore be an estimate of that release. This is our inference, not a Red Hat statement.
+- OpenShift AI 3.6 [requires both Operators](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/observe-manage_platform_observability) and names no version.
+
+**Proposed exception, not approved** — Keep both builds for this demo with synthetic data until a newer release appears or until 2027-01-24, whichever comes first. Ask Red Hat Support to confirm the status in the meantime. [ADR 0011](../../../../docs/decisions/0011-red-hat-product-alignment-and-lifecycle-management.md) leaves this decision to the project owner. Until then the Operators stay installed, and Core must not turn monitoring on.
 
 ### Settings
 
@@ -86,4 +96,4 @@ For OpenTelemetry and Tempo, Red Hat lists no newer release, and the catalog rec
 ## Limitations
 
 - The checks cover installation only. Nothing here proves that a metric or trace is collected.
-- Support for the pinned OpenTelemetry and Tempo builds rests on our reading of the rolling-release policy.
+- Red Hat support for the pinned OpenTelemetry and Tempo builds is [unconfirmed](#support).

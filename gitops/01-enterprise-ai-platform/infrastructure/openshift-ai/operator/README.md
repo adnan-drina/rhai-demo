@@ -23,17 +23,17 @@ No other component. [preflight.sh](preflight.sh) stops the deployment without a 
 Review the plan, deploy, then approve the build. [Deployment](../../../../../deployment/README.md#deploy-a-component) explains the commands and exit codes.
 
 ```bash
-./deploy.sh --component platform-rhoai-operator --plan
+./deployment/scripts/deploy.sh --component platform-rhoai-operator --plan
 ```
 
 ```bash
-./deploy.sh --component platform-rhoai-operator --approve-install-plan rhods-operator.3.6.0
+./deployment/scripts/deploy.sh --component platform-rhoai-operator --approve-install-plan rhods-operator.3.6.0
 ```
 
 ## Verify
 
 ```bash
-./validate.sh --component platform-rhoai-operator
+./deployment/scripts/validate.sh --component platform-rhoai-operator
 ```
 
 [validate.sh](validate.sh) checks that the pinned build is installed and available and that the `DataScienceCluster` and `DSCInitialization` APIs are served. This is the readiness that Core needs. No dashboard or model serving exists at this point.

@@ -20,6 +20,15 @@ import subprocess
 import sys
 
 
+# Exit code when the owner’s review is outstanding. Errors exit 1, and Python itself uses 2.
+REVIEW = 3
+
+
+def require_review(message):
+    print(message, file=sys.stderr)
+    sys.exit(REVIEW)
+
+
 def git(*args):
     return subprocess.check_output(["git", *args])
 
@@ -69,9 +78,9 @@ def review(current, baseline, full):
                 or any(not isinstance(d, str) or not re.fullmatch(r"[0-9a-f]{64}", d)
                        for d in approved.values())):
             raise ValueError
-    except (OSError, ValueError):
-        sys.exit("Missing or invalid local governance baseline. Full owner review required.\n"
-                 + "\n".join(sorted(current)))
+    except (FileNotFoundError, ValueError):
+        require_review("Missing or invalid local governance baseline. Full owner review required.\n"
+                       + "\n".join(sorted(current)))
 
     # ADRs 0020 and 0021 moved the architecture. Recognize its former location only
     # in the previous snapshot, so the owner can review the move incrementally.
@@ -95,7 +104,7 @@ def review(current, baseline, full):
         elif full:
             lines.append(f"Unchanged {path}")
     scope = "full protected set" if full else "changes since last acceptance"
-    sys.exit(f"Project owner review required for {scope}\n" + "\n".join(lines))
+    require_review(f"Project owner review required for {scope}\n" + "\n".join(lines))
 
 
 def main():

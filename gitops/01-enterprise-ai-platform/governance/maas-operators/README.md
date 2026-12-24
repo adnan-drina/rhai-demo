@@ -2,7 +2,7 @@
 
 Connectivity Link applies authentication, rate limits and token limits to the gateway in front of the models. This component currently installs only its Operator.
 
-> **Status, 2026-12-24** — Operator ready to deploy. Tested offline, not yet installed on a cluster. Kuadrant, the gateway and TLS follow after Core.
+> **Status, 2026-12-24** — Not working yet. On the reference cluster the Operator is installed, but [its pod cannot start](#limitations) until the cluster has a GatewayClass. Kuadrant, the gateway and TLS follow after Core.
 
 ## Architecture
 
@@ -54,7 +54,7 @@ This component owns Connectivity Link, Kuadrant and gateway infrastructure. The 
 
 [ADR 0013](../../../../docs/decisions/0013-protected-platform-architecture.md) distinguishes pre-Core installation from post-Core enforcement. Keep both checks with the same resource owner. See [validation still required](../../../../BACKLOG.md#platform-ordering).
 
-**Target** — [versions.yaml](../../../../versions.yaml) selects Connectivity Link 1.5 on `stable-1.5`. On 2026-12-23 the reference cluster’s catalog offered 1.5.3, above the 1.5.1 minimum recommended for MaaS. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists OpenShift 5.0 support, full support until 2027-08-31 and maintenance until 2027-12-31. Next support deadline 2027-08-31. Git pins `rhcl-operator.v1.5.3`, with manual approval of each build. Nothing is installed yet.
+**Target** — [versions.yaml](../../../../versions.yaml) selects Connectivity Link 1.5 on `stable-1.5`. On 2026-12-23 the reference cluster’s catalog offered 1.5.3, above the 1.5.1 minimum recommended for MaaS. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists OpenShift 5.0 support, full support until 2027-08-31 and maintenance until 2027-12-31. Next support deadline 2027-08-31. Git pins `rhcl-operator.v1.5.3`, with manual approval of each build. The first installation failed on 2026-12-24.
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
@@ -68,5 +68,6 @@ This component owns Connectivity Link, Kuadrant and gateway infrastructure. The 
 
 ## Limitations
 
+- **Missing GatewayClass** — The Operator exits at startup with `no matches for kind "EnvoyFilter"`, because the cluster has no Istio APIs. [Red Hat’s prerequisites](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/plan-con_install_getting_ready) require a GatewayClass named `openshift-default`. Creating it makes the [Ingress Operator install Istio](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/networking-enable_gateway_api_ingress_operator). The [fix](../../../../BACKLOG.md#component-deployment) awaits owner approval.
 - The Operator’s console plugin, `kuadrant-console-plugin`, is not enabled.
 - The checks cover installation only. See the open [ordering checks](../../../../BACKLOG.md#platform-ordering).

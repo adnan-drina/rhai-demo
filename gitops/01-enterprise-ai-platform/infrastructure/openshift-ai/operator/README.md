@@ -10,6 +10,8 @@ This Operator provides the OpenShift AI APIs. This component installs the Operat
 
 **DSCInitialization** — The [Operator source for 3.6](https://github.com/red-hat-data-services/rhods-operator/blob/rhoai-3.6/config/rhoai/manager/manager.yaml) sets `DISABLE_DSC_CONFIG` to `false`, so expect the Operator to create a `DSCInitialization` with default settings when it starts. No page in the 3.6 documentation describes this. The default object is the Operator’s, not a second GitOps owner. Core must then manage the existing object under its name instead of adding another. Confirm the name and settings after installation.
 
+**Gateway** — The same source shows that this default object also leads to a `GatewayConfig`. From it the Operator creates the GatewayClass `data-science-gateway-class`, a gateway and a login proxy. OpenShift installs Istio when the first GatewayClass appears. Installing this Operator therefore adds more than APIs.
+
 ## Dependencies
 
 No other component. [preflight.sh](preflight.sh) stops the deployment without a single default storage class that provisions volumes, or if Open Data Hub is installed.
@@ -64,5 +66,5 @@ The Operator supplies the APIs. Core owns the shared custom resources. [platform
 
 ## Limitations
 
-- The automatic `DSCInitialization` is known from source code and has not been observed on this cluster.
+- The automatic `DSCInitialization` and gateway are known from source code and have not been observed on this cluster.
 - The checks cover installation only.

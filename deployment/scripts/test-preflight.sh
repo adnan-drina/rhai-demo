@@ -458,6 +458,13 @@ scenario csv-nonstandard-name 0 'settled | ours | renamecsv("openshift-gitops-op
 scenario csv-name-fallback 0 'settled | ours | renamecsv("openshift-gitops-operator"; "openshift-gitops-operator.v7.7.1") | editcsv("openshift-gitops-operator.v7.7.1"; .metadata.labels = {})' \
     "PASS      The OpenShift GitOps Operator is installed on the approved channel" "$PROCEEDS"
 scenario csv-failed 1 'settled | ours | editcsv("openshift-gitops-operator"; .status.phase = "Failed")' "FAIL      OpenShift GitOps on gitops-7.7 is Failed" "$BLOCKED"
+# OLM cuts the label of a long package and namespace to 63 characters.
+long='settled | install("cluster-observability-operator"; "stable")
+    | (.api.subscriptions.items[-1], .api.clusterserviceversions.items[-1]).metadata.namespace = "openshift-cluster-observability-operator"'
+scenario csv-long-label 0 "$long"' | editcsv("cluster-observability-operator"; .metadata.labels = {"operators.coreos.com/cluster-observability-operator.openshift-cluster-observability": ""})' \
+    "PASS      cluster-observability-operator runs on stable" "!identifies another package"
+scenario csv-long-label-other 2 "$long"' | editcsv("cluster-observability-operator"; .metadata.labels = {"operators.coreos.com/cluster-observability-other.openshift-cluster-observability-o": ""})' \
+    "WARN      The cluster-observability-operator subscription references a CSV that identifies another package"
 scenario csv-other-package-gpu 2 'settled | othercsv("gpu-operator-certified")' "WARN      The gpu-operator-certified subscription references a CSV that identifies another package" \
     "PASS      1 GPU(s) allocatable" "$PROCEEDS" "!gpu-operator-certified runs on"
 scenario csv-other-package-lightspeed 2 'aiops | othercsv("lightspeed-operator")' "WARN      The lightspeed-operator subscription references a CSV" "Affects: AI Ops only" "$PROCEEDS" "!PASS      Lightspeed Operator runs"

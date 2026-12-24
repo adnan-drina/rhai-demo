@@ -124,7 +124,7 @@ def repos: [.spec.source.repoURL?, .spec.sources[]?.repoURL?] | map(strings | re
 def copied: (.metadata.labels // {} | has("olm.copiedFrom")) or .status.reason == "Copied";
 def packages: [(.metadata.labels // {} | keys[] | select(startswith("operators.coreos.com/")) | ltrimstr("operators.coreos.com/")),
     (.metadata.annotations["operatorframework.io/properties"] // "{}" | fromjson? | .properties[]? | select(.type == "olm.package") | .value.packageName)];
-def names($package; $ns): . == $package or . == "\($package).\($ns)";
+def names($package; $ns): . == $package or . == ("\($package).\($ns)" | .[:63] | sub("[-._]+$"; ""));
 def installs($package): select(copied | not) | .metadata.namespace as $ns | .metadata.name as $name | packages as $known
     | select(any($known[]; names($package; $ns)) or ($known == [] and ($name == $package or ($name | startswith("\($package).v")))));
 def counted: group_by(.) | map("\(length) × \(.[0])") | join(", ");
@@ -557,7 +557,7 @@ api_for() {
 #   mismatched the subscription references a CSV whose package metadata names another Operator
 #   unproven   the subscription references a CSV whose package cannot be established
 # Copied CSVs never count, so a subscription that references only a copy is NotInstalled.
-# OLM labels each installed CSV with its package. Without that evidence, a matching CSV name still counts.
+# OLM labels each installed CSV with its package and namespace, cut to the 63 characters that a label allows. Without that evidence, a matching CSV name still counts.
 operator_state() {
     local state api
     state=$(jq -rn --arg package "$1" --slurpfile subs "$work/subscriptions.json" --slurpfile csvs "$work/csvs.json" "$JQ_DEFS"'

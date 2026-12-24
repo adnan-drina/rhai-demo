@@ -72,6 +72,9 @@ def reconcile
       R[id_key]["metadata"]["annotations"] = { "argocd.argoproj.io/installation-id" => "rhai-demo",
         "argocd.argoproj.io/tracking-id" => "#{id}:#{group}/#{want["kind"]}:#{meta["namespace"]}/#{meta["name"]}" }
       olm(R[id_key]) if want["kind"] == "Subscription"
+      if want["kind"] == "GatewayClass" && !fault?("no-istio")
+        R[id_key]["status"] = { "conditions" => %w[Accepted ControllerInstalled CRDsReady].map { |t| { "type" => t, "status" => "True" } } }
+      end
     end
     revision = app["spec"]["source"]["targetRevision"]
     revision = format("%040d", fault?("old-revision") ? 6 : 7) if revision == "refs/heads/main"
@@ -226,8 +229,16 @@ rerun() {
 }
 all_three() {
     expect 0 "deploy.sh --component platform-rhoai-operator --component platform-maas-operators --component platform-kueue --approve-install-plan $KUEUE --approve-install-plan $RHCL --approve-install-plan $RHOAI" \
-        "$KUEUE is installed" "$RHCL is installed" "$RHOAI is installed" "One default storage class" "The API kuadrants.kuadrant.io is served"
+        "$KUEUE is installed" "$RHCL is installed" "$RHOAI is installed" "One default storage class" "OpenShift has installed Istio" "The API kuadrants.kuadrant.io is served"
     expect 0 "validate.sh --component platform-kueue --component platform-maas-operators --component platform-rhoai-operator" "$RHCL is installed" "$RHOAI is installed"
+}
+no_istio() {
+    fault no-istio
+    limit=8 expect 2 "deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "openshift-default is not ready (Accepted, ControllerInstalled, CRDsReady)" "Stopped at platform-maas-operators"
+}
+foreign_class() {
+    state '.resources["GatewayClass//openshift-default"] = {kind: "GatewayClass", metadata: {name: "openshift-default"}}'
+    expect 1 "deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "GatewayClass openshift-default exists, but platform-maas-operators did not create it"; unchanged
 }
 one_approval() { # Approving one build must not approve another.
     expect 2 "deploy.sh --component platform-kueue --component platform-maas-operators --approve-install-plan $KUEUE" "$KUEUE is installed" "waits for approval to install $RHCL"
@@ -304,7 +315,7 @@ old_revision() { fault old-revision; limit=1 expect 1 "$APPROVE" "did not sync c
 mixed_plan() { fault mixed-plan; expect 1 "$APPROVE" "also changes other Operators" "!Approved"; }
 csv_failed() { fault csv-failed; expect 1 "$APPROVE" "$KUEUE failed to install"; }
 no_plan() { fault no-plan; limit=1 expect 1 "$APPROVE" "kueue-operator was not ready in time (installed build: none"; }
-no_api() { fault no-api; limit=1 expect 2 "$APPROVE" "The API kueues.kueue.openshift.io is not served (absent)" "Stopped at platform-kueue"; }
+no_api() { fault no-api; limit=8 expect 2 "$APPROVE" "The API kueues.kueue.openshift.io is not served (absent)" "Stopped at platform-kueue"; }
 arguments() {
     expect 1 deploy.sh "Usage:"; expect 1 "deploy.sh --component" "Usage:"; expect 1 "$APPROVE --plan" "Usage:"; expect 1 "$DEPLOY --force yes" "Usage:"
     expect 1 "$DEPLOY --revision main" "Usage:"; expect 1 "$DEPLOY --approve-install-plan $RHCL" "No selected component pins $RHCL"
@@ -360,7 +371,7 @@ contract_untargeted() { edit "$K/manifests/subscription.yaml" "  name: kueue-ope
 contract_readme() { edit "$K/README.md" "## Limitations" "## Notes"; expect 1 "$CHECK" "has no section Limitations"; }
 contract_script() { echo 'if' >>"$dir/repo/$K/preflight.sh"; expect 1 "$CHECK" "preflight.sh has a syntax error"; }
 
-all="fresh rerun all_three one_approval dependency dependency_fails interrupted pinned upgrade update_available bootstrap_failed bootstrap_pending
+all="fresh rerun all_three no_istio foreign_class one_approval dependency dependency_fails interrupted pinned upgrade update_available bootstrap_failed bootstrap_pending
     no_cert_manager no_storage open_data_hub unpublished never_committed not_fetched no_github foreign_application foreign_namespace foreign_tracking installed_elsewhere
     wrong_server unreadable conflict sync_error old_revision mixed_plan csv_failed no_plan no_api arguments validate_absent validate_waiting
     validate_restarting validate_drift validate_branch validate_degraded validate_behind validate_unreadable contract contract_descriptor contract_missing

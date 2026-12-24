@@ -1,0 +1,12 @@
+# OpenShift installs its Istio control plane when this class exists. The Connectivity Link Operator cannot start without the Istio APIs.
+# It creates no gateway and opens no route.
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: openshift-default
+  annotations:
+    # Before the Subscription.
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  # The only controller name that the Ingress Operator accepts.
+  controllerName: openshift.io/gateway-controller/v1

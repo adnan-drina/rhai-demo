@@ -1,14 +1,16 @@
 # Connectivity Link and gateway
 
-Connectivity Link applies authentication, rate limits and token limits to the gateway in front of the models. This component currently installs only its Operator.
+Connectivity Link applies authentication, rate limits and token limits to the gateway in front of the models. This component currently installs its Operator and lets OpenShift provide the Istio that it needs.
 
-> **Status, 2026-12-24** — Not working yet. On the reference cluster the Operator is installed, but [its pod cannot start](#limitations) until the cluster has a GatewayClass. Kuadrant, the gateway and TLS follow after Core.
+> **Status, 2026-12-24** — The first installation on the reference cluster failed because [Istio was missing](#architecture). The GatewayClass that fixes it is tested offline only. Kuadrant, the gateway and TLS follow after Core.
 
 ## Architecture
 
-[manifests/](manifests/) holds one Subscription in `openshift-operators`. [Argo CD](../../../applications/platform-maas-operators.yaml) owns it. The namespace and its OperatorGroup come with OpenShift and stay outside Git.
+[manifests/](manifests/) holds a GatewayClass and one Subscription in `openshift-operators`. [Argo CD](../../../applications/platform-maas-operators.yaml) owns both. The namespace and its OperatorGroup come with OpenShift and stay outside Git.
 
 In release 1.5 this is a single Operator. It deploys Authorino, Limitador and its other parts itself, without separate Subscriptions.
+
+**Istio** — The Operator exits at startup with `no matches for kind "EnvoyFilter"` if the cluster has no Istio APIs. [Red Hat’s prerequisites](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/plan-con_install_getting_ready) therefore require the GatewayClass `openshift-default`. When it exists, the [Ingress Operator installs Istio](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/networking-enable_gateway_api_ingress_operator) in `openshift-ingress` and manages its version. The class creates no gateway and opens no route.
 
 ## Dependencies
 
@@ -32,7 +34,7 @@ Review the plan, deploy, then approve the build. [Deployment](../../../../deploy
 ./validate.sh --component platform-maas-operators
 ```
 
-[validate.sh](validate.sh) checks that the pinned build is installed and available and that the Kuadrant and policy APIs are served. This is the readiness that Core needs. It says nothing about policy enforcement, so model access stays closed.
+[validate.sh](validate.sh) checks that OpenShift has installed Istio, that the pinned build is installed and available and that the Kuadrant and policy APIs are served. This is the readiness that Core needs. It says nothing about policy enforcement, so model access stays closed.
 
 ## Operations
 
@@ -68,6 +70,5 @@ This component owns Connectivity Link, Kuadrant and gateway infrastructure. The 
 
 ## Limitations
 
-- **Missing GatewayClass** — The Operator exits at startup with `no matches for kind "EnvoyFilter"`, because the cluster has no Istio APIs. [Red Hat’s prerequisites](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/plan-con_install_getting_ready) require a GatewayClass named `openshift-default`. Creating it makes the [Ingress Operator install Istio](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/networking-enable_gateway_api_ingress_operator). The [fix](../../../../BACKLOG.md#component-deployment) awaits owner approval.
 - The Operator’s console plugin, `kuadrant-console-plugin`, is not enabled.
 - The checks cover installation only. See the open [ordering checks](../../../../BACKLOG.md#platform-ordering).

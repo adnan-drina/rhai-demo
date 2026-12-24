@@ -1,0 +1,10 @@
+# Permissions that the Operator’s own controller role lacks. Reading is already allowed. Removal is a separate, approved operation.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: rhai-demo-gitops-controller
+rules:
+  # platform-maas-operators
+  - apiGroups: [gateway.networking.k8s.io]
+    resources: [gatewayclasses]
+    verbs: [create, update, patch]

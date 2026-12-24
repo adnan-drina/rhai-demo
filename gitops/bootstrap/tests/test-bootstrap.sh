@@ -238,7 +238,7 @@ interrupted_operator() { # Only the namespace was created.
 interrupted_instance() { # The Operator created its instance, but bootstrap had not configured it.
     expect 0 "$APPROVE"; state "del($ARGOCD.metadata.labels, $ARGOCD.spec.installationID, $ARGOCD.spec.resourceTrackingMethod, $PROJECT)"
     expect 0 "$BOOT --plan" "Would configure ArgoCD openshift-gitops, which the Operator created"
-    expect 0 "$BOOT" "ArgoCD openshift-gitops matches Git" "AppProject rhai-demo matches Git"
+    expect 0 "$BOOT" "ArgoCD openshift-gitops matches Git" "AppProject rhai-demo matches Git" "ClusterRole rhai-demo-gitops-controller matches Git" "ClusterRoleBinding rhai-demo-gitops-controller matches Git"
 }
 upgrade() {
     expect 0 "$APPROVE"; repin "${pin%.*}.9"

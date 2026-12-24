@@ -58,13 +58,14 @@ untracked() {
 HANDOFFS="platform-rhoai-core:dscinitialization.opendatahub.io/DSCInitialization:/default-dsci
 platform-rhoai-core:opendatahub.io/OdhDashboardConfig:redhat-ods-applications/odh-dashboard-config"
 # handoff <ID> <identity>: "allowed<tab><fields that Git changes>" from {want, live} if this takeover is approved and nothing owns the resource.
+# Select fields by type, as the check of Core does. paths(scalars) would skip every field that Git sets to false or null.
 # Argo CD, a controller or a management label counts as an owner. Without output, the resource must not be adopted.
 handoff() {
     grep -qxF -- "$2" <<<"$HANDOFFS" || return 0
     jq -r --arg id "$1" --arg identity "$2" "$IDENTITY"'select(.live != null and (.want | identity($id)) == $identity)
         | .live as $live | .want as $want | .live.metadata
         | select(.annotations["argocd.argoproj.io/tracking-id"] == null and (.ownerReferences // []) == [] and .labels["app.kubernetes.io/managed-by"] == null)
-        | ["allowed", ([$want | paths(scalars) | select(.[0] == "spec") | . as $path
+        | ["allowed", ([$want | paths(type != "object" and type != "array") | select(.[0] == "spec") | . as $path
             | select((try ($live | getpath($path)) catch null) != ($want | getpath($path))) | map(tostring) | join(".")] | join(", "))] | @tsv'
 }
 

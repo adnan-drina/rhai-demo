@@ -21,7 +21,7 @@ Task 006 adds Models-as-a-Service as another feature. Other components configure
 
 **Permission for monitoring resources** — Since [1.5.7](https://docs.redhat.com/en/documentation/red_hat_openshift_cluster_observability_operator/1-latest/whats_new-coo_rel_notes_157) the Cluster Observability Operator accepts writes only from accounts with an additional permission. OpenShift AI 3.6.0 does not bring it, so KServe and telemetry stay blocked. One Role in `redhat-ods-monitoring` gives it to two service accounts of OpenShift AI, without the right to delete.
 
-**Handoff** — The OpenShift AI Operator already created `default-dsci` with its defaults, and only one may exist. Argo CD takes over that resource in place. The plan lists every field that changes, and `deploy.sh` does nothing until you name the resource with `--take-over`. The script permits this for `default-dsci` and `odh-dashboard-config` only, and only while nothing else owns them.
+**Handoff** — The OpenShift AI Operator already created `default-dsci` with its defaults, and only one may exist. Argo CD takes over that resource in place. The plan lists every field that changes, also one that Git sets to `false`, and `deploy.sh` does nothing until you name the resource with `--take-over`. The script permits this for `default-dsci` and `odh-dashboard-config` only, and only while nothing else owns them.
 
 ## Dependencies
 

@@ -39,7 +39,7 @@ Before its first write the command checks:
 
 It then handles one component at a time and stops at the first that is not ready. If a component has a `configure.sh`, the command runs it for the few settings that cannot be manifests. It approves only the InstallPlan that the component’s own Subscription names, and only if that plan contains exactly the pinned build and any builds that Git lists with it in `rhai-demo/installs-with`. It never deletes, forces or adopts anything. Rerun the same command after an interruption. The only exceptions are `default-dsci` and `odh-dashboard-config`, which OpenShift AI creates with its defaults. The plan lists the fields that change, and Argo CD manages the resource only after you name it with `--take-over <name>`. The [Platform architecture](../gitops/01-enterprise-ai-platform/ARCHITECTURE.md#shared-resource-ownership) records this limit.
 
-Use `--revision <full commit SHA>` for a [release](../CONTRIBUTING.md#demo-releases). A later run without it returns the Application to `main`, and the plan shows that.
+Use `--revision <full commit SHA>` for a [release](../CONTRIBUTING.md#demo-releases). The published `main` must contain the commit, because Argo CD reads GitHub. Otherwise nothing is changed. A later run without it returns the Application to `main`, and the plan shows that.
 
 ## Validate a component
 

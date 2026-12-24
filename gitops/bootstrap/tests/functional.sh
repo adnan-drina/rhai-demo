@@ -6,7 +6,7 @@
 # Side effects: registers the Application bootstrap-smoke-test, which creates one namespace with one ConfigMap, then edits
 # that ConfigMap to test self-healing. The Application stays until --remove, which deletes it and its test resources.
 # Test identity: the logged-in administrator. Its manifests must be published in the approved repository first.
-# Without --revision it follows refs/heads/main. Reruns are safe. Exit codes: 0 passed, 1 failed, 2 pending.
+# Without --revision it follows refs/heads/main, which must contain a commit that you name. Reruns are safe. Exit codes: 0 passed, 1 failed, 2 pending.
 set -euo pipefail
 # shellcheck source=../common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../common.sh"
@@ -49,12 +49,12 @@ fi
 
 want=$(ruby -ryaml -rjson -e 'puts JSON.generate(YAML.safe_load(File.read(ARGV[0])))' "$bootstrap/tests/smoke-test/application.yaml")
 repository=$(jq -r .spec.source.repoURL <<<"$want")
+expected=$(git ls-remote "$repository" refs/heads/main 2>/dev/null | cut -f1) || expected=""
+[[ -n $expected ]] || stop PENDING "The published revision of main could not be read" "Check access to GitHub, then rerun."
 if [[ -n $revision ]]; then
+    require_published "$revision" "$expected"
     want=$(jq -c --arg revision "$revision" '.spec.source.targetRevision = $revision' <<<"$want")
     expected=$revision
-else
-    expected=$(git ls-remote "$repository" refs/heads/main 2>/dev/null | cut -f1) || expected=""
-    [[ -n $expected ]] || stop PENDING "The published revision of main could not be read" "Check access to GitHub, then rerun."
 fi
 
 guard

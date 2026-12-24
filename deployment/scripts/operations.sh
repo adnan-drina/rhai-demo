@@ -53,6 +53,16 @@ finish() {
 
 stop() { report "$@"; finish; }
 
+# require_published <commit> <published main>: stop unless the published main contains this commit. Argo CD reads GitHub, so a commit that exists only
+# here would leave an Application without a source.
+require_published() {
+    local commit
+    for commit; do
+        git -C "$root" cat-file -e "$commit^{commit}" 2>/dev/null || stop PENDING "This checkout does not have commit ${commit:0:12}" "Run: git fetch origin. Then review what changed."
+    done
+    git -C "$root" merge-base --is-ancestor "$1" "$2" 2>/dev/null || stop FAIL "Commit ${1:0:12} is not on the published main" "Name a commit that is. Nothing was changed."
+}
+
 guard() {
     load_env && check_oc_logged_in 2>/dev/null ||
         stop FAIL "This checkout’s cluster and user guard did not pass" "Check .env and the current oc login. Nothing was changed."

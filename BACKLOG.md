@@ -28,6 +28,7 @@ Record the affected capability, impact, workaround if any, and evidence needed t
 - **Recovery** — Test one restore each for the object storage database and a PostgreSQL volume.
 - **Storage console page** — `odf-console` is off. The owner decides whether to enable it.
 - **Waiting for Task 006** — Benchmarks and standard evaluations against the private model, usage and gateway metrics, consumer access and publication.
+- **External models (Task 006)** — Proposed direction: they are optional. The Platform can be complete without them, and once enabled their functional test is mandatory. It must show governed external inference and the access controls of the provider. The owner settles this formally in Task 006.
 
 ## Platform ordering
 

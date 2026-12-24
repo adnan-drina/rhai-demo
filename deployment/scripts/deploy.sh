@@ -6,7 +6,7 @@
 #   --approve-install-plan  Approve the InstallPlan of exactly this build, if Git pins it. Repeat it for more.
 #   --take-over             Let Argo CD manage this existing resource in place. Only default-dsci and odh-dashboard-config of platform-rhoai-core
 #                           are approved, and only while nothing else owns them.
-#   --revision              Deploy a release commit instead of main.
+#   --revision              Deploy a release commit instead of main. The published main must contain it.
 #
 # Side effects: registers one Application per component, approves the InstallPlans you name and runs a component’s configure.sh if it has one.
 # Argo CD creates everything else.
@@ -63,9 +63,11 @@ if ((code)); then
     stop FAIL "OpenShift GitOps does not pass validation" "Resolve the findings above, then rerun."
 fi
 report PASS "OpenShift GitOps passes validation"
-expected=$(published "$revision")
-[[ -n $expected ]] || stop PENDING "The published revision of main could not be read" "Check access to GitHub, then rerun."
-git -C "$root" cat-file -e "$expected^{commit}" 2>/dev/null || stop PENDING "This checkout does not have commit ${expected:0:12}" "Run: git fetch origin. Then review what changed."
+main=$(published refs/heads/main)
+[[ -n $main ]] || stop PENDING "The published revision of main could not be read" "Check access to GitHub, then rerun."
+expected=$main
+[[ $revision == refs/heads/main ]] || expected=$revision
+require_published "$expected" "$main"
 all_subscriptions=$(read_list Subscription.v1alpha1.operators.coreos.com) || stop FAIL "Operator Subscriptions could not be read" "Resolve access, then rerun."
 # OLM copies some builds into every namespace. Only the originals count.
 oc --request-timeout=15s get ClusterServiceVersion.v1alpha1.operators.coreos.com -A -l '!olm.copiedFrom' -o json 2>"$work/error" |

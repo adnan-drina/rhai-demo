@@ -17,9 +17,13 @@ for tool in bash cat cut dirname grep jq mktemp rm sleep; do ln -s "$(type -P "$
 printf '#!/bin/bash\nexec %q --disable-gems "$@"\n' "$(type -P ruby)" >"$tmp/bin/ruby"
 cat >"$tmp/bin/git" <<'GIT'
 #!/bin/bash
-[[ $1 == ls-remote ]] || { echo "git $*" >>"$FIXTURE/violations"; exit 99; }
-[[ ! -e $FIXTURE/no-github ]] || exit 128
-printf '%040d\trefs/heads/main\n' 7
+[[ $1 != -C ]] || shift 2
+case "$1" in
+    ls-remote) [[ ! -e $FIXTURE/no-github ]] || exit 128; printf '%040d\trefs/heads/main\n' 7 ;;
+    cat-file) [[ ! -e $FIXTURE/not-fetched ]] ;;
+    merge-base) [[ $2 == --is-ancestor && $3 =~ ^a+$ && $4 =~ ^0+7$ && ! -e $FIXTURE/local-commit ]] ;;
+    *) echo "git $*" >>"$FIXTURE/violations"; exit 99 ;;
+esac
 GIT
 cat >"$tmp/oc.rb" <<'RUBY'
 require "json"
@@ -378,7 +382,14 @@ functional() {
     jq -e '[.resources | keys[] | select(contains("smoke"))] == []' "$dir/state.json" >/dev/null || errors="$errors
     left test resources"
 }
-functional_pinned() { expect 0 "$APPROVE"; expect 0 "tests/functional.sh --revision $(printf 'a%.0s' {1..40})" "Healthy at aaaaaaaaaaaa"; }
+functional_pinned() { # A commit that cannot be verified against the published main changes nothing.
+    local pin; pin="tests/functional.sh --revision $(printf 'a%.0s' {1..40})"
+    expect 0 "$APPROVE"; mark
+    touch "$dir/local-commit"; expect 1 "$pin" "Commit aaaaaaaaaaaa is not on the published main"; unchanged; rm "$dir/local-commit"
+    touch "$dir/not-fetched"; expect 2 "$pin" "This checkout does not have commit aaaaaaaaaaaa"; unchanged; rm "$dir/not-fetched"
+    touch "$dir/no-github"; expect 2 "$pin" "published revision of main could not be read"; unchanged; rm "$dir/no-github"
+    expect 0 "$pin" "Healthy at aaaaaaaaaaaa"
+}
 functional_unpublished() { expect 0 "$APPROVE"; fault unpublished; limit=1 expect 1 tests/functional.sh "did not reach the expected revision: Unknown Unknown none ComparisonError" "is published at that revision"; }
 functional_old_revision() { expect 0 "$APPROVE"; fault old-revision; limit=1 expect 1 tests/functional.sh "did not reach the expected revision"; }
 functional_no_heal() { expect 0 "$APPROVE"; fault no-self-heal; limit=1 expect 1 tests/functional.sh "did not revert a manual change"; }

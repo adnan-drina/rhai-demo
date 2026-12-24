@@ -60,7 +60,7 @@ A complete deployment includes every component of the selected profile. The grap
 
 | Sole GitOps owner | Scope |
 | --- | --- |
-| `platform-rhoai-core` | `DSCInitialization` including shared telemetry settings, `DataScienceCluster` including Kueue integration, serving, MLflow Operator, AI Gateway and MaaS enablement, and `OdhDashboardConfig` including dashboard flags |
+| `platform-rhoai-core` | `DSCInitialization` including shared telemetry settings, `DataScienceCluster` including Kueue integration, serving, MLflow Operator, AI Gateway and MaaS enablement, and `OdhDashboardConfig` including dashboard flags. Also the permission that lets OpenShift AI write its monitoring resources in `redhat-ods-monitoring`. |
 | `platform-mlflow` | MLflow instance resources and references to tracking and artifact stores |
 | `platform-maas-operators` | Connectivity Link installation, Kuadrant configuration, gateway infrastructure and TLS prerequisites |
 | `platform-model-qwen3-8-27b` | Its `LLMInferenceService`, including the gateway that it uses. Each further private model gets its own component. |

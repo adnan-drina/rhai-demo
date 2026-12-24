@@ -59,7 +59,7 @@ Rerun the same command after an interruption. Each run checks the cluster and us
 ./gitops/bootstrap/tests/functional.sh
 ```
 
-Pass `--revision <full commit SHA>` to test a release revision. The Application stays in place, so the test also shows that reconciliation resumes after a restart. Remove it and its two resources with `--remove`.
+Pass `--revision <full commit SHA>` to test a release revision that the published `main` contains. The Application stays in place, so the test also shows that reconciliation resumes after a restart. Remove it and its two resources with `--remove`.
 
 The offline tests simulate OLM, the Operator and Argo CD, and the [shared harness](../../.agents/README.md#local-checks-and-live-access) runs them too. They cover first install, reruns, interruptions, upgrades, unfamiliar installations and failures.
 

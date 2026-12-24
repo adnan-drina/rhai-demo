@@ -22,6 +22,7 @@ case "$1" in
     ls-remote) [[ ! -e $FIXTURE/no-github ]] || exit 128; printf '%040d\trefs/heads/main\n' 7 ;;
     cat-file) if [[ $3 == *:*/application.yaml ]]; then [[ ! -e $FIXTURE/moved-application ]]; elif [[ $3 == *:* ]]; then [[ ! -e $FIXTURE/new-component ]]; else [[ ! -e $FIXTURE/not-fetched ]]; fi ;;
     diff) [[ ! -e $FIXTURE/unpublished ]] ;;
+    merge-base) [[ $2 == --is-ancestor && $4 =~ ^0+7$ && ($3 == "$4" || $3 =~ ^a+$) && ! -e $FIXTURE/local-commit ]] ;;
     *) echo "git $*" >>"$FIXTURE/violations"; exit 99 ;;
 esac
 GIT
@@ -55,12 +56,21 @@ end
 def rendered(dir)
   k = YAML.safe_load(File.read("#{dir}/kustomization.yaml"))
   labels = (k["labels"] || []).map { |l| l["pairs"] }.reduce({}, :merge)
-  k["resources"].flat_map do |file|
+  resources = k["resources"].flat_map do |file|
     next rendered("#{dir}/#{file}") if File.directory?("#{dir}/#{file}")
     r = YAML.safe_load(File.read("#{dir}/#{file}"))
     (r["metadata"]["labels"] ||= {}).merge!(labels) unless labels.empty?
     [r]
   end
+  # Features change the resources of the base through partial resources.
+  (k["components"] || []).each do |feature|
+    YAML.safe_load(File.read("#{dir}/#{feature}/kustomization.yaml"))["patches"].each do |p|
+      patch = YAML.safe_load(File.read("#{dir}/#{feature}/#{p["path"]}"))
+      at = resources.index { |r| r["kind"] == patch["kind"] && r["metadata"]["name"] == patch["metadata"]["name"] } or abort "no target for #{feature}"
+      resources[at] = merge(resources[at], patch)
+    end
+  end
+  resources
 end
 
 # What Argo CD and OLM would do after each write.
@@ -398,8 +408,13 @@ dependency_fails() {
 interrupted() { # The Application was registered, and the run stopped before approval.
     expect 2 "$DEPLOY"; expect 0 "$APPROVE" "$KUEUE is installed"
 }
-pinned() {
-    local sha; sha=$(printf 'a%.0s' {1..40})
+pinned() { # A commit that cannot be verified against the published main is refused, also by a plan.
+    local sha at; sha=$(printf 'a%.0s' {1..40})
+    for at in "$APPROVE" "$DEPLOY --plan"; do
+        touch "$dir/local-commit"; expect 1 "$at --revision $sha" "Commit aaaaaaaaaaaa is not on the published main"; unchanged; rm "$dir/local-commit"
+        touch "$dir/not-fetched"; expect 2 "$at --revision $sha" "This checkout does not have commit aaaaaaaaaaaa"; unchanged; rm "$dir/not-fetched"
+        touch "$dir/no-github"; expect 2 "$at --revision $sha" "published revision of main could not be read"; unchanged; rm "$dir/no-github"
+    done
     expect 0 "$APPROVE --revision $sha" "Synced and Healthy at aaaaaaaaaaaa"
     expect 0 "deployment/scripts/validate.sh --component platform-kueue" "Healthy at aaaaaaaaaaaa"
     expect 0 "$DEPLOY --plan" "Would update Application platform-kueue"
@@ -483,10 +498,9 @@ foreign_tracking() { # Another Argo CD can use the same Application name.
 take_over() { # Only the two approved resources of Core, only when someone names them and only while nothing else owns them.
     local core=$P/infrastructure/openshift-ai/core DSCI='.resources["DSCInitialization//default-dsci"]' BOARD='.resources["OdhDashboardConfig/redhat-ods-applications/odh-dashboard-config"]'
     local deploy="deployment/scripts/deploy.sh --component platform-rhoai-core" both="--take-over default-dsci --take-over odh-dashboard-config" change
-    local approve="$deploy --approve-install-plan $RHOAI"
-    # Core with these two resources and one dependency is enough here.
-    borrow "$core" component.yaml application.yaml manifests/dsc-initialization.yaml manifests/dashboard-config.yaml
-    printf 'apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n  - dsc-initialization.yaml\n  - dashboard-config.yaml\n' >"$dir/repo/$core/manifests/kustomization.yaml"
+    local approve="$deploy --approve-install-plan $RHOAI" field=spec.dashboardConfig
+    # The real configuration of Core, with one dependency and without the checks of a running OpenShift AI.
+    borrow "$core" component.yaml application.yaml README.md; cp -R "$root/$core/manifests" "$dir/repo/$core/"
     printf '#!/bin/bash\nexit 0\n' >"$dir/repo/$core/validate.sh"
     printf 'name: platform-rhoai-core\nrequires: [platform-rhoai-operator]\n' >"$dir/repo/$core/component.yaml"
     for change in OBSOP MAASOPS KUEUE; do edit "$P/ARCHITECTURE.md" "    $change --> CORE
@@ -494,6 +508,14 @@ take_over() { # Only the two approved resources of Core, only when someone names
     state "$DSCI = {kind: \"DSCInitialization\", metadata: {name: \"default-dsci\"}, spec: {monitoring: {managementState: \"Removed\"}}}
         | $BOARD = {kind: \"OdhDashboardConfig\", metadata: {namespace: \"redhat-ods-applications\", name: \"odh-dashboard-config\"}, spec: {}}"
     expect 0 "$deploy --plan" "DSCInitialization default-dsci exists and was created by OpenShift AI. Argo CD would set" "spec.monitoring.managementState" "OdhDashboardConfig odh-dashboard-config exists"; unchanged
+    # The plan names all eight dashboard settings in Git, also those that are false, and nothing that only the product has.
+    state "$BOARD.spec = {dashboardConfig: {disableModelCatalog: false}}"
+    expect 0 "$deploy --plan" "!disableModelCatalog" "$field.automl" "$field.autorag" "$field.disableFeatureStore" "$field.disableLMEval" "$field.disablePipelines" "$field.genAiStudio" "$field.modelAsService" "$field.trainingJobs"
+    # It leaves out what already matches. An opposite value, null and text instead of a boolean do not match.
+    state "$BOARD.spec.dashboardConfig = {automl: false, autorag: true, disableFeatureStore: true, disableLMEval: null, disablePipelines: \"true\", genAiStudio: false, modelAsService: false, trainingJobs: false}"
+    expect 0 "$deploy --plan" "would set $field.autorag, $field.disablePipelines, $field.disableLMEval" "!automl" "!disableFeatureStore" "!genAiStudio" "!modelAsService" "!trainingJobs"
+    state "$BOARD.spec.dashboardConfig |= (.autorag = false | .disableLMEval = false | .disablePipelines = true)"
+    expect 0 "$deploy --plan" "Argo CD would set nothing new"; state "$BOARD.spec = {}"; mark
     expect 2 "$approve --take-over default-dsci" "takes over DSCInitialization default-dsci" "deploy with: --take-over odh-dashboard-config"; unchanged
     expect 1 "$deploy --plan --take-over default-dsci" "Usage:"
     expect 1 "$approve --take-over openshift-operators" "No selected component may take over openshift-operators"; unchanged
@@ -503,10 +525,10 @@ take_over() { # Only the two approved resources of Core, only when someone names
     done
     # The same name in another namespace is another resource.
     restore; state "$BOARD.metadata.namespace = \"demo-sandbox\" | .resources[\"OdhDashboardConfig/demo-sandbox/odh-dashboard-config\"] = $BOARD"; mark
-    edit "$core/manifests/dashboard-config.yaml" "namespace: redhat-ods-applications" "namespace: demo-sandbox"
+    for change in "" features/evaluation/; do edit "$core/manifests/${change}dashboard-config.yaml" "namespace: redhat-ods-applications" "namespace: demo-sandbox"; done
     expect 1 "$approve $both" "OdhDashboardConfig odh-dashboard-config exists, but platform-rhoai-core did not create it"; unchanged
-    edit "$core/manifests/dashboard-config.yaml" "namespace: demo-sandbox" "namespace: redhat-ods-applications"
-    restore; expect 0 "$approve $both" "takes over DSCInitialization default-dsci" "takes over OdhDashboardConfig" "Argo CD tracks all 2 resources of platform-rhoai-core"
+    for change in "" features/evaluation/; do edit "$core/manifests/${change}dashboard-config.yaml" "namespace: demo-sandbox" "namespace: redhat-ods-applications"; done
+    restore; expect 0 "$approve $both" "takes over DSCInitialization default-dsci" "takes over OdhDashboardConfig" "Argo CD tracks all 6 resources of platform-rhoai-core"
     expect 0 "$deploy" "!take over" "!takes over"
 }
 take_over_refused() { # Nothing in Git can extend the approval to another component or resource.

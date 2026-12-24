@@ -242,6 +242,7 @@ REVIEW="open finding(s) before GitOps bootstrap"
 
 scenario fresh 2 . "$PROCEEDS" "0 blocking" "EXPECTED  Lightspeed is not installed. AI Ops provisions it" "!requests Lightspeed from the provider" \
     "EXPECTED  OpenShift GitOps is not installed" "EXPECTED  No GPU workers" "EXPECTED  No MLflow" "EXPECTED  No object storage" "PENDING   Regional AWS GPU quota"
+scenario operators-listed-once 2 . "platform-nvidia-gpu-operator, platform-observability-operators." "!platform-observability-operators, platform-observability-operators"
 scenario complete 0 aiops \
     "0 warnings, 0 pending, 0 blocking" "All 2 Applications use this project" "1 GPU(s) allocatable"
 scenario default-tls 2 'del(.insecure)' "$PROCEEDS" "!skips API certificate verification"

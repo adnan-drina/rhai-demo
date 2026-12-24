@@ -36,6 +36,9 @@ S = JSON.parse(File.read("#{FIX}/state.json"))
 R = S["resources"]
 APIS = { "kueue-operator" => %w[kueues.kueue.openshift.io],
          "rhcl-operator" => %w[kuadrants kuadrantcontrolplanes authpolicies ratelimitpolicies tokenratelimitpolicies].map { |n| "#{n}.kuadrant.io" },
+         "cluster-observability-operator" => %w[monitoringstacks.monitoring.rhobs thanosqueriers.monitoring.rhobs perses.perses.dev persesdashboards.perses.dev],
+         "opentelemetry-product" => %w[opentelemetrycollectors.opentelemetry.io instrumentations.opentelemetry.io],
+         "tempo-product" => %w[tempomonolithics.tempo.grafana.com],
          "rhods-operator" => %w[datascienceclusters.datasciencecluster.opendatahub.io dscinitializations.dscinitialization.opendatahub.io] }
 def fault?(name) S["faults"].include?(name) end
 def save() File.write("#{FIX}/state.json", JSON.generate(S)) end
@@ -167,6 +170,7 @@ jq -n '{server: "https://api.demo.invalid:6443", faults: [], resources: ([
 # ---- Runner ----
 
 KUEUE=kueue-operator.v1.5.1 RHCL=rhcl-operator.v1.5.3 RHOAI=rhods-operator.3.6.0
+COO=cluster-observability-operator.v1.5.8 OTEL=opentelemetry-operator.v0.158.0-202612181007 TEMPO=tempo-operator.v0.22.0-7
 DEPLOY="deploy.sh --component platform-kueue"
 APPROVE="$DEPLOY --approve-install-plan $KUEUE"
 CHECK=deployment/scripts/validate-components.sh
@@ -263,6 +267,15 @@ console_plugin() { # Appended once, after the entries of other Operators.
 }
 console_forbidden() { fault console-forbidden; expect 1 "deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "could not be enabled" "platform-maas-operators could not be configured"; }
 console_missing() { fault no-plugin; limit=8 expect 1 "deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "did not provide the console plugin"; }
+observability() { # Three Operators in one component. Two of them name their builds differently from their package.
+    local obs="deploy.sh --component platform-observability-operators"
+    expect 0 "$obs --plan" "installs $COO" "installs $OTEL" "installs $TEMPO"; unchanged
+    expect 2 "$obs --approve-install-plan $COO --approve-install-plan $TEMPO" "$COO" "waits for approval to install $OTEL"
+    expect 0 "$obs --approve-install-plan $OTEL --approve-install-plan $TEMPO" "$COO is installed and available" "$OTEL is installed and available" "$TEMPO is installed and available" \
+        "The API perses.perses.dev is served" "The API tempomonolithics.tempo.grafana.com is served"
+    state '.resources["InstallPlan/openshift-opentelemetry-operator/later"] = {kind: "InstallPlan", metadata: {namespace: "openshift-opentelemetry-operator", name: "later"}, spec: {approved: false, clusterServiceVersionNames: ["opentelemetry-operator.v0.159.0-1"]}}'
+    expect 0 "validate.sh --component platform-observability-operators" "Update available and not approved: opentelemetry-operator.v0.159.0-1"
+}
 one_approval() { # Approving one build must not approve another.
     expect 2 "deploy.sh --component platform-kueue --component platform-maas-operators --approve-install-plan $KUEUE" "$KUEUE is installed" "waits for approval to install $RHCL"
 }
@@ -362,7 +375,7 @@ validate_unreadable() { expect 0 "$APPROVE"; fault forbidden; expect 2 "validate
 
 # ---- Offline check ----
 
-contract() { expect 0 "$CHECK" "Checked 3 components"; expect 0 "$CHECK platform-kueue" "platform-kueue	$K"; unchanged; }
+contract() { expect 0 "$CHECK" "Checked 4 components"; expect 0 "$CHECK platform-kueue" "platform-kueue	$K"; unchanged; }
 contract_descriptor() { edit "$K/component.yaml" "requires" "needs"; expect 1 "$CHECK" "needs exactly a name and a list"; }
 contract_missing() { edit "$K/component.yaml" "[]" "[platform-none]"; expect 1 "$CHECK" "requires platform-none, which does not exist"; }
 contract_cycle() {
@@ -387,6 +400,9 @@ contract_owner() {
 }
 contract_cluster_kind() { edit "$K/manifests/namespace.yaml" "kind: Namespace" "kind: ClusterThing"; expect 1 "$CHECK" "ClusterThing openshift-kueue-operator in platform-kueue needs a namespace"; }
 contract_version() { edit "$K/manifests/subscription.yaml" "$KUEUE" kueue-operator.v1.6.0; expect 1 "$CHECK" "must use the target in versions.yaml"; expect 1 "$APPROVE" "not valid"; unchanged; }
+contract_build_name() { # The build must belong to the package, even where the names differ.
+    edit "$P/observability/operators/manifests/tempo-subscription.yaml" "$TEMPO" tempo-product.v0.22.0-7; expect 1 "$CHECK" "The Subscription for tempo-product must use"
+}
 contract_automatic() { edit "$K/manifests/subscription.yaml" "Manual" "Automatic"; expect 1 "$CHECK" "Manual approval"; }
 contract_untargeted() { edit "$K/manifests/subscription.yaml" "  name: kueue-operator
   source" "  name: nfd
@@ -395,7 +411,7 @@ contract_readme() { edit "$K/README.md" "## Limitations" "## Notes"; expect 1 "$
 contract_executable() { chmod -x "$dir/repo/$P/governance/maas-operators/configure.sh"; expect 1 "$CHECK" "configure.sh is not executable"; }
 contract_script() { echo 'if' >>"$dir/repo/$K/preflight.sh"; expect 1 "$CHECK" "preflight.sh has a syntax error"; }
 
-all="fresh rerun all_three no_istio foreign_class console_plugin console_forbidden console_missing contract_executable one_approval dependency dependency_fails interrupted pinned upgrade update_available bootstrap_failed bootstrap_pending
+all="fresh rerun all_three no_istio foreign_class console_plugin console_forbidden console_missing contract_executable contract_build_name observability one_approval dependency dependency_fails interrupted pinned upgrade update_available bootstrap_failed bootstrap_pending
     no_cert_manager no_storage open_data_hub unpublished never_committed not_fetched no_github foreign_application foreign_namespace foreign_tracking installed_elsewhere
     wrong_server unreadable conflict sync_error old_revision mixed_plan csv_failed no_plan no_api arguments validate_absent validate_waiting
     validate_restarting validate_drift validate_branch validate_degraded validate_behind validate_unreadable contract contract_descriptor contract_missing

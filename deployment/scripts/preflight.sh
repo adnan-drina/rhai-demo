@@ -522,6 +522,9 @@ package_for() {
         openshift-ai) echo rhods-operator ;;
         connectivity-link) echo rhcl-operator ;;
         kueue) echo kueue-operator ;;
+        cluster-observability) echo cluster-observability-operator ;;
+        opentelemetry) echo opentelemetry-product ;;
+        tempo) echo tempo-product ;;
     esac
 }
 
@@ -531,6 +534,7 @@ product_activity() {
         openshift-ai) echo platform-rhoai-operator ;;
         connectivity-link) echo platform-maas-operators ;;
         kueue) echo platform-kueue ;;
+        cluster-observability | opentelemetry | tempo) echo platform-observability-operators ;;
         *) echo "$1" ;;
     esac
 }
@@ -861,7 +865,7 @@ check_platform_components() {
         while read -r package component approved; do
             state=$(operator_state "$package")
             if [[ $state == absent ]]; then
-                absent="$absent, $component"
+                [[ "$absent," == *" $component,"* ]] || absent="$absent, $component"
                 continue
             fi
             if unresolved "$package" "$state" "$component"; then continue; fi
@@ -881,7 +885,9 @@ check_platform_components() {
             "kueue-operator platform-kueue \(channel("kueue"))",
             "nfd platform-node-feature-discovery -",
             "gpu-operator-certified platform-nvidia-gpu-operator -",
-            "cluster-observability-operator platform-observability-operators -"' "$work/versions.json")
+            "cluster-observability-operator platform-observability-operators \(channel("cluster-observability"))",
+            "opentelemetry-product platform-observability-operators \(channel("opentelemetry"))",
+            "tempo-product platform-observability-operators \(channel("tempo"))"' "$work/versions.json")
         [[ -z $absent ]] || report EXPECTED "Operators not installed yet: ${absent#, }."
     fi
     if [[ ! -s "$work/crds" ]]; then

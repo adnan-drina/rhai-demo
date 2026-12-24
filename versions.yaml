@@ -15,3 +15,13 @@ products:
   kueue:
     version: "1.5"
     channel: "stable-v1.5"
+  cluster-observability:
+    version: "1.5"
+    channel: "stable"
+  opentelemetry:
+    version: "0.158"
+    channel: "stable"
+  # The Operator version. Red Hat documents it as distributed tracing platform 3.11.
+  tempo:
+    version: "0.22"
+    channel: "stable"

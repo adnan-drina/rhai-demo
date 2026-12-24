@@ -1,0 +1,13 @@
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: tempo-product
+  namespace: openshift-tempo-operator
+spec:
+  name: tempo-product
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  channel: stable
+  installPlanApproval: Manual
+  # The approved build. OLM starts here, and deploy.sh approves an InstallPlan for this build only.
+  startingCSV: tempo-operator.v0.22.0-7

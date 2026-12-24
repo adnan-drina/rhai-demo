@@ -57,7 +57,7 @@ It then handles one component at a time and stops at the first that is not ready
 ./deployment/scripts/validate-components.sh
 ```
 
-This checks every component against [ADR 0012](../docs/decisions/0012-modular-component-and-deployment-contract.md): descriptors, dependencies, Applications, rendered resources, single ownership and pinned builds against [versions.yaml](../versions.yaml). `deploy.sh` and `validate.sh` run it first. Add a new Operator package to the list at the top of the script once its target is approved.
+This checks every component against [ADR 0012](../docs/decisions/0012-modular-component-and-deployment-contract.md): descriptors, dependencies, Applications, rendered resources, single ownership and pinned builds against [versions.yaml](../versions.yaml). `deploy.sh` and `validate.sh` run it first. Once its target is approved, add a new Operator package to the list at the top of the script and to `package_for` and `product_activity` in the preflight.
 
 ```bash
 bash deployment/scripts/test-components.sh

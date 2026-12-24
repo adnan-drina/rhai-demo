@@ -10,7 +10,10 @@ ruby -E UTF-8 -ryaml -rjson -ropen3 - "$@" <<'RUBY'
 MODULE = "gitops/01-enterprise-ai-platform"
 SECTIONS = ["Architecture", "Dependencies", "Deploy", "Verify", "Operations", "Recovery and removal", "Product alignment", "Limitations"]
 # Operator package => product in versions.yaml.
-PRODUCTS = { "rhods-operator" => "openshift-ai", "rhcl-operator" => "connectivity-link", "kueue-operator" => "kueue" }
+PRODUCTS = { "rhods-operator" => "openshift-ai", "rhcl-operator" => "connectivity-link", "kueue-operator" => "kueue",
+             "cluster-observability-operator" => "cluster-observability", "opentelemetry-product" => "opentelemetry", "tempo-product" => "tempo" }
+# Builds are named after the package, except these.
+BUILDS = { "opentelemetry-product" => "opentelemetry-operator", "tempo-product" => "tempo-operator" }
 
 $problems = []
 def check(condition, message)
@@ -109,7 +112,7 @@ components.each do |id, c|
     target = products[PRODUCTS[spec["name"]]]
     next unless check(target && target["version"] && target["channel"], "#{spec["name"]} in #{id} has no approved target in versions.yaml")
     check(spec["channel"] == target["channel"] && spec["installPlanApproval"] == "Manual" && name == spec["name"] &&
-          spec["startingCSV"].to_s.match?(/\A#{Regexp.escape(spec["name"])}\.v?#{Regexp.escape(target["version"])}\.\d/),
+          spec["startingCSV"].to_s.match?(/\A#{Regexp.escape(BUILDS.fetch(spec["name"], spec["name"]))}\.v?#{Regexp.escape(target["version"])}\.\d/),
           "The Subscription for #{spec["name"]} must use the target in versions.yaml, Manual approval and a pinned build")
   end
 end

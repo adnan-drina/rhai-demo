@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - cluster-observability-namespace.yaml
+  - cluster-observability-operator-group.yaml
+  - cluster-observability-subscription.yaml
+  - opentelemetry-namespace.yaml
+  - opentelemetry-operator-group.yaml
+  - opentelemetry-subscription.yaml
+  - tempo-namespace.yaml
+  - tempo-operator-group.yaml
+  - tempo-subscription.yaml

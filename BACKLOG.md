@@ -2,7 +2,7 @@
 
 Record the affected capability, impact, workaround if any, and evidence needed to close each item. Keep credentials and cluster details out of this file.
 
-- **Platform lifecycle** — Check [approved targets](versions.yaml) against [release evidence](gitops/01-enterprise-ai-platform/README.md#review-status). Channels are selected for the four cataloged Operators. The complete dependency combination remains unverified. Supporting Operators for GPUs, storage, observability and Leader Worker Set have no approved target yet. Before the first deployment, record the Git pins, matching Red Hat documentation, compatibility evidence and recovery procedure using the [lifecycle review](CONTRIBUTING.md#platform-lifecycle). Close after validating the installation and user-visible checks.
+- **Platform lifecycle** — Check [approved targets](versions.yaml) against [release evidence](gitops/01-enterprise-ai-platform/README.md#review-status). Channels are selected for every cataloged Operator. The complete dependency combination remains unverified. Supporting Operators for GPUs, storage and Leader Worker Set have no approved target yet. Before the first deployment, record the Git pins, matching Red Hat documentation, compatibility evidence and recovery procedure using the [lifecycle review](CONTRIBUTING.md#platform-lifecycle). Close after validating the installation and user-visible checks.
 - **Governance** — The local commit hook detects drift within one checkout. It cannot authenticate the reviewer. The public GitHub remote now exists and `main` has no branch protection or ruleset. Decide on shared enforcement. Verify an unapproved governance change cannot merge before closing.
 
 ## Component deployment
@@ -11,7 +11,7 @@ Record the affected capability, impact, workaround if any, and evidence needed t
 
 - **First deployment** — Validate all three Operators again after an overnight stop. A deployment of Connectivity Link on a cluster that never had Istio is still untested.
 - **OpenShift AI defaults** — The [Operator](gitops/01-enterprise-ai-platform/infrastructure/openshift-ai/operator/README.md#architecture) created `default-dsci`, a gateway and a login proxy. Design Core to manage that `DSCInitialization` instead of a second one.
-- **Observability Operators** — Approve targets before writing manifests. Red Hat lists OpenTelemetry 0.158 and Tempo as rolling releases with a full support date of 2026-12-18, although the catalog still receives builds. Confirm the current support status.
+- **Observability Operators** — Install and validate [the component](gitops/01-enterprise-ai-platform/observability/operators/README.md). Red Hat’s listed full support for OpenTelemetry 0.158 and Tempo 0.22 ended on 2026-12-18 without a newer release. Recheck by 2027-01-24 and update when one appears.
 - **Profiles** — `deploy.sh` has no `--profile` until every `platform-core` component exists.
 
 ## Platform ordering

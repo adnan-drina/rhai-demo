@@ -10,7 +10,7 @@ Use the [three Platform profiles](../../deployment/profiles/README.md#platform-p
 
 See the [protected inventory, ownership and dependency graph](ARCHITECTURE.md) for the architecture referenced by [ADR 0012](../../docs/decisions/0012-modular-component-and-deployment-contract.md). [ADR 0013](../../docs/decisions/0013-protected-platform-architecture.md) records the separation of architecture and operational evidence.
 
-**Design status** — Use [versions.yaml](../../versions.yaml) for approved product targets and channels. Three Operators have manifests, pinned builds and readiness checks: `platform-kueue`, `platform-maas-operators` and `platform-rhoai-operator`. The other component directories contain documentation only. The table describes the evidence to collect. Routine updates here cannot change a dependency, owner or gate.
+**Design status** — Use [versions.yaml](../../versions.yaml) for approved product targets and channels. Four components have manifests, pinned builds and readiness checks: `platform-kueue`, `platform-maas-operators`, `platform-observability-operators` and `platform-rhoai-operator`. The other component directories contain documentation only. The table describes the evidence to collect. Routine updates here cannot change a dependency, owner or gate.
 
 ## Before the first Application
 
@@ -21,7 +21,7 @@ For a restart or replacement, follow the [RHDP lifecycle checks](../../deploymen
 
 ## Review status
 
-**Reviewed 2026-12-23.** [Red Hat’s support matrix](https://access.redhat.com/kb/rhoai-supported-configs) includes OpenShift 5.0 for OpenShift AI 3.6. Verify the actual builds, platform architecture, accelerator stack and [Operator support windows](https://access.redhat.com/support/policy/updates/openshift_operators) before rollout. The targets for OpenShift GitOps, Connectivity Link and Kueue also list OpenShift 5.0. Their component READMEs record available builds and support dates. OpenShift Data Foundation 5.0 is a reference edition until a storage provider is chosen.
+**Reviewed 2026-12-23.** [Red Hat’s support matrix](https://access.redhat.com/kb/rhoai-supported-configs) includes OpenShift 5.0 for OpenShift AI 3.6. Verify the actual builds, platform architecture, accelerator stack and [Operator support windows](https://access.redhat.com/support/policy/updates/openshift_operators) before rollout. The targets for OpenShift GitOps, Connectivity Link, Kueue and the three observability Operators also list OpenShift 5.0. Their component READMEs record available builds and support dates. OpenShift Data Foundation 5.0 is a reference edition until a storage provider is chosen.
 
 `platform-kueue`, `platform-maas-operators` and `platform-rhoai-operator` are installed and pass their pre-Core readiness checks since 2026-12-24. No other component is installed. Bootstrap is [installed and verified](../bootstrap/README.md). A read-only [environment review](../../deployment/environments/rhdp-aws/README.md#observed-state) on 2026-12-23 recorded the starting point. **Pending** means evidence is incomplete. **—** means deviations have yet to be assessed. [ADR 0013](../../docs/decisions/0013-protected-platform-architecture.md) settles the order. The [installation and upgrade checks](../../BACKLOG.md#platform-ordering) remain open.
 

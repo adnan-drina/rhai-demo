@@ -75,8 +75,8 @@ check_operators() {
             phase=$(read_resource ClusterServiceVersion.v1alpha1.operators.coreos.com "$csv" "$namespace" | jq -r '.status.phase // "absent"') &&
             unready=$(read_list Deployment.v1.apps "$namespace" | jq -r --arg csv "$csv" '[.items[] | select(.metadata.labels["olm.owner"] == $csv)
                 | select((.status.availableReplicas // 0) < (.spec.replicas // 1)) | .metadata.name] | join(", ")') &&
-            updates=$(read_list InstallPlan.v1alpha1.operators.coreos.com "$namespace" | jq -r --arg csv "$csv" --arg name "$name" '[.items[]
-                | select(.spec.approved | not) | .spec.clusterServiceVersionNames[] | select(. != $csv and startswith($name + "."))] | unique | join(", ")') ||
+            updates=$(read_list InstallPlan.v1alpha1.operators.coreos.com "$namespace" | jq -r --arg csv "$csv" --arg build "${csv%%.*}." '[.items[]
+                | select(.spec.approved | not) | .spec.clusterServiceVersionNames[] | select(. != $csv and startswith($build))] | unique | join(", ")') ||
             { report PENDING "The Operator $name could not be read" "Resolve access, then rerun."; continue; }
         if [[ $phase == Failed ]]; then
             report FAIL "$csv failed" "Inspect: oc describe csv $csv -n $namespace"

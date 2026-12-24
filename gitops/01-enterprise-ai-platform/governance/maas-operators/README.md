@@ -1,5 +1,51 @@
 # Connectivity Link and gateway
 
+Connectivity Link applies authentication, rate limits and token limits to the gateway in front of the models. This component currently installs only its Operator.
+
+> **Status, 2026-12-24** — Operator ready to deploy. Tested offline, not yet installed on a cluster. Kuadrant, the gateway and TLS follow after Core.
+
+## Architecture
+
+[manifests/](manifests/) holds one Subscription in `openshift-operators`. [Argo CD](../../../applications/platform-maas-operators.yaml) owns it. The namespace and its OperatorGroup come with OpenShift and stay outside Git.
+
+In release 1.5 this is a single Operator. It deploys Authorino, Limitador and its other parts itself, without separate Subscriptions.
+
+## Dependencies
+
+No other component. Later parts of this component need [OpenShift AI Core](../../infrastructure/openshift-ai/core/README.md).
+
+## Deploy
+
+Review the plan, deploy, then approve the build. [Deployment](../../../../deployment/README.md#deploy-a-component) explains the commands and exit codes.
+
+```bash
+./deploy.sh --component platform-maas-operators --plan
+```
+
+```bash
+./deploy.sh --component platform-maas-operators --approve-install-plan rhcl-operator.v1.5.3
+```
+
+## Verify
+
+```bash
+./validate.sh --component platform-maas-operators
+```
+
+[validate.sh](validate.sh) checks that the pinned build is installed and available and that the Kuadrant and policy APIs are served. This is the readiness that Core needs. It says nothing about policy enforcement, so model access stays closed.
+
+## Operations
+
+- **Restart** — Run the verification. Exit code 2 usually means that pods are still starting.
+- **Upgrade** — Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). Change `startingCSV` in [subscription.yaml](manifests/subscription.yaml), publish it, then deploy with approval for the new build.
+- **Shared namespace** — OLM can combine updates for all Operators in `openshift-operators` into one InstallPlan. `deploy.sh` refuses such a plan. Do not add other Operators to this namespace.
+
+## Recovery and removal
+
+An interrupted deployment continues with the same command. If the build fails, inspect its CSV and InstallPlan before changing anything.
+
+Removal needs owner approval and must follow the removal of MaaS, the gateway policies and Kuadrant. Deleting the Application leaves the Operator running, because Applications have no finalizer. No removal procedure for release 1.5 was found in Red Hat’s documentation, so review one before the first removal.
+
 ## Product alignment
 
 **Connectivity Link 1.5 and OpenShift AI 3.6** · Documentation reviewed 2026-12-23 · [Release and evidence status](../../README.md#review-status)
@@ -8,13 +54,19 @@ This component owns Connectivity Link, Kuadrant and gateway infrastructure. The 
 
 [ADR 0013](../../../../docs/decisions/0013-protected-platform-architecture.md) distinguishes pre-Core installation from post-Core enforcement. Keep both checks with the same resource owner. See [validation still required](../../../../BACKLOG.md#platform-ordering).
 
-**Target** — [versions.yaml](../../../../versions.yaml) selects Connectivity Link 1.5 on `stable-1.5`. On 2026-12-23 the reference cluster’s catalog offered 1.5.3, above the 1.5.1 minimum recommended for MaaS. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists OpenShift 5.0 support, full support until 2027-08-31 and maintenance until 2027-12-31. Next support deadline 2027-08-31. Nothing is installed or pinned yet.
+**Target** — [versions.yaml](../../../../versions.yaml) selects Connectivity Link 1.5 on `stable-1.5`. On 2026-12-23 the reference cluster’s catalog offered 1.5.3, above the 1.5.1 minimum recommended for MaaS. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists OpenShift 5.0 support, full support until 2027-08-31 and maintenance until 2027-12-31. Next support deadline 2027-08-31. Git pins `rhcl-operator.v1.5.3`, with manual approval of each build. Nothing is installed yet.
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
 | Compatibility | [Platform and Operator prerequisites](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | For the 3.6 MaaS path check Connectivity Link 1.5.1 or later against the support matrix. The generic llm-d minimum alone is insufficient. | Verify installed CSV, channel, gateway provider and supported combination. | Pending |
+| Namespace | [MaaS prerequisites](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) name `openshift-operators` for the Operator and `kuadrant-system` for Kuadrant. The [Connectivity Link guide](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/install-proc_install_on_openshift_cli_cio) leaves the choice open and shows `kuadrant-system`. | The OpenShift AI requirement, because MaaS is the consumer. See [subscription.yaml](manifests/subscription.yaml). | Verify the build in `openshift-operators`. | Pending |
 | Installation | [Connectivity Link 1.5 checks](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | Before Core require a successful Operator installation and served APIs. Keep consumer access closed. | Check the CSV and API discovery independently of Kuadrant readiness. | Pending |
 | Dependencies | [Verify installation](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/install-proc_install_in_openshift_web_console) | After Core, check Authorino, Limitador and the gateway provider. Preserve `kuadrant.io/` labels. | For RHCL 1.5, verify bundled component readiness in `KuadrantControlPlane/default` and exactly one Kuadrant instance in `kuadrant-system`. | Pending |
 | Fresh installation | [MaaS known issues](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) | Red Hat confirmed cached `MissingDependency` on OpenShift AI 3.6.0 with RHCL 1.4.3 and 1.5.0. If detected after the gateway is programmed, stop access, confirm dependencies and follow the applicable approved recovery outside validation. | Block exposure until Kuadrant is Ready and each applicable policy reports `Enforced=True`. Retest after recovery. | Pending |
 | Gateway and TLS | [Gateway and TLS requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | Check the configured gateway, Authorino TLS and certificate trust for each affected gateway. | Verify listeners and end-to-end TLS using the documented trust chain. | Pending |
 | Authentication order | [Configure llm-d authentication](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configuring_authentication_for_llmd) | If OpenShift AI precedes Connectivity Link and Kuadrant, check the documented controller restart procedure. Distinguish it from the Connectivity Link startup issue. | Verify reconcilers and recheck policy enforcement after any approved recovery. | Pending |
+
+## Limitations
+
+- The Operator’s console plugin, `kuadrant-console-plugin`, is not enabled.
+- The checks cover installation only. See the open [ordering checks](../../../../BACKLOG.md#platform-ordering).

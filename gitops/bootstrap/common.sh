@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared by the bootstrap scripts in this directory. Source it. It changes nothing by itself.
+# Shared by the bootstrap scripts here and by deployment/scripts/components.sh. Source it. It changes nothing by itself.
 
 bootstrap=$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null && pwd -P)
 root=$(cd "$bootstrap/../.." >/dev/null && pwd -P)
@@ -112,6 +112,46 @@ wait_for() {
         ((SECONDS < deadline)) || return 1
         sleep "$POLL_SECONDS"
     done
+}
+
+# apply <rendered file>: server-side, so a field that another manager owns stops the run instead of being overwritten.
+apply() {
+    guard
+    oc --request-timeout=30s apply --server-side --field-manager="$MARKER" -f - <"$1" >/dev/null 2>"$work/error" && return
+    if grep -qi conflict "$work/error"; then
+        stop FAIL "Another manager owns a field that this script sets" "Find that writer with: oc get <resource> -o yaml --show-managed-fields. This script never forces a change."
+    fi
+    stop FAIL "The cluster rejected the ${2} resources" "Check permissions and the API, then rerun."
+}
+
+# operator_ready: succeed when the build $pin runs for the Subscription $PACKAGE in $OPERATOR_NS.
+# Until then, approve its InstallPlan if $approve names that build, and describe the current state in $last.
+last=""
+operator_ready() {
+    local installed phase plans plan offered
+    installed=$(read_resource Subscription.v1alpha1.operators.coreos.com "$PACKAGE" "$OPERATOR_NS" | jq -r '.status.installedCSV // ""') || return 1
+    phase=$(read_resource ClusterServiceVersion.v1alpha1.operators.coreos.com "$pin" "$OPERATOR_NS" | jq -r '.status.phase // ""') || return 1
+    if [[ $installed == "$pin" && $phase == Succeeded ]]; then return 0; fi
+    last="installed build: ${installed:-none}, pinned build: ${phase:-not present}"
+    [[ $phase != Failed ]] || stop FAIL "$pin failed to install" "Inspect: oc describe csv $pin -n $OPERATOR_NS"
+    plans=$(read_list InstallPlan.v1alpha1.operators.coreos.com "$OPERATOR_NS") || return 1
+    plan=$(jq -r --arg pin "$pin" '[.items[] | select(.spec.approved | not) | select(.spec.clusterServiceVersionNames | index($pin))][0]
+        | if . == null then "" elif .spec.clusterServiceVersionNames == [$pin] then .metadata.name else "mixed" end' <<<"$plans")
+    [[ $plan != mixed ]] || stop FAIL "The InstallPlan for $pin also changes other Operators" "Review it. This script approves only a plan for the pinned build."
+    if [[ -z $plan ]]; then
+        offered=$(jq -r '[.items[] | select(.spec.approved | not) | .spec.clusterServiceVersionNames[]] | unique | join(", ")' <<<"$plans")
+        [[ -z $offered ]] || last="$last, OLM offers: $offered"
+        return 1
+    fi
+    if [[ " $approve " != *" $pin "* ]]; then
+        stop PENDING "InstallPlan $plan waits for approval to install $pin" \
+            "Review it, then rerun with: --approve-install-plan $pin"
+    fi
+    guard
+    oc --request-timeout=15s patch installplan "$plan" -n "$OPERATOR_NS" --type merge -p '{"spec":{"approved":true}}' >/dev/null 2>"$work/error" ||
+        stop FAIL "InstallPlan $plan could not be approved" "Check permissions, then rerun."
+    report PASS "Approved InstallPlan $plan for $pin"
+    return 1
 }
 
 instance_phase() { read_resource ArgoCD.v1beta1.argoproj.io "$INSTANCE_NS" "$INSTANCE_NS" | jq -r '.status.phase // "absent"'; }

@@ -1,6 +1,6 @@
 # Deployment profiles
 
-[ADR 0021](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) defines the Platform layers and independent consumers. The directories reserve profile names. Runnable component selections and deployment commands are pending.
+[ADR 0021](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) defines the Platform layers and independent consumers. The directories reserve profile names. Runnable selections are pending. Deploy [individual components](../README.md#deploy-a-component) until a profile is complete.
 
 ## Platform profiles
 

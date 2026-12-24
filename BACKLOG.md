@@ -5,6 +5,15 @@ Record the affected capability, impact, workaround if any, and evidence needed t
 - **Platform lifecycle** — Check [approved targets](versions.yaml) against [release evidence](gitops/01-enterprise-ai-platform/README.md#review-status). Channels are selected for the four cataloged Operators. The complete dependency combination remains unverified. Supporting Operators for GPUs, storage, observability and Leader Worker Set have no approved target yet. Before the first deployment, record the Git pins, matching Red Hat documentation, compatibility evidence and recovery procedure using the [lifecycle review](CONTRIBUTING.md#platform-lifecycle). Close after validating the installation and user-visible checks.
 - **Governance** — The local commit hook detects drift within one checkout. It cannot authenticate the reviewer. The public GitHub remote now exists and `main` has no branch protection or ruleset. Decide on shared enforcement. Verify an unapproved governance change cannot merge before closing.
 
+## Component deployment
+
+[The deployment commands](deployment/README.md#deploy-a-component) and three Operators are tested offline only. Close each item with live evidence.
+
+- **First deployment** — Install each Operator, rerun without changes and validate again after an overnight stop.
+- **OpenShift AI defaults** — The [Operator](gitops/01-enterprise-ai-platform/infrastructure/openshift-ai/operator/README.md#architecture) is expected to create a `DSCInitialization` by itself. Confirm its name and settings after installation, then design Core to manage that object instead of a second one.
+- **Observability Operators** — Approve targets before writing manifests. Red Hat lists OpenTelemetry 0.158 and Tempo as rolling releases with a full support date of 2026-12-18, although the catalog still receives builds. Confirm the current support status.
+- **Profiles** — `deploy.sh` has no `--profile` until every `platform-core` component exists.
+
 ## Platform ordering
 
 [ADR 0013](docs/decisions/0013-protected-platform-architecture.md) defines the [protected order](gitops/01-enterprise-ai-platform/ARCHITECTURE.md#dependency-graph). Keep these validation items open until clean installation and upgrade have both been tested on the selected builds.

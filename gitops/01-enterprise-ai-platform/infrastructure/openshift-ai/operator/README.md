@@ -1,12 +1,57 @@
 # OpenShift AI Operator
 
+This Operator provides the OpenShift AI APIs. This component installs the Operator and leaves the platform’s configuration to [Core](../core/README.md).
+
+> **Status, 2026-12-24** — Ready to deploy. Tested offline, not yet installed on a cluster.
+
+## Architecture
+
+[manifests/](manifests/) holds the `redhat-ods-operator` namespace, an OperatorGroup and the Subscription. [Argo CD](../../../../applications/platform-rhoai-operator.yaml) owns all three.
+
+**DSCInitialization** — The [Operator source for 3.6](https://github.com/red-hat-data-services/rhods-operator/blob/rhoai-3.6/config/rhoai/manager/manager.yaml) sets `DISABLE_DSC_CONFIG` to `false`, so expect the Operator to create a `DSCInitialization` with default settings when it starts. No page in the 3.6 documentation describes this. The default object is the Operator’s, not a second GitOps owner. Core must then manage the existing object under its name instead of adding another. Confirm the name and settings after installation.
+
+## Dependencies
+
+No other component. [preflight.sh](preflight.sh) stops the deployment without a single default storage class that provisions volumes, or if Open Data Hub is installed.
+
+## Deploy
+
+Review the plan, deploy, then approve the build. [Deployment](../../../../../deployment/README.md#deploy-a-component) explains the commands and exit codes.
+
+```bash
+./deploy.sh --component platform-rhoai-operator --plan
+```
+
+```bash
+./deploy.sh --component platform-rhoai-operator --approve-install-plan rhods-operator.3.6.0
+```
+
+## Verify
+
+```bash
+./validate.sh --component platform-rhoai-operator
+```
+
+[validate.sh](validate.sh) checks that the pinned build is installed and available and that the `DataScienceCluster` and `DSCInitialization` APIs are served. This is the readiness that Core needs. No dashboard or model serving exists at this point.
+
+## Operations
+
+- **Restart** — Run the verification. Exit code 2 usually means that pods are still starting.
+- **Upgrade** — Follow [ADR 0015](../../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md) and the rows below. Change `startingCSV` in [subscription.yaml](manifests/subscription.yaml), publish it, then deploy with approval for the new build.
+
+## Recovery and removal
+
+An interrupted deployment continues with the same command. If the build fails, inspect its CSV and InstallPlan before changing anything.
+
+Removal needs owner approval. Follow Red Hat’s procedure in the rows below. Deleting the Application leaves the Operator running, because Applications have no finalizer.
+
 ## Product alignment
 
 **OpenShift AI 3.6** · Documentation reviewed 2026-12-23 · [Release and evidence status](../../../README.md#review-status)
 
 The Operator supplies the APIs. Core owns the shared custom resources. [platform-rhoai-operator ownership](../../../ARCHITECTURE.md#mandatory-components) · [ADR 0012](../../../../../docs/decisions/0012-modular-component-and-deployment-contract.md)
 
-**Target** — [versions.yaml](../../../../../versions.yaml) selects OpenShift AI 3.6 on `stable-3.6`. On 2026-12-23 the reference cluster’s catalog offered 3.6.0. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists OpenShift 5.0 support, full support until 2027-09-17 with no Extended Update Support. Next support deadline 2027-09-17. Nothing is installed or pinned yet.
+**Target** — [versions.yaml](../../../../../versions.yaml) selects OpenShift AI 3.6 on `stable-3.6`. On 2026-12-23 the reference cluster’s catalog offered 3.6.0. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists OpenShift 5.0 support, full support until 2027-09-17 with no Extended Update Support. Next support deadline 2027-09-17. Git pins `rhods-operator.3.6.0`, with manual approval of each build. Nothing is installed yet.
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
@@ -16,3 +61,8 @@ The Operator supplies the APIs. Core owns the shared custom resources. [platform
 | Version evidence | [Installed components](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-viewing_installed_components) | Capture the dashboard component inventory and its upstream versions separately from the Operator version. | Compare the reported versions with the supported product combination. | Pending |
 | Retirement | [Uninstallation effects](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-understanding_the_uninstallation_process) | Inventory Operator-managed namespaces and workloads separately from user projects and retained CRDs. | Confirm backups, affected profiles and the approved retention plan before removal. | Pending |
 | Removal | [Uninstall OpenShift AI](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-uninstalling_openshift_ai_self_managed) | Red Hat recommends the CLI for removal. Coordinate GitOps reconciliation and owner-approved data retention before following the procedure. | Check retained resources and other consumers afterward. | Pending |
+
+## Limitations
+
+- The automatic `DSCInitialization` is known from source code and has not been observed on this cluster.
+- The checks cover installation only.

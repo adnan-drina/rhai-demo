@@ -6,7 +6,7 @@ Turns on the parts of OpenShift AI that the platform uses and keeps their settin
 
 ## Architecture
 
-[Argo CD](application.yaml) owns exactly three resources, and no other component writes to them: `DSCInitialization`, `DataScienceCluster` and `OdhDashboardConfig`. [manifests/](manifests/) holds a small base. Each capability adds its own settings, so it can be reviewed and removed alone:
+[Argo CD](application.yaml) owns the three shared resources, and no other component writes to them: `DSCInitialization`, `DataScienceCluster` and `OdhDashboardConfig`. [manifests/](manifests/) holds a small base. Each capability adds its own settings, so it can be reviewed and removed alone:
 
 | Feature | Turns on |
 | --- | --- |
@@ -18,6 +18,8 @@ Turns on the parts of OpenShift AI that the platform uses and keeps their settin
 | [evaluation](manifests/features/evaluation/) | TrustyAI and EvalHub |
 
 Task 006 adds Models-as-a-Service as another feature. Other components configure the services themselves.
+
+**Permission for monitoring resources** — Since [1.5.7](https://docs.redhat.com/en/documentation/red_hat_openshift_cluster_observability_operator/1-latest/whats_new-coo_rel_notes_157) the Cluster Observability Operator accepts writes only from accounts with an additional permission. OpenShift AI 3.6.0 does not bring it, so KServe and telemetry stay blocked. One Role in `redhat-ods-monitoring` gives it to two service accounts of OpenShift AI, without the right to delete.
 
 **Handoff** — The OpenShift AI Operator already created `default-dsci` with its defaults, and only one may exist. Argo CD takes over that resource in place. The plan lists every field that changes, and `deploy.sh` does nothing until you name the resource with `--take-over`. The script permits this for `default-dsci` and `odh-dashboard-config` only, and only while nothing else owns them.
 
@@ -45,13 +47,13 @@ If a first run stops after OpenShift AI has created `odh-dashboard-config`, the 
 ./deployment/scripts/validate.sh --component platform-rhoai-core
 ```
 
-[validate.sh](validate.sh) compares the three resources with Git, then checks the state of OpenShift AI, the APIs of its components, that one Kueue instance exists and that the dashboard runs. Telemetry is checked by [platform observability](../../../observability/monitoring/README.md).
+[validate.sh](validate.sh) compares its resources with Git, then checks the state of OpenShift AI, the APIs of its components, that one Kueue instance exists and that the dashboard runs. Telemetry is checked by [platform observability](../../../observability/monitoring/README.md).
 
 ## Operations
 
 - **Restart** — Run the verification. Several controllers can need ten minutes.
 - **Change a feature** — Edit its directory. Setting a component to `Removed` can delete its workloads, so review the data first.
-- **Upgrade** — Follow [ADR 0015](../../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). OpenShift AI keeps the previous selection, so compare new and removed fields.
+- **Upgrade** — Follow [ADR 0015](../../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). OpenShift AI keeps the previous selection, so compare new and removed fields. Check whether it brings its own permission for monitoring resources, then remove ours.
 
 ## Recovery and removal
 

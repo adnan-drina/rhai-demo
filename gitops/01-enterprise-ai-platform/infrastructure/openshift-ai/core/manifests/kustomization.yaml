@@ -5,6 +5,9 @@ resources:
   - dsc-initialization.yaml
   - data-science-cluster.yaml
   - dashboard-config.yaml
+  - observability-writer.yaml
+  - observability-writer-operator.yaml
+  - observability-writer-kserve.yaml
 components:
   - features/telemetry
   - features/scheduling

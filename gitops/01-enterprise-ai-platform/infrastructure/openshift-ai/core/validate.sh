@@ -14,7 +14,7 @@ while IFS=$'\t' read -r kind changed; do
     if [[ $changed == absent ]]; then report PENDING "$kind does not exist" "Run deploy.sh --component platform-rhoai-core."
     elif [[ -n $changed ]]; then report FAIL "$kind differs from Git: $changed" "Find out what changed it. Argo CD restores it while automated sync works."
     else report PASS "$kind matches Git"; fi
-done < <(jq -r '[.want.kind, (if .live == null then "absent" else . as $pair | [.want | paths(type != "object" and type != "array") | select(.[0] == "spec") | . as $path
+done < <(jq -r '[.want.kind, (if .live == null then "absent" else . as $pair | [.want | paths(type != "object" and type != "array") | select(.[0] | IN("spec", "rules", "roleRef", "subjects")) | . as $path
     | select((try ($pair.live | getpath($path)) catch null) != ($pair.want | getpath($path))) | map(tostring) | join(".")] | join(", ") end)] | @tsv' "$work/core")
 
 # A component that is off reports Removed. platform-observability checks the telemetry conditions of DSCInitialization.

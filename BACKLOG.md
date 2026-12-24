@@ -7,9 +7,9 @@ Record the affected capability, impact, workaround if any, and evidence needed t
 
 ## Component deployment
 
-[The deployment commands](deployment/README.md#deploy-a-component) and three Operators are tested offline only. Close each item with live evidence.
+[The deployment commands](deployment/README.md#deploy-a-component) installed `platform-kueue` on the reference cluster on 2026-12-24, and a rerun changed nothing. Close each item with live evidence.
 
-- **First deployment** — Install each Operator, rerun without changes and validate again after an overnight stop.
+- **First deployment** — Install `platform-maas-operators` and `platform-rhoai-operator`, and rerun each without changes. Validate all three Operators again after an overnight stop.
 - **OpenShift AI defaults** — The [Operator](gitops/01-enterprise-ai-platform/infrastructure/openshift-ai/operator/README.md#architecture) is expected to create a `DSCInitialization` by itself. Confirm its name and settings after installation, then design Core to manage that object instead of a second one.
 - **Observability Operators** — Approve targets before writing manifests. Red Hat lists OpenTelemetry 0.158 and Tempo as rolling releases with a full support date of 2026-12-18, although the catalog still receives builds. Confirm the current support status.
 - **Profiles** — `deploy.sh` has no `--profile` until every `platform-core` component exists.

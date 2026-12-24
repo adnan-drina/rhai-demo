@@ -6,7 +6,7 @@ Kueue decides which GPU workloads may start and which wait for quota. This compo
 
 ## Architecture
 
-[manifests/](manifests/) holds the `openshift-kueue-operator` namespace, an OperatorGroup and the Subscription. [Argo CD](../../../../applications/platform-kueue.yaml) owns all three. Core later activates the integration, and [platform-gpu-quotas](../gpu-quotas/README.md) owns queues and quotas.
+[manifests/](manifests/) holds the `openshift-kueue-operator` namespace, an OperatorGroup and the Subscription. [Argo CD](application.yaml) owns all three. Core later activates the integration, and [platform-gpu-quotas](../gpu-quotas/README.md) owns queues and quotas.
 
 ## Dependencies
 

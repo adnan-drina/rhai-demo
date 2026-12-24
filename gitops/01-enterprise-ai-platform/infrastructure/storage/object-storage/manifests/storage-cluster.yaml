@@ -1,0 +1,23 @@
+apiVersion: ocs.openshift.io/v1
+kind: StorageCluster
+metadata:
+  name: ocs-storagecluster
+  namespace: openshift-storage
+  annotations:
+    # The Operator brings this API, so Argo CD waits for it.
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true,Prune=false,Delete=false
+spec:
+  multiCloudGateway:
+    # Object storage only. Without storageDeviceSets no Ceph cluster is created.
+    reconcileStrategy: standalone
+    dbStorageClassName: gp3-csi
+    # Consumers run in this cluster, so S3 needs neither a cloud load balancer nor a route.
+    disableLoadBalancerService: true
+    disableRoutes: true
+    denyHTTP: true
+    dbBackup:
+      schedule: "0 12 * * *"
+      volumeSnapshot:
+        volumeSnapshotClass: csi-aws-vsc
+        maxSnapshots: 3

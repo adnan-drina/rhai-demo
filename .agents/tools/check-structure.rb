@@ -18,9 +18,16 @@ ROOT_ENTRIES = %w[gitops deployment demos docs .agents .claude .codex .cursor
 (files.map { |p| p[%r{\A[^/]+}] }.uniq - ROOT_ENTRIES).each do |entry|
   check(false, "#{entry} is not an approved root entry. Place it under gitops/, deployment/, demos/ or docs/")
 end
+files.grep(%r{\Agitops/}).each do |path|
+  check(path.match?(%r{\Agitops/(\d\d-[^/]+/|bootstrap/|README\.md\z|AGENTS\.md\z)}), "#{path} is outside bootstrap and the numbered modules. Everything that a component needs belongs in its own directory")
+end
+files.select { |p| File.file?(p) }.each do |path|
+  old = File.read(path).scrub[%r{gitops/(applications|demos)\b}]
+  check(!old, "#{path} still refers to #{old}/, which no longer exists. See ADR 0020")
+end
 files.grep(/\.sh\z/).each do |path|
   dir = File.dirname(path).delete_suffix("/tests")
-  shared = path.start_with?("deployment/scripts/", "gitops/bootstrap/", ".agents/", "demos/")
+  shared = path.start_with?("deployment/scripts/", "gitops/bootstrap/", ".agents/") || path.match?(%r{\Ademos/(?![^/]+/gitops/)})
   check(shared || File.file?("#{dir}/component.yaml"), "#{path} belongs in deployment/scripts/ or beside the component.yaml that it serves")
 end
 files.select { |p| File.basename(p) == ".gitkeep" }.each do |path|

@@ -1,0 +1,25 @@
+{
+  "name": "Latency with eight users",
+  "model": {
+    "name": "qwen3-8-27b",
+    "url": "MODEL_URL",
+    "auth": {
+      "secret_ref": "model-access"
+    }
+  },
+  "benchmarks": [
+    {
+      "id": "concurrent",
+      "provider_id": "guidellm",
+      "parameters": {
+        "profile": "concurrent",
+        "rate": 8,
+        "max_seconds": 180,
+        "data": "prompt_tokens=2000,output_tokens=256"
+      }
+    }
+  ],
+  "experiment": {
+    "name": "qwen3-8-27b-performance"
+  }
+}

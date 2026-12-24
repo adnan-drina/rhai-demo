@@ -21,3 +21,19 @@ spec:
       kind: Namespace
     - group: gateway.networking.k8s.io
       kind: GatewayClass
+    - group: nvidia.com
+      kind: ClusterPolicy
+    - group: dscinitialization.opendatahub.io
+      kind: DSCInitialization
+    - group: datasciencecluster.opendatahub.io
+      kind: DataScienceCluster
+    - group: mlflow.opendatahub.io
+      kind: MLflow
+    - group: kueue.x-k8s.io
+      kind: ClusterQueue
+    - group: kueue.x-k8s.io
+      kind: ResourceFlavor
+    - group: observability.openshift.io
+      kind: UIPlugin
+    - group: user.openshift.io
+      kind: Group

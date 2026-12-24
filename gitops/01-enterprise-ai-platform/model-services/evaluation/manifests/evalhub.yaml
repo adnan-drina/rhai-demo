@@ -1,0 +1,26 @@
+apiVersion: trustyai.opendatahub.io/v1
+kind: EvalHub
+metadata:
+  name: evalhub
+  namespace: evalhub
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  replicas: 1
+  # Projects with the tenant label are separate from each other. Permissions apply in each of them.
+  tenancy: multi
+  database:
+    type: postgresql
+    secret: evalhub-database
+  providers:
+    - guidellm
+    - lm-evaluation-harness
+    - lighteval
+  collections:
+    - leaderboard-v2
+    - standard-llm-evals-v1
+    - reasoning-v1
+    - instruction-following-v1
+  env:
+    - name: MLFLOW_TRACKING_URI
+      value: https://mlflow.redhat-ods-applications.svc:8443/mlflow

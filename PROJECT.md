@@ -8,16 +8,16 @@ The project demonstrates how an enterprise can serve private models, connect the
 
 | Area | Owns |
 | --- | --- |
-| [Enterprise AI Platform](gitops/01-enterprise-ai-platform/) | Mandatory GPU infrastructure, scheduling, identity, storage, OpenShift AI, serving, MaaS, monitoring, MLflow and model lifecycle from onboarding to retirement |
+| [Enterprise AI Platform](gitops/01-enterprise-ai-platform/) | Mandatory GPU infrastructure, scheduling, identity, storage, OpenShift AI, serving, MaaS, monitoring, MLflow, shared evaluation and model lifecycle from onboarding to retirement |
 | [AI Development Platform](gitops/02-ai-development-platform/) | Portal, workspaces, coding assistants, templates, CI/CD and modernization workflows |
-| [Enterprise Data](gitops/03-enterprise-data/) | Private data processing, retrieval, customization, RAG evaluation and application guardrails |
+| [Enterprise Data](gitops/03-enterprise-data/) | Private data processing, retrieval, customization, advanced evaluation and application guardrails |
 | [Agentic AI](gitops/04-agentic-ai/) | Isolated execution, agent identities, access to tools, collaboration, evaluation and AgentOps |
 | [AI Ops](gitops/05-ai-ops/) | Optional AI-assisted cluster operations, including the complete OpenShift Lightspeed lifecycle |
-| [Demos](demos/) | Example code, fixtures and walkthroughs, with [deployable components](gitops/demos/README.md) under GitOps |
+| [Demos](demos/) | One directory per scenario with its walkthrough, example code, fixtures and [demo-specific components](demos/README.md#deployable-examples) |
 | [Profiles](deployment/profiles/) | Selection of components and their dependencies |
 | [Environments](deployment/environments/rhdp-aws/README.md) | Provider inputs, ownership boundaries and lifecycle expectations |
 
-“Platform” means Enterprise AI Platform. Deploy its [three layers](gitops/01-enterprise-ai-platform/ARCHITECTURE.md#platform-deployment-layers) in order, stopping when the selected profile is ready. Add only the capabilities the chosen scenario requires. Every consumer uses MaaS for model access. Each deployable component has one Argo CD Application and each managed resource has one owner. Profiles reuse components across demonstrations.
+“Platform” means Enterprise AI Platform. Deploy its [two profiles](gitops/01-enterprise-ai-platform/ARCHITECTURE.md#deployment-profiles) in order. `openshift-ai-foundation` ends with a private model that only administrators and automated checks can call. `models-as-a-service` opens governed access. Add only the capabilities the chosen scenario requires. Every consumer uses MaaS for model access. Each deployable component has one Argo CD Application and each managed resource has one owner. Profiles reuse components across demonstrations.
 
 Platform owns [model evaluation and promotion](gitops/01-enterprise-ai-platform/model-lifecycle/README.md). Keep candidates restricted to evaluators through MaaS. Require passing evidence and explicit human approval of the model revision, serving configuration and intended use before consumers receive access.
 
@@ -54,13 +54,13 @@ Each active ADR describes the current owner-approved decision on one subject. Gi
 
 ## Component contract
 
-Follow [ADR 0020](docs/decisions/0020-repository-layout-and-component-ownership.md) for the [numbered modules](gitops/README.md) and [deployment layout](deployment/README.md). Numbers are for navigation only. Keep reusable components in the numbered `gitops/` modules and [demo-specific components](gitops/demos/README.md) under `gitops/demos/`. Keep each component’s documentation, descriptor and checks beside `manifests/`. Register its Application in `gitops/applications/`.
+Follow [ADR 0020](docs/decisions/0020-repository-layout-and-component-ownership.md) for the [numbered modules](gitops/README.md) and [deployment layout](deployment/README.md). Numbers are for navigation only. Keep reusable components in the numbered `gitops/` modules and [demo-specific components](demos/README.md#deployable-examples) with their demo. Everything required to understand, deploy, validate and operate a component belongs in its own directory, including its Argo CD Application.
 
 Use [rhdp-aws](deployment/environments/rhdp-aws/README.md) as the primary validation environment. Keep provider details out of reusable components. Platform manages demo identities. AI Ops installs and operates Lightspeed, which consumes an approved model through MaaS after Platform readiness. Leave Lightspeed unchecked in the RHDP request.
 
 Use [versions.yaml](versions.yaml) for approved product targets and channels. Follow [ADR 0013](docs/decisions/0013-protected-platform-architecture.md) for Operator prerequisites and post-Core verification. Confirm the complete release combination before deployment.
 
-The [protected Platform architecture](gitops/01-enterprise-ai-platform/ARCHITECTURE.md) defines the mandatory inventory, ownership and dependency graph. Keep [operational evidence](gitops/01-enterprise-ai-platform/README.md) separate. Bootstrap GitOps first. Require all 15 `platform-core` components, including GPUs, object storage and MLflow, to pass readiness before preparing runtimes and hardware profiles in `platform-inference`. Require both layers before `platform-model-lifecycle` manages individual models. [Profiles](deployment/profiles/README.md) reuse approved models across capabilities.
+The [protected Platform architecture](gitops/01-enterprise-ai-platform/ARCHITECTURE.md) defines the mandatory inventory, ownership and dependency graph. Keep [operational evidence](gitops/01-enterprise-ai-platform/README.md) separate. Bootstrap GitOps first. Require all `openshift-ai-foundation` components, including GPUs, object storage and MLflow, to pass readiness before `models-as-a-service`. [Profiles](deployment/profiles/README.md) reuse approved models across capabilities.
 
 Follow [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md) for stable component IDs, direct dependencies in `component.yaml` and shared Bash deployment and validation. Gate dependents on readiness and verify user outcomes separately.
 

@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mlflow-trusted-ca
+  namespace: redhat-ods-applications
+  annotations:
+    # OpenShift adds the CA that signs the object storage certificate.
+    service.beta.openshift.io/inject-cabundle: "true"

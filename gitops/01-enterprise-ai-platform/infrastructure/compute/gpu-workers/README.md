@@ -1,5 +1,68 @@
 # GPU workers
 
+Prepares one GPU machine for private models: `g7e.2xlarge` with one NVIDIA RTX PRO 6000 (96 GB). Preparing it costs nothing. AWS bills it only while it runs.
+
+> **Status, 2026-12-24** — Written and checked offline. Not deployed. No live evidence yet.
+
+## Architecture
+
+[Argo CD](application.yaml) owns the [settings](manifests/settings.yaml): instance type, disk size, node label and taint. [configure.sh](configure.sh) turns them into one MachineSet for each zone that has base workers, always with zero replicas.
+
+The MachineSets are not manifests. Their network, image and identity belong to one cluster, so the script copies them from the base workers and keeps them out of Git.
+
+The taint `nvidia-gpu-only` keeps ordinary work off the expensive machine. Kueue adds the matching toleration to admitted models. The approved limit is one GPU worker.
+
+## Dependencies
+
+No other component. It needs an OpenShift cluster on AWS with base workers. AWS quota for G instances is zero in a new account, and one machine needs 8 vCPU. Check it in AWS or with RHDP, because the cluster cannot show it.
+
+## Deploy
+
+Review the plan, then deploy. [Deployment](../../../../../deployment/README.md#deploy-a-component) explains the commands and exit codes.
+
+```bash
+./deployment/scripts/deploy.sh --component platform-gpu-workers --plan
+```
+
+```bash
+./deployment/scripts/deploy.sh --component platform-gpu-workers
+```
+
+## Verify
+
+```bash
+./deployment/scripts/validate.sh --component platform-gpu-workers
+```
+
+[validate.sh](validate.sh) compares each MachineSet with Git and counts the workers. Paused capacity is reported as pending, but it does not block components that depend on this one.
+
+## Operations
+
+Starting a GPU needs approval of its cost, about $3.36 an hour in us-east-2 in December 2026, plus its disk. [gpu.sh](../../../../../deployment/scripts/gpu.sh) shows, pauses and resumes it.
+
+```bash
+./deployment/scripts/gpu.sh status
+```
+
+```bash
+./deployment/scripts/gpu.sh resume --zone <availability zone> --accept-cost
+```
+
+```bash
+./deployment/scripts/gpu.sh pause
+```
+
+- **Pause** stops this project’s models, waits until no pod holds a GPU, then removes the machine. If someone else’s work still holds it, the machine stays and the command says so.
+- **Resume** starts one machine in the zone you name, waits for the GPU, then starts the models. If AWS has no capacity there, pause and try another zone.
+- **Before a shutdown of the environment**, pause. RHDP may not stop machines that were added later.
+- **After an upgrade of the base workers**, pause and rerun `deploy.sh`, which copies the new image.
+
+## Recovery and removal
+
+An interrupted run continues with the same command. On a rebuilt cluster, `deploy.sh` derives new MachineSets. A changed setting reaches a MachineSet only while it has zero replicas.
+
+For removal, pause first, then delete the MachineSets that carry the label `app.kubernetes.io/component=platform-gpu-workers`. Removal needs owner approval.
+
 ## Product alignment
 
 **OpenShift 5.0** · Documentation reviewed 2026-12-23 · [Release and evidence status](../../../README.md#review-status)
@@ -9,4 +72,11 @@ GPU capacity is mandatory. AWS is the initial example. Platform manages model ha
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
 | Machine selection | [AWS GPU nodes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/optimize-nvidia_gpu_aws_adding_a_gpu_node) | Use a cluster-specific compute MachineSet as the reference. Check accelerator support, availability zone and cloud quota. | Compare the intended instance type and placement with provisioned machines. | Pending |
+| Instance type | [NVIDIA on AWS](https://docs.nvidia.com/datacenter/cloud-native/openshift/latest/index.html) | **Deviation GPU-1.** NVIDIA’s page on OpenShift on AWS does not name `g7e` or the RTX PRO 6000. | Detect the GPU, then run the model. | Deviation |
 | Capacity | [Create a compute MachineSet](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/deploy-shared_machineset_creating_aws) | Keep cluster-specific infrastructure values in the environment configuration. | Compare desired, current, ready and available counts. Confirm worker nodes are Ready before checking the GPU driver. | Pending |
+
+## Limitations
+
+- **GPU-1, approved by the owner on 2026-12-24 in Task 005** — The combination of `g7e.2xlarge`, RTX PRO 6000 and OpenShift on AWS is not listed by NVIDIA. It affects the Foundation profile. Support for problems specific to this combination may be limited. Review it when NVIDIA’s list changes, or replace the instance type if the driver or the model fails.
+- One GPU is a single point of failure. A model is unavailable during an update of the node.
+- The price is a public list price. Check the current one before each approval.

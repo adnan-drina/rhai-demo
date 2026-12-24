@@ -60,7 +60,7 @@ Keep temporary branches and implicit `HEAD` out of deployed Applications. A loca
 
 ## Work and review
 
-- Keep desired state in each GitOps component’s `manifests/` directory and register Applications in `gitops/applications/`. Follow the [GitOps rules](gitops/AGENTS.md). Follow the [script contract](deployment/scripts/AGENTS.md) for all operational scripts, wherever they live.
+- Keep everything a component needs in [its own directory](docs/decisions/0020-repository-layout-and-component-ownership.md#a-component-is-self-contained). Follow the [GitOps rules](gitops/AGENTS.md). Follow the [script contract](deployment/scripts/AGENTS.md) for all operational scripts, wherever they live.
 - Consult the evidence in component READMEs before researching a product again. Return to the official documentation when a change affects product behavior, versions or a lifecycle procedure.
 - A change to protected files requires the [owner review step](PROJECT.md#changing-a-decision). Include untracked and staged files in the review.
 

@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - database-network-policy.yaml
+  - database-service.yaml
+  - database.yaml
+  - evalhub.yaml
+  - evaluator-role.yaml
+  - evaluators.yaml
+  - namespace.yaml

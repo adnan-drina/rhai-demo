@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# The base installs the dashboard and turns unused components off. Each feature adds its own settings to the same three resources.
+resources:
+  - dsc-initialization.yaml
+  - data-science-cluster.yaml
+  - dashboard-config.yaml
+components:
+  - features/telemetry
+  - features/scheduling
+  - features/serving
+  - features/experiment-tracking
+  - features/catalog-and-registry
+  - features/evaluation

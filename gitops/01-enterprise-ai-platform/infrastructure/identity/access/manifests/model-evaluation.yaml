@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: model-evaluation
+  labels:
+    opendatahub.io/dashboard: "true"
+    # EvalHub prepares every project with this label. Its jobs share a CPU quota.
+    evalhub.trustyai.opendatahub.io/tenant: ""
+    kueue.openshift.io/managed: "true"
+  annotations:
+    openshift.io/display-name: Model evaluation
+    openshift.io/description: Benchmarks and evaluations that EvalHub runs
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false

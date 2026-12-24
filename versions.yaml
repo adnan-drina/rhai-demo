@@ -21,6 +21,15 @@ products:
   opentelemetry:
     version: "0.158"
     channel: "stable"
+  openshift-data-foundation:
+    version: "5.0"
+    channel: "stable-5.0"
+  node-feature-discovery:
+    version: "5.0"
+    channel: "stable"
+  nvidia-gpu-operator:
+    version: "26.7"
+    channel: "v26.7"
   # The Operator version. Red Hat documents it as distributed tracing platform 3.11.
   tempo:
     version: "0.22"

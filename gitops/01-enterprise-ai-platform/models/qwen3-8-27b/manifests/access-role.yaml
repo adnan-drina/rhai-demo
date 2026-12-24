@@ -1,0 +1,11 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: qwen3-8-27b-access
+  namespace: private-models
+rules:
+  # The gateway lets a caller use the model if they may read this one resource.
+  - apiGroups: [serving.kserve.io]
+    resources: [llminferenceservices]
+    resourceNames: [qwen3-8-27b]
+    verbs: [get]

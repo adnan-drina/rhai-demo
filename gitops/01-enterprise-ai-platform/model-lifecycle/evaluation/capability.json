@@ -1,0 +1,16 @@
+{
+  "name": "Instruction following",
+  "model": {
+    "name": "qwen3-8-27b",
+    "url": "MODEL_URL",
+    "auth": {
+      "secret_ref": "model-access"
+    }
+  },
+  "collection": {
+    "id": "instruction-following-v1"
+  },
+  "experiment": {
+    "name": "qwen3-8-27b-capability"
+  }
+}

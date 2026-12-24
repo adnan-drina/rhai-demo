@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23 in the request to address the three findings from the review of ADRs 0011 and 0012. Acceptance of the local governance baseline remains a separate owner action.
 
-**Last amended** — 2026-12-24. The owner approved consolidating Platform ownership and Operator readiness in this record.
+**Last amended** — 2026-12-24. The owner approved bringing the inference gateway and its authentication forward in Task 005.
 
 ## Context
 
@@ -14,17 +14,19 @@ Protect the [Platform inventory, shared owners and dependency graph](../../gitop
 
 ### Shared resources
 
-Only `platform-rhoai-core` (Core) manages `DSCInitialization`, `DataScienceCluster` (DSC) and `OdhDashboardConfig`. Keep MLflow instances with `platform-mlflow`, gateway infrastructure with `platform-maas-operators` and shared MaaS access policies with `platform-maas`. Platform owns individual model deployments and publication through [model lifecycle](0021-enterprise-ai-platform-and-capability-modules.md).
+Only `platform-rhoai-core` (Core) manages `DSCInitialization`, `DataScienceCluster` (DSC) and `OdhDashboardConfig`. Keep MLflow instances with `platform-mlflow`, gateway infrastructure with `platform-maas-operators` and shared MaaS access policies with `platform-maas`. Each private model has its own component. `platform-model-publication` and `platform-external-models` own what MaaS publishes. PostgreSQL instances are separate for each service, so each can be recovered independently.
 
 ### Operator order and readiness
 
-1. **Before Core**, verify cert-manager, then the Red Hat build of Kueue Operator and its API. In parallel verify Connectivity Link installation and its APIs. Do not wait for operands that depend on Core. Keep consumer traffic closed.
+1. **Before Core**, verify cert-manager, then the Red Hat build of Kueue Operator and its API. In parallel verify Connectivity Link, its single Kuadrant instance with Authorino TLS, and the inference gateway without routes. Red Hat requires a restart of the model controllers when they start before Kuadrant, and this order avoids it. Keep consumer traffic closed.
 2. **Core** reconciles the shared DSC and serving controllers. Set Kueue integration to `Unmanaged` and disable automatic queue creation. GPU quotas require Core integration and allocatable NVIDIA capacity.
-3. **After Core**, verify the single Kuadrant instance, controller dependencies, gateway and TLS. Require observability, access and PostgreSQL before configuring MaaS. Verify policy enforcement and test model-specific controls on a restricted route before opening access. Failure or missing evidence blocks access.
+3. **Before the first private model**, verify that the inference gateway enforces authentication over TLS.
+4. **Before MaaS**, require observability, access and PostgreSQL before configuring MaaS. Verify policy enforcement and test model-specific controls on a restricted route before opening access. Failure or missing evidence blocks access.
 
 ## Consequences
 
 - A targeted Core operation includes the Kueue and Connectivity Link Operators. A targeted GPU quota operation includes Core. A targeted MaaS operation includes monitoring and its GPU dependencies. These checks do not require a published model.
+- The Operator created `default-dsci` before Core existed. Core takes over that one resource in place, once and by name. This is no general permission to adopt resources.
 - Use the existing [component checks](0012-modular-component-and-deployment-contract.md) for installation and service readiness. Keep the same resource owner across both checks.
 - Detect cached missing dependencies and follow the applicable Red Hat recovery procedure under project approval rules. Never restart from a read-only check. Repeat readiness and enforcement tests on clean installation and upgrade.
 - The governance check covers the architecture file. Routine evidence updates remain independent. Verify support before rollout and collect [operational evidence](../../gitops/01-enterprise-ai-platform/README.md#review-status) on the target environment before declaring readiness.

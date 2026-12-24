@@ -1,0 +1,7 @@
+apiVersion: observability.openshift.io/v1alpha1
+kind: UIPlugin
+metadata:
+  # The Operator accepts only this name for the type.
+  name: distributed-tracing
+spec:
+  type: DistributedTracing

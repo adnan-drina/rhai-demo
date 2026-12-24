@@ -1,0 +1,11 @@
+apiVersion: objectbucket.io/v1alpha1
+kind: ObjectBucketClaim
+metadata:
+  name: mlflow-artifacts
+  namespace: redhat-ods-applications
+  annotations:
+    # Deleting the claim deletes every artifact.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  bucketName: mlflow-artifacts
+  storageClassName: openshift-storage.noobaa.io

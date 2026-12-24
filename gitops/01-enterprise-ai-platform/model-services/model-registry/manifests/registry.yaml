@@ -1,0 +1,22 @@
+apiVersion: modelregistry.opendatahub.io/v1beta1
+kind: ModelRegistry
+metadata:
+  name: demo-registry
+  namespace: rhoai-model-registries
+  annotations:
+    openshift.io/display-name: Demo registry
+    openshift.io/description: Approved models with their exact artifacts
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  rest: {}
+  grpc: {}
+  kubeRBACProxy: {}
+  postgres:
+    host: demo-registry-database
+    port: 5432
+    database: registry
+    username: registry
+    sslMode: disable
+    passwordSecret:
+      name: demo-registry-database
+      key: password

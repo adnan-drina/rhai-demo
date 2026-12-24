@@ -1,0 +1,8 @@
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: LocalQueue
+metadata:
+  # Not "default": Kueue would then send every pod of the project here, including those that need no GPU.
+  name: gpu
+  namespace: private-models
+spec:
+  clusterQueue: nvidia-rtxpro6000

@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mlflow-database
+  namespace: redhat-ods-applications
+  labels:
+    app.kubernetes.io/name: mlflow-database
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  serviceName: mlflow-database
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mlflow-database
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mlflow-database
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgresql
+          # PostgreSQL 16 on RHEL 9, tag 1-1798090327.
+          image: registry.redhat.io/rhel9/postgresql-16@sha256:7ca670792af1f7e1666bc30dae31a67e688a21a7454fe58cd4aa564349362a84
+          ports:
+            - name: postgresql
+              containerPort: 5432
+          env:
+            # configure.sh creates this Secret once. The image applies its password at every start.
+            - name: POSTGRESQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: mlflow-database
+                  key: user
+            - name: POSTGRESQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mlflow-database
+                  key: password
+            - name: POSTGRESQL_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: mlflow-database
+                  key: database
+          readinessProbe:
+            exec:
+              command: [/usr/libexec/check-container]
+            initialDelaySeconds: 5
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: [/usr/libexec/check-container, --live]
+            initialDelaySeconds: 120
+            timeoutSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/pgsql/data
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: gp3-csi
+        resources:
+          requests:
+            storage: 10Gi

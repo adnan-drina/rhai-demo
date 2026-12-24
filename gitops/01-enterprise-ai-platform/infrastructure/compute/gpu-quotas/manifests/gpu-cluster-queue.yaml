@@ -1,0 +1,21 @@
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: nvidia-rtxpro6000
+spec:
+  namespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: private-models
+  queueingStrategy: BestEffortFIFO
+  resourceGroups:
+    - coveredResources: [cpu, memory, nvidia.com/gpu]
+      flavors:
+        - name: nvidia-rtxpro6000
+          resources:
+            # One g7e.2xlarge, less what the node itself needs.
+            - name: cpu
+              nominalQuota: "7"
+            - name: memory
+              nominalQuota: 56Gi
+            - name: nvidia.com/gpu
+              nominalQuota: "1"

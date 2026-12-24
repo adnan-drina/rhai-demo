@@ -3,3 +3,8 @@ kind: Kustomization
 resources:
   - gateway-class.yaml
   - subscription.yaml
+  - kuadrant-namespace.yaml
+  - kuadrant.yaml
+  - inference-gateway-class.yaml
+  - inference-gateway-options.yaml
+  - inference-gateway.yaml

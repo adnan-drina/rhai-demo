@@ -1,12 +1,12 @@
 # Deployment
 
-Start with the [RHDP environment](environments/rhdp-aws/README.md), run its [preflight](environments/rhdp-aws/README.md#preflight) and continue with [GitOps bootstrap](../gitops/bootstrap/README.md). Follow the [three Platform layers](../gitops/01-enterprise-ai-platform/ARCHITECTURE.md#platform-deployment-layers) and verify [readiness](../gitops/01-enterprise-ai-platform/ARCHITECTURE.md#readiness-gates) before enabling consumers.
+Start with the [RHDP environment](environments/rhdp-aws/README.md), run its [preflight](environments/rhdp-aws/README.md#preflight) and continue with [GitOps bootstrap](../gitops/bootstrap/README.md). Follow the [two Platform profiles](../gitops/01-enterprise-ai-platform/ARCHITECTURE.md#deployment-profiles) and verify [readiness](../gitops/01-enterprise-ai-platform/ARCHITECTURE.md#readiness-gates) before enabling consumers.
 
 | Directory | Purpose |
 | --- | --- |
 | [environments/](environments/) | Where to deploy and what the provider supplies |
 | [profiles/](profiles/README.md) | Which components to select, including mandatory Platform dependencies |
-| [scripts/](scripts/) | The two commands below, the [environment preflight](scripts/preflight.sh), the [component check](scripts/validate-components.sh), offline tests and the shared libraries for the [cluster guard](scripts/lib.sh), [operations](scripts/operations.sh) and [components](scripts/components.sh) |
+| [scripts/](scripts/) | The two commands below, the [environment preflight](scripts/preflight.sh), the [component check](scripts/validate-components.sh), offline tests and the shared libraries for the [cluster guard](scripts/lib.sh), [operations](scripts/operations.sh), [components](scripts/components.sh), the [model registry](scripts/registry.sh) and [GPU workers](scripts/gpu-workers.sh) |
 
 [Bootstrap](../gitops/bootstrap/README.md#deploy) has its own scripts because it runs before any Application exists. Everything after it uses the two commands below.
 
@@ -37,7 +37,9 @@ Before its first write the command checks:
 - that no build of the same Operator is left without its Subscription, because deploying could take it over or install a second copy
 - each component’s own prerequisites
 
-It then handles one component at a time and stops at the first that is not ready. If a component has a `configure.sh`, the command runs it for the few settings that cannot be manifests. It approves only the InstallPlan that the component’s own Subscription names, and only if that plan contains exactly the pinned build. It never deletes, forces or adopts anything. Rerun the same command after an interruption. Use `--revision <full commit SHA>` for a [release](../CONTRIBUTING.md#demo-releases). A later run without it returns the Application to `main`, and the plan shows that.
+It then handles one component at a time and stops at the first that is not ready. If a component has a `configure.sh`, the command runs it for the few settings that cannot be manifests. It approves only the InstallPlan that the component’s own Subscription names, and only if that plan contains exactly the pinned build and any builds that Git lists with it in `rhai-demo/installs-with`. It never deletes, forces or adopts anything. Rerun the same command after an interruption. The only exceptions are `default-dsci` and `odh-dashboard-config`, which OpenShift AI creates with its defaults. The plan lists the fields that change, and Argo CD manages the resource only after you name it with `--take-over <name>`. The [Platform architecture](../gitops/01-enterprise-ai-platform/ARCHITECTURE.md#shared-resource-ownership) records this limit.
+
+Use `--revision <full commit SHA>` for a [release](../CONTRIBUTING.md#demo-releases). A later run without it returns the Application to `main`, and the plan shows that.
 
 ## Validate a component
 
@@ -55,6 +57,18 @@ A missing or stopped controller, a changed setting or a wrong owner is a failure
 | 1 | Failed or blocked. The message names the next action. |
 | 2 | Waiting for approval, for a new commit to sync or for workloads that are still starting |
 
+## Pause and resume the GPU
+
+```bash
+./deployment/scripts/gpu.sh status
+```
+
+[gpu.sh](scripts/gpu.sh) also pauses and resumes the GPU machine and the models on it. A resume starts billing, so it needs approval, a zone and `--accept-cost`. Pause before every shutdown of the environment. See [GPU workers](../gitops/01-enterprise-ai-platform/infrastructure/compute/gpu-workers/README.md#operations).
+
+## Test the services
+
+Three components have a functional test, which writes and removes its own test data. Run it after the first deployment and after an upgrade: [object storage](../gitops/01-enterprise-ai-platform/infrastructure/storage/object-storage/README.md#verify), [MLflow](../gitops/01-enterprise-ai-platform/model-services/mlflow/README.md#verify) and the [private model](../gitops/01-enterprise-ai-platform/models/qwen3-8-27b/README.md#verify).
+
 ## Check without a cluster
 
 ```bash
@@ -71,4 +85,4 @@ This runs the [quick checks](../CONTRIBUTING.md#validation-levels) and the regre
 
 ## Not implemented yet
 
-`--profile` needs a complete profile. Until all 15 `platform-core` components exist, select components by ID.
+`--profile` is not implemented. Name components by ID. Everything they require is included, so `platform-model-qwen3-8-27b`, `platform-evaluation` and `platform-observability` together select the whole `openshift-ai-foundation` profile.

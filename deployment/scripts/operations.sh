@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Reporting, guarded cluster access and Operator checks for bootstrap and components. Source it. It changes nothing by itself.
-# The caller sets MARKER, our managed-by label. Operator functions use PACKAGE, OPERATOR_NS, pin and approve. Plugin functions use PLUGIN.
+# The caller sets MARKER, our managed-by label. Operator functions use PACKAGE, OPERATOR_NS, pin and approve, and bundle if Git lists
+# the builds that OLM installs together with the pinned one. Plugin functions use PLUGIN.
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." >/dev/null && pwd -P)
 # shellcheck source=lib.sh
@@ -17,9 +18,17 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/rhai-bootstrap.XXXXXX")
 # An unexpected error must not look like a result.
 cleanup() {
     local status=$?
+    unforward
     rm -rf "$work"
     [[ -n $finished ]] || { echo "  Stopped unexpectedly. The result is incomplete, and a rerun is safe." >&2; exit 1; }
     exit "$status"
+}
+forward_pid=""
+unforward() {
+    [[ -n $forward_pid ]] || return 0
+    kill "$forward_pid" 2>/dev/null || true
+    wait "$forward_pid" 2>/dev/null || true
+    forward_pid=""
 }
 trap cleanup EXIT
 trap 'exit 1' INT TERM
@@ -70,6 +79,35 @@ read_list() {
     else
         oc --request-timeout=15s get "$1" -A -o json 2>"$work/error"
     fi
+}
+
+# forward <namespace> <service or deployment> <port>: open a local port to it and store the number in $local_port. Replaces the previous one.
+forward() {
+    local attempt
+    unforward
+    oc port-forward -n "$1" "$2" ":$3" >"$work/forward" 2>"$work/error" &
+    forward_pid=$!
+    for attempt in 1 2 3 4 5 6 7 8 9 10; do
+        # shellcheck disable=SC2034 # The caller reads it.
+        local_port=$(sed -n 's/^Forwarding from 127\.0\.0\.1:\([0-9]*\) .*/\1/p' "$work/forward")
+        [[ -z $local_port ]] || return 0
+        kill -0 "$forward_pid" 2>/dev/null || return 1
+        sleep 1
+    done
+    return 1
+}
+
+# call_service <namespace> <service> <path> <token file or ""> [<curl option>...]: HTTPS to a service through the port that forward opened.
+# Verifies the certificate that OpenShift issued. Writes the answer to $work/answer and prints the status code.
+call_service() {
+    local host="$2.$1.svc" path=$3 token=$4 args=()
+    shift 4
+    if [[ ! -f $work/service-ca.crt ]]; then
+        read_resource ConfigMap openshift-service-ca.crt default | jq -re '.data["service-ca.crt"]' >"$work/service-ca.crt" || { rm -f "$work/service-ca.crt"; return 1; }
+    fi
+    [[ -z $token ]] || args=(--header "@$token")
+    curl --silent --max-time "${CALL_SECONDS:-30}" --output "$work/answer" --write-out '%{http_code}' --cacert "$work/service-ca.crt" \
+        --resolve "$host:$local_port:127.0.0.1" ${args[@]+"${args[@]}"} "$@" "https://$host:$local_port$path"
 }
 
 # render <directory>: one JSON object per resource and line.
@@ -126,7 +164,7 @@ apply() {
 # The Subscription names its plan by UID and the plan names its owners, so both must agree. The list of plans proves nothing.
 # OLM lists every Subscription in the namespace as an owner, so another one beside ours is normal. The plan’s builds decide what it changes.
 plan_decision() {
-    jq -rn --argjson sub "$1" --argjson plan "$2" --arg pin "$pin" --arg package "$PACKAGE" '
+    jq -rn --argjson sub "$1" --argjson plan "$2" --arg pin "$pin" --arg bundle "${bundle:-}" --arg package "$PACKAGE" '
         ($sub.status.installPlanRef // {}) as $ref | ($plan.spec.clusterServiceVersionNames // []) as $builds
         | [$plan.metadata.ownerReferences[]? | select(.kind == "Subscription") | .uid] as $owners
         | if $sub.spec.name != $package or $sub.spec.startingCSV != $pin then "wait the Subscription does not pin this build yet"
@@ -134,7 +172,8 @@ plan_decision() {
           elif $plan.metadata.uid == null or $plan.metadata.uid != $ref.uid then "wait InstallPlan \($ref.name) is not the one that the Subscription names"
           elif $plan.spec.approved then "wait InstallPlan \($ref.name) is approved"
           elif ($builds | index($pin)) == null then "wait OLM offers: \($builds | join(", "))"
-          elif $builds != [$pin] then "stop The InstallPlan for \($pin) also changes other Operators"
+          elif $builds - [$pin] - ($bundle | split(" ")) != [] then
+              "stop The InstallPlan for \($pin) also changes other Operators: \($builds - [$pin] - ($bundle | split(" ")) | join(", "))"
           elif ($owners | index($sub.metadata.uid)) == null then "stop InstallPlan \($ref.name) belongs to another Subscription"
           elif $sub.spec.installPlanApproval != "Manual" or $plan.spec.approval != "Manual" then "stop InstallPlan \($ref.name) does not use Manual approval"
           elif $plan.status.phase != "RequiresApproval" then "wait InstallPlan \($ref.name) is \($plan.status.phase // "new")"
@@ -143,9 +182,10 @@ plan_decision() {
 
 # operator_ready: succeed when the build $pin runs for the Subscription $PACKAGE in $OPERATOR_NS.
 # Until then, approve its InstallPlan if $approve names that build, and describe the current state in $last.
+# A caller can define may_approve for its own last checks. It runs right before the approval, returns 1 to wait and explains why in $last.
 last=""
 operator_ready() {
-    local subscription installed phase name plan=null decision reason change
+    local subscription installed phase name plan=null decision reason change with
     subscription=$(read_resource Subscription.v1alpha1.operators.coreos.com "$PACKAGE" "$OPERATOR_NS") || return 1
     installed=$(jq -r '.status.installedCSV // ""' <<<"$subscription")
     phase=$(read_resource ClusterServiceVersion.v1alpha1.operators.coreos.com "$pin" "$OPERATOR_NS" | jq -r '.status.phase // ""') || return 1
@@ -160,15 +200,17 @@ operator_ready() {
         stop) stop FAIL "$reason" "Review it. This script approves only our own Subscription’s plan for the pinned build." ;;
         *) last="$last, $reason"; return 1 ;;
     esac
+    with=$(jq -r --arg pin "$pin" '.spec.clusterServiceVersionNames - [$pin] | if . == [] then "" else " together with \(join(", "))" end' <<<"$plan")
     if [[ " $approve " != *" $pin "* ]]; then
-        stop PENDING "InstallPlan $name waits for approval to install $pin" \
+        stop PENDING "InstallPlan $name waits for approval to install $pin$with" \
             "Review it, then rerun with: --approve-install-plan $pin"
     fi
+    if declare -F may_approve >/dev/null; then may_approve || return 1; fi
     guard
     # The API rejects this write if the plan changed after the checks above. The next attempt then checks it again.
     change=$(jq -c '{metadata: {resourceVersion: .metadata.resourceVersion}, spec: {approved: true}}' <<<"$plan")
     if oc --request-timeout=15s patch installplan "$name" -n "$OPERATOR_NS" --type merge -p "$change" >/dev/null 2>"$work/error"; then
-        report PASS "Approved InstallPlan $name for $pin"
+        report PASS "Approved InstallPlan $name for $pin$with"
     elif ! grep -q 'the object has been modified' "$work/error"; then
         stop FAIL "InstallPlan $name could not be approved" "Check permissions, then rerun."
     fi
@@ -192,6 +234,41 @@ check_workloads() {
     [[ -z $stopped ]] || report FAIL "$1 is scaled to zero: $stopped" "Find out who stopped it, then restore its replicas."
     [[ -z $unready ]] || report PENDING "$1 is installed, but not available: $unready" "Inspect: oc get pods -n $4"
     [[ -n $missing$stopped$unready ]] || report PASS "$1 is installed and available"
+}
+
+# ensure_database <namespace> <name> <database> [--plan]: create the credentials of one PostgreSQL instance, unless they exist. For configure.sh.
+# The password goes through pipes only. PostgreSQL applies it at every start, so new credentials also work with existing data.
+ensure_database() {
+    local found
+    found=$(read_resource Secret "$2" "$1" | jq -r 'if . == null then "absent" else "present" end') || stop FAIL "The credentials of $2 could not be read" "Resolve access, then rerun."
+    if [[ $found == present ]]; then report PASS "The credentials of $2 exist and stay unchanged"; return; fi
+    if [[ ${4:-} == --plan ]]; then report INFO "Would create the credentials of $2"; return; fi
+    guard
+    openssl rand -hex 24 | jq -Rc --arg ns "$1" --arg name "$2" --arg db "$3" '"postgresql://\($db):\(.)@\($name).\($ns).svc:5432/\($db)?sslmode=disable" as $uri
+        | {apiVersion: "v1", kind: "Secret", type: "Opaque", metadata: {name: $name, namespace: $ns, labels: {"app.kubernetes.io/managed-by": "rhai-demo"}},
+           stringData: {user: $db, database: $db, password: ., uri: $uri, "db-url": $uri}}' |
+        oc --request-timeout=15s create -f - >/dev/null 2>"$work/error" || stop FAIL "The credentials of $2 could not be created" "Check permissions, then rerun."
+    report PASS "Created the credentials of $2"
+}
+# check_database <namespace> <name>: for validation.
+check_database() {
+    local found workloads claim
+    found=$(read_resource Secret "$2" "$1" | jq -r 'if . == null then "absent" else "present" end') &&
+        workloads=$(read_resource StatefulSet.v1.apps "$2" "$1" | jq -c '{items: [select(. != null)]}') &&
+        claim=$(read_resource PersistentVolumeClaim "data-$2-0" "$1" | jq -r '.status.phase // "absent"') ||
+        { report PENDING "The database $2 could not be read" "Resolve access, then rerun."; return; }
+    if [[ $found == absent ]]; then report PENDING "The database $2 has no credentials yet" "Rerun deploy.sh for this component."; return; fi
+    check_workloads "The database $2" "[\"$2\"]" "$workloads" "$1"
+    if [[ $claim == Bound ]]; then report PASS "The storage of $2 is bound"; else report PENDING "The storage of $2 is $claim" "Inspect: oc get pvc -n $1"; fi
+}
+# check_ready <subject> <kind.version.group> <name> [namespace] [condition]: for validation. A condition of the resource, Ready by default.
+check_ready() {
+    local state
+    state=$(read_resource "$2" "$3" "${4:-}" | jq -r --arg type "${5:-Ready}" 'if . == null then "absent" else
+        [.status.conditions[]? | select(.type == $type)][0] | if . == null then "not reported" elif .status == "True" then "True" else .reason // .status end end') || state=unreadable
+    if [[ $state == True ]]; then report PASS "$1 is ${5:-Ready}"; else
+        report PENDING "$1 is not ${5:-Ready} ($state)" "Inspect: oc describe ${2%%.*} $3${4:+ -n $4}"
+    fi
 }
 
 # check_build <ClusterServiceVersion> <namespace>: every Deployment that an installed build defines. OLM labels each with its build.

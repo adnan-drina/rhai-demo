@@ -1,0 +1,20 @@
+apiVersion: opendatahub.io/v1alpha
+kind: OdhDashboardConfig
+metadata:
+  # OpenShift AI creates it with this name once and leaves later changes alone.
+  name: odh-dashboard-config
+  namespace: redhat-ods-applications
+  annotations:
+    # The dashboard brings this API.
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true,Prune=false,Delete=false
+spec:
+  dashboardConfig:
+    # Pages for components that are off or belong to a later module.
+    genAiStudio: false
+    modelAsService: false
+    automl: false
+    autorag: false
+    trainingJobs: false
+    disablePipelines: true
+    disableFeatureStore: true

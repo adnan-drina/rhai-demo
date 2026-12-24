@@ -1,0 +1,4 @@
+name: platform-evaluation
+requires:
+  - platform-mlflow
+  - platform-access

@@ -1,12 +1,62 @@
 # NVIDIA GPU Operator
 
+Installs the driver on GPU workers, offers their GPUs to OpenShift and publishes GPU metrics.
+
+> **Status, 2026-12-24** — Written and checked offline. Not deployed. No live evidence yet.
+
+## Architecture
+
+[manifests/](manifests/) holds the `nvidia-gpu-operator` namespace, an OperatorGroup, the Subscription and one `ClusterPolicy`. [Argo CD](application.yaml) owns all four and creates the policy after the Operator runs.
+
+The policy pins the driver to 595.112.07 instead of the Operator’s default. Our nodes run RHCOS 10.2 with kernel 6.12, and [NVIDIA’s known issues](https://docs.nvidia.com/datacenter/cloud-native/openshift/latest/known-issues.html) list the default and other drivers as failing there.
+
+## Dependencies
+
+[GPU workers](../gpu-workers/README.md) and [Node Feature Discovery](../node-feature-discovery/README.md).
+
+## Deploy
+
+Review the plan, then deploy, then approve the build. [Deployment](../../../../../deployment/README.md#deploy-a-component) explains the commands and exit codes.
+
+```bash
+./deployment/scripts/deploy.sh --component platform-nvidia-gpu-operator --plan
+```
+
+```bash
+./deployment/scripts/deploy.sh --component platform-nvidia-gpu-operator --approve-install-plan gpu-operator-certified.v26.7.3
+```
+
+## Verify
+
+```bash
+./deployment/scripts/validate.sh --component platform-nvidia-gpu-operator
+```
+
+[validate.sh](validate.sh) checks the Operator, the policy and, while a GPU worker runs, the driver, the offered GPU and the metrics exporter. Without a GPU worker the installation can be checked, but not the driver.
+
+## Operations
+
+- **Resume** — A new GPU worker needs about 15 minutes until its driver is ready.
+- **Upgrade** — Change the Operator, the driver and the RHCOS release only after comparing them with NVIDIA’s supported combinations. Follow [ADR 0015](../../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md).
+
+## Recovery and removal
+
+An interrupted deployment continues with the same command. If the driver fails, read the log of its pod in `nvidia-gpu-operator` and pause the GPU until it is solved. Nothing here stores data. Removal needs owner approval and comes after the models and queues.
+
 ## Product alignment
 
 **OpenShift AI 3.6** · Documentation reviewed 2026-12-23 · [Release and evidence status](../../../README.md#review-status)
 
 Platform provides allocatable GPUs. Platform manages model-specific placement under [inference services](../../../inference-services/README.md). [platform-nvidia-gpu-operator ownership](../../../ARCHITECTURE.md#mandatory-components) · [ADR 0002](../../../../../docs/decisions/0002-mandatory-gpu-infrastructure.md)
 
+**Target** — [versions.yaml](../../../../../versions.yaml) selects 26.7 on `v26.7`. Git pins `gpu-operator-certified.v26.7.3`, with manual approval of each build.
+
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
 | Driver stack | [Enable NVIDIA GPUs](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-header_set_up_hardware_profiles_and_accelerators) | Verify the discovery instance and the NVIDIA `ClusterPolicy`. Check the documented Kernel Module Management prerequisite against the chosen driver stack. | Verify the policy, drivers and device plugin on each intended GPU node. | Pending |
 | GPU availability | [Accelerator checks](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-enabling_accelerators) | Recheck compatibility when the worker OS, driver or Operator changes. | Compare GPU capacity and allocatable `nvidia.com/gpu` with the worker inventory. Check telemetry separately. | Pending |
+
+## Limitations
+
+- **GPU-2, approved by the owner on 2026-12-24 in Task 005** — The driver differs from the Operator’s default because of the known issue above. It affects the Foundation profile. The risk is a combination that NVIDIA tests less. Return to the default once NVIDIA fixes it for kernel 6.12.
+- See also [GPU-1](../gpu-workers/README.md#limitations) about the instance type.

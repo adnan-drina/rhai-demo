@@ -1,0 +1,17 @@
+# Administrators and automated checks only. Consumers use Models-as-a-Service.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: qwen3-8-27b-access
+  namespace: private-models
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: qwen3-8-27b-access
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: rhods-admins
+  - kind: ServiceAccount
+    name: model-checks
+    namespace: private-models

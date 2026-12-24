@@ -6,7 +6,7 @@ These three Operators provide the building blocks for metrics, traces and dashbo
 
 ## Architecture
 
-[manifests/](manifests/) holds a namespace, an OperatorGroup and a Subscription for each Operator. [Argo CD](../../../applications/platform-observability-operators.yaml) owns all nine resources.
+[manifests/](manifests/) holds a namespace, an OperatorGroup and a Subscription for each Operator. [Argo CD](application.yaml) owns all nine resources.
 
 | Operator | Used by OpenShift AI for | Namespace |
 | --- | --- | --- |
@@ -81,7 +81,12 @@ Track the lifecycle of these Operators independently of the OpenShift AI Operato
 - Other rolling Operators, such as Trustee and sandboxed containers, ended full support the day before their next release. The date may therefore be an estimate of that release. This is our inference, not a Red Hat statement.
 - OpenShift AI 3.6 [requires both Operators](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/observe-manage_platform_observability) and names no version.
 
-**Proposed exception, not approved** — Keep both builds for this demo with synthetic data until a newer release appears or until 2027-01-24, whichever comes first. Ask Red Hat Support to confirm the status in the meantime. [ADR 0011](../../../../docs/decisions/0011-red-hat-product-alignment-and-lifecycle-management.md) leaves this decision to the project owner. Until then the Operators stay installed, and Core must not turn monitoring on.
+**Deviation OBS-1, approved by the owner on 2026-12-24 in Task 005** — The demo uses both builds for metrics and tracing without confirmed support.
+
+- **Limit** — Synthetic demonstration data only. The exception ends on 2027-01-24 or when a supported release is available, whichever comes first.
+- **Risk** — Red Hat may decline a support case, and fixes come only with the next release.
+- **Reassess** when a newer build appears in the channel, when Red Hat’s dates change, when Red Hat Support confirms the status, or before any use of real data.
+- **When it ends** — Upgrade to the supported release. If there is none, turn tracing off in [OpenShift AI Core](../../infrastructure/openshift-ai/core/README.md) or ask the owner for a new decision. Both Operators can stay installed without use.
 
 ### Settings
 

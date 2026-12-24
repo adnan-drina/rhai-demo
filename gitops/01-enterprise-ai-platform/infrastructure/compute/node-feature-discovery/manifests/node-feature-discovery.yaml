@@ -1,0 +1,31 @@
+apiVersion: nfd.openshift.io/v1
+kind: NodeFeatureDiscovery
+metadata:
+  name: nfd-instance
+  namespace: openshift-nfd
+  annotations:
+    # The Operator brings this API, so Argo CD waits for it.
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  operand:
+    imagePullPolicy: IfNotPresent
+    servicePort: 12000
+    # Discovery must also run on the GPU workers, which are tainted.
+    workerTolerations:
+      - key: nvidia-gpu-only
+        operator: Exists
+        effect: NoSchedule
+  workerConfig:
+    # Labels PCI devices by vendor. The NVIDIA Operator looks for vendor 10de.
+    configData: |
+      core:
+        sleepInterval: 60s
+      sources:
+        pci:
+          deviceClassWhitelist:
+            - "0200"
+            - "03"
+            - "12"
+          deviceLabelFields:
+            - vendor

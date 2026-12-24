@@ -6,7 +6,7 @@ This Operator provides the OpenShift AI APIs. This component installs the Operat
 
 ## Architecture
 
-[manifests/](manifests/) holds the `redhat-ods-operator` namespace, an OperatorGroup and the Subscription. [Argo CD](../../../../applications/platform-rhoai-operator.yaml) owns all three.
+[manifests/](manifests/) holds the `redhat-ods-operator` namespace, an OperatorGroup and the Subscription. [Argo CD](application.yaml) owns all three.
 
 **DSCInitialization** — The [Operator source for 3.6](https://github.com/red-hat-data-services/rhods-operator/blob/rhoai-3.6/config/rhoai/manager/manager.yaml) sets `DISABLE_DSC_CONFIG` to `false`, so the Operator creates a `DSCInitialization` with default settings when it starts. On the reference cluster it is named `default-dsci`, with monitoring and the trusted CA bundle managed, in `redhat-ods-applications` and `redhat-ods-monitoring`. No page in the 3.6 documentation describes this. The default object is the Operator’s, not a second GitOps owner. Core must then manage the existing object under its name instead of adding another.
 

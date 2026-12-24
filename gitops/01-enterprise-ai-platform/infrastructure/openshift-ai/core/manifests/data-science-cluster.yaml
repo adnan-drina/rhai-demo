@@ -1,0 +1,43 @@
+apiVersion: datasciencecluster.opendatahub.io/v3
+kind: DataScienceCluster
+metadata:
+  name: default-dsc
+  labels:
+    app.kubernetes.io/name: datasciencecluster
+  annotations:
+    # After DSCInitialization. Argo CD waits until every component is ready before it continues.
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  components:
+    dashboard:
+      standard:
+        managementState: Managed
+      maasPortal:
+        managementState: Removed
+    # Not used yet. Models-as-a-Service turns aigateway on in Task 006.
+    aigateway:
+      managementState: Removed
+      modelsAsAService:
+        managementState: Removed
+      batchGateway:
+        managementState: Removed
+    aipipelines:
+      managementState: Removed
+    data:
+      featureStore:
+        managementState: Removed
+    databaseservice:
+      managementState: Removed
+    mcplifecycleoperator:
+      managementState: Removed
+    ogx:
+      managementState: Removed
+    ray:
+      managementState: Removed
+    sparkoperator:
+      managementState: Removed
+    trainer:
+      managementState: Removed
+    workbenches:
+      managementState: Removed

@@ -1,0 +1,6 @@
+name: platform-rhoai-core
+requires:
+  - platform-rhoai-operator
+  - platform-observability-operators
+  - platform-maas-operators
+  - platform-kueue

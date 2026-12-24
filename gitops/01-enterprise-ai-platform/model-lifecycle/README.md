@@ -1,6 +1,6 @@
 # Model lifecycle
 
-Enterprise AI Platform owns the process for private models and external providers under [ADR 0021](../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md). The `platform-model-lifecycle` profile depends on both `platform-core` for storage, MLflow and MaaS and `platform-inference` for serving capabilities. Verify both [readiness gates](../ARCHITECTURE.md#readiness-gates) before deploying a candidate. These are project gates. Implementation, tooling, release-specific support checks and live evidence are pending.
+Enterprise AI Platform owns the process for private models and external providers under [ADR 0021](../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md). The `openshift-ai-foundation` profile covers onboarding and a restricted deployment. `models-as-a-service` adds qualification and publication. Verify the [readiness gates](../ARCHITECTURE.md#readiness-gates) for each step. These are project gates. Implementation, tooling, release-specific support checks and live evidence are pending.
 
 | Stage | Required evidence |
 | --- | --- |

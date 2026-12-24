@@ -1,4 +1,5 @@
-# Permissions that the Operator’s own controller role lacks. Reading is already allowed. Removal is a separate, approved operation.
+# The resources of our components that the Operator’s own role does not cover. The controller may not delete them.
+# A component that needs another one adds it here in the same reviewed change.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -6,5 +7,67 @@ metadata:
 rules:
   # platform-maas-operators
   - apiGroups: [gateway.networking.k8s.io]
-    resources: [gatewayclasses]
+    resources: [gatewayclasses, gateways]
+    verbs: [create, update, patch]
+  - apiGroups: [kuadrant.io]
+    resources: [kuadrants]
+    verbs: [create, update, patch]
+  # platform-node-feature-discovery
+  - apiGroups: [nfd.openshift.io]
+    resources: [nodefeaturediscoveries]
+    verbs: [create, update, patch]
+  # platform-nvidia-gpu-operator
+  - apiGroups: [nvidia.com]
+    resources: [clusterpolicies]
+    verbs: [create, update, patch]
+  # platform-object-storage, and the buckets of its consumers
+  - apiGroups: [ocs.openshift.io]
+    resources: [storageclusters]
+    verbs: [create, update, patch]
+  - apiGroups: [objectbucket.io]
+    resources: [objectbucketclaims]
+    verbs: [create, update, patch]
+  # platform-rhoai-core
+  - apiGroups: [dscinitialization.opendatahub.io]
+    resources: [dscinitializations]
+    verbs: [create, update, patch]
+  - apiGroups: [datasciencecluster.opendatahub.io]
+    resources: [datascienceclusters]
+    verbs: [create, update, patch]
+  - apiGroups: [opendatahub.io]
+    resources: [odhdashboardconfigs]
+    verbs: [create, update, patch]
+  # platform-gpu-quotas
+  - apiGroups: [kueue.x-k8s.io]
+    resources: [clusterqueues, localqueues, resourceflavors]
+    verbs: [create, update, patch]
+  # platform-observability
+  - apiGroups: [observability.openshift.io]
+    resources: [uiplugins]
+    verbs: [create, update, patch]
+  # platform-mlflow, platform-model-registry and platform-evaluation, with their databases
+  - apiGroups: [mlflow.opendatahub.io]
+    resources: [mlflows]
+    verbs: [create, update, patch]
+  - apiGroups: [modelregistry.opendatahub.io]
+    resources: [modelregistries]
+    verbs: [create, update, patch]
+  - apiGroups: [trustyai.opendatahub.io]
+    resources: [evalhubs]
+    verbs: [create, update, patch]
+  - apiGroups: [apps]
+    resources: [statefulsets]
+    verbs: [create, update, patch]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [create, update, patch]
+  - apiGroups: [""]
+    resources: [services, serviceaccounts]
+    verbs: [create, update, patch]
+  # platform-inference-services and the models
+  - apiGroups: [infrastructure.opendatahub.io]
+    resources: [hardwareprofiles]
+    verbs: [create, update, patch]
+  - apiGroups: [serving.kserve.io]
+    resources: [llminferenceservices]
     verbs: [create, update, patch]

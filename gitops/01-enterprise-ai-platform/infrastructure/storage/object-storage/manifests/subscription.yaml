@@ -1,0 +1,27 @@
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: odf-operator
+  namespace: openshift-storage
+  annotations:
+    # OLM adds these Operators to the same InstallPlan. deploy.sh rejects a plan with any other build.
+    rhai-demo/installs-with: >-
+      cephcsi-operator.v5.0.4-rhodf
+      mcg-operator.v5.0.4-rhodf
+      ocs-client-operator.v5.0.4-rhodf
+      ocs-operator.v5.0.4-rhodf
+      ocs-tls-profiles.v5.0.4-rhodf
+      odf-csi-addons-operator.v5.0.4-rhodf
+      odf-dependencies.v5.0.4-rhodf
+      odf-external-snapshotter-operator.v5.0.4-rhodf
+      odf-prometheus-operator.v5.0.4-rhodf
+      recipe.v5.0.4-rhodf
+      rook-ceph-operator.v5.0.4-rhodf
+spec:
+  name: odf-operator
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  channel: stable-5.0
+  installPlanApproval: Manual
+  # The approved build. OLM starts here, and deploy.sh approves an InstallPlan for this build only.
+  startingCSV: odf-operator.v5.0.4-rhodf

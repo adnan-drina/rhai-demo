@@ -6,7 +6,7 @@ A developer asks for a code change. An agent reads the project standards, edits 
 
 **rhai-demo** explores how an enterprise can answer those questions on Red Hat OpenShift AI. A platform team can serve private models on shared infrastructure and offer governed access to other teams. Developers get a common way to use models, connect authorized knowledge and delegate work while retaining human control.
 
-> **Project status** — See [versions.yaml](versions.yaml) for approved release targets and the [Platform review](gitops/01-enterprise-ai-platform/README.md#review-status) for compatibility evidence. [GitOps bootstrap](gitops/bootstrap/README.md) runs on the reference cluster and reconciles a test Application from this repository. The [deployment commands](deployment/README.md#deploy-a-component) have installed the first Platform Operators for Kueue, Connectivity Link, OpenShift AI and observability. The other Platform components, profiles and runnable demos are pending.
+> **Project status** — See [versions.yaml](versions.yaml) for approved release targets and the [Platform review](gitops/01-enterprise-ai-platform/README.md#review-status) for compatibility evidence. [GitOps bootstrap](gitops/bootstrap/README.md) runs on the reference cluster and reconciles a test Application from this repository. The [deployment commands](deployment/README.md#deploy-a-component) have installed the first Platform Operators for Kueue, Connectivity Link, OpenShift AI and observability. The rest of the OpenShift AI foundation is written, but not deployed. Models-as-a-Service and runnable demos are pending.
 
 ## One model service, four demonstrations
 
@@ -39,22 +39,19 @@ flowchart BT
 
 ### How this project divides responsibility
 
-[ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) groups the hardware foundation, AI infrastructure, inference and model services under Enterprise AI Platform. The independent consumer modules, including AI Ops, use its governed models. The [dependency graph](gitops/01-enterprise-ai-platform/ARCHITECTURE.md#dependency-graph) shows how core readiness, inference services and model lifecycle fit together.
+[ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) groups the hardware foundation, AI infrastructure, inference and model services under Enterprise AI Platform. The independent consumer modules, including AI Ops, use its governed models. The [dependency graph](gitops/01-enterprise-ai-platform/ARCHITECTURE.md#dependency-graph) shows how the components of both Platform profiles fit together.
 
 ```mermaid
 flowchart BT
     subgraph Platform["Enterprise AI Platform"]
-        C["platform-core"]
-        I["platform-inference"]
-        P["platform-model-lifecycle"]
-        C --> I
-        C --> P
-        I --> P
+        F["openshift-ai-foundation"]
+        G["models-as-a-service"]
+        F --> G
     end
-    P --> D["AI Development Platform"]
-    P --> E["Enterprise Data"]
-    P --> A["Agentic AI"]
-    P --> O["AI Ops"]
+    G --> D["AI Development Platform"]
+    G --> E["Enterprise Data"]
+    G --> A["Agentic AI"]
+    G --> O["AI Ops"]
 ```
 
 | Area | Responsibility in this project | Outcome to demonstrate |
@@ -72,10 +69,9 @@ All model consumers use MaaS, including embedding, reranking and evaluation call
 ## How deployment will work
 
 1. **Check the environment and bootstrap OpenShift GitOps.** Start with the [preinstalled RHDP cluster on AWS](deployment/environments/rhdp-aws/README.md) and its read-only [preflight](deployment/environments/rhdp-aws/README.md#preflight), then run [bootstrap](gitops/bootstrap/README.md#deploy).
-2. **Bring up `platform-core`.** Every complete profile requires [all 15 core components](gitops/01-enterprise-ai-platform/ARCHITECTURE.md), including GPUs, object storage and MLflow. [Core readiness](gitops/01-enterprise-ai-platform/ARCHITECTURE.md#readiness-gates) is independent of model publication.
-3. **Prepare `platform-inference`.** Verify the [serving runtime and hardware profile](gitops/01-enterprise-ai-platform/inference-services/README.md) before deploying a model.
-4. **Qualify models with `platform-model-lifecycle`.** Restrict candidates to evaluators through MaaS. Follow the [model lifecycle](gitops/01-enterprise-ai-platform/model-lifecycle/README.md) to verify access controls, capability, performance, cost and safety before human approval and promotion.
-5. **Run the selected demo.** Enterprise RAG can run without the developer portal or agent runtime. Additional [profiles](deployment/profiles/README.md) reuse approved models and shared Applications.
+2. **Bring up `openshift-ai-foundation`.** [Its 17 components](gitops/01-enterprise-ai-platform/ARCHITECTURE.md#openshift-ai-foundation) go from GPUs and object storage to the first private model. Only administrators and automated checks can call that model.
+3. **Add `models-as-a-service`.** Restrict candidates to evaluators through MaaS. Follow the [model lifecycle](gitops/01-enterprise-ai-platform/model-lifecycle/README.md) to verify access controls, capability, performance, cost and safety before human approval and publication.
+4. **Run the selected demo.** Enterprise RAG can run without the developer portal or agent runtime. Additional [profiles](deployment/profiles/README.md) reuse approved models and shared Applications.
 
 The mandatory baseline, generative AI scope, MaaS-only model access and single-owner GitOps profiles are [project decisions](PROJECT.md). See the [deploy, resume and rebuild checks](deployment/environments/rhdp-aws/README.md#lifecycle) for the reference environment. Portability across sites and savings from self-hosting remain to be measured. See [Platform operations](gitops/01-enterprise-ai-platform/README.md) for release and readiness evidence.
 
@@ -83,14 +79,14 @@ The mandatory baseline, generative AI scope, MaaS-only model access and single-o
 
 | Path | Purpose |
 | --- | --- |
-| [gitops/](gitops/README.md) | [Bootstrap](gitops/bootstrap/README.md), [Applications](gitops/applications/), [demo components](gitops/demos/README.md) and five reusable modules |
-| [demos/](demos/README.md) | Scenario walkthroughs, example applications and fixtures |
+| [gitops/](gitops/README.md) | [Bootstrap](gitops/bootstrap/README.md) and five reusable modules of self-contained components |
+| [demos/](demos/README.md) | One directory per scenario with its walkthrough, example applications and fixtures |
 | [deployment/](deployment/README.md) | Environments, profiles and shared automation |
 | [docs/](docs/) | [Architectural decisions](docs/decisions/) and supporting guidance |
 
 The five reusable modules are [01 Enterprise AI Platform](gitops/01-enterprise-ai-platform/README.md), [02 AI Development Platform](gitops/02-ai-development-platform/README.md), [03 Enterprise Data](gitops/03-enterprise-data/README.md), [04 Agentic AI](gitops/04-agentic-ai/README.md) and [05 AI Ops](gitops/05-ai-ops/README.md).
 
-Each GitOps component keeps its documentation, dependency declaration and checks beside `manifests/`. Argo CD will reconcile only the manifests or a selected overlay. Module numbers guide navigation. Dependencies determine deployment order.
+Each GitOps component keeps everything it needs in one directory: its guide, dependencies, Argo CD Application, manifests and checks. Argo CD reconciles only the manifests or a selected overlay. Module numbers guide navigation. Dependencies determine deployment order.
 
 See the [project charter](PROJECT.md) for decision authority and [agent instructions](AGENTS.md) for working in this repository.
 

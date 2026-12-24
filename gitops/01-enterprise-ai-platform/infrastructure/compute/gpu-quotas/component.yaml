@@ -1,0 +1,5 @@
+name: platform-gpu-quotas
+requires:
+  - platform-rhoai-core
+  - platform-nvidia-gpu-operator
+  - platform-access

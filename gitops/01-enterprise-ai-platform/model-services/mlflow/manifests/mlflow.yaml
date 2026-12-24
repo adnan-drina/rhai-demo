@@ -1,0 +1,30 @@
+apiVersion: mlflow.opendatahub.io/v1
+kind: MLflow
+metadata:
+  # OpenShift AI accepts one, with this name.
+  name: mlflow
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  replicas: 1
+  workers: 2
+  backendStoreUriFrom:
+    name: mlflow-database
+    key: uri
+  # MLflow reads and writes the artifacts itself, so clients need no storage credentials.
+  serveArtifacts: true
+  artifactsDestination: s3://mlflow-artifacts
+  env:
+    - name: MLFLOW_S3_ENDPOINT_URL
+      value: https://s3.openshift-storage.svc
+  envFrom:
+    - secretRef:
+        name: mlflow-artifacts
+  caBundleConfigMap:
+    name: mlflow-trusted-ca
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      memory: 3Gi

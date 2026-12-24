@@ -2,7 +2,13 @@
 
 **Presenter guide · Planned demonstrations.** Use this story to connect three demos or choose one for a focused session. [AI Ops with OCP5](#operate-the-cluster) is a separate walkthrough. The examples below are synthetic. No application, deployment or recorded results are included yet.
 
-Keep walkthroughs, example code and fixtures here. [Demo-specific GitOps components](../gitops/demos/README.md) follow the same scenario names.
+Each scenario keeps its walkthrough, example code and fixtures in its own directory.
+
+## Deployable examples
+
+An example application that exists only for one scenario belongs in `demos/<scenario>/gitops/<component>/`. It follows the same [component layout](../docs/decisions/0020-repository-layout-and-component-ownership.md#a-component-is-self-contained) as every other component, including its own `application.yaml`. A future demo interface for Enterprise RAG could use `demos/enterprise-rag/gitops/rag-ui/`. Create the directory together with its first component. No demo components exist yet.
+
+Services that a second scenario can use belong in a [reusable module](../gitops/README.md#reusable-ai-modules). A demo may require a module. A module never requires a demo.
 
 ## Start with the decision
 

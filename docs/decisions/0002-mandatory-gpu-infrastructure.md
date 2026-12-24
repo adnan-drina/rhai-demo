@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner as part of the founding baseline recorded on 2026-12-23.
 
-**Last amended** — 2026-12-24. The owner approved clarifying which Platform layers provide GPU capacity and hardware profiles.
+**Last amended** — 2026-12-24. The owner approved the two Platform profiles in Task 005.
 
 ## Context
 
@@ -10,7 +10,7 @@ The project demonstrates private inference and its operating costs. A deployment
 
 ## Decision
 
-Include GPU infrastructure and scheduling in every complete deployment. Within [Enterprise AI Platform](0021-enterprise-ai-platform-and-capability-modules.md), `platform-core` provides accelerator capacity and scheduling. `platform-inference` prepares model hardware profiles.
+Include GPU infrastructure and scheduling in every complete deployment. Within [Enterprise AI Platform](0021-enterprise-ai-platform-and-capability-modules.md), the `openshift-ai-foundation` profile provides accelerator capacity, scheduling and hardware profiles. GPU workers start at zero replicas, and the owner approves the cost of each activation.
 
 ## Consequences
 

@@ -1,0 +1,8 @@
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: LocalQueue
+metadata:
+  # Kueue sends evaluation jobs that name no queue to the one called default.
+  name: default
+  namespace: model-evaluation
+spec:
+  clusterQueue: model-evaluation

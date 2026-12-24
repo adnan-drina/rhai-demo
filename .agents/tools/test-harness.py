@@ -16,6 +16,7 @@ STRUCTURE = ".agents/tools/check-structure.rb"
 HARNESS = ".agents/tools/check-harness.sh"
 REVIEW = 3  # The governance checker’s code for an outstanding review.
 ARCH = "gitops/01-enterprise-ai-platform/ARCHITECTURE.md"
+RETIRED = [f"gitops/{name}/" for name in ("applications", "demos")]  # ADR 0020
 
 
 class Harness(unittest.TestCase):
@@ -324,21 +325,31 @@ class Checkout(unittest.TestCase):
     def test_layout(self):
         self.structure()
         self.write(".env")  # Ignored by Git, so not part of the layout.
-        self.write("gitops/demos/example/component.yaml")
-        self.write("gitops/demos/example/validate.sh")
-        self.write("gitops/demos/example/tests/functional.sh")
+        for home in ("gitops/05-ai-ops/example", "demos/ai-ops/gitops/example"):
+            self.write(f"{home}/component.yaml")
+            self.write(f"{home}/validate.sh")
+            self.write(f"{home}/tests/functional.sh")
+        self.write("demos/ai-ops/examples/run.sh")
         self.write("deployment/scripts/example.sh")
         self.structure()
         for name, message in (
             ("deploy.sh", "deploy.sh is not an approved root entry"),
             ("scripts/deploy.sh", "scripts is not an approved root entry"),
             (".example/config", ".example is not an approved root entry"),
-            ("gitops/applications/helper.sh", "gitops/applications/helper.sh belongs in deployment/scripts/"),
-            ("gitops/applications/.gitkeep", "gitops/applications/.gitkeep is obsolete"),
+            ("gitops/05-ai-ops/helper.sh", "gitops/05-ai-ops/helper.sh belongs in deployment/scripts/"),
+            ("demos/ai-ops/gitops/other/helper.sh", "demos/ai-ops/gitops/other/helper.sh belongs in deployment/scripts/"),
+            ("demos/ai-ops/.gitkeep", "demos/ai-ops/.gitkeep is obsolete"),
+            (RETIRED[0] + "platform-example.yaml", "platform-example.yaml is outside bootstrap and the numbered modules"),
+            (RETIRED[1] + "README.md", "README.md is outside bootstrap and the numbered modules"),
         ):
             with self.subTest(name=name):
                 path = self.write(name)
                 self.finds(message)
+                path.unlink()
+        for old in RETIRED:
+            with self.subTest(reference=old):
+                path = self.write("docs/note.md", f"Register it in `{old}`.\n")
+                self.finds(f"docs/note.md still refers to {old}, which no longer exists")
                 path.unlink()
         self.structure()
 

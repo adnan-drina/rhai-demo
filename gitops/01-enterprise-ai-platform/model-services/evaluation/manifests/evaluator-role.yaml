@@ -1,0 +1,16 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: evaluator
+  namespace: model-evaluation
+rules:
+  # EvalHub checks these permissions in the project for each request.
+  - apiGroups: [trustyai.opendatahub.io]
+    resources: [evaluations]
+    verbs: [get, list, create, update, delete]
+  - apiGroups: [trustyai.opendatahub.io]
+    resources: [collections, providers]
+    verbs: [get, list]
+  - apiGroups: [mlflow.kubeflow.org]
+    resources: [experiments]
+    verbs: [get, list, create, update]

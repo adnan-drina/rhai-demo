@@ -1,12 +1,16 @@
 # Connectivity Link and gateway
 
-Connectivity Link applies authentication, rate limits and token limits to the gateway in front of the models. This component currently installs its Operator and lets OpenShift provide the Istio that it needs.
+Connectivity Link applies authentication, rate limits and token limits to the gateway in front of the models. This component installs its Operator, starts Kuadrant and provides an internal gateway for restricted model checks.
 
-> **Status, 2026-12-24** — Operator installed on the reference cluster. Validation passes and a rerun changed nothing. It could not start until the GatewayClass [provided Istio](#architecture). Restart and upgrade still need live evidence. Kuadrant, the gateway and TLS follow after Core.
+> **Status, 2026-12-24** — The Operator runs on the reference cluster since the first rollout. Kuadrant, the inference gateway and TLS for Authorino are written and checked offline, but not deployed. Restart and upgrade still need live evidence.
 
 ## Architecture
 
-[manifests/](manifests/) holds a GatewayClass and one Subscription in `openshift-operators`. [Argo CD](../../../applications/platform-maas-operators.yaml) owns both. The namespace and its OperatorGroup come with OpenShift and stay outside Git.
+[manifests/](manifests/) holds two GatewayClasses, one Subscription in `openshift-operators`, the Kuadrant instance in `kuadrant-system` and the inference gateway in `openshift-ingress`. [Argo CD](application.yaml) owns them and creates Kuadrant and the gateway after the Operator runs. The namespace `openshift-operators` and its OperatorGroup come with OpenShift and stay outside Git.
+
+**Inference gateway** — `openshift-ai-inference` lets administrators and automated checks reach a model before Models-as-a-Service exists. It has a cluster-internal address only: no load balancer, no route and no public name. Only projects labelled `inference-gateway-access=true` can attach a model. OpenShift AI adds the authentication when the first model uses it. Task 006 adds the separate gateway for consumers.
+
+**Authorino** — The gateway sends each caller’s token to Authorino, so that connection needs TLS. The Kuadrant Operator creates Authorino, so [configure.sh](configure.sh) asks OpenShift for a certificate and sets its TLS fields.
 
 In release 1.5 this is a single Operator. It deploys Authorino, Limitador and its other parts itself, without separate Subscriptions.
 
@@ -16,7 +20,7 @@ In release 1.5 this is a single Operator. It deploys Authorino, Limitador and it
 
 ## Dependencies
 
-No other component. Later parts of this component need [OpenShift AI Core](../../infrastructure/openshift-ai/core/README.md).
+No other component. Bootstrap needs the permissions for Kuadrant and gateways from the same commit, so rerun it before an update.
 
 ## Deploy
 
@@ -36,7 +40,7 @@ Review the plan, deploy, then approve the build. [Deployment](../../../../deploy
 ./deployment/scripts/validate.sh --component platform-maas-operators
 ```
 
-[validate.sh](validate.sh) checks that OpenShift has installed Istio, that the pinned build is installed and available, that the Kuadrant and policy APIs are served and that the console plugin is enabled. This is the readiness that Core needs. It says nothing about policy enforcement, so model access stays closed.
+[validate.sh](validate.sh) checks Istio, the pinned build, its APIs, Kuadrant, TLS for Authorino, the gateway and the console plugin. It fails if the gateway is reachable from outside the cluster. This is the readiness that Core needs. It says nothing about policy enforcement, which [inference services](../../inference-services/README.md) checks once a model exists.
 
 ## Operations
 
@@ -72,4 +76,5 @@ This component owns Connectivity Link, Kuadrant and gateway infrastructure. The 
 
 ## Limitations
 
-- The checks cover installation only. See the open [ordering checks](../../../../BACKLOG.md#platform-ordering).
+- Kuadrant can start before its dependencies are ready and then report `MissingDependency`, a known issue. The validation shows it. See the open [ordering checks](../../../../BACKLOG.md#platform-ordering).
+- The gateway uses OpenShift’s default resources. Its policy filter ran out of memory at 1 GiB in an earlier project under Models-as-a-Service. Task 006 decides on limits with a measurement.

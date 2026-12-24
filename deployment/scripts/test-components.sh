@@ -12,7 +12,7 @@ trap 'rm -rf "$tmp"' EXIT
 # ---- Clients. These come first on PATH, so the real oc and git are never used. ----
 
 mkdir -p "$tmp/bin"
-for tool in bash cat cut dirname grep jq mktemp rm sleep tr; do ln -s "$(type -P "$tool")" "$tmp/bin/$tool"; done
+for tool in bash cat cut date dirname grep head jq mktemp openssl paste rm sed sleep tail tr; do ln -s "$(type -P "$tool")" "$tmp/bin/$tool"; done
 printf '#!/bin/bash\nexec %q --disable-gems "$@"\n' "$(type -P ruby)" >"$tmp/bin/ruby"
 # The published commit is 7, repeated. Files named in "unpublished" differ from it.
 cat >"$tmp/bin/git" <<'GIT'
@@ -20,7 +20,7 @@ cat >"$tmp/bin/git" <<'GIT'
 [[ $1 != -C ]] || shift 2
 case "$1" in
     ls-remote) [[ ! -e $FIXTURE/no-github ]] || exit 128; printf '%040d\trefs/heads/main\n' 7 ;;
-    cat-file) if [[ $3 == *:* ]]; then [[ ! -e $FIXTURE/new-component ]]; else [[ ! -e $FIXTURE/not-fetched ]]; fi ;;
+    cat-file) if [[ $3 == *:*/application.yaml ]]; then [[ ! -e $FIXTURE/moved-application ]]; elif [[ $3 == *:* ]]; then [[ ! -e $FIXTURE/new-component ]]; else [[ ! -e $FIXTURE/not-fetched ]]; fi ;;
     diff) [[ ! -e $FIXTURE/unpublished ]] ;;
     *) echo "git $*" >>"$FIXTURE/violations"; exit 99 ;;
 esac
@@ -55,10 +55,11 @@ end
 def rendered(dir)
   k = YAML.safe_load(File.read("#{dir}/kustomization.yaml"))
   labels = (k["labels"] || []).map { |l| l["pairs"] }.reduce({}, :merge)
-  k["resources"].map do |file|
+  k["resources"].flat_map do |file|
+    next rendered("#{dir}/#{file}") if File.directory?("#{dir}/#{file}")
     r = YAML.safe_load(File.read("#{dir}/#{file}"))
     (r["metadata"]["labels"] ||= {}).merge!(labels) unless labels.empty?
-    r
+    [r]
   end
 end
 
@@ -70,7 +71,14 @@ def reconcile
       app["status"] = { "sync" => { "status" => "OutOfSync" }, "conditions" => [{ "type" => "SyncError", "message" => "https://api.demo.invalid:6443" }] }
       next
     end
-    rendered("#{REPO}/#{app["spec"]["source"]["path"]}").each do |want|
+    revision = app["spec"]["source"]["targetRevision"]
+    revision = format("%040d", fault?("old-revision") ? 6 : 7) if revision == "refs/heads/main"
+    pending = -> { R.values.any? { |r| r["kind"] == "Subscription" && r.dig("metadata", "annotations", "argocd.argoproj.io/tracking-id").to_s.start_with?("#{id}:") && !r.dig("status", "installedCSV") } }
+    wave = ->(r) { r.dig("metadata", "annotations", "argocd.argoproj.io/sync-wave").to_i }
+    resources = rendered("#{REPO}/#{app["spec"]["source"]["path"]}").sort_by.with_index { |r, i| [wave.call(r), i] }
+    # Argo CD starts a later wave only when the Operators of the first one are installed.
+    waits = resources.any? do |want|
+      break true if wave.call(want) > 0 && pending.call
       meta = want["metadata"]
       group = want["apiVersion"].include?("/") ? want["apiVersion"].split("/")[0] : ""
       id_key = key(want["kind"], meta["namespace"], meta["name"])
@@ -81,11 +89,19 @@ def reconcile
       if want["kind"] == "GatewayClass" && !fault?("no-istio")
         R[id_key]["status"] = { "conditions" => %w[Accepted ControllerInstalled CRDsReady].map { |t| { "type" => t, "status" => "True" } } }
       end
+      ready = ->(type) { { "status" => { "conditions" => [{ "type" => type, "status" => "True" }] } } }
+      if want["kind"] == "Kuadrant" # Its Operator creates Authorino, without TLS.
+        R[id_key] = merge(R[id_key], ready.call("Ready"))
+        put("Service", "kuadrant-system", "authorino-authorino-authorization") unless fault?("no-authorino")
+        put("Authorino", "kuadrant-system", "authorino", ready.call("Ready")) unless R[key("Authorino", "kuadrant-system", "authorino")]
+      elsif want["kind"] == "Gateway"
+        R[id_key] = merge(R[id_key], ready.call("Programmed"))
+        put("Service", meta["namespace"], "#{meta["name"]}-#{want["spec"]["gatewayClassName"]}", "spec" => { "type" => fault?("exposed") ? "LoadBalancer" : "ClusterIP" })
+      end
+      false
     end
-    revision = app["spec"]["source"]["targetRevision"]
-    revision = format("%040d", fault?("old-revision") ? 6 : 7) if revision == "refs/heads/main"
-    pending = R.values.any? { |r| r["kind"] == "Subscription" && r.dig("metadata", "annotations", "argocd.argoproj.io/tracking-id").to_s.start_with?("#{id}:") && !r.dig("status", "installedCSV") }
-    app["status"] = { "sync" => { "status" => "Synced", "revision" => revision }, "health" => { "status" => pending ? "Progressing" : "Healthy" } }
+    app["status"] = { "sync" => { "status" => waits ? "OutOfSync" : "Synced", "revision" => revision }, "health" => { "status" => pending.call ? "Progressing" : "Healthy" },
+                      "operationState" => { "phase" => waits ? "Running" : "Succeeded", "operation" => { "sync" => { "revision" => revision } } } }
     app["status"]["conditions"] = [{ "type" => "InvalidSpecError", "message" => "https://api.demo.invalid:6443" }] if fault?("synced-error")
   end
 end
@@ -122,6 +138,15 @@ when "get"
   kinds = args[1].split(",").map { |k| k.split(".").first }
   ns = flag(args, "-n")
   if args[2] && !args[2].start_with?("-")
+    # These appear after the first checks, when deploy.sh reads the InstallPlan to approve it.
+    if kinds[0] == "InstallPlan" && (late = S["faults"].find { |f| f.start_with?("late-") })
+      if late == "late-owner"
+        R["OperatorGroup/openshift-kueue-operator/openshift-kueue-operator"]["metadata"]["annotations"]["argocd.argoproj.io/tracking-id"] = "other:operators.coreos.com/OperatorGroup:x/x"
+      else
+        R["Application/openshift-gitops/platform-kueue"]["status"]["conditions"] = [{ "type" => late.delete_prefix("late-"), "message" => "https://api.demo.invalid:6443" }]
+      end
+      save
+    end
     found = R[key(kinds[0], ns, args[2])]
     puts JSON.generate(found) if found
   else
@@ -132,13 +157,46 @@ when "apply"
   die "Apply failed with 1 conflict: at https://api.demo.invalid:6443" if fault?("conflict")
   STDIN.read.each_line do |line|
     want = JSON.parse(line)
-    File.write("#{FIX}/violations", "applied a #{want["kind"]}\n", mode: "a") unless want["kind"] == "Application"
+    File.write("#{FIX}/violations", "applied a #{want["kind"]}\n", mode: "a") unless want["kind"] == "Application" || (want["kind"] == "MachineSet" && want["spec"]["replicas"] == 0)
     id = key(want["kind"], want["metadata"]["namespace"], want["metadata"]["name"])
     R[id] = merge(R[id] || {}, want)
   end
   reconcile
   save
+when "scale" # Machines and their nodes follow at once. A pod that holds a GPU goes with its model.
+  want = args.find { |a| a.start_with?("--replicas=") }.split("=")[1].to_i
+  set = R.fetch(key("MachineSet", flag(args, "-n"), args[2]))
+  set["spec"]["replicas"] = want
+  set["status"] = { "replicas" => want, "readyReplicas" => want }
+  R.delete("Node//gpu")
+  put("Node", nil, "gpu", "metadata" => { "labels" => { "cluster-api/accelerator" => "x" } }, "status" => { "allocatable" => { "nvidia.com/gpu" => "1" }, "conditions" => [{ "type" => "Ready", "status" => "True" }] }) if want > 0
+  save
+when "create" # The credentials of a database, once.
+  want = JSON.parse(STDIN.read)
+  File.write("#{FIX}/violations", "created a #{want["kind"]}\n", mode: "a") unless want["kind"] == "Secret"
+  id = key(want["kind"], want["metadata"]["namespace"], want["metadata"]["name"])
+  die "AlreadyExists" if R[id]
+  R[id] = want
+  save
+when "label"
+  File.write("#{FIX}/violations", "label #{args}\n", mode: "a") unless args[1] == "llminferenceservices.serving.kserve.io"
+  model = R.fetch(key("LLMInferenceService", flag(args, "-n"), args[2]))
+  (model["metadata"]["labels"] ||= {}).merge!(args.select { |a| a.start_with?("modelregistry.") }.map { |a| a.split("=") }.to_h)
+  save
 when "annotate"
+  if args[1] == "service"
+    put("Secret", flag(args, "-n"), args.find { |a| a.include?("serving-cert-secret-name=") }.split("=")[1])
+    save
+    exit
+  elsif args[1] == "llminferenceservices.serving.kserve.io"
+    model = R.fetch(key("LLMInferenceService", flag(args, "-n"), args[2]))
+    stopped = args.include?("serving.kserve.io/stop=true")
+    File.write("#{FIX}/violations", "annotate #{args}\n", mode: "a") unless stopped || args.include?("serving.kserve.io/stop-")
+    if stopped then model["metadata"]["annotations"]["serving.kserve.io/stop"] = "true"; R.delete("Pod/private-models/model")
+    else model["metadata"]["annotations"].delete("serving.kserve.io/stop") end
+    save
+    exit
+  end
   File.write("#{FIX}/violations", "annotate #{args}\n", mode: "a") unless args[1] == "application.argoproj.io" && args.include?("argocd.argoproj.io/refresh=normal")
 when "patch"
   if args[1] == "consoles.operator.openshift.io"
@@ -146,6 +204,12 @@ when "patch"
     op = JSON.parse(flag(args, "-p"))
     File.write("#{FIX}/violations", "console patch #{op}\n", mode: "a") unless op.map { |o| o.values_at("op", "path", "value") } == [["add", "/spec/plugins/-", "kuadrant-console-plugin"]]
     R["Console//cluster"]["spec"]["plugins"] << op[0]["value"]
+    save
+    exit
+  end
+  if args[1] == "authorinos.operator.authorino.kuadrant.io"
+    id = key("Authorino", flag(args, "-n"), args[2])
+    R[id] = merge(R.fetch(id), JSON.parse(flag(args, "-p")))
     save
     exit
   end
@@ -173,9 +237,15 @@ chmod +x "$tmp"/bin/{ruby,git,oc}
 # One prepared checkout and cluster, copied for each scenario.
 base="$tmp/base"
 mkdir -p "$base/repo/deployment/scripts" "$base/repo/gitops" "$base/private"
-cp -R "$root/gitops/bootstrap" "$root/gitops/applications" "$root/gitops/01-enterprise-ai-platform" "$base/repo/gitops/"
+cp -R "$root/gitops/bootstrap" "$root/gitops/01-enterprise-ai-platform" "$base/repo/gitops/"
+# The scenarios need these components only. The quick check covers all of them, and fewer renders keep each simulated run short.
+while IFS= read -r file; do
+    id=$(sed -n 's/^name: //p' "$file")
+    [[ " platform-kueue platform-maas-operators platform-rhoai-operator platform-observability-operators platform-gpu-workers " != *" $id "* ]] || continue
+    rm -rf "$file" "${file%/*}/application.yaml" "${file%/*}/manifests"
+done < <(find "$base/repo/gitops" -name component.yaml)
 cp "$root/versions.yaml" "$base/repo/"
-cp "$root"/deployment/scripts/{lib,operations,components,deploy,validate,validate-components}.sh "$base/repo/deployment/scripts/"
+cp "$root"/deployment/scripts/{lib,operations,components,deploy,validate,validate-components,gpu,gpu-workers,registry}.sh "$base/repo/deployment/scripts/"
 printf 'RHOAI_EXPECTED_API_SERVER=https://api.demo.invalid:6443\nRHOAI_EXPECTED_USER=demo-operator\n' >"$base/repo/.env"
 printf '#!/bin/bash\nexit "$(cat "$FIXTURE/bootstrap")"\n' >"$base/repo/gitops/bootstrap/validate.sh"
 echo 0 >"$base/bootstrap"
@@ -194,6 +264,7 @@ DEPLOY="deployment/scripts/deploy.sh --component platform-kueue"
 VALIDATE="deployment/scripts/validate.sh --component platform-kueue"
 APPROVE="$DEPLOY --approve-install-plan $KUEUE"
 CHECK=deployment/scripts/validate-components.sh
+COMPONENTS=$(find "$base/repo/gitops" -name component.yaml | grep -c .)
 
 names=""
 # scenario <function>: run one flow in its own copy, ten at a time.
@@ -235,8 +306,8 @@ expect() {
 state() { jq "$1" "$dir/state.json" >"$dir/state.new" && mv "$dir/state.new" "$dir/state.json"; }
 fault() { state ".faults = [\"$1\"]"; }
 mark() { : >"$dir/calls"; }
-unchanged() { if grep -qE '^(apply|patch|annotate|delete)' "$dir/calls"; then errors="$errors
-    wrote to the cluster: $(grep -E '^(apply|patch|annotate|delete)' "$dir/calls" | head -1)"; fi; }
+unchanged() { if grep -qE '^(apply|patch|annotate|label|delete)' "$dir/calls"; then errors="$errors
+    wrote to the cluster: $(grep -E '^(apply|patch|annotate|label|delete)' "$dir/calls" | head -1)"; fi; }
 # edit <file> <text> <replacement>: change the first match in this checkout.
 edit() { ruby -E UTF-8 -e 's = File.read(ARGV[0]); s.sub!(ARGV[1]) { ARGV[2] } or abort "no match"; File.write(ARGV[0], s)' "$dir/repo/$1" "$2" "$3" || errors="$errors
     could not edit $1"; }
@@ -250,6 +321,12 @@ save() { cp "$dir/state.json" "$dir/saved"; }
 restore() { cp "$dir/saved" "$dir/state.json"; }
 is() { jq -e "$1" "$dir/state.json" >/dev/null || errors="$errors
     expected $1"; }
+
+# needs <component directory> <its key> <required ID> <its key>: add a dependency to the component and to the protected graph.
+needs() { edit "$1/component.yaml" "requires: []" "requires: [$3]"; edit "$P/ARCHITECTURE.md" "    RHOAI --> CORE" "    RHOAI --> CORE
+    $4 --> $2"; }
+# borrow <component directory> <file>...: add parts of a component that the fixture leaves out.
+borrow() { local at=$1 file; shift; for file; do mkdir -p "$dir/repo/$at/$(dirname "$file")"; cp "$root/$at/$file" "$dir/repo/$at/$file"; done; }
 
 # ---- Deploy ----
 
@@ -274,7 +351,7 @@ all_three() {
 }
 no_istio() {
     fault no-istio
-    limit=8 expect 2 "deployment/scripts/deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "openshift-default is not ready (Accepted, ControllerInstalled, CRDsReady)" "Stopped at platform-maas-operators"
+    limit=25 expect 2 "deployment/scripts/deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "openshift-default is not ready (Accepted, ControllerInstalled, CRDsReady)" "Stopped at platform-maas-operators"
 }
 foreign_class() {
     state '.resources["GatewayClass//openshift-default"] = {kind: "GatewayClass", metadata: {name: "openshift-default"}}'
@@ -292,7 +369,7 @@ console_plugin() { # Appended once, after the entries of other Operators.
     expect 0 "$maas"; plugins "$all"
 }
 console_forbidden() { fault console-forbidden; expect 1 "deployment/scripts/deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "could not be enabled" "platform-maas-operators could not be configured"; }
-console_missing() { fault no-plugin; limit=8 expect 1 "deployment/scripts/deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "did not provide the console plugin"; }
+console_missing() { fault no-plugin; limit=25 expect 1 "deployment/scripts/deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "did not provide the console plugin"; }
 observability() { # Three Operators in one component. Two of them name their builds differently from their package.
     local obs="deployment/scripts/deploy.sh --component platform-observability-operators"
     expect 0 "$obs --plan" "installs $COO" "installs $OTEL" "installs $TEMPO"; unchanged
@@ -306,14 +383,14 @@ one_approval() { # Approving one build must not approve another.
     expect 2 "deployment/scripts/deploy.sh --component platform-kueue --component platform-maas-operators --approve-install-plan $KUEUE" "$KUEUE is installed" "waits for approval to install $RHCL"
 }
 dependency() { # Kueue stands in for a component that requires the OpenShift AI Operator.
-    edit "$K/component.yaml" "requires: []" "requires: [platform-rhoai-operator]"
+    needs "$K" KUEUE platform-rhoai-operator RHOAI
     expect 2 "$DEPLOY --approve-install-plan $KUEUE" "waits for approval to install $RHOAI" "!Approved"
     jq -e "$APP == null" "$dir/state.json" >/dev/null || errors="$errors
     started a component before its dependency"
     expect 0 "$DEPLOY --approve-install-plan $KUEUE --approve-install-plan $RHOAI" "$RHOAI is installed" "$KUEUE is installed"
 }
 dependency_fails() {
-    edit "$K/component.yaml" "requires: []" "requires: [platform-rhoai-operator]"; fault csv-failed
+    needs "$K" KUEUE platform-rhoai-operator RHOAI; fault csv-failed
     expect 1 "$DEPLOY --approve-install-plan $KUEUE --approve-install-plan $RHOAI" "$RHOAI failed to install"
     jq -e "$APP == null" "$dir/state.json" >/dev/null || errors="$errors
     started a component after its dependency failed"
@@ -388,6 +465,7 @@ unpublished() {
     expect 1 "$APPROVE" "differs from commit 000000000000"; unchanged
 }
 never_committed() { touch "$dir/new-component"; expect 0 "$DEPLOY --plan" "is not published as shown here"; expect 1 "$APPROVE" "differs from commit"; unchanged; }
+moved_application() { touch "$dir/moved-application"; expect 1 "$APPROVE" "platform-kueue in this checkout differs from commit"; unchanged; } # Argo CD reads commits, so the registration must be published too.
 not_fetched() { touch "$dir/not-fetched"; expect 2 "$APPROVE" "does not have commit" "git fetch"; unchanged; }
 no_github() { touch "$dir/no-github"; expect 2 "$APPROVE" "could not be read"; unchanged; }
 foreign_application() {
@@ -402,6 +480,139 @@ foreign_tracking() { # Another Argo CD can use the same Application name.
     expect 0 "$APPROVE"; state "$SUB.metadata.annotations[\"argocd.argoproj.io/installation-id\"] = \"other\""; mark
     expect 1 "$DEPLOY" "Subscription kueue-operator exists, but platform-kueue did not create it"; unchanged
 }
+take_over() { # Only the two approved resources of Core, only when someone names them and only while nothing else owns them.
+    local core=$P/infrastructure/openshift-ai/core DSCI='.resources["DSCInitialization//default-dsci"]' BOARD='.resources["OdhDashboardConfig/redhat-ods-applications/odh-dashboard-config"]'
+    local deploy="deployment/scripts/deploy.sh --component platform-rhoai-core" both="--take-over default-dsci --take-over odh-dashboard-config" change
+    local approve="$deploy --approve-install-plan $RHOAI"
+    # Core with these two resources and one dependency is enough here.
+    borrow "$core" component.yaml application.yaml manifests/dsc-initialization.yaml manifests/dashboard-config.yaml
+    printf 'apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n  - dsc-initialization.yaml\n  - dashboard-config.yaml\n' >"$dir/repo/$core/manifests/kustomization.yaml"
+    printf '#!/bin/bash\nexit 0\n' >"$dir/repo/$core/validate.sh"
+    printf 'name: platform-rhoai-core\nrequires: [platform-rhoai-operator]\n' >"$dir/repo/$core/component.yaml"
+    for change in OBSOP MAASOPS KUEUE; do edit "$P/ARCHITECTURE.md" "    $change --> CORE
+" ""; done
+    state "$DSCI = {kind: \"DSCInitialization\", metadata: {name: \"default-dsci\"}, spec: {monitoring: {managementState: \"Removed\"}}}
+        | $BOARD = {kind: \"OdhDashboardConfig\", metadata: {namespace: \"redhat-ods-applications\", name: \"odh-dashboard-config\"}, spec: {}}"
+    expect 0 "$deploy --plan" "DSCInitialization default-dsci exists and was created by OpenShift AI. Argo CD would set" "spec.monitoring.managementState" "OdhDashboardConfig odh-dashboard-config exists"; unchanged
+    expect 2 "$approve --take-over default-dsci" "takes over DSCInitialization default-dsci" "deploy with: --take-over odh-dashboard-config"; unchanged
+    expect 1 "$deploy --plan --take-over default-dsci" "Usage:"
+    expect 1 "$approve --take-over openshift-operators" "No selected component may take over openshift-operators"; unchanged
+    save
+    for change in '.annotations["argocd.argoproj.io/tracking-id"] = "other:/x:/x"' '.ownerReferences = [{kind: "Other", name: "x", uid: "x"}]' '.labels["app.kubernetes.io/managed-by"] = "other"'; do
+        restore; state "$DSCI.metadata$change"; mark; expect 1 "$approve $both" "DSCInitialization default-dsci exists, but platform-rhoai-core did not create it"; unchanged
+    done
+    # The same name in another namespace is another resource.
+    restore; state "$BOARD.metadata.namespace = \"demo-sandbox\" | .resources[\"OdhDashboardConfig/demo-sandbox/odh-dashboard-config\"] = $BOARD"; mark
+    edit "$core/manifests/dashboard-config.yaml" "namespace: redhat-ods-applications" "namespace: demo-sandbox"
+    expect 1 "$approve $both" "OdhDashboardConfig odh-dashboard-config exists, but platform-rhoai-core did not create it"; unchanged
+    edit "$core/manifests/dashboard-config.yaml" "namespace: demo-sandbox" "namespace: redhat-ods-applications"
+    restore; expect 0 "$approve $both" "takes over DSCInitialization default-dsci" "takes over OdhDashboardConfig" "Argo CD tracks all 2 resources of platform-rhoai-core"
+    expect 0 "$deploy" "!take over" "!takes over"
+}
+take_over_refused() { # Nothing in Git can extend the approval to another component or resource.
+    state '.resources["Namespace//openshift-kueue-operator"] = {kind: "Namespace", metadata: {name: "openshift-kueue-operator"}}'
+    edit "$K/manifests/namespace.yaml" "  labels:" "  annotations:
+    rhai-demo/takes-over: the Operator
+  labels:"
+    expect 1 "$APPROVE --take-over openshift-kueue-operator" "No selected component may take over openshift-kueue-operator"; unchanged
+    expect 1 "$APPROVE --take-over default-dsci" "No selected component may take over default-dsci"; unchanged
+    expect 1 "$APPROVE" "Namespace openshift-kueue-operator exists, but platform-kueue did not create it"; unchanged
+}
+registry_link() { # The labels of the model must name the entry that holds its artifact.
+    local qwen=$P/models/qwen3-8-27b
+    local MODEL='.resources["LLMInferenceService/private-models/qwen3-8-27b"]' link="modelregistry.opendatahub.io"
+    borrow "$P/model-services/model-registry" application.yaml manifests/registered-models.yaml
+    printf 'resources:\n  - registered-models.yaml\n' >"$dir/repo/$P/model-services/model-registry/manifests/kustomization.yaml"
+    borrow "$qwen" application.yaml manifests/model.yaml; printf 'resources:\n  - model.yaml\n' >"$dir/repo/$qwen/manifests/kustomization.yaml"
+    ruby -ryaml -rjson -e 'puts JSON.generate(YAML.load_file(ARGV[0]))' "$root/$qwen/manifests/model.yaml" >"$dir/model.json"
+    jq -r .spec.model.uri "$dir/model.json" >"$dir/uri"
+    state "$MODEL = $(<"$dir/model.json")"
+    cat >>"$dir/repo/deployment/scripts/registry.sh" <<'EOF'
+forward() { [[ ! -e $FIXTURE/no-registry ]]; }
+rest() {
+    case "$1 $2" in
+        "GET "*/registered_models\?*) echo '{"items": [{"id": "3", "name": "other"}, {"id": "4", "name": "qwen3-8-27b"}]}' ;;
+        "GET "*/registered_models/4/versions\?*) echo '{"items": [{"id": "9", "name": "2026-12-08"}]}' ;;
+        "GET "*/model_versions/9/artifacts\?*) jq -n --arg uri "$(<"$FIXTURE/uri")" '{items: [{artifactType: "model-artifact", uri: $uri}]}' ;;
+        *) return 1 ;;
+    esac
+}
+EOF
+    expect 2 "$qwen/validate.sh --readiness" "is not linked to demo-registry"
+    expect 0 "$qwen/configure.sh" "is linked to its version"; is "$MODEL.metadata.labels | .[\"$link/registered-model-id\"] == \"4\" and .[\"$link/model-version-id\"] == \"9\" and .[\"$link/name\"] == \"demo-registry\""
+    mark; expect 0 "$qwen/configure.sh" "is linked to its version"; unchanged
+    expect 0 "$qwen/validate.sh --readiness" "is linked to its version in demo-registry"; save
+    state "$MODEL.metadata.labels[\"$link/registered-model-id\"] = \"3\""; expect 1 "$qwen/validate.sh --readiness" "linked to another entry"
+    restore; touch "$dir/no-registry"; expect 2 "$qwen/validate.sh --readiness" "could not be compared"; rm "$dir/no-registry"
+    echo oci://other >"$dir/uri"; expect 1 "$qwen/validate.sh --readiness" "linked to another entry"; expect 1 "$qwen/configure.sh" "is not registered in demo-registry"
+}
+gateway() { # The inference gateway stays inside the cluster, and Authorino gets TLS once.
+    local maas="deployment/scripts/deploy.sh --component platform-maas-operators" check="deployment/scripts/validate.sh --component platform-maas-operators"
+    expect 0 "$maas --approve-install-plan $RHCL" "Authorino uses TLS" "Kuadrant is Ready" "reachable only inside the cluster"
+    is '.resources["Authorino/kuadrant-system/authorino"].spec.listener.tls.enabled'
+    mark; expect 0 "$maas" "Authorino uses TLS"
+    if grep -qE '^(annotate service|patch authorino)' "$dir/calls"; then errors="$errors
+    a rerun configured Authorino again"; fi
+    save; state '.resources["Service/openshift-ingress/openshift-ai-inference-openshift-ai-inference"].spec.type = "LoadBalancer"'; expect 1 "$check" "exposed through a LoadBalancer service"
+    restore; state '.resources["Kuadrant/kuadrant-system/kuadrant"].status.conditions = [{type: "Ready", status: "False", reason: "MissingDependency"}]'; expect 2 "$check" "Kuadrant is not Ready (MissingDependency)"
+    restore; state 'del(.resources["Authorino/kuadrant-system/authorino"].spec)'; expect 2 "$check" "Authorino does not use TLS"
+}
+no_authorino() { fault no-authorino; limit=25 expect 1 "deployment/scripts/deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "did not create Authorino"; }
+database() { # Credentials are created once and never printed.
+    local make="$P/model-services/mlflow/configure.sh"
+    expect 0 "$make --plan" "Would create"; unchanged
+    expect 0 "$make" "Created the credentials of mlflow-database"
+    is '.resources["Secret/redhat-ods-applications/mlflow-database"].stringData | (.password | length) == 48 and (.uri | endswith("/mlflow?sslmode=disable"))'
+    if grep -qF "$(jq -r '.resources["Secret/redhat-ods-applications/mlflow-database"].stringData.password' "$dir/state.json")" "$dir/out-all" "$dir/calls"; then errors="$errors
+    a password was printed or passed as an argument"; fi
+    cp "$dir/state.json" "$dir/first"; expect 0 "$make" "exist and stay unchanged"
+    cmp -s "$dir/first" "$dir/state.json" || errors="$errors
+    a rerun changed the credentials"
+}
+with_machines() { # One base MachineSet in each of two zones, one of our models and a pod that holds a GPU.
+    state '.resources += ([("a", "b") | {kind: "MachineSet", metadata: {namespace: "openshift-machine-api", name: "base-\(.)", labels: {"machine.openshift.io/cluster-api-cluster": "demo"}},
+        spec: {replicas: 1, template: {metadata: {labels: {"machine.openshift.io/cluster-api-machine-role": "worker"}},
+            spec: {providerSpec: {value: {kind: "AWSMachineProviderConfig", instanceType: "m5a.4xlarge", placement: {availabilityZone: "zone-\(.)"}}}}}}}]
+        + [{kind: "CustomResourceDefinition", metadata: {name: "llminferenceservices.serving.kserve.io"}},
+           {kind: "LLMInferenceService", metadata: {namespace: "private-models", name: "ours", annotations: {"argocd.argoproj.io/tracking-id": "platform-model-ours:x"}}},
+           {kind: "LLMInferenceService", metadata: {namespace: "team", name: "theirs", annotations: {}}}]
+        | map({key: "\(.kind)/\(.metadata.namespace // "")/\(.metadata.name)", value: .}) | from_entries)'
+}
+GPU=deployment/scripts/gpu.sh WORKERS=$P/infrastructure/compute/gpu-workers
+pod() { state '.resources["Pod/'"$1"'"] = {kind: "Pod", metadata: {namespace: "'"${1%/*}"'", name: "'"${1#*/}"'"}, spec: {nodeName: "gpu", containers: [{resources: {limits: {"nvidia.com/gpu": "1"}}}]}, status: {phase: "Running"}}'; }
+gpu_capacity() { # Machines exist without cost until someone accepts it. A pause never ends the work of others.
+    with_machines
+    expect 2 "$GPU status" "has no GPU MachineSets yet"
+    expect 0 "$WORKERS/configure.sh --plan" "Would write the GPU MachineSet for zone-a" "zone-b"; unchanged
+    expect 0 "$WORKERS/configure.sh" "Wrote the GPU MachineSet for zone-a with zero replicas"
+    is '[.resources[] | select(.kind == "MachineSet" and .spec.template.spec.providerSpec.value.instanceType == "g7e.2xlarge") | .spec.replicas] == [0, 0]'
+    mark; expect 0 "$WORKERS/configure.sh" "matches Git"; unchanged
+    for want in resume "resume --zone zone-a" "resume --accept-cost" "pause --zone zone-a" ""; do expect 1 "$GPU $want" "Usage:"; done; unchanged
+    expect 1 "$GPU resume --zone zone-c --accept-cost" "No GPU MachineSet for zone-c"; unchanged
+    expect 0 "$GPU resume --zone zone-a --accept-cost" "One GPU is available in zone-a and billed"
+    is '.resources["MachineSet/openshift-machine-api/demo-gpu-zone-a"].spec.replicas == 1'
+    mark; expect 1 "$GPU resume --zone zone-b --accept-cost" "Another zone already has a GPU worker"
+    if grep -q '^scale' "$dir/calls"; then errors="$errors
+    started a second GPU"; fi
+    expect 0 "$WORKERS/validate.sh" "1 GPU worker(s) Ready"
+    pod private-models/model; pod team/work; mark
+    limit=1 expect 2 "$GPU pause" "still hold a GPU: team/work" "!no GPU machine is left"
+    if grep -q '^scale' "$dir/calls"; then errors="$errors
+    removed the machine under the work of others"; fi
+    state 'del(.resources["Pod/team/work"])'
+    expect 0 "$GPU pause" "no GPU machine is left"
+    is '.resources["LLMInferenceService/private-models/ours"].metadata.annotations["serving.kserve.io/stop"] == "true" and .resources["LLMInferenceService/team/theirs"].metadata.annotations == {}'
+    is 'all(.resources[] | select(.kind == "MachineSet" and (.metadata.name | startswith("demo-gpu"))); .spec.replicas == 0)'
+    expect 0 "$GPU pause"; expect 0 "$GPU resume --zone zone-b --accept-cost" "Models are starting"
+    is '.resources["LLMInferenceService/private-models/ours"].metadata.annotations["serving.kserve.io/stop"] == null'
+}
+gpu_changed() { # A MachineSet with machines is never rewritten. One with a foreign owner is never adopted.
+    with_machines; expect 0 "$WORKERS/configure.sh"; save
+    state '.resources["MachineSet/openshift-machine-api/demo-gpu-zone-a"].spec |= (.replicas = 1 | .template.spec.providerSpec.value.instanceType = "other")'; mark
+    expect 1 "$WORKERS/configure.sh" "differs from Git and has 1 machine(s)"; unchanged
+    restore; state 'del(.resources["MachineSet/openshift-machine-api/demo-gpu-zone-a"].metadata.labels["app.kubernetes.io/component"])'
+    expect 1 "$WORKERS/configure.sh" "Another MachineSet uses the name"; unchanged
+}
 installed_elsewhere() {
     state '.resources["Subscription/team/kueue"] = {kind: "Subscription", metadata: {namespace: "team", name: "kueue"}, spec: {name: "kueue-operator"}}'
     expect 1 "$APPROVE" "already installed through a Subscription in team"; unchanged
@@ -411,10 +622,53 @@ unreadable() { fault forbidden; expect 1 "$APPROVE" "could not be read"; unchang
 conflict() { fault conflict; expect 1 "$APPROVE" "Another manager owns a field"; }
 sync_error() { fault sync-error; limit=1 expect 1 "$APPROVE" "did not sync commit 000000000000: OutOfSync Unknown none SyncError"; }
 old_revision() { fault old-revision; limit=1 expect 1 "$APPROVE" "did not sync commit"; }
-mixed_plan() { fault mixed-plan; expect 1 "$APPROVE" "also changes other Operators" "!Approved"; }
+# with_operand: add a resource of the Operator’s own API, which needs the Operator first. Argo CD then stays in its first sync wave until the approval.
+with_operand() {
+    printf 'apiVersion: kueue.openshift.io/v1\nkind: Operand\nmetadata:\n  name: cluster\n  namespace: openshift-kueue-operator\n  annotations:\n    argocd.argoproj.io/sync-wave: "1"\n    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true\n' >"$dir/repo/$K/manifests/operand.yaml"
+    edit "$K/manifests/kustomization.yaml" "  - subscription.yaml" "  - subscription.yaml
+  - operand.yaml"
+    edit "gitops/bootstrap/manifests/instance/controller-role.yaml" "rules:" "rules:
+  - apiGroups: [kueue.openshift.io]
+    resources: [operands]
+    verbs: [create, update, patch]"
+}
+# rejects <fault> <text>...: an approval that was given is not used, and the InstallPlan stays as it was.
+rejects() {
+    restore; fault "$1"; limit=2 expect 1 "$APPROVE" "${@:2}" "!Approved"
+    if grep -q '^patch' "$dir/calls"; then errors="$errors
+    approved in spite of $1"; fi
+}
+approval_errors() { # Argo CD can report an error while the synchronization that created the Subscription is still running.
+    with_operand; save
+    rejects synced-error "did not sync commit 000000000000: OutOfSync Progressing" "InvalidSpecError"
+    rejects late-InvalidSpecError "is not ready for an approval: OutOfSync Progressing" "InvalidSpecError"
+    rejects late-SharedResourceWarning "is not ready for an approval" "SharedResourceWarning"
+    rejects late-owner "Argo CD does not track OperatorGroup openshift-kueue-operator"
+}
+approval_errors_synced() { # The same, for a component without later waves.
+    save
+    rejects late-InvalidSpecError "is not ready for an approval: Synced Progressing" "InvalidSpecError"
+    rejects late-owner "Argo CD does not track OperatorGroup openshift-kueue-operator"
+}
+operand() {
+    with_operand; save
+    expect 2 "$DEPLOY" "waits for approval to install $KUEUE"; expect 2 "$VALIDATE" "Operand cluster does not exist"
+    expect 0 "$APPROVE" "Approved InstallPlan" "Argo CD tracks all 4 resources" "Synced and Healthy"
+    restore; fault old-revision; limit=1 expect 1 "$APPROVE" "did not sync commit" "!Approved"
+    restore; fault copied-tracking; limit=1 expect 1 "$APPROVE" "Argo CD does not track Subscription kueue-operator" "!Approved" "!does not exist"
+}
+mixed_plan() { fault mixed-plan; expect 1 "$APPROVE" "also changes other Operators: other-operator.v1" "!Approved"; }
+listed_plan() { # Some Operators bring others. Git lists them, and one approval covers exactly that set.
+    fault mixed-plan; edit "$K/manifests/subscription.yaml" "  namespace: openshift-kueue-operator" "  namespace: openshift-kueue-operator
+  annotations:
+    rhai-demo/installs-with: other-operator.v1"
+    expect 0 "$DEPLOY --plan" "installs $KUEUE together with other-operator.v1"
+    expect 2 "$DEPLOY" "waits for approval to install $KUEUE together with other-operator.v1" "!Approved"
+    expect 0 "$APPROVE" "for $KUEUE together with other-operator.v1" "$KUEUE is installed and available"
+}
 csv_failed() { fault csv-failed; expect 1 "$APPROVE" "$KUEUE failed to install"; }
 no_plan() { fault no-plan; limit=1 expect 1 "$APPROVE" "kueue-operator was not ready in time (installed build: none"; }
-no_api() { fault no-api; limit=8 expect 2 "$APPROVE" "The API kueues.kueue.openshift.io is not served (absent)" "Stopped at platform-kueue"; }
+no_api() { fault no-api; limit=25 expect 2 "$APPROVE" "The API kueues.kueue.openshift.io is not served (absent)" "Stopped at platform-kueue"; }
 arguments() {
     expect 1 deployment/scripts/deploy.sh "Usage:"; expect 1 "deployment/scripts/deploy.sh --component" "Usage:"; expect 1 "$APPROVE --plan" "Usage:"; expect 1 "$DEPLOY --force yes" "Usage:"
     expect 1 "$DEPLOY --revision main" "Usage:"; expect 1 "$DEPLOY --approve-install-plan $RHCL" "No selected component pins $RHCL"
@@ -495,7 +749,7 @@ leftover_build() { # Never take over an installation that this project did not c
     expect 0 "$OBS_APPROVE" "$TEMPO is installed and available"; expect 0 "$OBSERVE"
 }
 dependency_stopped() { # A dependency without its controller must stop the next component.
-    edit "$K/component.yaml" "requires: []" "requires: [platform-rhoai-operator]"
+    needs "$K" KUEUE platform-rhoai-operator RHOAI
     expect 0 "deployment/scripts/deploy.sh --component platform-rhoai-operator --approve-install-plan $RHOAI"
     state '.resources["Deployment/redhat-ods-operator/rhods-operator-controller"].spec.replicas = 0'
     expect 1 "$APPROVE" "is scaled to zero" "Stopped at platform-rhoai-operator"; is "$APP == null"
@@ -596,23 +850,100 @@ validate_unreadable() { expect 0 "$APPROVE"; fault forbidden; expect 2 "deployme
 
 # ---- Offline check ----
 
-contract() { expect 0 "$CHECK" "Checked 4 components"; expect 0 "$CHECK platform-kueue" "platform-kueue	$K"; unchanged; }
+contract() { expect 0 "$CHECK" "Checked $COMPONENTS components"; expect 0 "$CHECK platform-kueue" "platform-kueue	$K"; unchanged; }
 contract_descriptor() { edit "$K/component.yaml" "requires" "needs"; expect 1 "$CHECK" "needs exactly a name and a list"; }
 contract_missing() { edit "$K/component.yaml" "[]" "[platform-none]"; expect 1 "$CHECK" "requires platform-none, which does not exist"; }
 contract_cycle() {
-    edit "$K/component.yaml" "[]" "[platform-rhoai-operator]"; edit "$P/infrastructure/openshift-ai/operator/component.yaml" "[]" "[platform-kueue]"
+    needs "$K" KUEUE platform-rhoai-operator RHOAI; needs "$P/infrastructure/openshift-ai/operator" RHOAI platform-kueue KUEUE
     expect 1 "$CHECK" "Dependency cycle"
 }
 contract_duplicate() { edit "$P/governance/maas-operators/component.yaml" "platform-maas-operators" "platform-kueue"; expect 1 "$CHECK" "platform-kueue is defined twice"; }
-contract_demo() {
-    mkdir -p "$dir/repo/gitops/demos/x"; printf 'name: demo-x\nrequires: []\n' >"$dir/repo/gitops/demos/x/component.yaml"
-    edit "$K/component.yaml" "[]" "[demo-x]"; expect 1 "$CHECK" "must not require the demo component demo-x"
+contract_demo() { # A demo follows the same contract and may use a module, never the other way round.
+    local demo=demos/rag/gitops/app
+    mkdir -p "$dir/repo/$demo"; cp -R "$dir/repo/$K"/{README.md,validate.sh,application.yaml,manifests} "$dir/repo/$demo/"
+    printf 'name: demo-app\nrequires: [platform-kueue]\n' >"$dir/repo/$demo/component.yaml"
+    rm "$dir/repo/$demo/manifests"/{namespace,operator-group,subscription}.yaml
+    printf 'apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: demo-app\n  namespace: demo-sandbox\n' >"$dir/repo/$demo/manifests/config.yaml"
+    printf 'apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n  - config.yaml\n' >"$dir/repo/$demo/manifests/kustomization.yaml"
+    edit "$demo/application.yaml" "name: platform-kueue" "name: demo-app"; edit "$demo/application.yaml" "$K/manifests" "$demo/manifests"
+    expect 0 "$CHECK" "Checked $((COMPONENTS + 1)) components"; expect 0 "$CHECK demo-app" "demo-app	$demo" "platform-kueue	$K"
+    mkdir -p "$dir/repo/demos/rag/fixtures"; cp "$dir/repo/$demo/application.yaml" "$dir/repo/demos/rag/fixtures/"; expect 0 "$CHECK"
+    edit "$K/component.yaml" "[]" "[demo-app]"; expect 1 "$CHECK" "must not require the demo component demo-app"
+    mv "$dir/repo/$demo" "$dir/repo/demos/rag/app"; expect 1 "$CHECK" "demos/rag/app/component.yaml belongs in a numbered module or in demos/<scenario>/gitops/"
 }
 contract_inventory() { edit "$P/ARCHITECTURE.md" '| `platform-kueue` |' '| `platform-queue` |'; expect 1 "$CHECK" "does not match the inventory"; }
-contract_application() { edit gitops/applications/platform-kueue.yaml "prune: false" "prune: true"; expect 1 "$CHECK" "differs from the rules"; }
-contract_path() { edit gitops/applications/platform-kueue.yaml "compute/kueue/manifests" "compute/kueue"; expect 1 "$CHECK" "must point to"; }
-contract_orphan() { cp "$dir/repo/gitops/applications/platform-kueue.yaml" "$dir/repo/gitops/applications/old.yaml"; expect 1 "$CHECK" "old.yaml has no component"; }
+contract_application() {
+    edit "$K/application.yaml" "prune: false" "prune: true"; expect 1 "$CHECK" "$K/application.yaml differs from the rules"
+    edit "$K/application.yaml" "name: platform-kueue" "name: platform-other"; expect 1 "$CHECK" "registers platform-other, but the component is platform-kueue"
+    rm "$dir/repo/$K/application.yaml"; expect 1 "$CHECK" "$K/application.yaml is missing"; expect 1 "$DEPLOY" "not valid"; unchanged
+}
+contract_path() {
+    edit "$K/application.yaml" "compute/kueue/manifests" "compute/kueue/manifests/../../../../governance/maas-operators/manifests"; expect 1 "$CHECK" "must point to $K/manifests"; expect 1 "$DEPLOY" "not valid"; unchanged
+    edit "$K/application.yaml" "manifests/../../../../governance/maas-operators/manifests" "manifests"; expect 0 "$CHECK"
+    edit "$K/application.yaml" "compute/kueue/manifests" "compute/kueue"; expect 1 "$CHECK" "must point to"
+    edit "$K/application.yaml" "path: $K" "path: $P/governance/maas-operators/manifests"; expect 1 "$CHECK" "must point to"
+}
+contract_misplaced() { # Applications outside their component, a second one beside it and a component without its descriptor.
+    local at
+    for at in gitops/{applications,demos}/platform-kueue.yaml gitops/05-ai-ops/application.yaml deployment/profiles/set.yaml "$K/second.yaml" "$K/tests/application.yaml"; do
+        mkdir -p "$dir/repo/${at%/*}"; cp "$dir/repo/$K/application.yaml" "$dir/repo/$at"
+        if [[ $at == */tests/* ]]; then expect 0 "$CHECK"; else expect 1 "$CHECK" "$at registers an Application outside its component"; fi
+        rm "$dir/repo/$at"
+    done
+    # Every notation counts, and one file registers one Application.
+    sed 's/^kind: .*/"kind": "Application"/' "$dir/repo/$K/application.yaml" >"$dir/repo/gitops/05-ai-ops/quoted.yaml"; cp "$dir/repo/$K/application.yaml" "$dir/repo/gitops/05-ai-ops/short.yml"
+    echo '{"kind": "List", "items": [{"apiVersion": "argoproj.io/v1alpha1", "kind": "ApplicationSet"}]}' >"$dir/repo/gitops/05-ai-ops/nested.json"
+    expect 1 "$CHECK" "05-ai-ops/quoted.yaml registers" "05-ai-ops/short.yml registers" "05-ai-ops/nested.json registers"; rm -r "$dir/repo/gitops/05-ai-ops"
+    cp "$dir/repo/$K/application.yaml" "$dir/one"; { echo ---; sed 's/platform-kueue/platform-second/' "$dir/one"; } >>"$dir/repo/$K/application.yaml"
+    expect 1 "$CHECK" "$K/application.yaml must hold exactly one YAML document"; mv "$dir/one" "$dir/repo/$K/application.yaml"; expect 0 "$CHECK"
+    rm "$dir/repo/$K/component.yaml"; expect 1 "$CHECK" "$K/manifests has no component.yaml beside it" "$K/application.yaml registers an Application outside its component"
+}
+contract_graph() { # The protected graph and the descriptors must agree in both directions.
+    needs "$K" KUEUE platform-rhoai-operator RHOAI; expect 0 "$CHECK platform-kueue" "platform-rhoai-operator	$P"
+    edit "$K/component.yaml" "[platform-rhoai-operator]" "[]"; expect 1 "$CHECK" "platform-kueue does not require platform-rhoai-operator, but the graph"; expect 1 "$DEPLOY --plan" "not valid"
+    edit "$K/component.yaml" "[]" "[platform-maas-operators]"; expect 1 "$CHECK" "platform-kueue requires platform-maas-operators, but the graph in ARCHITECTURE.md does not show it"
+    edit "$P/ARCHITECTURE.md" "RHOAI --> KUEUE" "RHOAI ==> KUEUE"; expect 1 "$CHECK" "a line that this check cannot read: RHOAI ==> KUEUE"
+}
+contract_scripts() { # Shared functions live in deployment/scripts/, and scripts follow the Application.
+    printf 'source "$here/../../../governance/maas-operators/library.sh"\n' >>"$dir/repo/$K/preflight.sh"; expect 1 "$CHECK" "preflight.sh uses a script of another component"
+    printf 'render "$root/%s/manifests"\n' "$K" >>"$dir/repo/$K/validate.sh"; expect 1 "$CHECK" "validate.sh renders a fixed directory"
+    mv "$dir/repo/$K/application.yaml" "$dir/repo/$K/other.txt"; ln -s other.txt "$dir/repo/$K/application.yaml"; expect 1 "$CHECK" "$K/application.yaml is a symbolic link"
+}
+contract_rendered() {
+    cp "$dir/repo/$K/application.yaml" "$dir/repo/$K/manifests/application.yaml"
+    edit "$K/manifests/kustomization.yaml" "  - namespace.yaml" "  - namespace.yaml
+  - application.yaml"
+    expect 1 "$CHECK" "$K/manifests renders Application openshift-gitops/platform-kueue" "$K/manifests/application.yaml registers an Application outside its component"
+    rm "$dir/repo/$K/manifests/application.yaml"; edit "$K/manifests/kustomization.yaml" "  - application.yaml" "  - ../application.yaml"; expect 1 "$CHECK" "is outside $K/manifests"
+}
+contract_overlay() { # Deployment, ownership and validation follow the overlay that the Application selects.
+    local overlay=$K/manifests/overlays/small
+    mkdir -p "$dir/repo/$overlay" "$dir/repo/$K/manifests/base"
+    mv "$dir/repo/$K/manifests"/*.yaml "$dir/repo/$K/manifests/base/"
+    printf 'apiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nresources:\n  - ../../base\n  - extra.yaml\n' >"$dir/repo/$overlay/kustomization.yaml"
+    printf 'apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: extra\n  namespace: openshift-kueue-operator\n' >"$dir/repo/$overlay/extra.yaml"
+    edit "$K/application.yaml" "compute/kueue/manifests" "compute/kueue/manifests/overlays/small"
+    expect 0 "$CHECK" "Checked $COMPONENTS components"; expect 0 "$APPROVE" "Argo CD tracks all 4 resources of platform-kueue"
+}
 contract_unused() { cp "$dir/repo/$K/manifests/namespace.yaml" "$dir/repo/$K/manifests/extra.yaml"; expect 1 "$CHECK" "does not use extra.yaml"; }
+# feature <name> <limit>: add a Kustomize feature that sets one resource limit of the Kueue Subscription.
+feature() {
+    local at="$dir/repo/$K/manifests/features/$1"
+    mkdir -p "$at"
+    printf 'apiVersion: kustomize.config.k8s.io/v1alpha1\nkind: Component\npatches:\n  - path: limits.yaml\n' >"$at/kustomization.yaml"
+    printf 'apiVersion: operators.coreos.com/v1alpha1\nkind: Subscription\nmetadata:\n  name: kueue-operator\n  namespace: openshift-kueue-operator\nspec:\n  config:\n    resources:\n      limits:\n        %s\n' "$2" >"$at/limits.yaml"
+}
+contract_features() {
+    feature one "cpu: 1"; feature two "memory: 1Gi"
+    expect 1 "$CHECK" "does not use the feature one" "does not use the feature two"
+    printf 'components:\n  - features/one\n  - features/two\n' >>"$dir/repo/$K/manifests/kustomization.yaml"; expect 0 "$CHECK" "Checked $COMPONENTS components"
+    cp "$dir/repo/$K/manifests/namespace.yaml" "$dir/repo/$K/manifests/features/two/extra.yaml"; expect 1 "$CHECK" "features/two does not use extra.yaml"
+    rm "$dir/repo/$K/manifests/features/two/extra.yaml"
+    feature two "cpu: 2"; expect 1 "$CHECK" "spec.config.resources.limits.cpu of Subscription is set by both"
+    printf 'patches:\n  - patch: "{}"\n' | cat <(sed '/^patches/,$d' "$dir/repo/$K/manifests/features/one/kustomization.yaml") - >"$dir/one"
+    mv "$dir/one" "$dir/repo/$K/manifests/features/two/kustomization.yaml"; expect 1 "$CHECK" "features/two needs its patches in files"
+}
+contract_outside() { edit "$K/manifests/kustomization.yaml" "  - namespace.yaml" "  - ../../../../governance/maas-operators/manifests"; expect 1 "$CHECK" "is outside $K/manifests"; }
 contract_owner() {
     cp "$dir/repo/$K/manifests/namespace.yaml" "$dir/repo/$P/governance/maas-operators/manifests/"
     edit "$P/governance/maas-operators/manifests/kustomization.yaml" "  - subscription.yaml" "  - subscription.yaml
@@ -620,24 +951,25 @@ contract_owner() {
     expect 1 "$CHECK" "Namespace openshift-kueue-operator belongs to both"
 }
 contract_cluster_kind() { edit "$K/manifests/namespace.yaml" "kind: Namespace" "kind: ClusterThing"; expect 1 "$CHECK" "ClusterThing openshift-kueue-operator in platform-kueue needs a namespace"; }
+contract_permission() { edit "gitops/bootstrap/manifests/instance/controller-role.yaml" "    resources: [kuadrants]" "    resources: [others]"; expect 1 "$CHECK" "Argo CD may not write Kuadrant kuadrant-system/kuadrant for platform-maas-operators"; }
 contract_version() { edit "$K/manifests/subscription.yaml" "$KUEUE" kueue-operator.v1.6.0; expect 1 "$CHECK" "must use the target in versions.yaml"; expect 1 "$APPROVE" "not valid"; unchanged; }
 contract_build_name() { # The build must belong to the package, even where the names differ.
     edit "$P/observability/operators/manifests/tempo-subscription.yaml" "$TEMPO" tempo-product.v0.22.0-7; expect 1 "$CHECK" "The Subscription for tempo-product must use"
 }
 contract_automatic() { edit "$K/manifests/subscription.yaml" "Manual" "Automatic"; expect 1 "$CHECK" "Manual approval"; }
 contract_untargeted() { edit "$K/manifests/subscription.yaml" "  name: kueue-operator
-  source" "  name: nfd
-  source"; expect 1 "$CHECK" "nfd in platform-kueue has no approved target"; }
+  source" "  name: web-terminal
+  source"; expect 1 "$CHECK" "web-terminal in platform-kueue has no approved target"; }
 contract_readme() { edit "$K/README.md" "## Limitations" "## Notes"; expect 1 "$CHECK" "has no section Limitations"; }
 contract_executable() { chmod -x "$dir/repo/$P/governance/maas-operators/configure.sh"; expect 1 "$CHECK" "configure.sh is not executable"; }
 contract_script() { echo 'if' >>"$dir/repo/$K/preflight.sh"; expect 1 "$CHECK" "preflight.sh has a syntax error"; }
 
-all="fresh rerun all_three no_istio foreign_class console_plugin console_forbidden console_missing contract_executable contract_build_name observability one_approval dependency dependency_fails interrupted pinned upgrade update_available bootstrap_failed bootstrap_pending
-    no_cert_manager no_storage open_data_hub unpublished never_committed not_fetched no_github foreign_application foreign_namespace foreign_tracking installed_elsewhere
-    wrong_server unreadable conflict sync_error old_revision mixed_plan csv_failed no_plan no_api arguments validate_absent validate_waiting
+all="take_over take_over_refused registry_link contract_graph contract_scripts gateway no_authorino database gpu_capacity gpu_changed contract_permission fresh rerun all_three no_istio foreign_class console_plugin console_forbidden console_missing contract_executable contract_build_name observability one_approval dependency dependency_fails interrupted pinned upgrade update_available bootstrap_failed bootstrap_pending
+    no_cert_manager no_storage open_data_hub unpublished never_committed moved_application not_fetched no_github foreign_application foreign_namespace foreign_tracking installed_elsewhere
+    wrong_server unreadable conflict sync_error old_revision operand approval_errors approval_errors_synced mixed_plan listed_plan csv_failed no_plan no_api arguments validate_absent validate_waiting
     plan_evidence settings_sync settings_source settings_metadata settings_allowed tracking_identity tracking_missing plan_unrelated plan_shared plan_changed plan_tracking plan_synced_error controller_missing controller_stopped controller_updating one_controller_missing observability_updates partly_installed leftover_build dependency_stopped
     conditions subscription_drift missing_resource registered_again managed_application validate_restarting validate_drift validate_branch validate_degraded validate_behind validate_unreadable contract contract_descriptor contract_missing
-    contract_cycle contract_duplicate contract_demo contract_inventory contract_application contract_path contract_orphan contract_unused contract_owner
+    contract_cycle contract_duplicate contract_demo contract_inventory contract_application contract_path contract_misplaced contract_rendered contract_overlay contract_unused contract_features contract_outside contract_owner
     contract_cluster_kind contract_version contract_automatic contract_untargeted contract_readme contract_script"
 # Helpers are functions too, so only the names above count as scenarios.
 # shellcheck disable=SC2086

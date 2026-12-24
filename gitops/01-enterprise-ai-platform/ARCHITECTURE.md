@@ -8,41 +8,53 @@ This is the protected inventory and dependency graph for [rhai-demo](../../PROJE
 
 [AI Ops](../05-ai-ops/README.md) owns the complete OpenShift Lightspeed lifecycle under [ADR 0021](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md). Platform publishes a suitable approved model through MaaS. Verify the governed route before enabling Lightspeed for demo users. AI Ops readiness is separate from Platform readiness.
 
-## Platform deployment layers
+## Deployment profiles
 
-[ADR 0021](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) defines three [profiles](../../deployment/profiles/README.md) within Enterprise AI Platform. They share the component inventory. Each profile adds a distinct readiness check.
+[ADR 0021](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) defines two [profiles](../../deployment/profiles/README.md) within Enterprise AI Platform. They share this inventory.
 
 | Profile | Prerequisites | Scope and handoff |
 | --- | --- | --- |
-| `platform-core` | Environment preflight and GitOps bootstrap | The 15 components below provide GPU capacity, shared serving controllers, storage, identity, MLflow, observability and MaaS. |
-| `platform-inference` | `platform-core` | Verify [inference services](inference-services/README.md) for the selected topology, including runtime configuration, hardware profiles and scaling prerequisites. No model is required. |
-| `platform-model-lifecycle` | `platform-core` and `platform-inference` | Use the core’s storage, tracking and access controls together with inference capabilities. Prepare selected [model services](model-services/README.md), evaluate [individual models](models/README.md) and publish approved models through MaaS. |
+| `openshift-ai-foundation` | Environment preflight and GitOps bootstrap | 17 components from GPU infrastructure to the first private model, including storage, identity, scheduling, MLflow, observability, the model registry and evaluation. Only administrators and automated checks can call the model. |
+| `models-as-a-service` | `openshift-ai-foundation` | MaaS with its database, then the publication of private and of external models. [Baseline qualification](model-lifecycle/README.md) and human approval come before any consumer gets access. |
 
-The lifecycle layer depends directly on both earlier layers. Resolve shared components once. The `platform-core` profile retains separate owners for serving controllers, gateway infrastructure and MaaS policies as listed below. Inference provides the tuning options. Model lifecycle tests and chooses settings for each model. Catalog, registry and evaluation tooling stay outside the mandatory core. Their specific deployment components remain to be selected.
+Resolve shared components once. Keep the owners below when a profile adds a capability.
 
 ## Mandatory components
 
 Verify the existing OpenShift cluster and the proposed OpenShift AI release against [versions.yaml](../../versions.yaml). Bootstrap OpenShift GitOps separately under `gitops/bootstrap/`. The bootstrap controller must be able to reconcile Applications before any managed component starts.
 
-The `platform-core` profile contains all 15 mandatory components. Every complete profile includes them. The graph key identifies a node below. Use the full component ID in `component.yaml` and `gitops/applications/<id>.yaml`. Paths are relative to `gitops/01-enterprise-ai-platform/`. Each component keeps its checks and metadata at its root and its desired state in `manifests/`. See [ADR 0020](../../docs/decisions/0020-repository-layout-and-component-ownership.md).
+A complete deployment includes every component of the selected profile. The graph key identifies a node below. Use the full component ID in `component.yaml` and `application.yaml`. Paths are relative to `gitops/01-enterprise-ai-platform/`. Each directory holds everything its component needs. See [ADR 0020](../../docs/decisions/0020-repository-layout-and-component-ownership.md).
+
+### OpenShift AI Foundation
 
 | Key | Component ID | Path | Responsibility |
 | --- | --- | --- | --- |
 | RHOAI | `platform-rhoai-operator` | `infrastructure/openshift-ai/operator` | OpenShift AI Operator and APIs |
 | OBSOP | `platform-observability-operators` | `observability/operators` | Monitoring Operators, including Cluster Observability Operator |
-| MAASOPS | `platform-maas-operators` | `governance/maas-operators` | Connectivity Link, Kuadrant, gateway and TLS prerequisites |
+| MAASOPS | `platform-maas-operators` | `governance/maas-operators` | Connectivity Link, Kuadrant, Authorino TLS and the gateways for models |
+| KUEUE | `platform-kueue` | `infrastructure/compute/kueue` | Red Hat build of Kueue Operator and admission service checks |
 | WORKERS | `platform-gpu-workers` | `infrastructure/compute/gpu-workers` | Additional GPU workers, separate from the base workers |
 | NFD | `platform-node-feature-discovery` | `infrastructure/compute/node-feature-discovery` | Node Feature Discovery and hardware labels |
-| STORE | `platform-object-storage` | `infrastructure/storage/object-storage` | S3-compatible storage and bucket provisioning |
-| CORE | `platform-rhoai-core` | `infrastructure/openshift-ai/core` | Shared OpenShift AI resources, Kueue integration and serving controllers |
+| STORE | `platform-object-storage` | `infrastructure/storage/object-storage` | OpenShift Data Foundation with a standalone Multicloud Object Gateway for S3 buckets. No Ceph. |
 | NVIDIA | `platform-nvidia-gpu-operator` | `infrastructure/compute/nvidia-gpu-operator` | GPU drivers, device plugin and telemetry |
-| ACCESS | `platform-access` | `infrastructure/identity/access` | Demo identity configuration, users, groups and persona permissions |
-| KUEUE | `platform-kueue` | `infrastructure/compute/kueue` | Red Hat build of Kueue Operator and admission service checks |
-| DB | `platform-maas-database` | `governance/maas-database` | PostgreSQL for MaaS key management and retained data |
-| ML | `platform-mlflow` | `model-services/mlflow` | MLflow instances, tracking configuration and artifact connections |
+| CORE | `platform-rhoai-core` | `infrastructure/openshift-ai/core` | Shared OpenShift AI resources, Kueue integration and serving controllers |
+| ACCESS | `platform-access` | `infrastructure/identity/access` | Demo users, groups, projects and persona permissions |
 | OBS | `platform-observability` | `observability/monitoring` | Platform, user workload and GPU monitoring |
 | QUOTAS | `platform-gpu-quotas` | `infrastructure/compute/gpu-quotas` | GPU resource flavors, queues and quotas |
-| MAAS | `platform-maas` | `governance/maas` | MaaS access, keys, policies, quotas, rate limits and usage controls |
+| ML | `platform-mlflow` | `model-services/mlflow` | MLflow instances, tracking configuration and artifact connections |
+| REG | `platform-model-registry` | `model-services/model-registry` | Central model registry with its database, access and registered models |
+| EVAL | `platform-evaluation` | `model-services/evaluation` | EvalHub with its database, evaluation project, tools and collections |
+| INFER | `platform-inference-services` | `inference-services` | Hardware profiles, runtime settings and checks that the inference gateway enforces authentication |
+| QWEN | `platform-model-qwen3-8-27b` | `models/qwen3-8-27b` | First private model, deployed with llm-d |
+
+### Models-as-a-Service
+
+| Key | Component ID | Path | Responsibility |
+| --- | --- | --- | --- |
+| DB | `platform-maas-database` | `governance/maas-database` | PostgreSQL for MaaS key management and retained data |
+| MAAS | `platform-maas` | `governance/maas` | MaaS access, keys, shared policies, quotas, rate limits and usage controls |
+| PUB | `platform-model-publication` | `governance/model-publication` | Publication of approved private models to their audience through MaaS |
+| EXT | `platform-external-models` | `governance/external-models` | Approved external providers and models, their credentials and their publication through MaaS |
 
 ## Shared resource ownership
 
@@ -51,102 +63,117 @@ The `platform-core` profile contains all 15 mandatory components. Every complete
 | `platform-rhoai-core` | `DSCInitialization` including shared telemetry settings, `DataScienceCluster` including Kueue integration, serving, MLflow Operator, AI Gateway and MaaS enablement, and `OdhDashboardConfig` including dashboard flags |
 | `platform-mlflow` | MLflow instance resources and references to tracking and artifact stores |
 | `platform-maas-operators` | Connectivity Link installation, Kuadrant configuration, gateway infrastructure and TLS prerequisites |
-| `platform-maas` | Tenant access configuration, database connection binding and shared policies on the existing gateway |
+| `platform-model-qwen3-8-27b` | Its `LLMInferenceService`, including the gateway that it uses. Each further private model gets its own component. |
+| `platform-maas` | Tenant access configuration, database connection binding and shared policies on the MaaS gateway |
+| `platform-model-publication` | MaaS references, access policies and subscriptions for private models |
+| `platform-external-models` | External providers and models, with their MaaS references, access policies and subscriptions |
 
-Other Applications and scripts may read these shared resources. They must never render, patch or take ownership of them. Submit any required change to the three shared resources through Core alone. Leave controller-generated resources and status with their controllers.
+Other Applications and scripts may read these shared resources. They must never render, patch or take ownership of them. Submit any required change to the three shared OpenShift AI resources through Core alone. Leave controller-generated resources and status with their controllers.
 
-Platform plans authenticated distributed inference with llm-d for private models. All model consumers use MaaS.
+OpenShift AI creates `DSCInitialization/default-dsci` and `OdhDashboardConfig/odh-dashboard-config` itself. Core may take over exactly these two in place, after a person names the resource and only while nothing else owns it. No component may adopt any other existing resource.
+
+Consumers own their ObjectBucketClaims on the shared object storage. Ordinary volumes use the cluster’s EBS storage class `gp3-csi`. MLflow, the model registry, EvalHub and MaaS each own a separate PostgreSQL instance, so one can be recovered without the others.
+
+## Private model serving
+
+Private models use `LLMInferenceService` (llm-d) from the first deployment, so the same deployment serves both profiles.
+
+1. **Foundation.** The model uses the gateway `openshift-ai-inference`, which is reachable only inside the cluster. Connectivity Link checks each token and requires permission to read that one `LLMInferenceService`. Administrators and a dedicated service account for automated checks have it. Developers do not.
+2. **Models-as-a-Service.** After MaaS passes its checks, the model’s gateway reference changes to `maas-default-gateway`. `platform-model-publication` then publishes it to the approved audience. The model is not redeployed and the first gateway no longer reaches it.
+
+All consumers use MaaS. The first gateway is never a consumer route.
 
 ## Dependency graph
 
-Arrows run from prerequisite to consumer. Each arrow between components is a direct `requires` entry. The seven roots after bootstrap use `requires: []`. The 15 inventory rows define the core components. Dotted arrows show environment checks, profile prerequisites and model release gates. Keep profile names and readiness milestones out of component `requires` entries. Consumer modules independently select the approved models they need. Independent branches may proceed in parallel. The two outgoing edges from Connectivity Link represent distinct checks within the same Application. Core needs the installed Operator APIs. MaaS needs the reconciled service after Core.
+Arrows run from prerequisite to consumer. Each solid arrow is a direct `requires` entry, and the component check rejects any difference. The seven roots after bootstrap use `requires: []`. Dotted arrows show environment checks, profile milestones and release gates, which stay out of `requires`. Independent branches may proceed in parallel. Consumer modules independently select the approved models they need.
 
 ```mermaid
 flowchart TD
-    OCP["RHDP AWS · existing OpenShift cluster"]
-    CHECK["Environment preflight"]
-    INFERENCE["platform-inference · Runtime and hardware profiles ready"]
-    LIFECYCLE["platform-model-lifecycle · Model services and onboarding"]
-    CANDIDATE["Restricted candidate through MaaS"]
-    EVAL["Quality, performance, cost, security and safety"]
-    APPROVAL{"Human approval for intended use"}
-    MODEL["Approved model through MaaS"]
-    DEV["AI Development Platform"]
-    DATA["Enterprise Data"]
-    AGENTS["Agentic AI"]
-    AIOPS["AI Ops"]
-    BOOT["GitOps bootstrap"]
-    RHOAI["OpenShift AI Operator"]
-    OBSOP["Observability Operators"]
-    WORKERS["GPU workers"]
-    NFD["Node Feature Discovery"]
-    STORE["Object storage"]
-    CORE["OpenShift AI Core · DSC integration"]
-    ACCESS["Demo users, groups and access"]
-    NVIDIA["NVIDIA GPU Operator"]
-    KUEUE["Kueue Operator after cert-manager check"]
-    QUOTAS["Kueue admission and GPU quotas"]
-    OBS["Observability"]
-    ML["MLflow"]
-    MAASOPS["Connectivity Link Operator and APIs"]
-    DB["MaaS database"]
-    MAAS["MaaS · Kuadrant, TLS and policy checks"]
-    READY{"platform-core · All 15 components ready"}
-    OCP --> CHECK
-    CHECK --> BOOT
-    BOOT --> RHOAI
-    BOOT --> OBSOP
-    BOOT --> MAASOPS
-    BOOT --> KUEUE
-    BOOT --> WORKERS
-    BOOT --> NFD
-    BOOT --> STORE
+    OCP["RHDP AWS · existing OpenShift cluster"] -.-> CHECK["Environment preflight"]
+    CHECK -.-> BOOT["GitOps bootstrap"]
+    subgraph FOUNDATION["openshift-ai-foundation"]
+        RHOAI["OpenShift AI Operator"]
+        OBSOP["Observability Operators"]
+        MAASOPS["Connectivity Link, Kuadrant and gateways"]
+        KUEUE["Kueue Operator after cert-manager check"]
+        WORKERS["GPU workers"]
+        NFD["Node Feature Discovery"]
+        STORE["Object storage"]
+        CORE["OpenShift AI Core · DSC integration"]
+        NVIDIA["NVIDIA GPU Operator"]
+        ACCESS["Users, groups and projects"]
+        OBS["Observability"]
+        QUOTAS["Kueue admission and GPU quotas"]
+        ML["MLflow"]
+        REG["Model registry"]
+        EVAL["Evaluation"]
+        INFER["Inference services"]
+        QWEN["First private model"]
+    end
+    subgraph GOVERNED["models-as-a-service"]
+        DB["MaaS database"]
+        MAAS["MaaS"]
+        PUB["Private model publication"]
+        EXT["External models"]
+    end
+    BOOT -.-> RHOAI & OBSOP & MAASOPS & KUEUE & WORKERS & NFD & STORE
     RHOAI --> CORE
     OBSOP --> CORE
     MAASOPS --> CORE
     KUEUE --> CORE
-    CORE --> ACCESS
     WORKERS --> NVIDIA
     NFD --> NVIDIA
-    CORE --> QUOTAS
-    NVIDIA --> QUOTAS
+    CORE --> ACCESS
     CORE --> OBS
     NVIDIA --> OBS
+    CORE --> QUOTAS
+    NVIDIA --> QUOTAS
+    ACCESS --> QUOTAS
     CORE --> ML
     STORE --> ML
+    CORE --> REG
+    ACCESS --> REG
+    ML --> EVAL
+    ACCESS --> EVAL
+    QUOTAS --> INFER
+    INFER --> QWEN
+    REG --> QWEN
+    READY{"Foundation ready · consumer access closed"}
+    QWEN -.-> READY
+    OBS -.-> READY
+    EVAL -.-> READY
     CORE --> DB
     MAASOPS --> MAAS
     CORE --> MAAS
     DB --> MAAS
     ACCESS --> MAAS
     OBS --> MAAS
-    QUOTAS --> READY
-    ML --> READY
-    MAAS --> READY
-    READY -.-> INFERENCE
-    READY -.-> LIFECYCLE
-    INFERENCE -.-> LIFECYCLE
-    LIFECYCLE -.-> CANDIDATE
-    CANDIDATE -.-> EVAL
-    EVAL -.->|Pass| APPROVAL
-    APPROVAL -.->|Approved| MODEL
-    MODEL -.-> DEV
-    MODEL -.-> DATA
-    MODEL -.-> AGENTS
-    MODEL -.-> AIOPS
+    READY -.-> MAAS
+    MAAS --> PUB
+    QWEN --> PUB
+    MAAS --> EXT
+    QUALIFY["Baseline qualification through restricted MaaS access"]
+    APPROVAL{"Human approval for intended use"}
+    PUB -.-> QUALIFY
+    EXT -.-> QUALIFY
+    EVAL -.-> QUALIFY
+    QUALIFY -.->|Pass| APPROVAL
+    APPROVAL -.->|Approved model| CONSUMERS["AI Development · Enterprise Data · Agentic AI · AI Ops"]
 ```
 
 ## Readiness gates
 
-Here **OpenShift AI Core** refers to the `platform-rhoai-core` component. **Platform core ready** covers the entire `platform-core` profile.
+Here **Core** refers to the `platform-rhoai-core` component.
 
-1. **Before Core.** Check configured cert-manager as a cluster prerequisite for Kueue. Stop if it is unavailable. Verify both the Red Hat build of Kueue Operator and Connectivity Link are installed and expose their APIs. Use the Operator readiness checks here. Requiring a Kueue instance or a ready Kuadrant instance at this point could block the Core reconciliation needed to bring them up. Keep model access closed.
-2. **Core.** Reconcile the shared resources, including `spec.components.kueue.managementState: Unmanaged` and `autoCreateQueues: false` on the DSC. Verify integration, dashboard and serving controllers. Core may enable dependencies needed by Connectivity Link. Do not wait here for downstream MaaS policies, a published model or a test request.
-3. **GPU quotas.** Core brings in the Kueue Operator transitively. After activation, verify the Kueue instance, webhook and admission APIs. Combine them with allocatable NVIDIA capacity before reconciling resource flavors and queues. Verify usable quota and single queue ownership.
-4. **MaaS.** Core supplies the serving controllers and the Connectivity Link component owns Kuadrant, gateway and TLS resources throughout. After Core, check controller dependencies, one ready Kuadrant instance, a programmed gateway and working TLS. Verify observability, access and PostgreSQL before configuring MaaS. Require the expected gateway policies to exist and report `Enforced=True`. A missing dependency, missing policy or failed check blocks access.
-5. **Platform core ready.** GPU quotas, MLflow and MaaS together cover all 15 components. Require healthy Applications synced to the intended revisions and passing read-only checks, including final gateway health. A targeted operation cannot certify Platform.
-6. **Inference ready.** After core readiness, check that the selected runtime configuration fits the hardware profile and available GPU capacity. Verify required APIs and scaling prerequisites for the topology. Resolve the [Leader Worker Set question](../../BACKLOG.md#platform-ordering) before enabling a topology that may need it. Keep model requests and benchmarks in the next layer.
-7. **Candidate ready for evaluation.** With core and inference ready, verify the selected model services, access to the model artifact or external provider, and MLflow tracking. Onboard the model and restrict MaaS access to evaluators. Verify every expected policy, permitted evaluator requests, denial of ordinary users and missing or invalid credentials, throttling and usage attribution. Block direct access outside the governed route.
-8. **Approved for consumption.** Follow the [model lifecycle](model-lifecycle/README.md). Require passing evidence and explicit human approval for the tested revision, configuration and audience. Verify access for the intended consumers and denial for others. If any check fails, keep access closed. Model rejection does not invalidate a healthy core.
+1. **Before Core.** Check configured cert-manager as a cluster prerequisite for Kueue. Stop if it is unavailable. Verify that the Red Hat build of Kueue Operator is installed and serves its APIs, without requiring a Kueue instance. Verify Connectivity Link, one ready Kuadrant instance with Authorino TLS and a programmed inference gateway without routes. The model controllers then find authentication in place when Core starts them.
+2. **Core.** Reconcile the shared resources, including `spec.components.kueue.managementState: Unmanaged` and `autoCreateQueues: false` on the DSC. Verify integration, dashboard and serving controllers. Do not wait here for downstream policies, a published model or a test request.
+3. **GPU quotas.** Verify the Kueue instance, webhook and admission APIs. Combine them with allocatable NVIDIA capacity before relying on resource flavors and queues. Verify usable quota and single queue ownership.
+4. **Inference access.** Before the first model, require the gateway’s authentication policy to report `Enforced=True` over TLS. Connectivity Link accepts every request if it started without its dependencies, so a missing policy or failed check blocks the model.
+5. **Foundation ready.** All 17 components pass their read-only checks with healthy Applications on the intended revisions. An authorized administrator and the automated check receive an answer from the private model. Requests without a token, with an invalid token and from a developer are denied. A targeted operation cannot certify the profile.
+6. **MaaS.** Verify the MaaS gateway, observability, access and PostgreSQL before configuring MaaS. Require its policies to exist and report `Enforced=True`. A missing dependency, missing policy or failed check blocks access.
+7. **Candidate ready for evaluation.** Restrict MaaS access to evaluators. Verify permitted evaluator requests, denial of ordinary users and missing or invalid credentials, throttling and usage attribution. Block direct access outside the governed route.
+8. **Approved for consumption.** Follow the [model lifecycle](model-lifecycle/README.md). Require passing evidence and explicit human approval for the tested revision, configuration and audience. Verify access for the intended consumers and denial for others. If any check fails, keep access closed. Model rejection does not invalidate a healthy Foundation.
+
+GPU capacity can be paused. While it is, components that need a GPU report pending and the profile is not ready.
 
 If a selected build cannot satisfy this order, stop and review the evidence with the owner. Never bypass health checks, disable authentication or add another writer to resolve a cycle.

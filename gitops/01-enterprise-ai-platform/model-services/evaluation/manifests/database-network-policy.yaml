@@ -1,0 +1,19 @@
+# Only EvalHub may connect.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: evalhub-database
+  namespace: evalhub
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: evalhub-database
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: eval-hub
+      ports:
+        - protocol: TCP
+          port: 5432

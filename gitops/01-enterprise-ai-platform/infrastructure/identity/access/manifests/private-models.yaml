@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: private-models
+  labels:
+    opendatahub.io/dashboard: "true"
+    # Models here reach the gateway and share the GPU quota.
+    inference-gateway-access: "true"
+    kueue.openshift.io/managed: "true"
+  annotations:
+    openshift.io/display-name: Private models
+    openshift.io/description: Privately hosted models. Consumers use Models-as-a-Service instead.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false

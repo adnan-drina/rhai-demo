@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-registry-database
+  namespace: rhoai-model-registries
+spec:
+  selector:
+    app.kubernetes.io/name: demo-registry-database
+  ports:
+    - name: postgresql
+      port: 5432
+      targetPort: postgresql

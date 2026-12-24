@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: openshift-storage
+  labels:
+    openshift.io/cluster-monitoring: "true"
+  annotations:
+    # Object data and its database live here.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false

@@ -493,6 +493,9 @@ scenario csv-other-package-cert-manager 2 'settled | editcsv("cert-manager.v1"; 
     "WARN      The openshift-cert-manager-operator subscription references a CSV" "$PROCEEDS" "!PASS      cert-manager Operator"
 scenario csv-other-package-component 2 'settled | install("nfd"; "stable") | othercsv("nfd")' "WARN      The nfd subscription references a CSV" "Affects: platform-node-feature-discovery" "$PROCEEDS" "!nfd runs on"
 
+# Our storage Operator brings the bucket APIs. Without it, another provider owns them.
+scenario storage-ours 0 'settled | install("odf-operator"; "stable-5.0") | crd("objectbucketclaims.objectbucket.io")' "PASS      odf-operator runs on stable-5.0, tracked by Argo CD" "!object storage" "!Object storage" "$PROCEEDS"
+scenario storage-other 2 'settled | crd("objectbucketclaims.objectbucket.io")' "WARN      Object storage APIs already exist" "Affects: platform-object-storage" "$PROCEEDS"
 # One component with three Operators.
 OBS=platform-observability-operators
 scenario observability-complete 0 observability "PASS      cluster-observability-operator runs on stable" "PASS      opentelemetry-product runs on stable" "PASS      tempo-product runs on stable" "!$OBS" "$PROCEEDS"
@@ -501,7 +504,7 @@ for package in cluster-observability-operator opentelemetry-product tempo-produc
     scenario "observability-without-$package" 2 "observability | remove(\"$package\")" "WARN      $OBS is partly installed. Missing: $package" "Affects: $OBS" "1 warnings" "$PROCEEDS" "!$package runs on"
     scenario "observability-only-$package" 2 "settled | observe(\"$package\")" "WARN      $OBS is partly installed. Missing: " "PASS      $package runs on stable" "$PROCEEDS" "!Missing: $package" "!, $package"
     scenario "observability-orphaned-$package" 2 "observability | unsubscribe(\"$package\") | editcsv(named(\"$package\"); .metadata.labels = {})" \
-        "WARN      $package is installed (Succeeded) without a subscription" "Affects: $OBS" "$PROCEEDS" "!is partly installed" "!not installed yet: platform-kueue, platform-node-feature-discovery, $OBS"
+        "WARN      $package is installed (Succeeded) without a subscription" "Affects: $OBS" "$PROCEEDS" "!is partly installed" "!not installed yet: platform-kueue, platform-object-storage, platform-node-feature-discovery, $OBS"
     scenario "observability-leftover-$package" 2 "settled | leftbehind(named(\"$package\"))" "WARN      $package is installed (Succeeded) without a subscription" "WARN      $OBS is partly installed. Missing: " "!Missing: $package" "$PROCEEDS"
     scenario "observability-failed-$package" 1 "observability | editcsv(named(\"$package\"); .status.phase = \"Failed\")" "FAIL      $package on stable is Failed" "Affects: $OBS" "$PROCEEDS" "!is partly installed"
     scenario "observability-copied-$package" 0 "settled | leftbehind(named(\"$package\")) | editcsv(named(\"$package\"); .metadata.labels = {\"olm.copiedFrom\": \"other\"})" "$OBS." "!without a subscription" "!partly"
@@ -511,7 +514,7 @@ done
 scenario observability-pending 1 'observability | remove("tempo-product") | halfinstalled("tempo-product")' "FAIL      tempo-product on beta is NotInstalled" "Affects: $OBS" "$PROCEEDS" "!is partly installed"
 # The community Operators name their builds alike and define the same APIs.
 scenario observability-community 2 'settled | leftbehind(named("tempo-product")) | editcsv(named("tempo-product"); .metadata.annotations = property("tempo-operator"))' \
-    "WARN      A CSV named like a build of tempo-product identifies another package" "Affects: $OBS" "$PROCEEDS" "!tempo-product is installed" "!not installed yet: platform-kueue, platform-node-feature-discovery, $OBS"
+    "WARN      A CSV named like a build of tempo-product identifies another package" "Affects: $OBS" "$PROCEEDS" "!tempo-product is installed" "!not installed yet: platform-kueue, platform-object-storage, platform-node-feature-discovery, $OBS"
 scenario observability-mismatched 2 'observability | editcsv(named("opentelemetry-product"); .metadata.annotations = property("opentelemetry-operator"))' \
     "WARN      The opentelemetry-product subscription references a CSV that identifies another package" "$PROCEEDS" "!opentelemetry-product runs on"
 scenario observability-similar-name 0 'settled | leftbehind("tempo-operator-extras.v1.0.0") | leftbehind("tempo-operator.version")' "$OBS." "!tempo-product"

@@ -1,0 +1,12 @@
+apiVersion: datasciencecluster.opendatahub.io/v3
+kind: DataScienceCluster
+metadata:
+  name: default-dsc
+spec:
+  components:
+    kserve:
+      managementState: Managed
+      nim:
+        managementState: Removed
+      modelExpress:
+        managementState: Removed

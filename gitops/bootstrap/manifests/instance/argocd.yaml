@@ -7,3 +7,13 @@ metadata:
 spec:
   installationID: rhai-demo
   resourceTrackingMethod: annotation
+  # Argo CD has no health rule for this resource. platform-rhoai-core needs one, because later sync waves use APIs that its components bring.
+  resourceHealthChecks:
+    - group: datasciencecluster.opendatahub.io
+      kind: DataScienceCluster
+      check: |
+        hs = {status = "Progressing", message = "Waiting for the components"}
+        if obj.status ~= nil and obj.status.phase == "Ready" and obj.status.observedGeneration == obj.metadata.generation then
+          hs = {status = "Healthy", message = "All components are ready"}
+        end
+        return hs

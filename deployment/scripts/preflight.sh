@@ -328,9 +328,9 @@ compare_nodes() {
     if (($2 == $3)); then
         report PASS "$2 $1 as requested"
     elif (($2 < $3)); then
-        report FAIL "Only $2 of $3 requested $1" "platform-core capacity" "Raise the difference with RHDP."
+        report FAIL "Only $2 of $3 requested $1" "Platform capacity" "Raise the difference with RHDP."
     else
-        report WARN "$2 $1, more than the $3 requested" "platform-core capacity" "Identify who added them before continuing."
+        report WARN "$2 $1, more than the $3 requested" "Platform capacity" "Identify who added them before continuing."
     fi
 }
 
@@ -361,7 +361,7 @@ check_infrastructure() {
         if [[ -z $other ]]; then
             report PASS "Base workers use $type. Control plane uses $(query nodes '[.items[] | select(controlplane) | instance] | counted')"
         else
-            report WARN "Base workers differ from the requested $type: $other" "platform-core capacity" "Raise the difference with RHDP."
+            report WARN "Base workers differ from the requested $type: $other" "Platform capacity" "Raise the difference with RHDP."
         fi
         # GPU workers are judged separately because bootstrap does not depend on them.
         bad=$(query nodes '[.items[] | select((gpunode | not) and condition("Ready") != "True")] | length')
@@ -389,7 +389,7 @@ check_infrastructure() {
         if [[ $(query machinesets '[.items[] | select(gpuset | not)] | length') == 0 ]]; then
             report PENDING "No base MachineSet to use as a reference" "platform-gpu-workers" "Confirm how this cluster provisions machines."
         elif ((short)); then
-            report WARN "$short MachineSet(s) have fewer ready machines than requested" "platform-core capacity" \
+            report WARN "$short MachineSet(s) have fewer ready machines than requested" "Platform capacity" \
                 "Inspect: oc -n openshift-machine-api get machinesets,machines"
         else
             report PASS "All $(query machinesets '.items | length') MachineSets have their requested machines"
@@ -454,24 +454,24 @@ check_identity() {
 check_storage_and_network() {
     local defaults class bound host state index
     section "Supplied by RHDP · Storage, network and registry"
-    if loaded storageclasses "Storage classes" "platform-core persistent storage"; then
+    if loaded storageclasses "Storage classes" "Platform persistent storage"; then
         defaults=$(query storageclasses '[.items[] | select(.metadata.annotations["storageclass.kubernetes.io/is-default-class"] == "true")] | length')
         class=$(query storageclasses '[.items[] | select(.metadata.annotations["storageclass.kubernetes.io/is-default-class"] == "true") | .metadata.name] | join(", ")')
         if [[ $defaults == 0 ]]; then
             report FAIL "No default storage class among $(query storageclasses '.items | length')" "platform-rhoai-operator and persistent services" \
                 "Restore exactly one default class with dynamic provisioning."
         elif [[ $defaults != 1 ]]; then
-            report WARN "Several default storage classes: $class" "platform-core persistent storage" "Keep exactly one default."
+            report WARN "Several default storage classes: $class" "Platform persistent storage" "Keep exactly one default."
         elif [[ $(query storageclasses '.items[] | select(.metadata.name == $class) | .provisioner' --arg class "$class") == kubernetes.io/no-provisioner ]]; then
             report FAIL "Default storage class $class cannot provision volumes" "platform-rhoai-operator and persistent services" \
                 "Select a default class with dynamic provisioning."
-        elif loaded volumes "Persistent volumes" "platform-core persistent storage"; then
+        elif loaded volumes "Persistent volumes" "Platform persistent storage"; then
             bound=$(query volumes '[.items[] | select(.spec.storageClassName == $class and .status.phase == "Bound")] | length' --arg class "$class")
             if ((bound)); then
                 report PASS "$class is the only default storage class and serves $bound bound volume(s)"
             else
                 report PENDING "$class is the only default storage class, with no bound volume to prove provisioning" \
-                    "platform-core persistent storage" "Verify the first claim when a component creates one."
+                    "Platform persistent storage" "Verify the first claim when a component creates one."
             fi
         fi
     fi
@@ -530,6 +530,9 @@ package_for() {
         cluster-observability) echo cluster-observability-operator ;;
         opentelemetry) echo opentelemetry-product ;;
         tempo) echo tempo-product ;;
+        openshift-data-foundation) echo odf-operator ;;
+        node-feature-discovery) echo nfd ;;
+        nvidia-gpu-operator) echo gpu-operator-certified ;;
     esac
 }
 
@@ -540,6 +543,8 @@ product_activity() {
         connectivity-link) echo platform-maas-operators ;;
         kueue) echo platform-kueue ;;
         cluster-observability | opentelemetry | tempo) echo platform-observability-operators ;;
+        openshift-data-foundation) echo platform-object-storage ;;
+        node-feature-discovery | nvidia-gpu-operator) echo "platform-$1" ;;
         *) echo "$1" ;;
     esac
 }
@@ -868,7 +873,7 @@ check_gpu_workers() {
 check_platform_components() {
     local package component approved state channel phase owned absent="" missing="" found=" "
     section "Provisioned by this project · Operators and services"
-    if loaded subscriptions "Operator subscriptions" "platform-core" && loaded csvs "Installed Operators" "platform-core"; then
+    if loaded subscriptions "Operator subscriptions" "Platform" && loaded csvs "Installed Operators" "Platform"; then
         while read -r package component approved; do
             state=$(operator_state "$package")
             if [[ $state == absent ]]; then
@@ -891,8 +896,9 @@ check_platform_components() {
             "rhods-operator platform-rhoai-operator \(channel("openshift-ai"))",
             "rhcl-operator platform-maas-operators \(channel("connectivity-link"))",
             "kueue-operator platform-kueue \(channel("kueue"))",
-            "nfd platform-node-feature-discovery -",
-            "gpu-operator-certified platform-nvidia-gpu-operator -",
+            "odf-operator platform-object-storage \(channel("openshift-data-foundation"))",
+            "nfd platform-node-feature-discovery \(channel("node-feature-discovery"))",
+            "gpu-operator-certified platform-nvidia-gpu-operator \(channel("nvidia-gpu-operator"))",
             "cluster-observability-operator platform-observability-operators \(channel("cluster-observability"))",
             "opentelemetry-product platform-observability-operators \(channel("opentelemetry"))",
             "tempo-product platform-observability-operators \(channel("tempo"))"' "$work/versions.json")
@@ -912,7 +918,9 @@ check_platform_components() {
         report PENDING "Object storage and MLflow APIs could not be checked" "platform-object-storage and platform-mlflow" "Resolve access, then rerun."
         return
     fi
-    if has_crd '[a-z.]*(objectbucket|noobaa)\.io'; then
+    if [[ $found == *" platform-object-storage "* ]]; then
+        : # Reported above with its Operator.
+    elif has_crd '[a-z.]*(objectbucket|noobaa)\.io'; then
         report WARN "Object storage APIs already exist" "platform-object-storage" "Identify the provider and owner before adding another."
     else
         report EXPECTED "No object storage service. platform-object-storage provisions it."

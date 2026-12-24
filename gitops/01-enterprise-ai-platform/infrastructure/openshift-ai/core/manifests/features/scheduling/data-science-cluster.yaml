@@ -1,0 +1,10 @@
+apiVersion: datasciencecluster.opendatahub.io/v3
+kind: DataScienceCluster
+metadata:
+  name: default-dsc
+spec:
+  components:
+    kueue:
+      # platform-kueue installs Kueue, and platform-gpu-quotas defines the queues.
+      managementState: Unmanaged
+      autoCreateQueues: false

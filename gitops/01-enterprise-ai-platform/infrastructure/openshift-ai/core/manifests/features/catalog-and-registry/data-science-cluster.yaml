@@ -1,0 +1,10 @@
+apiVersion: datasciencecluster.opendatahub.io/v3
+kind: DataScienceCluster
+metadata:
+  name: default-dsc
+spec:
+  components:
+    aiHub:
+      managementState: Managed
+      # Fixed while the component is managed.
+      instancesNamespace: rhoai-model-registries

@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: demo-registry-models
+  namespace: rhoai-model-registries
+data:
+  # configure.sh registers these after it has found the same artifact in the Model Catalog.
+  models.json: |
+    [
+      {
+        "name": "qwen3-8-27b",
+        "description": "Qwen3.8 27B, quantized to NVFP4 and validated by Red Hat",
+        "version": "2026-12-08",
+        "catalogSearch": "Qwen3.8-27B",
+        "uri": "oci://registry.redhat.io/rhai/modelcar-redhatai-qwen3-8-27b-nvfp4@sha256:ab0c4ddfca82975832892ef4695eb78783ff93476f9f99d184b7136af1363314",
+        "format": "safetensors",
+        "license": "apache-2.0"
+      }
+    ]

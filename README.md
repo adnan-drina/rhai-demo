@@ -6,7 +6,7 @@ A developer asks for a code change. An agent reads the project standards, edits 
 
 **rhai-demo** explores how an enterprise can answer those questions on Red Hat OpenShift AI. A platform team can serve private models on shared infrastructure and offer governed access to other teams. Developers get a common way to use models, connect authorized knowledge and delegate work while retaining human control.
 
-> **Project status** — See [versions.yaml](versions.yaml) for approved release targets and the [Platform review](gitops/01-enterprise-ai-platform/README.md#review-status) for compatibility evidence. [GitOps bootstrap](gitops/bootstrap/README.md) runs on the reference cluster and reconciles a test Application from this repository. The [deployment commands](deployment/README.md#deploy-a-component) have installed the first three Platform Operators for Kueue, Connectivity Link and OpenShift AI. The other Platform components, profiles and runnable demos are pending.
+> **Project status** — See [versions.yaml](versions.yaml) for approved release targets and the [Platform review](gitops/01-enterprise-ai-platform/README.md#review-status) for compatibility evidence. [GitOps bootstrap](gitops/bootstrap/README.md) runs on the reference cluster and reconciles a test Application from this repository. The [deployment commands](deployment/README.md#deploy-a-component) have installed the first Platform Operators for Kueue, Connectivity Link, OpenShift AI and observability. The other Platform components, profiles and runnable demos are pending.
 
 ## One model service, four demonstrations
 

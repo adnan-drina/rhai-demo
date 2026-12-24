@@ -1,8 +1,8 @@
 # 0004 · Keep demonstrations separate from reusable capabilities
 
-**Status** — Accepted by the project owner as part of the founding decisions.
+**Status** — Accepted by the project owner as part of the founding baseline recorded on 2026-12-23.
 
-> [ADR 0021](0021-enterprise-ai-platform-and-capability-modules.md) updates the placement of reusable development tooling.
+**Last amended** — 2026-12-24. The owner approved clarifying the boundary between reusable capabilities and walkthroughs.
 
 ## Context
 
@@ -10,10 +10,10 @@ One enterprise scenario can use services from several areas. Bundling each servi
 
 ## Decision
 
-Keep reusable capabilities in their owning modules. Keep scenario code, fixtures and walkthroughs in demos. Enterprise AI Development illustrates Inference, Enterprise RAG illustrates Data, and Enterprise Agents illustrates Agents.
+Keep reusable capabilities in their [owning modules](0021-enterprise-ai-platform-and-capability-modules.md). Keep scenario code, fixtures and walkthroughs in [demos](../../demos/README.md) and scenario-specific desired state in [GitOps demos](../../gitops/demos/README.md).
 
 ## Consequences
 
-The development platform is specific to its demo. Retrieval can serve both RAG and agents. A shared module must never require a demo to be installed.
+AI Development Platform provides reusable developer tooling. Retrieval can serve both RAG and agents. A reusable module must never require a demo to be installed.
 
 [Current decisions and approval process](../../PROJECT.md)

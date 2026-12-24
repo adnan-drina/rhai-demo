@@ -6,7 +6,7 @@
 
 Use the project’s single-owner rule for resource flavors, ClusterQueues and LocalQueues. [platform-gpu-quotas ownership](../../../ARCHITECTURE.md#mandatory-components) · [ADR 0012](../../../../../docs/decisions/0012-modular-component-and-deployment-contract.md)
 
-[ADR 0014](../../../../../docs/decisions/0014-platform-operator-and-readiness-order.md) requires Core integration and NVIDIA capacity before queue configuration. Check that the Kueue admission service is usable before creating queues.
+[ADR 0013](../../../../../docs/decisions/0013-protected-platform-architecture.md) requires Core integration and NVIDIA capacity before queue configuration. Check that the Kueue admission service is usable before creating queues.
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |

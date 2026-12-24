@@ -8,17 +8,18 @@ A developer asks for a code change. An agent reads the project standards, edits 
 
 > **Project status** — See [versions.yaml](versions.yaml) for approved release targets and the [Platform review](gitops/01-enterprise-ai-platform/README.md#review-status) for compatibility evidence. Exact builds, GitOps resources, profiles, runnable demos and live validation are pending. There is no deployment command yet.
 
-## One model service, three demonstrations
+## One model service, four demonstrations
 
 Start with [From token consumer to token provider](demos/README.md#offer-a-model). Show how a candidate earns approval and how the team controls access through MaaS.
 
-Follow a team modernizing an order service. A missing order should produce a useful error without exposing customer details. Each demo can stand alone or form part of the [modernization walkthrough](demos/README.md).
+Follow a team modernizing an order service. A missing order should produce a useful error without exposing customer details. The first three demos can stand alone or form part of the [modernization walkthrough](demos/README.md). AI Ops with OCP5 stands alone.
 
 | Demonstration | Customer question | Evidence to show |
 | --- | --- | --- |
 | [Enterprise AI Development](demos/enterprise-development/README.md) | What does a successful code change cost? | Run the same tests on two serving configurations. Compare latency, token usage and estimated GPU cost per accepted change. |
 | [Enterprise RAG](demos/enterprise-rag/README.md) | Which standard informed the change, and who can read it? | Trace an answer to a document revision, change the standard and repeat with a restricted identity. |
 | [Enterprise Agents](demos/enterprise-agents/README.md) | What can an agent do on our behalf? | Trace a proposed change, a denied action, an independent review, a human decision and access revocation. |
+| [AI Ops with OCP5](demos/ai-ops/README.md) | Can AI help us run the cluster without losing control of it? | Trace an investigation, a refused write and a fix that a person approves. |
 
 ## Architecture
 
@@ -38,7 +39,7 @@ flowchart BT
 
 ### How this project divides responsibility
 
-[ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) groups the hardware foundation, AI infrastructure, inference and model services under Enterprise AI Platform. Three independent modules use its governed models. The [dependency graph](gitops/01-enterprise-ai-platform/ARCHITECTURE.md#dependency-graph) shows how core readiness, inference services and model lifecycle fit together.
+[ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) groups the hardware foundation, AI infrastructure, inference and model services under Enterprise AI Platform. The independent consumer modules, including AI Ops, use its governed models. The [dependency graph](gitops/01-enterprise-ai-platform/ARCHITECTURE.md#dependency-graph) shows how core readiness, inference services and model lifecycle fit together.
 
 ```mermaid
 flowchart BT
@@ -53,6 +54,7 @@ flowchart BT
     P --> D["AI Development Platform"]
     P --> E["Enterprise Data"]
     P --> A["Agentic AI"]
+    P --> O["AI Ops"]
 ```
 
 | Area | Responsibility in this project | Outcome to demonstrate |
@@ -61,6 +63,7 @@ flowchart BT
 | **AI Development Platform** | Provide workspaces, coding assistants, templates and delivery workflows. | Measure the cost of a tested, accepted code change. |
 | **Enterprise Data** | Ingest, tag and retrieve authorized content. Track its origin, evaluate answers and apply application guardrails. | Connect enterprise data to models and agents while preserving access rules and source history. |
 | **Agentic AI** | Isolate execution, assign identities, govern tool access and trace actions across the agent lifecycle. | Scale agentic workflows with clear limits and accountable human decisions. |
+| **AI Ops** | Install and operate OpenShift Lightspeed. Plan governed cluster tools and human-approved remediation. | Shorten an investigation while a person decides what changes. |
 
 ### Where the data goes
 
@@ -68,7 +71,7 @@ All model consumers use MaaS, including embedding, reranking and evaluation call
 
 ## How deployment will work
 
-1. **Check the environment and bootstrap OpenShift GitOps.** Start with the [preinstalled RHDP cluster on AWS](deployment/environments/rhdp-aws/README.md).
+1. **Check the environment and bootstrap OpenShift GitOps.** Start with the [preinstalled RHDP cluster on AWS](deployment/environments/rhdp-aws/README.md) and its read-only [preflight](deployment/environments/rhdp-aws/README.md#preflight).
 2. **Bring up `platform-core`.** Every complete profile requires [all 15 core components](gitops/01-enterprise-ai-platform/ARCHITECTURE.md), including GPUs, object storage and MLflow. [Core readiness](gitops/01-enterprise-ai-platform/ARCHITECTURE.md#readiness-gates) is independent of model publication.
 3. **Prepare `platform-inference`.** Verify the [serving runtime and hardware profile](gitops/01-enterprise-ai-platform/inference-services/README.md) before deploying a model.
 4. **Qualify models with `platform-model-lifecycle`.** Restrict candidates to evaluators through MaaS. Follow the [model lifecycle](gitops/01-enterprise-ai-platform/model-lifecycle/README.md) to verify access controls, capability, performance, cost and safety before human approval and promotion.
@@ -80,12 +83,12 @@ The mandatory baseline, generative AI scope, MaaS-only model access and single-o
 
 | Path | Purpose |
 | --- | --- |
-| [gitops/](gitops/README.md) | [Bootstrap](gitops/bootstrap/README.md), [Applications](gitops/applications/), [demo components](gitops/demos/README.md) and four reusable modules |
+| [gitops/](gitops/README.md) | [Bootstrap](gitops/bootstrap/README.md), [Applications](gitops/applications/), [demo components](gitops/demos/README.md) and five reusable modules |
 | [demos/](demos/README.md) | Scenario walkthroughs, example applications and fixtures |
 | [deployment/](deployment/README.md) | Environments, profiles and shared automation |
 | [docs/](docs/) | [Architectural decisions](docs/decisions/) and supporting guidance |
 
-The four reusable modules are [01 Enterprise AI Platform](gitops/01-enterprise-ai-platform/README.md), [02 AI Development Platform](gitops/02-ai-development-platform/README.md), [03 Enterprise Data](gitops/03-enterprise-data/README.md) and [04 Agentic AI](gitops/04-agentic-ai/README.md).
+The five reusable modules are [01 Enterprise AI Platform](gitops/01-enterprise-ai-platform/README.md), [02 AI Development Platform](gitops/02-ai-development-platform/README.md), [03 Enterprise Data](gitops/03-enterprise-data/README.md), [04 Agentic AI](gitops/04-agentic-ai/README.md) and [05 AI Ops](gitops/05-ai-ops/README.md).
 
 Each GitOps component keeps its documentation, dependency declaration and checks beside `manifests/`. Argo CD will reconcile only the manifests or a selected overlay. Module numbers guide navigation. Dependencies determine deployment order.
 

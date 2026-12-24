@@ -1,6 +1,8 @@
 # 0015 · Product version management and controlled upgrades
 
-**Status** — Accepted by the project owner on 2026-12-23 in the request to protect the release catalog, correct [ADR 0014](0014-platform-operator-and-readiness-order.md) and establish the upgrade process.
+**Status** — Accepted by the project owner on 2026-12-23 to protect the release catalog, separate release details from architectural decisions and establish the upgrade process.
+
+**Last amended** — 2026-12-24. The owner approved aligning upgrade reviews with the living ADR process.
 
 ## Context
 
@@ -23,6 +25,6 @@ Use the protected root [versions.yaml](../../versions.yaml) as the single source
 
 ## Consequences
 
-Routine release changes require owner review and a refreshed [local governance baseline](../../PROJECT.md#changing-a-decision). Add an ADR only when the design changes. The owner authorized a one-time correction to ADR 0014 to move release details to the catalog and component evidence. Its dependency order and readiness gates remain unchanged.
+Routine release changes require owner review and a refreshed [local governance baseline](../../PROJECT.md#changing-a-decision). If an upgrade changes the architecture, follow the [living ADR process](0007-architectural-authority.md) for the affected decision.
 
 [Current decisions and approval process](../../PROJECT.md)

@@ -12,6 +12,7 @@ Start with the [three deployment layers](01-enterprise-ai-platform/ARCHITECTURE.
 | [02 · AI Development Platform](02-ai-development-platform/README.md) | Portal, workspaces, coding assistants, templates and CI/CD | [Enterprise development](../demos/enterprise-development/README.md) |
 | [03 · Enterprise Data](03-enterprise-data/README.md) | Private knowledge, retrieval and evaluation | [Enterprise RAG](../demos/enterprise-rag/README.md) |
 | [04 · Agentic AI](04-agentic-ai/README.md) | Isolated agent execution, tool access and collaboration | [Enterprise Agents](../demos/enterprise-agents/README.md) |
+| [05 · AI Ops](05-ai-ops/README.md) | Optional OpenShift Lightspeed and planned AI-assisted cluster operations | [AI Ops with OCP5](../demos/ai-ops/README.md) |
 
 Keep [demo-specific components](demos/README.md) separate from the numbered modules. For an example of a component and its Application, see [MLflow](../docs/decisions/0012-modular-component-and-deployment-contract.md#identity-and-layout).
 

@@ -7,7 +7,7 @@ Record the affected capability, impact, workaround if any, and evidence needed t
 
 ## Platform ordering
 
-[ADR 0014](docs/decisions/0014-platform-operator-and-readiness-order.md) corrects the [protected order](gitops/01-enterprise-ai-platform/ARCHITECTURE.md#dependency-graph). Keep these validation items open until clean installation and upgrade have both been tested on the selected builds.
+[ADR 0013](docs/decisions/0013-protected-platform-architecture.md) defines the [protected order](gitops/01-enterprise-ai-platform/ARCHITECTURE.md#dependency-graph). Keep these validation items open until clean installation and upgrade have both been tested on the selected builds.
 
 - **[Connectivity Link](gitops/01-enterprise-ai-platform/governance/maas-operators/README.md#product-alignment)** — Show that the Operator check can complete before Core, then verify Kuadrant, TLS and policy enforcement after Core. Confirm a missing dependency or policy prevents exposure. Test invalid credentials and throttling with a restricted model. Record any recovery and recheck enforcement. See [3.6 known issues](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes).
 - **[Kueue](gitops/01-enterprise-ai-platform/infrastructure/compute/kueue/README.md#product-alignment)** — RHDP supplies cert-manager on the reference cluster. Verify its readiness before the external Operator and decide what to do if an environment lacks it. Confirm DSC activation, admission and single queue ownership after Core. Exercise a GPU job within quota and one exceeding quota. See [3.6 workload management](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_workloads_with_kueue).
@@ -15,7 +15,20 @@ Record the affected capability, impact, workaround if any, and evidence needed t
 
 ## RHDP validation
 
-Verify the [reference environment](deployment/environments/rhdp-aws/README.md) on a fresh request, after a stop and restart, and on a replacement cluster. Confirm demo logins and retained data. Check whether RHDP also stops, restarts and removes project GPU instances. Record any separately managed resources before relying on cost savings. The [first review](deployment/environments/rhdp-aws/README.md#observed-state) found no GPU capacity and no Lightspeed installation, although Lightspeed was selected in the order. Resolve the missing installation with RHDP and check regional AWS quota. Confirm Lightspeed ownership, installed release and supported MaaS integration before adoption. Close with a governed request and repeatable demo results.
+Verify the [reference environment](deployment/environments/rhdp-aws/README.md) on a fresh request, after a stop and restart, and on a replacement cluster. Confirm demo logins and retained data. Check whether RHDP also stops, restarts and removes project GPU instances. Record any separately managed resources before relying on cost savings. The [first review](deployment/environments/rhdp-aws/README.md#observed-state) found no GPU capacity. Check regional AWS quota. Close with a governed request and repeatable demo results.
+
+The [preflight](deployment/environments/rhdp-aws/README.md#preflight) completed on the fresh RHDP cluster on 2026-12-23 with no blocking findings. It blocked bootstrap while ingress recovered from a restart on 2026-12-24, then returned the same result as before. Repeat it on a replacement cluster. Its GitOps, GPU, Lightspeed and demo identity checks have only met an empty cluster, so confirm them live once each component exists. Leftover, conflicting and foreign installations are covered by synthetic tests alone. [ADR 0019](docs/decisions/0019-lightweight-demo-security.md) accepts the risk of credential interception when the demo API certificate is unverified. The live run reported this as information and passed the server and user guard.
+
+## AI Ops
+
+[ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) gives the [AI Ops module](gitops/05-ai-ops/README.md) the complete OpenShift Lightspeed lifecycle. Installation has not started.
+
+- **Provider installation** — The current cluster was ordered with Lightspeed but arrived without it. Confirm RHDP does not add it later. Close when a replacement ordered without Lightspeed passes preflight.
+- **Ownership check** — Preflight accepts any Application in this repository under `gitops/05-ai-ops/`, because no component IDs exist yet. When they are approved, compare the exact Applications. Confirm tracking, destination and overlapping claims against a live Argo CD. Consider the same check for Platform Operators, which preflight reports only as tracked.
+- **Product selection** — Lightspeed has no approved version or channel. Propose both with lifecycle evidence before writing manifests.
+- **Model route** — Confirm that Lightspeed works with a model published through MaaS, including authentication, streaming, tool calls and usage attribution. Close with an attributed request and a denied user.
+- **Data path** — Lightspeed sends chats and feedback to Red Hat while cluster telemetry is on. Decide whether synthetic prompts are a sufficient control.
+- **Planned capabilities** — Agentic troubleshooting, the OpenShift MCP Server, the MCP Gateway and human-approved remediation each need an architecture review. Settle who owns the MCP Gateway and MCP Lifecycle Operator settings first, because Platform owns Connectivity Link and OpenShift AI.
 
 ## Demonstration evidence
 
@@ -27,6 +40,7 @@ The [modernization walkthrough](demos/README.md) is a presentation plan. Until t
 | [AI Development Platform](demos/enterprise-development/README.md) | Does tuning improve the cost of an accepted change? | Repeat a fixed workload at comparable quality and concurrency. Report latency, tokens, GPU usage, allocation assumptions, cost and unsuccessful attempts. |
 | [Data](demos/enterprise-rag/README.md) | Does retrieval honor revisions and permissions? | Trace citations to the current source, verify denied retrieval and revocation, then compare two settings on the same evaluation set. |
 | [Agents](demos/enterprise-agents/README.md) | Can an operator reconstruct and constrain a delegated task? | Verify runtime support, isolation, separate identities, enforced tool denial, human review and revocation using synthetic inputs. |
+| [AI Ops](demos/ai-ops/README.md) | Can an assistant speed up an investigation without gaining control? | Trace the evidence used, a refused write, a human decision, the verified result and its rollback. |
 | Shared services | Can a second demo reuse the platform without disrupting the first? | Run RAG independently, add another profile and repeat the original checks. Verify shared Application identities and attributed usage. |
 
 ## Future comparison

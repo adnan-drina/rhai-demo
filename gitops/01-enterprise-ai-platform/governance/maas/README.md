@@ -6,7 +6,7 @@
 
 MaaS owns governed access and policy. Core configures activation. After core and inference readiness, Platform restricts candidates to evaluators and [requires approval](../../model-lifecycle/README.md) before granting consumer access. [platform-maas ownership](../../ARCHITECTURE.md#mandatory-components) · [ADR 0013](../../../../docs/decisions/0013-protected-platform-architecture.md)
 
-[ADR 0014](../../../../docs/decisions/0014-platform-operator-and-readiness-order.md) requires post-Core checks of Kuadrant and gateway health before MaaS configuration. Verify policies after creation. Test model access only after restricted publication.
+[ADR 0013](../../../../docs/decisions/0013-protected-platform-architecture.md) requires post-Core checks of Kuadrant and gateway health before MaaS configuration. Verify policies after creation. Test model access only after restricted publication.
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |

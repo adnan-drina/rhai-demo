@@ -11,7 +11,7 @@ cluster:
   suppliedAdmin: true
 options:
   precreateUsers: false
-  enableOpenShiftLightspeed: true
+  enableOpenShiftLightspeed: false
 lifecycle:
   typicalLifetimeMonths: 1
   maximumLifetimeMonths: 3

@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23 in the component contract review and request to document the Platform inventory, dependencies and Red Hat alignment.
 
-> [ADR 0021](0021-enterprise-ai-platform-and-capability-modules.md) updates the module list and profile names.
+**Last amended** — 2026-12-24. The owner approved applying the component contract regardless of module count.
 
 ## Context
 
@@ -10,7 +10,7 @@ Profiles share services on one cluster. Agents need a consistent way to discover
 
 ## Decision
 
-Use this contract for independently deployable components in the [four reusable modules](../../gitops/README.md) and Demos. A component owns a distinct operational responsibility. The [Platform inventory and graph](../../gitops/01-enterprise-ai-platform/ARCHITECTURE.md) define the initial deployment. Bootstrap establishes GitOps before the first managed Application and has its own lifecycle.
+Use this contract for independently deployable components in every [reusable module](../../gitops/README.md) and in [demo-specific GitOps components](../../gitops/demos/README.md). A component owns a distinct operational responsibility. The [Platform inventory and graph](../../gitops/01-enterprise-ai-platform/ARCHITECTURE.md) define the initial deployment. Bootstrap establishes GitOps before the first managed Application and has its own lifecycle.
 
 ### Identity and layout
 

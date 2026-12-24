@@ -6,7 +6,7 @@
 
 Core is the sole GitOps owner of `DSCInitialization`, `DataScienceCluster` (DSC) and `OdhDashboardConfig`. Keep feature activation here and service configuration with the consumers. [platform-rhoai-core ownership](../../../ARCHITECTURE.md#mandatory-components) · [ADR 0013](../../../../../docs/decisions/0013-protected-platform-architecture.md)
 
-[ADR 0014](../../../../../docs/decisions/0014-platform-operator-and-readiness-order.md) gates Core on the Connectivity Link and Kueue Operators. Verify controller integration here and perform final Kuadrant and enforcement checks on the MaaS path.
+[ADR 0013](../../../../../docs/decisions/0013-protected-platform-architecture.md) gates Core on the Connectivity Link and Kueue Operators. Verify controller integration here and perform final Kuadrant and enforcement checks on the MaaS path.
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Modernize an order service
 
-**Presenter guide · Planned demonstrations.** Use this story to connect the three demos or choose one for a focused session. The examples below are synthetic. No application, deployment or recorded results are included yet.
+**Presenter guide · Planned demonstrations.** Use this story to connect three demos or choose one for a focused session. [AI Ops with OCP5](#operate-the-cluster) is a separate walkthrough. The examples below are synthetic. No application, deployment or recorded results are included yet.
 
 Keep walkthroughs, example code and fixtures here. [Demo-specific GitOps components](../gitops/demos/README.md) follow the same scenario names.
 
@@ -31,6 +31,10 @@ Close with the proposed diff, test results, source revision, policy decisions an
 
 The sequence is for presentation. Each standalone demo starts with its own synthetic input. In the combined story the presenter can supply the approved standard to the next scene. No live integration between demos is assumed.
 
+## Operate the cluster
+
+[AI Ops with OCP5](ai-ops/README.md) is for the team that runs the Platform. An assistant investigates a synthetic fault, and a person decides whether to apply its fix. It stands alone and uses its own approved model access.
+
 ## Compare runs fairly
 
 Before each run, agree on the expected outcome and failure cases. Keep a baseline, change one variable and repeat with the same test cases. Use a fresh test session for each identity. A faster response that violates an access rule fails the comparison.
@@ -42,7 +46,7 @@ Before each run, agree on the expected outcome and failure cases. Keep a baselin
 | Resource use | Elapsed time, input and output tokens including retries, GPU allocation and utilization over the same interval |
 | Accountability | Test role, allowed and denied operations, source references and sanitized evidence identifiers |
 
-Use the shared MLflow service to compare runs. Enterprise AI Platform evaluates models. AI Development Platform measures coding outcomes. Enterprise Data evaluates retrieval and answers. Agentic AI evaluates delegated actions. A demo can compare its own results without installing another demo. Keep temporary results outside Git. Mark missing measurements as unavailable and separate estimates from observations.
+Use the shared MLflow service to compare runs. Enterprise AI Platform evaluates models. AI Development Platform measures coding outcomes. Enterprise Data evaluates retrieval and answers. Agentic AI evaluates delegated actions. AI Ops evaluates investigations and approved fixes. A demo can compare its own results without installing another demo. Keep temporary results outside Git. Mark missing measurements as unavailable and separate estimates from observations.
 
 ## Keep the evidence credible
 

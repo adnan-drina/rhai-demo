@@ -6,7 +6,7 @@
 
 The Red Hat build of Kueue supplies the scheduler integration. Core owns the DSC fields. Only the quotas component manages project-defined queues. [platform-kueue ownership](../../../ARCHITECTURE.md#mandatory-components) · [ADR 0012](../../../../../docs/decisions/0012-modular-component-and-deployment-contract.md)
 
-[ADR 0014](../../../../../docs/decisions/0014-platform-operator-and-readiness-order.md) places this Operator before Core. Kueue instance and webhook readiness follow DSC activation. See [validation still required](../../../../../BACKLOG.md#platform-ordering).
+[ADR 0013](../../../../../docs/decisions/0013-protected-platform-architecture.md) places this Operator before Core. Kueue instance and webhook readiness follow DSC activation. See [validation still required](../../../../../BACKLOG.md#platform-ordering).
 
 **Target** — [versions.yaml](../../../../../versions.yaml) selects the Red Hat build of Kueue 1.5 on `stable-v1.5`. On 2026-12-23 the reference cluster’s catalog offered 1.5.1. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists OpenShift 5.0 support, full support until 2027-02-27 and maintenance until 2027-03-31. Next support deadline 2027-02-27. Nothing is installed or pinned yet.
 

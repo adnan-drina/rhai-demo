@@ -12,6 +12,7 @@ The project demonstrates how an enterprise can serve private models, connect the
 | [AI Development Platform](gitops/02-ai-development-platform/) | Portal, workspaces, coding assistants, templates, CI/CD and modernization workflows |
 | [Enterprise Data](gitops/03-enterprise-data/) | Private data processing, retrieval, customization, RAG evaluation and application guardrails |
 | [Agentic AI](gitops/04-agentic-ai/) | Isolated execution, agent identities, access to tools, collaboration, evaluation and AgentOps |
+| [AI Ops](gitops/05-ai-ops/) | Optional AI-assisted cluster operations, including the complete OpenShift Lightspeed lifecycle |
 | [Demos](demos/) | Example code, fixtures and walkthroughs, with [deployable components](gitops/demos/README.md) under GitOps |
 | [Profiles](deployment/profiles/) | Selection of components and their dependencies |
 | [Environments](deployment/environments/rhdp-aws/README.md) | Provider inputs, ownership boundaries and lifecycle expectations |
@@ -22,7 +23,7 @@ Platform owns [model evaluation and promotion](gitops/01-enterprise-ai-platform/
 
 ## Current decisions
 
-[ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) takes precedence over earlier module assignments and profile examples.
+Each active ADR describes the current owner-approved decision on one subject. Git preserves earlier revisions. See [how to change a decision](#changing-a-decision).
 
 - [0001 · Build on a shared Platform](docs/decisions/0001-platform-and-capability-areas.md)
 - [0002 · Require GPU infrastructure](docs/decisions/0002-mandatory-gpu-infrastructure.md)
@@ -37,7 +38,6 @@ Platform owns [model evaluation and promotion](gitops/01-enterprise-ai-platform/
 - [0011 · Red Hat product alignment and lifecycle management](docs/decisions/0011-red-hat-product-alignment-and-lifecycle-management.md)
 - [0012 · Modular component and deployment contract](docs/decisions/0012-modular-component-and-deployment-contract.md)
 - [0013 · Protect the Platform architecture and shared resource ownership](docs/decisions/0013-protected-platform-architecture.md)
-- [0014 · Order Platform Operators and readiness checks](docs/decisions/0014-platform-operator-and-readiness-order.md)
 - [0015 · Product version management and controlled upgrades](docs/decisions/0015-product-version-management-and-controlled-upgrades.md)
 - [0016 · Demo environment ownership, reproducibility and lifecycle](docs/decisions/0016-demo-environment-ownership-and-lifecycle.md)
 - [0017 · Git workflow and demo releases](docs/decisions/0017-git-workflow-and-demo-releases.md)
@@ -46,13 +46,15 @@ Platform owns [model evaluation and promotion](gitops/01-enterprise-ai-platform/
 - [0020 · Repository layout and component ownership](docs/decisions/0020-repository-layout-and-component-ownership.md)
 - [0021 · Enterprise AI Platform and capability modules](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md)
 
+**Retired records** — [0014](docs/decisions/0014-platform-operator-and-readiness-order.md) is consolidated into 0013. [0022](docs/decisions/0022-rhdp-demo-certificate-verification.md) is consolidated into 0019. These numbers remain reserved, as does 0023, withdrawn during the alignment into 0016 and 0021.
+
 ## Component contract
 
-Follow [ADR 0020](docs/decisions/0020-repository-layout-and-component-ownership.md) for the [four numbered modules](gitops/README.md) and [deployment layout](deployment/README.md). Numbers are for navigation only. Keep reusable components in the numbered `gitops/` modules and [demo-specific components](gitops/demos/README.md) under `gitops/demos/`. Keep each component’s documentation, descriptor and checks beside `manifests/`. Register its Application in `gitops/applications/`.
+Follow [ADR 0020](docs/decisions/0020-repository-layout-and-component-ownership.md) for the [numbered modules](gitops/README.md) and [deployment layout](deployment/README.md). Numbers are for navigation only. Keep reusable components in the numbered `gitops/` modules and [demo-specific components](gitops/demos/README.md) under `gitops/demos/`. Keep each component’s documentation, descriptor and checks beside `manifests/`. Register its Application in `gitops/applications/`.
 
-Use [rhdp-aws](deployment/environments/rhdp-aws/README.md) as the primary validation environment. Keep provider details out of reusable components. Platform manages demo identities and adopts Lightspeed configuration after a verified handoff. Lightspeed consumes an approved model through MaaS after Platform readiness.
+Use [rhdp-aws](deployment/environments/rhdp-aws/README.md) as the primary validation environment. Keep provider details out of reusable components. Platform manages demo identities. AI Ops installs and operates Lightspeed, which consumes an approved model through MaaS after Platform readiness. Leave Lightspeed unchecked in the RHDP request.
 
-Use [versions.yaml](versions.yaml) for approved product targets and channels. Follow [ADR 0014](docs/decisions/0014-platform-operator-and-readiness-order.md) for Operator prerequisites and post-Core verification. Confirm the complete release combination before deployment.
+Use [versions.yaml](versions.yaml) for approved product targets and channels. Follow [ADR 0013](docs/decisions/0013-protected-platform-architecture.md) for Operator prerequisites and post-Core verification. Confirm the complete release combination before deployment.
 
 The [protected Platform architecture](gitops/01-enterprise-ai-platform/ARCHITECTURE.md) defines the mandatory inventory, ownership and dependency graph. Keep [operational evidence](gitops/01-enterprise-ai-platform/README.md) separate. Bootstrap GitOps first. Require all 15 `platform-core` components, including GPUs, object storage and MLflow, to pass readiness before preparing runtimes and hardware profiles in `platform-inference`. Require both layers before `platform-model-lifecycle` manages individual models. [Profiles](deployment/profiles/README.md) reuse approved models across capabilities.
 
@@ -68,7 +70,7 @@ Follow [ADR 0015](docs/decisions/0015-product-version-management-and-controlled-
 
 Before adding complexity, ask “Does this improve the demo, make it more reliable to operate or reduce future maintenance?”
 
-**[Keep demo security lightweight](docs/decisions/0019-lightweight-demo-security.md).** Use documented product defaults and existing certificate services on RHDP. Self-signed certificates are acceptable. Only a one-off, read-only diagnostic without credentials or sensitive data may skip certificate verification. Preserve governed model access, persona separation, data permissions and agent isolation.
+**[Keep demo security lightweight](docs/decisions/0019-lightweight-demo-security.md).** Use documented product defaults and existing certificate services on RHDP. Under the RHDP exception, authenticated `oc` operations on the configured RHDP demo may skip API certificate verification. Keep the server and user guard active. Preserve governed model access, persona separation, data permissions and agent isolation.
 
 Use the [platform lifecycle review](CONTRIBUTING.md#platform-lifecycle) for installation, operation, updates and removal. Red Hat determines support for a configuration. The owner chooses project scope and approves deviations. Keep work reproducible from Git, change only what the task requires and verify outcomes with evidence.
 
@@ -76,7 +78,7 @@ Follow the [Git workflow](CONTRIBUTING.md#git-workflow). Argo CD follows `main` 
 
 ## Who decides
 
-The **project owner** is the human responsible for this repository. Only the owner can approve or supersede an architectural decision.
+The **project owner** is the human responsible for this repository. Only the owner can authorize a new architectural decision, amendment or retirement.
 
 | Agents may proceed within the approved design | Obtain explicit owner approval first |
 | --- | --- |
@@ -93,7 +95,7 @@ Approval applies to the specific change the owner authorized. A task assignment,
 
 1. **Propose before editing.** In conversation, cite the affected decision and describe the problem, options, recommendation, affected consumers and how to verify the change. Continue independent work while the affected change waits.
 2. **Confirm scope.** Use explicit owner approval already given for that exact change. Otherwise wait for the owner. If scope expands or concurrent work changes the assumptions, raise the difference before proceeding.
-3. **Record the approved decision.** Add the next numbered Markdown file under `docs/decisions/`. Include status, owner approval date and a non-sensitive reference to the approval, context, decision and consequences. Link any superseded decision from its successor. Preserve the earlier record and update the current list above in the same change.
+3. **Update the decision at its source.** Follow [ADR 0007](docs/decisions/0007-architectural-authority.md). Amend the existing ADR when a decision changes. Create a file under `docs/decisions/` only for a new subject. Retire obsolete records in place. Keep the index above current. Include status, context, decision and consequences. Preserve the original acceptance date and record the latest owner approval date and a non-sensitive description of its scope.
 4. **Align and verify.** Update affected guidance, implementation and checks. Report the approval scope, changed files and validation. If records and implementation disagree, surface the conflict to the owner.
 
 See [AGENTS.md](AGENTS.md) for the local check. The local Git hook compares staged files with a baseline for this checkout. It protects `versions.yaml`, `PROJECT.md`, `gitops/01-enterprise-ai-platform/ARCHITECTURE.md`, every `AGENTS.md`, `docs/decisions/`, `.agents/`, the shared tool configuration, `.gitignore`, `CONTRIBUTING.md`, `env.example` and the cluster guard in `deployment/scripts/lib.sh`. It cannot verify a person's identity or detect design changes hidden in implementation code.

@@ -1,8 +1,8 @@
 # 0002 · Require GPU infrastructure
 
-**Status** — Accepted by the project owner as part of the founding decisions.
+**Status** — Accepted by the project owner as part of the founding baseline recorded on 2026-12-23.
 
-> [ADR 0021](0021-enterprise-ai-platform-and-capability-modules.md) updates ownership of model hardware profiles.
+**Last amended** — 2026-12-24. The owner approved clarifying which Platform layers provide GPU capacity and hardware profiles.
 
 ## Context
 
@@ -10,7 +10,7 @@ The project demonstrates private inference and its operating costs. A deployment
 
 ## Decision
 
-Include GPU infrastructure and scheduling in Platform for every deployment profile. Platform owns accelerator capacity. Inference owns hardware profiles for model workloads.
+Include GPU infrastructure and scheduling in every complete deployment. Within [Enterprise AI Platform](0021-enterprise-ai-platform-and-capability-modules.md), `platform-core` provides accelerator capacity and scheduling. `platform-inference` prepares model hardware profiles.
 
 ## Consequences
 

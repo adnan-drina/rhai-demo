@@ -1,14 +1,23 @@
 #!/usr/bin/env bash
-# Read-only offline checks. The tests use disposable Git repositories and a fake oc.
+# Read-only offline checks, including the preflight regression suite. The tests use disposable Git repositories and a fake oc.
 # Usage: bash .agents/tools/check-harness.sh
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
+failed=
+# run <name> <command>...: name a failed check and continue with the independent ones.
+run() {
+    local name=$1
+    shift
+    "$@" || { echo "FAILED: $name" >&2; failed=true; }
+}
+
 for file in deployment/scripts/*.sh .agents/tools/*.sh; do
-    bash -n "$file"
+    run "Bash syntax in $file" bash -n "$file"
 done
-test "$(readlink .claude/skills)" = ../.agents/skills
-ruby -ryaml -rjson <<'RUBY'
+run "Shared skills link" test "$(readlink .claude/skills)" = ../.agents/skills
+# Read project files as UTF-8 whatever the caller's locale is.
+run "Project structure, links and wiring" ruby -E UTF-8 -ryaml -rjson <<'RUBY'
 def check(condition, message)
   abort message unless condition
 end
@@ -55,9 +64,11 @@ records.each do |path|
   check(body.include?("**Status**"), "#{path} missing status")
 end
 %w[README.md BACKLOG.md CONTRIBUTING.md AGENTS.md .agents/README.md gitops/AGENTS.md deployment/scripts/AGENTS.md
-   gitops/01-enterprise-ai-platform/ARCHITECTURE.md gitops/01-enterprise-ai-platform/README.md
-   gitops/02-ai-development-platform/README.md gitops/03-enterprise-data/README.md gitops/04-agentic-ai/README.md].each do |path|
+   gitops/01-enterprise-ai-platform/ARCHITECTURE.md].each do |path|
   check(File.file?(path), "Missing #{path}")
+end
+Dir["gitops/[0-9][0-9]-*/"].each do |dir|
+  check(File.file?(dir + "README.md"), "Missing #{dir}README.md")
 end
 files = Dir["*.md", "{gitops,deployment,demos,docs}/**/*.md", ".agents/README.md", ".agents/skills/*/SKILL.md"]
 files.each do |path|
@@ -83,4 +94,6 @@ check(servers.uniq == ["https://docs-mcp.api.redhat.com/mcp"], "Check Red Hat do
 puts "Checked #{skills.size} skills, #{records.size} decision records, #{products.size} product targets, local links and shared wiring."
 RUBY
 
-python3 -B .agents/tools/test-harness.py
+run "Cluster guard and governance tests" python3 -B .agents/tools/test-harness.py
+run "Preflight regression tests" bash deployment/scripts/test-preflight.sh
+[[ -z $failed ]]

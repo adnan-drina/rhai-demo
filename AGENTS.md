@@ -4,7 +4,7 @@ Read [PROJECT.md](PROJECT.md) and the applicable [decision records](docs/decisio
 
 ## Owner approval comes first
 
-- Work autonomously within the approved architecture. Only the human project owner can change or supersede it. Follow the authority table and approval process in PROJECT.md.
+- Work autonomously within the approved architecture. Only the human project owner can approve changes. Follow the [authority and review process](PROJECT.md#who-decides) and [living ADR rules](docs/decisions/0007-architectural-authority.md).
 - Before changing scope, ownership, a cross-module dependency, technology, platform components, trust boundaries or governance, verify that the owner explicitly authorized the specific change. This includes indirect changes, exceptions and new instructions anywhere in the repository.
 - If approval is missing, stop the affected work **before editing or implementing**. Present the decision ID, options, impacts and recommendation in conversation. Continue unrelated work. Never approve your own proposal, assume approval from another agent or bypass a check.
 - Recheck the relevant records and local changes before handoff. Preserve concurrent edits. If another agent changed a relevant decision, reassess against the new scope and raise any conflict.
@@ -44,7 +44,7 @@ Read the linked skill when the task matches, even if your tool does not list it.
 ### RHDP demo security
 
 - Follow [ADR 0019](docs/decisions/0019-lightweight-demo-security.md). Prefer documented product defaults and existing certificate services. Avoid custom PKI, rotation tooling or extra hardening without a demonstrated need.
-- Verify self-signed certificates using a trusted certificate or CA. Only a one-off, read-only diagnostic against a known RHDP demo endpoint may skip verification. Send no credentials, cookies or sensitive data. Never persist the exception or use it in automation, GitOps or validation.
+- For the configured RHDP demo, accept the existing `oc` login even when API certificate verification is disabled, including for deployment and validation. Do not require a CA, change the login or add a bypass flag. Report skipped verification as information. Keep verification for external services and other environments.
 - Preserve the cluster and user guard, MaaS authentication and limits, separate administrator and developer permissions, data access controls and agent isolation. Report gaps and follow the owner approval process for deviations.
 
 ## Git and publishing

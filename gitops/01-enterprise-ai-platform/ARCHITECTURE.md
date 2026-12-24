@@ -1,12 +1,12 @@
 # Enterprise AI Platform architecture
 
-This is the protected inventory and dependency graph for [rhai-demo](../../PROJECT.md#component-contract). Changes to membership, ownership, prerequisites or readiness gates require explicit [owner approval](../../PROJECT.md#who-decides). See [ADR 0013](../../docs/decisions/0013-protected-platform-architecture.md) for ownership, [ADR 0014](../../docs/decisions/0014-platform-operator-and-readiness-order.md) for installation order and [Platform operations](README.md) for release evidence and validation.
+This is the protected inventory and dependency graph for [rhai-demo](../../PROJECT.md#component-contract). Changes to membership, ownership, prerequisites or readiness gates require explicit [owner approval](../../PROJECT.md#who-decides). See [ADR 0013](../../docs/decisions/0013-protected-platform-architecture.md) for ownership and installation order. See [Platform operations](README.md) for release evidence and validation.
 
 ## Environment boundary
 
-[ADR 0016](../../docs/decisions/0016-demo-environment-ownership-and-lifecycle.md) defines the handoff for [rhdp-aws](../../deployment/environments/rhdp-aws/README.md). Discover the supplied administrator, identity configuration, base nodes and Lightspeed installation before bootstrap. RHDP owns the cluster and base nodes. Platform provisions additional GPU workers and demo access. Preserve the supplied administrator and existing identity sources.
+[ADR 0016](../../docs/decisions/0016-demo-environment-ownership-and-lifecycle.md) defines the handoff for [rhdp-aws](../../deployment/environments/rhdp-aws/README.md). Discover the supplied administrator, identity configuration and base nodes before bootstrap. RHDP owns the cluster and base nodes. Platform provisions additional GPU workers and demo access. Preserve the supplied administrator and existing identity sources.
 
-Platform takes over Lightspeed configuration and operations after checking the existing writer and agreeing a handoff. Platform publishes a suitable approved model through MaaS. Verify the governed route before enabling Lightspeed for demo users. Lightspeed readiness is separate from Platform readiness.
+[AI Ops](../05-ai-ops/README.md) owns the complete OpenShift Lightspeed lifecycle under [ADR 0021](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md). Platform publishes a suitable approved model through MaaS. Verify the governed route before enabling Lightspeed for demo users. AI Ops readiness is separate from Platform readiness.
 
 ## Platform deployment layers
 
@@ -59,13 +59,12 @@ Platform plans authenticated distributed inference with llm-d for private models
 
 ## Dependency graph
 
-Arrows run from prerequisite to consumer. Each arrow between components is a direct `requires` entry. The seven roots after bootstrap use `requires: []`. The 15 inventory rows define the core components. Dotted arrows show environment checks, profile prerequisites and model release gates. Keep profile names and readiness milestones out of component `requires` entries. The three consumer modules independently select the approved models they need. Independent branches may proceed in parallel. The two outgoing edges from Connectivity Link represent distinct checks within the same Application. Core needs the installed Operator APIs. MaaS needs the reconciled service after Core.
+Arrows run from prerequisite to consumer. Each arrow between components is a direct `requires` entry. The seven roots after bootstrap use `requires: []`. The 15 inventory rows define the core components. Dotted arrows show environment checks, profile prerequisites and model release gates. Keep profile names and readiness milestones out of component `requires` entries. Consumer modules independently select the approved models they need. Independent branches may proceed in parallel. The two outgoing edges from Connectivity Link represent distinct checks within the same Application. Core needs the installed Operator APIs. MaaS needs the reconciled service after Core.
 
 ```mermaid
 flowchart TD
     OCP["RHDP AWS · existing OpenShift cluster"]
     CHECK["Environment preflight"]
-    OLS["Verify Lightspeed installation and ownership"]
     INFERENCE["platform-inference · Runtime and hardware profiles ready"]
     LIFECYCLE["platform-model-lifecycle · Model services and onboarding"]
     CANDIDATE["Restricted candidate through MaaS"]
@@ -75,7 +74,7 @@ flowchart TD
     DEV["AI Development Platform"]
     DATA["Enterprise Data"]
     AGENTS["Agentic AI"]
-    CONFIG["Platform operates Lightspeed"]
+    AIOPS["AI Ops"]
     BOOT["GitOps bootstrap"]
     RHOAI["OpenShift AI Operator"]
     OBSOP["Observability Operators"]
@@ -95,7 +94,6 @@ flowchart TD
     READY{"platform-core · All 15 components ready"}
     OCP --> CHECK
     CHECK --> BOOT
-    CHECK -.-> OLS
     BOOT --> RHOAI
     BOOT --> OBSOP
     BOOT --> MAASOPS
@@ -135,8 +133,7 @@ flowchart TD
     MODEL -.-> DEV
     MODEL -.-> DATA
     MODEL -.-> AGENTS
-    MODEL -.-> CONFIG
-    OLS -.-> CONFIG
+    MODEL -.-> AIOPS
 ```
 
 ## Readiness gates

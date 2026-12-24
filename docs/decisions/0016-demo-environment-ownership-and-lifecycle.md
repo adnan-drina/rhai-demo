@@ -2,11 +2,11 @@
 
 **Status** — Accepted by the project owner on 2026-12-23 in the request to define the RHDP AWS environment and its Platform dependencies.
 
-> [ADR 0021](0021-enterprise-ai-platform-and-capability-modules.md) updates the provider of the approved Lightspeed model.
+**Last amended** — 2026-12-24. The owner approved removing provider installation of Lightspeed from the RHDP prerequisites.
 
 ## Context
 
-We regularly rebuild a short-lived demo on a fresh Red Hat Demo Platform (RHDP) cluster and stop it between sessions. A restart must preserve existing state. A rebuild must succeed without access to the previous cluster.
+Our first cluster arrived without the requested Lightspeed installation. Managing it in GitOps lets us reproduce its configuration across rebuilds. We regularly rebuild a short-lived demo on a fresh Red Hat Demo Platform (RHDP) cluster and stop it between sessions. A restart must preserve existing state. A rebuild must succeed without access to the previous cluster.
 
 ## Decision
 
@@ -14,7 +14,7 @@ Use [rhdp-aws](../../deployment/environments/rhdp-aws/README.md) as the primary 
 
 - **Consume** the RHDP cluster, base nodes and supplied administrator access. Discover the actual identity provider and installed services before writing.
 - **Provision** additional GPU capacity and the demo identities, groups and permissions through Platform. Preserve existing administrative access.
-- **Adopt** OpenShift Lightspeed configuration and operations only after verifying the existing installation and a single owner. Connect it through [MaaS](0003-governed-model-access.md) after Inference publishes and verifies a suitable model. Keep the [15-component readiness gate](../../gitops/01-enterprise-ai-platform/ARCHITECTURE.md#readiness-gates) independent of Lightspeed.
+- **Leave OpenShift Lightspeed unchecked** when requesting RHDP. Its absence is expected and never delays GitOps bootstrap or Platform readiness. [AI Ops](0021-enterprise-ai-platform-and-capability-modules.md) owns its lifecycle. If an installation already exists, verify its owner before any AI Ops writes. For an external or ambiguous owner, pause the affected work until ownership is clear and any [handoff and rollback](0005-gitops-and-profiles.md) have owner approval.
 
 ## Consequences
 

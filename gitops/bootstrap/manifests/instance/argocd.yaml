@@ -1,0 +1,9 @@
+# The Operator creates this instance with its defaults. Bootstrap owns only the fields below.
+apiVersion: argoproj.io/v1beta1
+kind: ArgoCD
+metadata:
+  name: openshift-gitops
+  namespace: openshift-gitops
+spec:
+  installationID: rhai-demo
+  resourceTrackingMethod: annotation

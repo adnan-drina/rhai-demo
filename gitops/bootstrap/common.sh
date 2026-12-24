@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# Shared by the bootstrap scripts in this directory. Source it. It changes nothing by itself.
+
+bootstrap=$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null && pwd -P)
+root=$(cd "$bootstrap/../.." >/dev/null && pwd -P)
+# shellcheck source=../../deployment/scripts/lib.sh
+source "$root/deployment/scripts/lib.sh"
+
+MARKER=rhai-demo-bootstrap
+PACKAGE=openshift-gitops-operator
+OPERATOR_NS=openshift-gitops-operator
+INSTANCE_NS=openshift-gitops
+PLUGIN=gitops-plugin
+# Tests shorten these.
+POLL_SECONDS=${BOOTSTRAP_POLL_SECONDS:-5}
+WAIT_SECONDS=${BOOTSTRAP_WAIT_SECONDS:-600}
+failed=0 pending=0 finished=
+umask 077
+work=$(mktemp -d "${TMPDIR:-/tmp}/rhai-bootstrap.XXXXXX")
+
+# An unexpected error must not look like a result.
+cleanup() {
+    local status=$?
+    rm -rf "$work"
+    [[ -n $finished ]] || { echo "  Stopped unexpectedly. The result is incomplete, and a rerun is safe." >&2; exit 1; }
+    exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM
+
+# report <PASS|INFO|PENDING|FAIL> <finding> [next action]
+report() {
+    printf '  %-8s %s\n' "$1" "$2"
+    [[ -z ${3:-} ]] || printf '  %-8s Action: %s\n' '' "$3"
+    case "$1" in
+        PENDING) pending=$((pending + 1)) ;;
+        FAIL) failed=$((failed + 1)) ;;
+    esac
+}
+
+# Exit codes: 0 passed, 1 failed, 2 pending.
+finish() {
+    finished=true
+    ((failed == 0)) || exit 1
+    ((pending == 0)) || exit 2
+    exit 0
+}
+
+stop() { report "$@"; finish; }
+
+guard() {
+    load_env && check_oc_logged_in 2>/dev/null ||
+        stop FAIL "This checkout’s cluster and user guard did not pass" "Check .env and the current oc login. Nothing was changed."
+}
+
+# read_resource <kind.version.group> <name> [namespace]: JSON, or null when it or its API is absent.
+# Fails on any other error, without quoting it because errors can contain the API address.
+read_resource() {
+    local out args=(get "$1" "$2" -o json --ignore-not-found)
+    [[ -z ${3:-} ]] || args+=(-n "$3")
+    if out=$(oc --request-timeout=15s "${args[@]}" 2>"$work/error"); then
+        echo "${out:-null}"
+    elif grep -qE "the server doesn't have a resource type|no matches for kind" "$work/error"; then
+        echo null
+    else
+        return 1
+    fi
+}
+
+# read_list <kind.version.group> [namespace]: JSON list from one namespace or all of them.
+read_list() {
+    if [[ -n ${2:-} ]]; then
+        oc --request-timeout=15s get "$1" -n "$2" -o json 2>"$work/error"
+    else
+        oc --request-timeout=15s get "$1" -A -o json 2>"$work/error"
+    fi
+}
+
+# render <directory>: one JSON object per resource and line.
+render() {
+    oc kustomize "$1" | ruby -ryaml -rjson -e 'YAML.load_stream(STDIN.read) { |r| puts JSON.generate(r) if r }'
+}
+
+# Read each rendered resource from the cluster as {want, live}.
+compare() {
+    local want kind name namespace live
+    while IFS= read -r want; do
+        IFS=$'\t' read -r kind name namespace < <(jq -r '(.apiVersion | split("/")) as $v
+            | [(if ($v | length) == 1 then .kind else "\(.kind).\($v[1]).\($v[0])" end), .metadata.name, .metadata.namespace // ""] | @tsv' <<<"$want")
+        live=$(read_resource "$kind" "$name" "$namespace") || return 1
+        jq -cn --argjson want "$want" --argjson live "$live" '{want: $want, live: $live}'
+    done
+}
+
+# Judge each comparison: <state> <kind> <name>. Only the fields in Git count, because the cluster adds its own.
+#   absent   not on the cluster          foreign  without this bootstrap’s label
+#   current  matches Git                 drifted  ours, but different
+judge() {
+    jq -r --arg marker "$MARKER" '
+        def covers($want): if ($want | type) == "object" and type == "object"
+            then . as $live | all($want | keys[]; . as $key | $live[$key] | covers($want[$key])) else . == $want end;
+        (if .live == null then "absent"
+         elif .live.metadata.labels["app.kubernetes.io/managed-by"] != $marker then "foreign"
+         elif (.want as $want | .live | covers($want)) then "current" else "drifted" end)
+        + " \(.want.kind) \(.want.metadata.name)"'
+}
+
+# wait_for <command>...: retry until it succeeds or the time limit passes.
+wait_for() {
+    local deadline=$((SECONDS + WAIT_SECONDS))
+    until "$@"; do
+        ((SECONDS < deadline)) || return 1
+        sleep "$POLL_SECONDS"
+    done
+}
+
+instance_phase() { read_resource ArgoCD.v1beta1.argoproj.io "$INSTANCE_NS" "$INSTANCE_NS" | jq -r '.status.phase // "absent"'; }
+
+# plugin_state: enabled, disabled, or absent until the Operator provides the plugin.
+plugin_state() {
+    local offered plugins
+    offered=$(read_resource ConsolePlugin.v1.console.openshift.io "$PLUGIN") && plugins=$(read_resource Console.v1.operator.openshift.io cluster) || return 1
+    if [[ $offered == null ]]; then echo absent; else
+        jq -r --arg name "$PLUGIN" 'if (.spec.plugins // [] | index($name)) == null then "disabled" else "enabled" end' <<<"$plugins"
+    fi
+}
+plugin_offered() { [[ $(plugin_state) =~ ^(enabled|disabled)$ ]]; }
+
+instance_available() { [[ $(instance_phase) == Available ]]; }

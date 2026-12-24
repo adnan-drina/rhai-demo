@@ -6,7 +6,7 @@ A developer asks for a code change. An agent reads the project standards, edits 
 
 **rhai-demo** explores how an enterprise can answer those questions on Red Hat OpenShift AI. A platform team can serve private models on shared infrastructure and offer governed access to other teams. Developers get a common way to use models, connect authorized knowledge and delegate work while retaining human control.
 
-> **Project status** — See [versions.yaml](versions.yaml) for approved release targets and the [Platform review](gitops/01-enterprise-ai-platform/README.md#review-status) for compatibility evidence. Exact builds, GitOps resources, profiles, runnable demos and live validation are pending. There is no deployment command yet.
+> **Project status** — See [versions.yaml](versions.yaml) for approved release targets and the [Platform review](gitops/01-enterprise-ai-platform/README.md#review-status) for compatibility evidence. [GitOps bootstrap](gitops/bootstrap/README.md) runs on the reference cluster and reconciles a test Application from this repository. Platform components, profiles, runnable demos and their deployment command are pending.
 
 ## One model service, four demonstrations
 
@@ -71,7 +71,7 @@ All model consumers use MaaS, including embedding, reranking and evaluation call
 
 ## How deployment will work
 
-1. **Check the environment and bootstrap OpenShift GitOps.** Start with the [preinstalled RHDP cluster on AWS](deployment/environments/rhdp-aws/README.md) and its read-only [preflight](deployment/environments/rhdp-aws/README.md#preflight).
+1. **Check the environment and bootstrap OpenShift GitOps.** Start with the [preinstalled RHDP cluster on AWS](deployment/environments/rhdp-aws/README.md) and its read-only [preflight](deployment/environments/rhdp-aws/README.md#preflight), then run [bootstrap](gitops/bootstrap/README.md#deploy).
 2. **Bring up `platform-core`.** Every complete profile requires [all 15 core components](gitops/01-enterprise-ai-platform/ARCHITECTURE.md), including GPUs, object storage and MLflow. [Core readiness](gitops/01-enterprise-ai-platform/ARCHITECTURE.md#readiness-gates) is independent of model publication.
 3. **Prepare `platform-inference`.** Verify the [serving runtime and hardware profile](gitops/01-enterprise-ai-platform/inference-services/README.md) before deploying a model.
 4. **Qualify models with `platform-model-lifecycle`.** Restrict candidates to evaluators through MaaS. Follow the [model lifecycle](gitops/01-enterprise-ai-platform/model-lifecycle/README.md) to verify access controls, capability, performance, cost and safety before human approval and promotion.

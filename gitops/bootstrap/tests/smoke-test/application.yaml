@@ -1,0 +1,24 @@
+# Harmless test of reconciliation from Git. tests/functional.sh registers and removes it.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bootstrap-smoke-test
+  namespace: openshift-gitops
+  labels:
+    app.kubernetes.io/managed-by: rhai-demo-bootstrap
+  # Deleting this Application also deletes its test resources. Components omit this finalizer.
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: rhai-demo
+  source:
+    repoURL: https://github.com/adnan-drina/rhai-demo.git
+    path: gitops/bootstrap/tests/smoke-test/manifests
+    targetRevision: refs/heads/main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: bootstrap-smoke-test
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true

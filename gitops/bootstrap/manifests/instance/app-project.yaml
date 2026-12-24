@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: rhai-demo
+  namespace: openshift-gitops
+spec:
+  description: Components of rhai-demo, deployed from its public repository to this cluster only.
+  sourceRepos:
+    - https://github.com/adnan-drina/rhai-demo.git
+  # Applications cannot change the controller, its Operator or other Applications.
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+    - server: https://kubernetes.default.svc
+      namespace: "!openshift-gitops"
+    - server: https://kubernetes.default.svc
+      namespace: "!openshift-gitops-operator"
+  # A component that needs another cluster-scoped kind adds it here in the same reviewed change.
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace

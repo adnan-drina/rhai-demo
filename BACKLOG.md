@@ -17,7 +17,11 @@ Record the affected capability, impact, workaround if any, and evidence needed t
 
 Verify the [reference environment](deployment/environments/rhdp-aws/README.md) on a fresh request, after a stop and restart, and on a replacement cluster. Confirm demo logins and retained data. Check whether RHDP also stops, restarts and removes project GPU instances. Record any separately managed resources before relying on cost savings. The [first review](deployment/environments/rhdp-aws/README.md#observed-state) found no GPU capacity. Check regional AWS quota. Close with a governed request and repeatable demo results.
 
-The [preflight](deployment/environments/rhdp-aws/README.md#preflight) completed on the fresh RHDP cluster on 2026-12-23 with no blocking findings. It blocked bootstrap while ingress recovered from a restart on 2026-12-24, then returned the same result as before. Repeat it on a replacement cluster. Its GitOps, GPU, Lightspeed and demo identity checks have only met an empty cluster, so confirm them live once each component exists. Leftover, conflicting and foreign installations are covered by synthetic tests alone. [ADR 0019](docs/decisions/0019-lightweight-demo-security.md) accepts the risk of credential interception when the demo API certificate is unverified. The live run reported this as information and passed the server and user guard.
+The [preflight](deployment/environments/rhdp-aws/README.md#preflight) completed on the fresh RHDP cluster on 2026-12-23 with no blocking findings. It blocked bootstrap while ingress recovered from a restart on 2026-12-24, then returned the same result as before. Repeat it on a replacement cluster. Its GPU, Lightspeed and demo identity checks have only met an empty cluster, so confirm them live once each component exists. Leftover, conflicting and foreign installations are covered by synthetic tests alone. [ADR 0019](docs/decisions/0019-lightweight-demo-security.md) accepts the risk of credential interception when the demo API certificate is unverified. The live run reported this as information and passed the server and user guard.
+
+## GitOps bootstrap
+
+[Bootstrap](gitops/bootstrap/README.md) installed OpenShift GitOps on the reference cluster on 2026-12-24. A rerun changed nothing, preflight recognized the installation, and the functional test proved sync, tracking and self-healing. Repeat validation after an overnight stop, on a replacement cluster and with the first Operator upgrade. Remove this item once each step has evidence.
 
 ## AI Ops
 

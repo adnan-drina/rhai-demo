@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Read-only offline checks, including the preflight regression suite. The tests use disposable Git repositories and a fake oc.
+# Read-only offline checks, including the preflight and bootstrap regression suites. The tests use disposable Git repositories and a fake oc.
 # Usage: bash .agents/tools/check-harness.sh
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -12,7 +12,7 @@ run() {
     "$@" || { echo "FAILED: $name" >&2; failed=true; }
 }
 
-for file in deployment/scripts/*.sh .agents/tools/*.sh; do
+for file in deployment/scripts/*.sh gitops/bootstrap/*.sh gitops/bootstrap/tests/*.sh .agents/tools/*.sh; do
     run "Bash syntax in $file" bash -n "$file"
 done
 run "Shared skills link" test "$(readlink .claude/skills)" = ../.agents/skills
@@ -95,5 +95,11 @@ puts "Checked #{skills.size} skills, #{records.size} decision records, #{product
 RUBY
 
 run "Cluster guard and governance tests" python3 -B .agents/tools/test-harness.py
-run "Preflight regression tests" bash deployment/scripts/test-preflight.sh
+# These suites are independent, so they run at the same time.
+bash deployment/scripts/test-preflight.sh &
+preflight=$!
+bash gitops/bootstrap/tests/test-bootstrap.sh &
+bootstrap=$!
+run "Preflight regression tests" wait "$preflight"
+run "Bootstrap regression tests" wait "$bootstrap"
 [[ -z $failed ]]

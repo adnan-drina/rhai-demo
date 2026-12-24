@@ -8,4 +8,4 @@ Start with the [RHDP environment](environments/rhdp-aws/README.md), run its [pre
 | [profiles/](profiles/README.md) | Which components to select, including mandatory Platform dependencies |
 | [scripts/](scripts/) | The [environment preflight](scripts/preflight.sh), its [offline tests](scripts/test-preflight.sh) and shared Bash functions, including the [cluster guard](scripts/lib.sh) |
 
-Applications, profiles and the root `deploy.sh` and `validate.sh` commands are planned. See the [component example](../docs/decisions/0012-modular-component-and-deployment-contract.md#identity-and-layout), [revision rules](../CONTRIBUTING.md#argo-cd-revisions) and [GitOps guidance](../gitops/AGENTS.md).
+[Bootstrap](../gitops/bootstrap/README.md#deploy) has its own scripts because it runs before any Application exists. Applications, profiles and the root `deploy.sh` and `validate.sh` commands are planned. See the [component example](../docs/decisions/0012-modular-component-and-deployment-contract.md#identity-and-layout), [revision rules](../CONTRIBUTING.md#argo-cd-revisions) and [GitOps guidance](../gitops/AGENTS.md).

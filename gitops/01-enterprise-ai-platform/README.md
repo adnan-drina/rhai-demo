@@ -15,7 +15,7 @@ See the [protected inventory, ownership and dependency graph](ARCHITECTURE.md) f
 ## Before the first Application
 
 1. **Check the supplied environment.** Run [preflight](../../deployment/environments/rhdp-aws/README.md#preflight) and resolve what it reports. It covers the checks below except regional GPU quota and capacity, which need AWS or RHDP. Compare [RHDP inputs](../../deployment/environments/rhdp-aws/environment.yaml) with the actual cluster, base nodes and administrator. Discover identity providers and existing users. Pre-created demo users and an external identity provider are not assumed. Verify releases, subscriptions, catalog and registry access, network connectivity, DNS, ingress, default persistent storage and regional GPU capacity. Check cert-manager before installing Kueue.
-2. **Bootstrap GitOps separately** under `gitops/bootstrap/`. Establish OpenShift GitOps, Argo CD, resource tracking, the AppProject and permissions. Verify that the controller can read the repository and reconcile in the intended scope. Keep its lifecycle separate from the Applications it manages.
+2. **Bootstrap GitOps separately** with [its own scripts](../bootstrap/README.md#deploy). Establish OpenShift GitOps, Argo CD, resource tracking, the AppProject and permissions. Verify that the controller can read the repository and reconcile in the intended scope. Keep its lifecycle separate from the Applications it manages.
 
 For a restart or replacement, follow the [RHDP lifecycle checks](../../deployment/environments/rhdp-aws/README.md#lifecycle). Verify the existing environment before resuming. Repeat preflight and bootstrap on a replacement cluster.
 

@@ -137,6 +137,9 @@ def gpuoperator($policies): install("gpu-operator-certified"; "stable") | crd("c
 def gpu($annotations): gpuworker($annotations; "1") | gpuoperator(["ready"]);
 # A healthy cluster before bootstrap, so that only the change under test affects the result.
 def settled: gpu(tracking);
+# An installation by gitops/bootstrap/bootstrap.sh, before any Application.
+def bootstrapped: gitops("") | (.api.subscriptions.items[] | select(.spec.name == "openshift-gitops-operator") | .metadata) |= (.labels = {"app.kubernetes.io/managed-by": "rhai-demo-bootstrap"} | .annotations = {})
+    | .api.argocds.items[0].spec.installationID = "rhai-demo";
 def ours: gitops("https://git.demo.invalid/project");
 def project($name; $path; $resources): application($name; "https://git.demo.invalid/project.git"; $path; $resources);
 def foreign($name; $resources): application($name; "https://git.other.invalid/else"; "gitops/05-ai-ops/copy/manifests"; $resources);
@@ -286,6 +289,19 @@ scenario dns-failure 2 '.curl = "000 6"' "DNS lookup failed"
 
 # GitOps installation and ownership.
 scenario gitops-healthy 0 'settled | ours' "PASS      Argo CD instances available: 1, in openshift-gitops" "PASS      All 1 Applications use this project" "$PROCEEDS"
+# Our own bootstrap must be able to finish, repair and upgrade what it installed.
+scenario bootstrap-complete 0 'settled | bootstrapped' "PASS      The OpenShift GitOps Operator is installed" "PASS      This project’s bootstrap owns the Argo CD instance" "$PROCEEDS"
+scenario bootstrap-with-applications 0 'settled | bootstrapped | project("demo"; "gitops/bootstrap/demo"; [])' "PASS      All 1 Applications use this project" "$PROCEEDS"
+scenario bootstrap-unapproved 2 'settled | bootstrapped | del(.api.argocds, .api.applications) | .api.customresourcedefinitions |= map(select(contains("argoproj") | not)) | .api.clusterserviceversions.items |= map(select(.metadata.name != "openshift-gitops-operator"))' \
+    "PENDING   This project’s OpenShift GitOps installation is unfinished (NotInstalled)" "$PROCEEDS" "!GitOps bootstrap and" "!FAIL"
+scenario bootstrap-installing 2 'settled | bootstrapped | editcsv("openshift-gitops-operator"; .status.phase = "Installing")' "installation is unfinished (Installing)" "$PROCEEDS"
+scenario bootstrap-unconfigured 2 'settled | bootstrapped | del(.api.argocds.items[0].spec)' "PENDING   This project’s bootstrap has not configured the Argo CD instance yet" "$PROCEEDS"
+scenario bootstrap-restarting 1 'settled | bootstrapped | .api.argocds.items[0].status.phase = "Pending"' "FAIL      1 of 1 Argo CD instance(s) are not available" "$PROCEEDS"
+scenario bootstrap-upgrade 2 'settled | bootstrapped | (.api.subscriptions.items[] | select(.spec.name == "openshift-gitops-operator") | .spec.channel) = "gitops-7.6"' "WARN      OpenShift GitOps follows gitops-7.6 instead of gitops-7.7" "$PROCEEDS"
+scenario bootstrap-failed 1 'settled | bootstrapped | editcsv("openshift-gitops-operator"; .status.phase = "Failed")' "FAIL      OpenShift GitOps on gitops-7.7 is Failed" "$BLOCKED"
+scenario bootstrap-second-instance 2 'settled | bootstrapped | .api.argocds.items += [{metadata: {namespace: "team-gitops"}, status: {phase: "Available"}}]' "WARN      2 Argo CD instances exist" "$REVIEW" "!bootstrap owns"
+scenario bootstrap-foreign-applications 2 'settled | bootstrapped | foreign("else"; [])' "WARN      1 of 1 Applications use another repository" "$REVIEW"
+scenario gitops-unowned 2 'settled | bootstrapped | del(.api.subscriptions.items[].metadata.labels)' "PENDING   No Application shows who owns this Argo CD" "$REVIEW" "!bootstrap owns"
 scenario gitops-no-instance 2 'settled | gitops("") | .api.argocds.items = []' "WARN      No Argo CD instance exists" "$REVIEW" "!PASS      Argo CD instances"
 scenario gitops-no-instance-apps 2 'settled | ours | .api.argocds.items = []' "WARN      No Argo CD instance exists" "responsible Argo CD instance is not identified" "$REVIEW" "!PASS      All 1 Applications"
 scenario gitops-no-instance-api 2 'settled | ours | del(.api.argocds) | .api.customresourcedefinitions |= map(select(contains("argocds") | not))' \
@@ -481,7 +497,10 @@ wait
 scenario_env=test-env
 
 # Cases that change the invocation or the checkout.
-names="$names rerun no-env no-tool unknown-environment bad-catalog"
+names="$names rerun no-env no-tool unknown-environment bad-catalog gate-proceeds gate-blocked gate-review"
+{ setup gate-proceeds 'settled | nogpus'; run gate-proceeds --environment test-env --for-bootstrap; verify gate-proceeds 0 "1 blocking" "$PROCEEDS"; } &
+{ setup gate-blocked 'settled | .api.clusteroperators.items[0].status.conditions[0].status = "False"'; run gate-blocked --for-bootstrap --environment test-env; verify gate-blocked 1 "$BLOCKED"; } &
+{ setup gate-review 'settled | bootstrapped | foreign("else"; [])'; run gate-review --environment test-env --for-bootstrap; verify gate-review 2 "$REVIEW"; } &
 { setup rerun .; run rerun --environment test-env; mv "$tmp/rerun/out" "$tmp/rerun/first"; : >"$tmp/rerun/calls"; run rerun --environment test-env
   verify rerun 2 "$PROCEEDS"; cmp -s "$tmp/rerun/first" "$tmp/rerun/out" || echo "FAIL rerun output differs" >"$tmp/rerun/result"; } &
 { setup no-env .; rm "$tmp/no-env/repo/.env"; run no-env --environment test-env; verify no-env 1 "no usable .env" "Stopped"; } &

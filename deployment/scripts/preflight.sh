@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Read-only environment preflight. Run it before GitOps bootstrap and after every restart or rebuild.
-# Usage: ./deployment/scripts/preflight.sh --environment rhdp-aws
+# Usage: ./deployment/scripts/preflight.sh --environment rhdp-aws [--for-bootstrap]
+#   --for-bootstrap  Base the exit code only on findings that affect GitOps bootstrap. The report stays complete.
 #
 # Side effects: none on the cluster. Responses go to a private temporary directory, removed on exit.
 # Reruns are safe and need no cleanup. Endpoints, account names and raw API errors are never printed.
@@ -14,10 +15,11 @@ source "$root/deployment/scripts/lib.sh"
 
 BOOT="GitOps bootstrap"
 ALL="$BOOT and all Platform components"
+for_bootstrap=""
 passed=0 expected=0 warnings=0 pending=0 failed=0 boot_failed=0 boot_open=0
 work= finished=
 
-usage() { echo "Usage: ${0##*/} --environment <name>   (a directory in deployment/environments/)"; }
+usage() { echo "Usage: ${0##*/} --environment <name>   [--for-bootstrap]   (a directory in deployment/environments/)"; }
 
 # ---- Reporting ----
 
@@ -53,6 +55,11 @@ finish() {
         echo "  Next step: review $boot_open open finding(s) before $BOOT."
     else
         echo "  Next step: no finding blocks $BOOT."
+    fi
+    if [[ -n $for_bootstrap ]]; then
+        if ((boot_failed)); then exit 1; fi
+        if ((boot_open)); then exit 2; fi
+        exit 0
     fi
     if ((failed)); then exit 1; fi
     if ((warnings + pending)); then exit 2; fi
@@ -680,7 +687,7 @@ responsible_controller() {
 project_repo() { git -C "$root" remote get-url origin 2>/dev/null || true; }
 
 check_gitops() {
-    local state channel phase approved count=0 namespaces unavailable controller total=0 ours=0 outside=0
+    local state channel phase approved count=0 namespaces unavailable controller total=0 ours=0 outside=0 own="" affects=$BOOT
     section "Provisioned by this project · GitOps"
     loaded subscriptions "Operator subscriptions" "$BOOT" && loaded csvs "Installed Operators" "$BOOT" || return 0
     if [[ ! -s "$work/crds" ]]; then
@@ -695,15 +702,22 @@ check_gitops() {
         report EXPECTED "OpenShift GitOps is not installed. Bootstrap installs it with no existing owner to reconcile."
         return
     fi
+    # bootstrap.sh labels its Subscription. It finishes, repairs or upgrades its own installation, so these findings must not block it.
+    if [[ $(query subscriptions '[.items[] | select(.spec.name == "openshift-gitops-operator")] | length == 1 and .[0].metadata.namespace == "openshift-gitops-operator"
+        and .[0].metadata.labels["app.kubernetes.io/managed-by"] == "rhai-demo-bootstrap"') == true ]]; then
+        own=true affects="Argo CD Applications and all Platform components"
+    fi
     if [[ $state == leftover ]]; then
         report WARN "Argo CD APIs exist without the OpenShift GitOps Operator" "$BOOT" "Identify the existing installation and its owner."
     elif ! unresolved openshift-gitops-operator "$state" "$BOOT"; then
         read -r channel phase _ <<<"$state"
         approved=$(jq -r '.products["openshift-gitops"].channel // ""' "$work/versions.json")
-        if [[ $phase != Succeeded ]]; then
+        if [[ -n $own && $phase != Succeeded && $phase != Failed ]]; then
+            report PENDING "This project’s OpenShift GitOps installation is unfinished ($phase)" "$affects" "Rerun gitops/bootstrap/bootstrap.sh."
+        elif [[ $phase != Succeeded ]]; then
             report FAIL "OpenShift GitOps on $channel is $phase" "$BOOT" "Repair the existing installation first."
         elif [[ $channel != "$approved" ]]; then
-            report WARN "OpenShift GitOps follows $channel instead of $approved" "$BOOT" "Review the difference with the project owner."
+            report WARN "OpenShift GitOps follows $channel instead of $approved" "$affects" "Review the difference with the project owner."
         else
             report PASS "The OpenShift GitOps Operator is installed on the approved channel $channel"
         fi
@@ -711,17 +725,17 @@ check_gitops() {
 
     # Only a single available instance can be named as the responsible controller.
     if ! has_crd 'argocds\.argoproj\.io'; then
-        report WARN "The Argo CD instance API is missing, so the installation is incomplete" "$BOOT" \
+        report WARN "The Argo CD instance API is missing, so the installation is incomplete" "$affects" \
             "Repair or identify the existing installation first."
     elif loaded argocds "Argo CD instances" "$BOOT"; then
         count=$(query argocds '.items | length')
         namespaces=$(query argocds '[.items[].metadata.namespace] | unique | join(", ")')
         unavailable=$(query argocds '[.items[] | select(.status.phase != "Available")] | length')
         if ((count == 0)); then
-            report WARN "No Argo CD instance exists, so nothing reconciles Applications" "$BOOT" \
+            report WARN "No Argo CD instance exists, so nothing reconciles Applications" "$affects" \
                 "Check whether the default instance was disabled or removed, and who decided that."
         elif ((unavailable)); then
-            report FAIL "$unavailable of $count Argo CD instance(s) are not available" "$BOOT" "Inspect: oc get argocds -A"
+            report FAIL "$unavailable of $count Argo CD instance(s) are not available" "$affects" "Inspect: oc get argocds -A"
         else
             report PASS "Argo CD instances available: $count, in $namespaces"
         fi
@@ -741,6 +755,14 @@ check_gitops() {
             --arg origin "$(project_repo)" --arg controller "$controller")
     fi
     if ((total == 0)); then
+        if [[ -n $own && $count == 1 ]]; then
+            if [[ $(query argocds '.items[0] | "\(.metadata.namespace) \(.spec.installationID // "")"') == "openshift-gitops rhai-demo" ]]; then
+                report PASS "This project’s bootstrap owns the Argo CD instance. No Applications exist yet"
+            else
+                report PENDING "This project’s bootstrap has not configured the Argo CD instance yet" "$affects" "Rerun gitops/bootstrap/bootstrap.sh."
+            fi
+            return 0
+        fi
         ((count == 0)) || report PENDING "No Application shows who owns this Argo CD" "$BOOT" "Confirm the existing owner before bootstrap changes it."
         return 0
     fi
@@ -1018,6 +1040,7 @@ while (($#)); do
             environment=${2:-}
             shift $(($# > 1 ? 2 : 1))
             ;;
+        --for-bootstrap) for_bootstrap=true; shift ;;
         -h | --help) usage; exit 0 ;;
         *) usage >&2; exit 1 ;;
     esac

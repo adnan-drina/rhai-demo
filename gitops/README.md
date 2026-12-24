@@ -1,6 +1,6 @@
 # OpenShift GitOps
 
-[Bootstrap OpenShift GitOps](bootstrap/README.md) before reconciling [Applications](applications/). Each Application targets a component’s `manifests/` directory or an overlay inside it. Keep the descriptor, checks and documentation outside the render.
+[Bootstrap OpenShift GitOps](bootstrap/README.md) before reconciling [Applications](applications/), and follow its [rules for component Applications](bootstrap/README.md#rules-for-component-applications). Each Application targets a component’s `manifests/` directory or an overlay inside it. Keep the descriptor, checks and documentation outside the render.
 
 ## Reusable AI modules
 

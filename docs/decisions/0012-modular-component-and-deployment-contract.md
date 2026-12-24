@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23 in the component contract review and request to document the Platform inventory, dependencies and Red Hat alignment.
 
-**Last amended** — 2026-12-24. The owner approved applying the component contract regardless of module count.
+**Last amended** — 2026-12-24. The owner approved applying the component contract regardless of module count, and direct Application registration with its synchronization defaults in Task 002.
 
 ## Context
 
@@ -63,7 +63,7 @@ Use one shared Bash deployment entry point and one shared validation entry point
 
 1. **Plan.** Select a profile or component, resolve the graph and show the ordered plan without writes. Check rendered resource identities across the selection. Reuse shared Applications. Removing a selection never authorizes an uninstall.
 2. **Preflight.** Verify the environment, ownership, permissions and lifecycle evidence. Run optional read-only component preflight checks before its first write. For live calls, enforce the project cluster and identity guard.
-3. **Reconcile.** Let Argo CD apply Kustomize desired state. Keep deployment idempotent. Use an optional runtime configuration step only when the supported procedure requires it. Document its timing, side effects and safe rerun behavior. Never wait for a condition that this step must first establish.
+3. **Reconcile.** Register the selected Applications directly from `gitops/applications/`, in dependency order. App of Apps and ApplicationSet are deferred. Applications synchronize and self-heal automatically and never prune by default. Removal is an explicit lifecycle operation. Let Argo CD apply Kustomize desired state. Keep deployment idempotent. Use an optional runtime configuration step only when the supported procedure requires it. Document its timing, side effects and safe rerun behavior. Never wait for a condition that this step must first establish.
 4. **Gate dependents.** Verify the intended Git revision and sync state, then run the component's read-only `validate.sh --readiness`. Require usable APIs, services and backing resources. Retry pending checks within a bounded timeout. Failure or timeout blocks affected dependents.
 5. **Validate.** Run each selected component's read-only `validate.sh` and the profile checks. Prove the intended user outcome separately where writes are necessary. Document test identity, side effects, cleanup and evidence. Verify shared components still serve existing profiles after changes.
 

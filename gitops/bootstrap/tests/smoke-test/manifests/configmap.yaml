@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bootstrap-smoke-test
+  namespace: bootstrap-smoke-test
+data:
+  message: Reconciled from Git

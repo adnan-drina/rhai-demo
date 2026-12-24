@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23 in the component contract review and request to document the Platform inventory, dependencies and Red Hat alignment.
 
-**Last amended** — 2026-12-24. The owner approved applying the component contract regardless of module count, and direct Application registration with its synchronization defaults in Task 002.
+**Last amended** — 2026-12-24. The owner approved applying the component contract regardless of module count, direct Application registration with its synchronization defaults in Task 002, and in Task 003 the wording that records which parts are implemented.
 
 ## Context
 
@@ -51,7 +51,7 @@ Resolve transitive dependencies once per ID. Reject missing or duplicate IDs, cy
 
 ### Deployment and evidence
 
-Use one shared Bash deployment entry point and one shared validation entry point. Components supply checks without individual deployment scripts. The following examples describe the planned interface. The scripts have yet to be implemented.
+Use one shared Bash deployment entry point and one shared validation entry point. Components supply checks without individual deployment scripts. [deploy.sh](../../deploy.sh) and [validate.sh](../../validate.sh) implement the `--component` form. The `--profile` form is planned.
 
 ```bash
 ./deploy.sh --profile platform-core
@@ -85,7 +85,7 @@ Record product and support status, Git version pin, channel and update strategy 
 
 ## Consequences
 
-- The planned offline check `deployment/scripts/validate-components.sh` must verify IDs, required files and README sections, Application names and paths, profile references, graph validity, Bash syntax, Kustomize renders, manifest inclusion and unique resource ownership.
+- The offline check [validate-components.sh](../../deployment/scripts/validate-components.sh) must verify IDs, required files and README sections, Application names and paths, graph validity, Bash syntax, Kustomize renders, manifest inclusion and unique resource ownership. Verification of profile references is planned with `--profile`.
 - Human review evaluates the actual configuration and operational evidence. A successful render or healthy Application alone cannot establish product alignment.
 - Changes to component ownership, dependencies or lifecycle must update the inventory, graph and affected evidence together. Protect retained state and check all consumers before an approved removal.
 

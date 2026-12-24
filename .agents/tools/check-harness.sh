@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Read-only offline checks, including the preflight and bootstrap regression suites. The tests use disposable Git repositories and a fake oc.
+# Read-only offline checks, including the preflight, bootstrap and component regression suites. The tests use disposable Git repositories and a fake oc.
 # Usage: bash .agents/tools/check-harness.sh
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -12,7 +12,7 @@ run() {
     "$@" || { echo "FAILED: $name" >&2; failed=true; }
 }
 
-for file in deployment/scripts/*.sh gitops/bootstrap/*.sh gitops/bootstrap/tests/*.sh .agents/tools/*.sh; do
+for file in deploy.sh validate.sh deployment/scripts/*.sh gitops/bootstrap/*.sh gitops/bootstrap/tests/*.sh .agents/tools/*.sh; do
     run "Bash syntax in $file" bash -n "$file"
 done
 run "Shared skills link" test "$(readlink .claude/skills)" = ../.agents/skills
@@ -94,12 +94,17 @@ check(servers.uniq == ["https://docs-mcp.api.redhat.com/mcp"], "Check Red Hat do
 puts "Checked #{skills.size} skills, #{records.size} decision records, #{products.size} product targets, local links and shared wiring."
 RUBY
 
+# Also checks the Bash syntax of each component’s own scripts.
+run "Component contract" ./deployment/scripts/validate-components.sh
 run "Cluster guard and governance tests" python3 -B .agents/tools/test-harness.py
 # These suites are independent, so they run at the same time.
 bash deployment/scripts/test-preflight.sh &
 preflight=$!
 bash gitops/bootstrap/tests/test-bootstrap.sh &
 bootstrap=$!
+bash deployment/scripts/test-components.sh &
+components=$!
 run "Preflight regression tests" wait "$preflight"
 run "Bootstrap regression tests" wait "$bootstrap"
+run "Component regression tests" wait "$components"
 [[ -z $failed ]]

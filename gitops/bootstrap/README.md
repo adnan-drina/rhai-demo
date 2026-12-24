@@ -79,6 +79,7 @@ bash gitops/bootstrap/tests/test-bootstrap.sh
 ## Operations
 
 - **Restart** — Run preflight and then `validate.sh`. Exit code 2 usually means that pods are still starting. Bootstrap needs no rerun if validation passes.
+- **Argo CD sign-in** — Argo CD gives its administrator role to the OpenShift groups `cluster-admins` and `system:cluster-admins`. An administrator without one of them sees no Applications. On a new cluster create the group with `oc adm groups new cluster-admins <your-user>`, then sign in to Argo CD again. The group stays out of Git because it names an account.
 - **Drift** — Bootstrap resources do not heal themselves. `validate.sh` reports a difference and `bootstrap.sh` restores the state in Git. It also enables the console plugin again if someone turned it off.
 - **Upgrade** — Follow [ADR 0015](../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). Change `startingCSV`, and for a new minor release also `channel` and [versions.yaml](../../versions.yaml). Review the release notes, then run `bootstrap.sh` with `--approve-install-plan` for the new build. Finish with both verification scripts.
 - **Later builds** — `validate.sh` lists an available update as information. `startingCSV` selects the first build only. For upgrades OLM chooses the next build and may skip the pinned one. Bootstrap then approves nothing and reports what OLM offers.

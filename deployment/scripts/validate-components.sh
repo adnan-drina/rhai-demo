@@ -70,6 +70,8 @@ components.each do |id, c|
   missing = SECTIONS.reject { |s| headings.include?("## #{s}") }
   check(missing.empty?, "#{readme} has no section #{missing.join(", ")}")
   check(File.executable?("#{dir}/validate.sh"), "#{dir}/validate.sh is missing or not executable")
+  # deploy.sh skips a script that is not executable.
+  %w[preflight.sh configure.sh].each { |name| check(!File.exist?("#{dir}/#{name}") || File.executable?("#{dir}/#{name}"), "#{dir}/#{name} is not executable") }
   Dir["#{dir}/{*,tests/*}.sh"].each { |script| check(system("bash", "-n", script, err: File::NULL), "#{script} has a syntax error") }
 
   file = "gitops/applications/#{id}.yaml"

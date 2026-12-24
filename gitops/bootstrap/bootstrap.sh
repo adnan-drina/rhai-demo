@@ -90,15 +90,8 @@ wait_for instance_available || stop FAIL "The default Argo CD instance is $(inst
 apply "$work/instance" "Argo CD"
 report PASS "The Argo CD instance and AppProject match Git"
 
-# ---- Console: append our plugin only. Other Operators keep their own entries in the same list. ----
-wait_for plugin_offered || stop FAIL "The Operator did not provide the console plugin $PLUGIN" "Inspect: oc get pods -n $OPERATOR_NS"
-if [[ $(plugin_state) == disabled ]]; then
-    guard
-    oc --request-timeout=15s patch consoles.operator.openshift.io cluster --type=json \
-        -p '[{"op": "add", "path": "/spec/plugins/-", "value": "'"$PLUGIN"'"}]' >/dev/null 2>"$work/error" ||
-        stop FAIL "The console plugin $PLUGIN could not be enabled" "Check permissions and spec.plugins of the console Operator, then rerun."
-fi
-report PASS "The console plugin $PLUGIN is enabled"
+# ---- Console ----
+enable_plugin
 
 # Validation can report 2 while pods restart with the new settings. A failure does not improve by waiting.
 validated() {

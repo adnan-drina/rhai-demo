@@ -66,12 +66,7 @@ else
 fi
 
 # ---- Web console ----
-plugin=$(plugin_state) || unreadable "Console plugins"
-case "$plugin" in
-    enabled) report PASS "The console plugin $PLUGIN is enabled" ;;
-    disabled) report FAIL "The console plugin $PLUGIN is disabled" "Rerun bootstrap.sh." ;;
-    *) report PENDING "The Operator does not provide the console plugin $PLUGIN yet" "Allow a few minutes, then rerun." ;;
-esac
+check_plugin bootstrap.sh
 
 # ---- Permissions ----
 # The Operator’s own role covers the current needs. A broader grant needs its own review.

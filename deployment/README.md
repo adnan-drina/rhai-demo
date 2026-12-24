@@ -35,7 +35,7 @@ Before its first write the command checks:
 - that nothing else owns the resources, because Argo CD would take them over silently
 - each component’s own prerequisites
 
-It then handles one component at a time and stops at the first that is not ready. It approves an InstallPlan only if it contains exactly the pinned build. It never deletes, forces or adopts anything. Rerun the same command after an interruption. Use `--revision <full commit SHA>` for a [release](../CONTRIBUTING.md#demo-releases). A later run without it returns the Application to `main`, and the plan shows that.
+It then handles one component at a time and stops at the first that is not ready. If a component has a `configure.sh`, the command runs it for the few settings that cannot be manifests. It approves an InstallPlan only if it contains exactly the pinned build. It never deletes, forces or adopts anything. Rerun the same command after an interruption. Use `--revision <full commit SHA>` for a [release](../CONTRIBUTING.md#demo-releases). A later run without it returns the Application to `main`, and the plan shows that.
 
 ## Validate a component
 

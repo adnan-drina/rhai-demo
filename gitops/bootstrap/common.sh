@@ -165,5 +165,27 @@ plugin_state() {
     fi
 }
 plugin_offered() { [[ $(plugin_state) =~ ^(enabled|disabled)$ ]]; }
+# enable_plugin: append our plugin only. Other Operators keep their own entries in the same list.
+enable_plugin() {
+    wait_for plugin_offered || stop FAIL "The Operator did not provide the console plugin $PLUGIN" "Inspect: oc get consoleplugin"
+    if [[ $(plugin_state) == disabled ]]; then
+        guard
+        oc --request-timeout=15s patch consoles.operator.openshift.io cluster --type=json \
+            -p '[{"op": "add", "path": "/spec/plugins/-", "value": "'"$PLUGIN"'"}]' >/dev/null 2>"$work/error" ||
+            stop FAIL "The console plugin $PLUGIN could not be enabled" "Check permissions and spec.plugins of the console Operator, then rerun."
+    fi
+    report PASS "The console plugin $PLUGIN is enabled"
+}
+# check_plugin: for validation.
+check_plugin() {
+    local state
+    state=$(plugin_state) || state=unreadable
+    case "$state" in
+        enabled) report PASS "The console plugin $PLUGIN is enabled" ;;
+        disabled) report FAIL "The console plugin $PLUGIN is disabled" "Rerun $1." ;;
+        unreadable) report PENDING "Console plugins could not be read" "Resolve access, then rerun." ;;
+        *) report PENDING "The Operator does not provide the console plugin $PLUGIN yet" "Allow a few minutes, then rerun." ;;
+    esac
+}
 
 instance_available() { [[ $(instance_phase) == Available ]]; }

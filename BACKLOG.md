@@ -12,7 +12,6 @@ Record the affected capability, impact, workaround if any, and evidence needed t
 - **First deployment** — Validate all three Operators again after an overnight stop. A deployment of Connectivity Link on a cluster that never had Istio is still untested.
 - **OpenShift AI defaults** — The [Operator](gitops/01-enterprise-ai-platform/infrastructure/openshift-ai/operator/README.md#architecture) created `default-dsci`, a gateway and a login proxy. Design Core to manage that `DSCInitialization` instead of a second one.
 - **Observability Operators** — Approve targets before writing manifests. Red Hat lists OpenTelemetry 0.158 and Tempo as rolling releases with a full support date of 2026-12-18, although the catalog still receives builds. Confirm the current support status.
-- **Argo CD access** — Argo CD grants its administrator role to the groups `cluster-admins` and `system:cluster-admins` only. An administrator with a direct cluster role sees no Applications in its UI. Decide on the group.
 - **Profiles** — `deploy.sh` has no `--profile` until every `platform-core` component exists.
 
 ## Platform ordering

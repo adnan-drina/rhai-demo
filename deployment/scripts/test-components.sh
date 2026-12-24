@@ -94,6 +94,7 @@ def olm(sub)
   put("ClusterServiceVersion", ns, pin, "status" => { "phase" => fault?("csv-failed") ? "Failed" : "Succeeded" })
   sub["status"] = { "installedCSV" => pin }
   put("Deployment", ns, "#{name}-controller", "metadata" => { "labels" => { "olm.owner" => pin } }, "spec" => { "replicas" => 1 }, "status" => { "availableReplicas" => 1 })
+  put("ConsolePlugin", nil, "kuadrant-console-plugin") if name == "rhcl-operator" && !fault?("no-plugin")
   APIS.fetch(name).each { |api| put("CustomResourceDefinition", nil, api, "status" => { "conditions" => [{ "type" => "Established", "status" => "True" }] }) } unless fault?("no-api")
 end
 
@@ -126,6 +127,14 @@ when "apply"
 when "annotate"
   File.write("#{FIX}/violations", "annotate #{args}\n", mode: "a") unless args[1] == "application.argoproj.io" && args.include?("argocd.argoproj.io/refresh=normal")
 when "patch"
+  if args[1] == "consoles.operator.openshift.io"
+    die "Forbidden: https://api.demo.invalid:6443" if fault?("console-forbidden")
+    op = JSON.parse(flag(args, "-p"))
+    File.write("#{FIX}/violations", "console patch #{op}\n", mode: "a") unless op.map { |o| o.values_at("op", "path", "value") } == [["add", "/spec/plugins/-", "kuadrant-console-plugin"]]
+    R["Console//cluster"]["spec"]["plugins"] << op[0]["value"]
+    save
+    exit
+  end
   File.write("#{FIX}/violations", "patch #{args}\n", mode: "a") unless args[1] == "installplan"
   id = key("InstallPlan", flag(args, "-n"), args[2])
   R[id] = merge(R.fetch(id), JSON.parse(flag(args, "-p")))
@@ -151,6 +160,7 @@ echo 0 >"$base/bootstrap"
 : >"$base/calls"
 jq -n '{server: "https://api.demo.invalid:6443", faults: [], resources: ([
     ("cert-manager", "cert-manager-webhook", "cert-manager-cainjector" | {kind: "Deployment", metadata: {namespace: "cert-manager", name: .}, status: {availableReplicas: 1}}),
+    {kind: "Console", metadata: {name: "cluster"}, spec: {plugins: ["monitoring-plugin", "gitops-plugin"]}},
     {kind: "StorageClass", provisioner: "ebs.csi.aws.com", metadata: {name: "gp3-csi", annotations: {"storageclass.kubernetes.io/is-default-class": "true"}}}
     ] | map({key: "\(.kind)/\(.metadata.namespace // "")/\(.metadata.name)", value: .}) | from_entries)}' >"$base/state.json"
 
@@ -240,6 +250,19 @@ foreign_class() {
     state '.resources["GatewayClass//openshift-default"] = {kind: "GatewayClass", metadata: {name: "openshift-default"}}'
     expect 1 "deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "GatewayClass openshift-default exists, but platform-maas-operators did not create it"; unchanged
 }
+plugins() { jq -e --argjson want "$1" '.resources["Console//cluster"].spec.plugins == $want' "$dir/state.json" >/dev/null || errors="$errors
+    wrong console plugins"; }
+console_plugin() { # Appended once, after the entries of other Operators.
+    local maas="deploy.sh --component platform-maas-operators" all='["monitoring-plugin", "gitops-plugin", "kuadrant-console-plugin"]'
+    expect 0 "$maas --plan" "Would enable the console plugin kuadrant-console-plugin"; unchanged
+    expect 0 "$maas --approve-install-plan $RHCL" "The console plugin kuadrant-console-plugin is enabled"; plugins "$all"
+    expect 0 "$maas"; plugins "$all"; expect 0 "$maas --plan" "!Would"
+    state '.resources["Console//cluster"].spec.plugins = ["monitoring-plugin", "gitops-plugin"]'; mark
+    expect 1 "validate.sh --component platform-maas-operators" "kuadrant-console-plugin is disabled"; unchanged
+    expect 0 "$maas"; plugins "$all"
+}
+console_forbidden() { fault console-forbidden; expect 1 "deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "could not be enabled" "platform-maas-operators could not be configured"; }
+console_missing() { fault no-plugin; limit=8 expect 1 "deploy.sh --component platform-maas-operators --approve-install-plan $RHCL" "did not provide the console plugin"; }
 one_approval() { # Approving one build must not approve another.
     expect 2 "deploy.sh --component platform-kueue --component platform-maas-operators --approve-install-plan $KUEUE" "$KUEUE is installed" "waits for approval to install $RHCL"
 }
@@ -369,9 +392,10 @@ contract_untargeted() { edit "$K/manifests/subscription.yaml" "  name: kueue-ope
   source" "  name: nfd
   source"; expect 1 "$CHECK" "nfd in platform-kueue has no approved target"; }
 contract_readme() { edit "$K/README.md" "## Limitations" "## Notes"; expect 1 "$CHECK" "has no section Limitations"; }
+contract_executable() { chmod -x "$dir/repo/$P/governance/maas-operators/configure.sh"; expect 1 "$CHECK" "configure.sh is not executable"; }
 contract_script() { echo 'if' >>"$dir/repo/$K/preflight.sh"; expect 1 "$CHECK" "preflight.sh has a syntax error"; }
 
-all="fresh rerun all_three no_istio foreign_class one_approval dependency dependency_fails interrupted pinned upgrade update_available bootstrap_failed bootstrap_pending
+all="fresh rerun all_three no_istio foreign_class console_plugin console_forbidden console_missing contract_executable one_approval dependency dependency_fails interrupted pinned upgrade update_available bootstrap_failed bootstrap_pending
     no_cert_manager no_storage open_data_hub unpublished never_committed not_fetched no_github foreign_application foreign_namespace foreign_tracking installed_elsewhere
     wrong_server unreadable conflict sync_error old_revision mixed_plan csv_failed no_plan no_api arguments validate_absent validate_waiting
     validate_restarting validate_drift validate_branch validate_degraded validate_behind validate_unreadable contract contract_descriptor contract_missing

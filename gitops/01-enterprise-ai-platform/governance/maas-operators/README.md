@@ -12,6 +12,8 @@ In release 1.5 this is a single Operator. It deploys Authorino, Limitador and it
 
 **Istio** — The Operator exits at startup with `no matches for kind "EnvoyFilter"` if the cluster has no Istio APIs. [Red Hat’s prerequisites](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/plan-con_install_getting_ready) therefore require the GatewayClass `openshift-default`. When it exists, the [Ingress Operator installs Istio](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/networking-enable_gateway_api_ingress_operator) in `openshift-ingress` and manages its version. The class creates no gateway and opens no route.
 
+**Web console** — [configure.sh](configure.sh) enables `kuadrant-console-plugin` after the Operator is ready, as [Red Hat describes](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/install-proc_enable_openshift_dynamic_plugin). It adds a Connectivity Link section for gateways and policies. Several Operators share the list of enabled plugins, so the script appends this one entry and Argo CD does not own the list.
+
 ## Dependencies
 
 No other component. Later parts of this component need [OpenShift AI Core](../../infrastructure/openshift-ai/core/README.md).
@@ -34,7 +36,7 @@ Review the plan, deploy, then approve the build. [Deployment](../../../../deploy
 ./validate.sh --component platform-maas-operators
 ```
 
-[validate.sh](validate.sh) checks that OpenShift has installed Istio, that the pinned build is installed and available and that the Kuadrant and policy APIs are served. This is the readiness that Core needs. It says nothing about policy enforcement, so model access stays closed.
+[validate.sh](validate.sh) checks that OpenShift has installed Istio, that the pinned build is installed and available, that the Kuadrant and policy APIs are served and that the console plugin is enabled. This is the readiness that Core needs. It says nothing about policy enforcement, so model access stays closed.
 
 ## Operations
 
@@ -46,7 +48,7 @@ Review the plan, deploy, then approve the build. [Deployment](../../../../deploy
 
 An interrupted deployment continues with the same command. If the build fails, inspect its CSV and InstallPlan before changing anything. When Istio was added after a failed start, the Operator recovered by itself in under two minutes. `deploy.sh` reports the failure until then.
 
-Removal needs owner approval and must follow the removal of MaaS, the gateway policies and Kuadrant. Deleting the Application leaves the Operator running, because Applications have no finalizer. No removal procedure for release 1.5 was found in Red Hat’s documentation, so review one before the first removal.
+Removal needs owner approval and must follow the removal of MaaS, the gateway policies and Kuadrant. Also remove `kuadrant-console-plugin` from `spec.plugins` of the console Operator configuration. Deleting the Application leaves the Operator running, because Applications have no finalizer. No removal procedure for release 1.5 was found in Red Hat’s documentation, so review one before the first removal.
 
 ## Product alignment
 
@@ -70,5 +72,4 @@ This component owns Connectivity Link, Kuadrant and gateway infrastructure. The 
 
 ## Limitations
 
-- The Operator’s console plugin, `kuadrant-console-plugin`, is not enabled.
 - The checks cover installation only. See the open [ordering checks](../../../../BACKLOG.md#platform-ordering).

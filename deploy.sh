@@ -6,7 +6,8 @@
 #   --approve-install-plan  Approve the InstallPlan of exactly this build, if Git pins it. Repeat it for more.
 #   --revision              Deploy a release commit instead of main.
 #
-# Side effects: registers one Application per component and approves the InstallPlans you name. Argo CD creates everything else.
+# Side effects: registers one Application per component, approves the InstallPlans you name and runs a component’s configure.sh if it has one.
+# Argo CD creates everything else.
 # Never deletes, forces or adopts anything. Reruns are safe and continue an interrupted run.
 # Exit codes: 0 ready, 1 failed, 2 waiting for a person or a rerun.
 set -euo pipefail
@@ -103,6 +104,7 @@ while IFS=$'\t' read -r id dir <&4; do
         drifted*) report INFO "Would update Application $id" ;;
     esac
     while read -r _ _ build <&5; do report INFO "$id installs $build. Its InstallPlan needs approval if that build is not installed yet"; done 5< <(subscriptions "$dir")
+    [[ ! -x $root/$dir/configure.sh ]] || "$root/$dir/configure.sh" --plan || failed=$((failed + 1))
 done 4<"$work/plan"
 if [[ -n $plan_only ]] || ((failed + pending)); then finish; fi
 
@@ -130,6 +132,9 @@ while IFS=$'\t' read -r id dir <&4; do
     while read -r PACKAGE OPERATOR_NS pin <&5; do
         wait_for operator_ready || stop FAIL "$PACKAGE was not ready in time ($last)" "Check that the catalog offers the pinned build. Inspect: oc describe subscription $PACKAGE -n $OPERATOR_NS"
     done 5< <(subscriptions "$dir")
+    if [[ -x $root/$dir/configure.sh ]]; then
+        "$root/$dir/configure.sh" || stop FAIL "$id could not be configured" "Resolve the finding above, then rerun."
+    fi
     wait_for ready || true
     cat "$work/readiness"
     ((failed + pending == 0)) || stop INFO "Stopped at $id. Later components were not started"

@@ -219,26 +219,34 @@ operator_ready() {
 }
 
 # ensure_database <namespace> <name> <database> <--plan or ""> [sslmode]: create the credentials of one PostgreSQL instance, unless they exist.
-# The password goes through pipes only. Without credentials, a database that runs or has older data is never given new ones, because someone has to know why they are gone.
+# The password goes through pipes only. A volume is marked once its database has credentials.
+# If they are gone later, a person has to find out why. The database never gets new ones.
 ensure_database() {
     local found set volume tls=${5:-disable}
     found=$(read_resource Secret "$2" "$1" | jq -r --arg host "@$2.$1.svc:5432/" --arg tls "$tls" 'if . == null then "absent" else (.data // {} | map_values(@base64d)) as $d
         | if .metadata.deletionTimestamp == null and all("user", "password", "database"; ($d[.] // "") != "")
             and $d.uri == "postgresql://\($d.user):\($d.password)\($host)\($d.database)?sslmode=\($tls)" and $d["db-url"] == $d.uri then "present" else "inconsistent" end end') ||
         stop FAIL "The credentials of $2 could not be read" "Resolve access, then rerun."
-    if [[ $found == present ]]; then report PASS "The credentials of $2 exist and stay unchanged"; return; fi
-    [[ $found == absent ]] || stop FAIL "The Secret $2 in $1 is incomplete or contradicts itself" "Find out who changed it and restore it. Nothing was changed."
-    set=$(read_resource StatefulSet.v1.apps "$2" "$1") && volume=$(read_resource PersistentVolumeClaim "data-$2-0" "$1") || stop FAIL "The database $2 could not be read" "Resolve access, then rerun."
-    # A first installation creates the volume after its StatefulSet, and the database waits for its credentials.
-    jq -ne --argjson set "$set" --argjson volume "$volume" '($set.status.readyReplicas // 0) == 0 and ($volume == null or ($set != null and $volume.metadata.creationTimestamp >= $set.metadata.creationTimestamp))' >/dev/null ||
-        stop FAIL "The database $2 has data, but its credentials are gone" "Restore the Secret $2 in $1. Without a copy, ask the owner to decide between new credentials and a new database."
-    if [[ ${4:-} == --plan ]]; then report INFO "Would create the credentials of $2"; return; fi
-    guard
-    openssl rand -hex 24 | jq -Rc --arg ns "$1" --arg name "$2" --arg db "$3" --arg tls "$tls" '"postgresql://\($db):\(.)@\($name).\($ns).svc:5432/\($db)?sslmode=\($tls)" as $uri
-        | {apiVersion: "v1", kind: "Secret", type: "Opaque", metadata: {name: $name, namespace: $ns, labels: {"app.kubernetes.io/managed-by": "rhai-demo"}},
-           stringData: {user: $db, database: $db, password: ., uri: $uri, "db-url": $uri}}' |
-        oc --request-timeout=15s create -f - >/dev/null 2>"$work/error" || stop FAIL "The credentials of $2 could not be created" "Check permissions, then rerun."
-    report PASS "Created the credentials of $2"
+    [[ $found != inconsistent ]] || stop FAIL "The Secret $2 in $1 is incomplete or contradicts itself" "Find out who changed it and restore it. Nothing was changed."
+    if [[ $found == absent ]]; then
+        set=$(read_resource StatefulSet.v1.apps "$2" "$1") && volume=$(read_resource PersistentVolumeClaim "data-$2-0" "$1") || stop FAIL "The database $2 could not be read" "Resolve access, then rerun."
+        # A first installation has a volume already, but one that never had credentials and comes from no snapshot.
+        jq -ne --argjson set "$set" --argjson volume "$volume" '($set.status.readyReplicas // 0) == 0 and $volume.metadata.annotations["rhai-demo/credentials"] == null
+            and $volume.spec.dataSourceRef == null' >/dev/null ||
+            stop FAIL "The database $2 may have data, but its credentials are gone" "Restore the Secret $2 in $1. Without a copy, ask the owner to decide between new credentials and a new database."
+        if [[ ${4:-} == --plan ]]; then report INFO "Would create the credentials of $2"; return; fi
+        guard
+        openssl rand -hex 24 | jq -Rc --arg ns "$1" --arg name "$2" --arg db "$3" --arg tls "$tls" '"postgresql://\($db):\(.)@\($name).\($ns).svc:5432/\($db)?sslmode=\($tls)" as $uri
+            | {apiVersion: "v1", kind: "Secret", type: "Opaque", metadata: {name: $name, namespace: $ns, labels: {"app.kubernetes.io/managed-by": "rhai-demo"}},
+               stringData: {user: $db, database: $db, password: ., uri: $uri, "db-url": $uri}}' |
+            oc --request-timeout=15s create -f - >/dev/null 2>"$work/error" || stop FAIL "The credentials of $2 could not be created" "Check permissions, then rerun."
+    fi
+    if [[ ${4:-} != --plan ]]; then
+        guard
+        oc --request-timeout=15s annotate pvc "data-$2-0" -n "$1" rhai-demo/credentials=created --overwrite >/dev/null 2>"$work/error" ||
+            stop PENDING "The volume of $2 could not be marked as in use" "Rerun the same command."
+    fi
+    report PASS "The credentials of $2 exist$([[ $found == absent ]] || echo " and stay unchanged")"
 }
 # check_ready <subject> <kind.version.group> <name> [namespace] [condition]: for validation. A condition of the resource, Ready by default.
 check_ready() {

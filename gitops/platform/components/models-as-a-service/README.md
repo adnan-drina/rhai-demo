@@ -52,7 +52,7 @@ The [shared validation](../../../../deployment/README.md#validate) checks that t
 
 An interrupted deployment continues with the same command. If `redhat-ai-gateway-infra` was deleted, Argo CD creates it again and the next deployment restores the Secret from the credentials. The restore from a snapshot is untested.
 
-If the two Secrets do not match, or `maas-database` is incomplete or gone while its connection or data remains, the deployment stops and creates nothing. Find out what happened first. `maas-db-config` holds the user, password and database in its URL, so a person can restore `maas-database` from it, and the other way round. Never delete both to get past the check. If both are gone and the database is not running, the deployment can mistake that for a first installation. Look for the volume `data-maas-database-0` before you rerun it.
+If the two Secrets do not match, or `maas-database` is incomplete or gone while its connection or data remains, the deployment stops and creates nothing. Find out what happened first. `maas-db-config` holds the user, password and database in its URL, so a person can restore `maas-database` from it, and the other way round. The deployment marks the volume with `rhai-demo/credentials` once the database has credentials, and never creates new ones for a marked or restored volume.
 
 Argo CD never prunes the namespace or the database. Removal needs owner approval and must follow the removal of MaaS from Core.
 

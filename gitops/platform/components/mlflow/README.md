@@ -51,7 +51,7 @@ The [shared validation](../../../../deployment/README.md#validate) checks the da
 
 ## Recovery and removal
 
-An interrupted deployment continues with the same command. To restore, create the volume claim from the snapshot before the database starts. The restore is untested. If the Secret is lost, another deployment creates a new one. Restart the database so that it takes the new password, then restart MLflow.
+An interrupted deployment continues with the same command. To restore, create the volume claim from the snapshot before the database starts. The restore is untested. If the Secret is lost, the deployment stops and a person decides how to restore it.
 
 Argo CD never prunes the database, the bucket or MLflow. Deleting the bucket claim deletes every file. Removal needs owner approval.
 

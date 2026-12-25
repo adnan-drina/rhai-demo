@@ -14,7 +14,7 @@ Connectivity Link applies authentication, rate limits and token limits to the ga
 
 **Authentication** — OpenShift AI adds the policy `openshift-ai-inference-authn` to this gateway during the Core deployment, before any model exists. Connectivity Link accepts it, but reports `Enforced=False` as long as no route uses the gateway. Proof therefore needs a route. The [readiness gate](../../ARCHITECTURE.md#readiness-gates) asks for that before the first model, so a [test route without a model](../../../../BACKLOG.md#component-deployment) showed it on 2026-12-25. The route of the first model keeps the policy enforced since then.
 
-**Authorino** — The gateway sends each caller’s token to Authorino, so that connection needs TLS. The Kuadrant Operator creates Authorino, so the deployment [asks OpenShift for a certificate](../../../../deployment/lib/platform/gateway.sh) and sets its TLS fields. For Models-as-a-Service, Authorino also calls `maas-api` to check API keys. Stage 09 therefore sets the [two variables](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) that let it trust certificates of OpenShift services. The Operator manages that Deployment, so this is a step of the deployment and restarts Authorino once. OpenShift starts the new pod before it stops the old one.
+**Authorino** — The gateway sends each caller’s token to Authorino, so that connection needs TLS. The Kuadrant Operator creates Authorino, so the deployment [asks OpenShift for a certificate](../../../../deployment/lib/platform/gateway.sh) and sets its TLS fields. For Models-as-a-Service, Authorino also calls `maas-api` to check API keys. The deployment therefore also sets the [two variables](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) that let it trust certificates of OpenShift services. The Operator manages that Deployment, so this is a step of the deployment and restarts Authorino once. OpenShift starts the new pod before it stops the old one.
 
 In release 1.5 this is a single Operator. It deploys Authorino, Limitador and its other parts itself, without separate Subscriptions.
 
@@ -44,7 +44,7 @@ Review the plan, deploy, then approve the build. [Deployment](../../../../deploy
 ./deployment/deploy.sh validate --component platform-maas-operators
 ```
 
-The [shared validation](../../../../deployment/README.md#validate) checks the pinned build, the APIs that the platform requires, Kuadrant and the gateways. A [step of its own](../../../../deployment/lib/platform/gateway.sh) adds what no resource in Git reports: TLS for Authorino, the reach of the gateway’s Service and the console plugin. It fails if the service of a gateway is reachable from outside the cluster. This is the readiness that Core needs. It says nothing about policy enforcement, which [inference services](../../cluster-configs/hardware-profiles/README.md) checks.
+The [shared validation](../../../../deployment/README.md#validate) checks the pinned build, the APIs that the platform requires, Kuadrant and the gateways. A [step of its own](../../../../deployment/lib/platform/gateway.sh) adds what no resource in Git reports: TLS for Authorino, the reach of the inference gateway’s Service and the console plugin. It fails if that Service is reachable from outside the cluster. This is the readiness that Core needs. It says nothing about policy enforcement, which [inference services](../../cluster-configs/hardware-profiles/README.md) checks.
 
 **After stage 09**, a person also checks these once:
 
@@ -66,13 +66,21 @@ The [shared validation](../../../../deployment/README.md#validate) checks the pi
    oc rollout status deployment/authorino -n kuadrant-system --timeout=5m
    ```
 
-4. The certificate that Authorino now trusts is there. OpenShift mounts it from this ConfigMap. *Expect* `1` or more.
+4. The running Authorino uses the certificate of OpenShift services. [Red Hat asks for this check](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass), because Authorino reports no error when the file is missing. *Expect* the file, then its path in the variable.
 
    ```bash
-   oc get configmap openshift-service-ca.crt -n kuadrant-system -o jsonpath='{.data.service-ca\.crt}' | grep -c 'BEGIN CERTIFICATE'
+   oc exec -n kuadrant-system deploy/authorino -- ls -l /var/run/secrets/kubernetes.io/serviceaccount/service-ca.crt
    ```
 
-5. The Foundation gateway is still private. *Expect* no Route to a service whose name starts with `openshift-ai-inference`.
+   ```bash
+   oc get deployment/authorino -n kuadrant-system -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="SSL_CERT_FILE")].value}{"\n"}'
+   ```
+
+5. The gateways have no public address of their own, and the Foundation gateway has no Route. *Expect* `ClusterIP` for `openshift-ai-inference` and `maas-default-gateway`, and no Route to a service whose name starts with `openshift-ai-inference`.
+
+   ```bash
+   oc get services -n openshift-ingress -o custom-columns=SERVICE:.metadata.name,TYPE:.spec.type
+   ```
 
    ```bash
    oc get routes -n openshift-ingress -o custom-columns=ROUTE:.metadata.name,SERVICE:.spec.to.name

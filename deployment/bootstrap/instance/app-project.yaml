@@ -37,3 +37,13 @@ spec:
       kind: UIPlugin
     - group: user.openshift.io
       kind: Group
+    # platform-access. Only these names, because any other role or binding could widen permissions across the cluster.
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: ai-administrators-traces
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: ai-administrators-cluster-reader
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: ai-administrators-traces

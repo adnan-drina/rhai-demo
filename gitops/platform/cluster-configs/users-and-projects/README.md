@@ -6,7 +6,7 @@ Creates the two demo users, the projects they work in and what each of them may 
 
 ## Architecture
 
-Argo CD owns the projects, one group and the role bindings in [instance/](instance/).
+Argo CD owns the projects, one group, one small role and the role bindings in [instance/](instance/).
 
 | Project | Purpose | `ai-admin` | `ai-developer` |
 | --- | --- | --- | --- |
@@ -15,6 +15,16 @@ Argo CD owns the projects, one group and the role bindings in [instance/](instan
 | `model-evaluation` | Benchmarks and evaluations | Administer | View, and run evaluations |
 
 `ai-admin` is also an OpenShift AI administrator through the group `rhods-admins`, which OpenShift AI creates. That group alone cannot read any monitoring data. Two bindings add the [documented access](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability): `view` in `redhat-ods-monitoring` for dashboards and metrics, and OpenShift’s own Role for cluster metrics, which covers less than the documented `cluster-monitoring-view`. Developers see the metrics of their own projects without a binding.
+
+`ai-admin` is no cluster administrator, but looks after OpenShift AI and what it runs on. The owner approved these rights on 2026-12-25:
+
+| Right | Granted by |
+| --- | --- |
+| See the whole cluster: Operators, nodes, waiting updates, logs and Applications. No Secret. | OpenShift’s role `cluster-reader` |
+| Read alerts | OpenShift’s Role `monitoring-alertmanager-view` |
+| Read the traces of OpenShift AI | Our role `ai-administrators-traces` |
+
+Two things stay with the cluster administrator, as Red Hat documents: access to [Argo CD itself](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/plan-gitops_default_cluster_scoped_instance) and the [approval of Operator updates](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-installing_the_openshift_ai_operator).
 
 The deployment [creates the users](../../../../deployment/lib/platform/identity.sh) in the Keycloak that RHDP provides. They are not manifests, because Git holds no passwords. It runs Keycloak’s own command line inside its pod, which already holds the administrator credentials, over HTTPS with the certificate of its service. It never changes an existing user, a password, the realm, the OAuth configuration or the RHDP administrator.
 
@@ -67,6 +77,7 @@ Use separate administrator and developer personas. Route dashboard setting chang
 
 ## Limitations
 
-- `ai-admin` cannot read traces yet. Tempo checks a permission for the whole cluster, and our Argo CD project allows no cluster roles. The owner decides.
+- `cluster-reader` shows logs and ConfigMaps of every project. Keep credentials out of both.
+- The console pages and the trace view have not been opened as `ai-admin` with these rights.
 - Creating users depends on the bootstrap administrator that RHDP leaves in Keycloak. If RHDP disables it, create both users in the Keycloak console.
 - A new OpenShift user appears only after the first sign-in. The groups name them in advance.

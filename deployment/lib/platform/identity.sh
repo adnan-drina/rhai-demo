@@ -87,18 +87,30 @@ validate_platform_access() {
         answer=$(may "$user" "$groups" "$verb" "$resource" "$namespace")
         if [[ $answer == "$want" ]]; then report PASS "$user $text"
         elif [[ $answer == unreadable ]]; then report PENDING "The permissions of $user could not be read" "Resolve access, then rerun."
-        else report FAIL "Expected, but not true: $user $text" "Inspect the RoleBindings in $namespace."; fi
+        else report FAIL "Expected, but not true: $user $text" "Inspect the role bindings ${namespace:+in $namespace and }of the whole cluster."; fi
     done 3<<'LIST'
 ai-admin|rhods-admins|create|apps/deployments|private-models|yes|can manage private models
 ai-admin|rhods-admins|get|metrics.k8s.io/pods|redhat-ods-monitoring|yes|can read the metrics of OpenShift AI
 ai-admin|rhods-admins|get|perses.dev/persesdashboards|redhat-ods-monitoring|yes|can open the dashboards of OpenShift AI
 ai-admin|rhods-admins|get|monitoring.coreos.com/prometheuses/api k8s|openshift-monitoring|yes|can read the metrics of the cluster
+ai-admin|rhods-admins|get|monitoring.coreos.com/alertmanagers/api main|openshift-monitoring|yes|can read the alerts of the cluster
+ai-admin|rhods-admins|get|tempo.grafana.com/redhat-ods-monitoring traces||yes|can read the traces of OpenShift AI
+ai-admin|rhods-admins|list|config.openshift.io/clusteroperators||yes|can see the cluster Operators
+ai-admin|rhods-admins|list|argoproj.io/applications|openshift-gitops|yes|can see the Applications
+ai-admin|rhods-admins|list|operators.coreos.com/installplans|redhat-ods-operator|yes|can see waiting builds of the OpenShift AI Operator
+ai-admin|rhods-admins|patch|operators.coreos.com/installplans|redhat-ods-operator|no|cannot approve Operator builds
+ai-admin|rhods-admins|patch|operators.coreos.com/subscriptions|redhat-ods-operator|no|cannot change which builds Git selects
+ai-admin|rhods-admins|patch|argoproj.io/applications|openshift-gitops|no|cannot change the Applications
+ai-admin|rhods-admins|get|/secrets||no|cannot read secrets across the cluster
 ai-admin|rhods-admins|get|/secrets|redhat-ods-monitoring|no|cannot read secrets of the monitoring stack
 ai-developer|ai-developers|create|apps/deployments|demo-sandbox|yes|can work in demo-sandbox
 ai-developer|ai-developers|get|monitoring.coreos.com/prometheuses/api k8s|openshift-monitoring|no|cannot read the metrics of the cluster
 ai-developer|ai-developers|get|serving.kserve.io/llminferenceservices|private-models|no|cannot read or call private models
 ai-developer|ai-developers|create|apps/deployments|model-evaluation|no|cannot change workloads in model-evaluation
 ai-developer|ai-developers|get|/secrets|private-models|no|cannot read secrets of private models
+ai-developer|ai-developers|list|config.openshift.io/clusteroperators||no|cannot see the cluster Operators
+ai-developer|ai-developers|list|argoproj.io/applications|openshift-gitops|no|cannot see the Applications
+ai-developer|ai-developers|patch|operators.coreos.com/installplans|redhat-ods-operator|no|cannot approve Operator builds
 LIST
     finish
 }

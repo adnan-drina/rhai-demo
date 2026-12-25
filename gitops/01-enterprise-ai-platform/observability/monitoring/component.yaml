@@ -1,4 +1,0 @@
-name: platform-observability
-requires:
-  - platform-rhoai-core
-  - platform-nvidia-gpu-operator

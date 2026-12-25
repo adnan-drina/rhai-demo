@@ -27,7 +27,7 @@ These are example roles for the demo. They do not grant permissions in this repo
 
 The audience should be able to identify who proposed the change, who reviewed it, which action was blocked and who made the final decision. A verbal refusal by an agent is insufficient evidence of enforcement. Compare the observed decisions with the role table and [record failures separately](../README.md#compare-runs-fairly).
 
-Use the [Agentic AI module](../../gitops/04-agentic-ai/README.md) with approved models from the [agentic-ai profile](../../deployment/profiles/README.md).
+Use the solution [Agentic AI](../../gitops/solutions/ai-agents/README.md) with models that the Platform approved for it.
 
 **Data flow.** Route model calls through MaaS to on-cluster models. Limit tools to synthetic project data and approved test services. Check Model Context Protocol (MCP) tool destinations independently of model routing. No external repository, messaging service or real customer system is needed.
 

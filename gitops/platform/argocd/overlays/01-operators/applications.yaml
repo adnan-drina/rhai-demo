@@ -1,0 +1,20 @@
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: platform-rhoai-operator
+    path: gitops/platform/components/openshift-ai/operator
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: platform-observability-operators
+    path: gitops/platform/components/observability-operators/operator
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: platform-maas-operators
+    path: gitops/platform/components/redhat-connectivity-link/aggregate
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: platform-kueue
+    path: gitops/platform/components/redhat-build-of-kueue/operator

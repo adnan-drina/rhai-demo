@@ -1,0 +1,39 @@
+# Generates one Argo CD Application for each component that a stage in ../overlays selects.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: enterprise-ai-platform
+  namespace: openshift-gitops
+  labels:
+    app.kubernetes.io/managed-by: rhai-demo
+  # With create-update below, deleting this ApplicationSet releases its Applications and keeps them.
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  generators:
+    - list:
+        elements: []
+  # Never delete an Application, and never delete what an Application deployed.
+  syncPolicy:
+    applicationsSync: create-update
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: '{{ .name }}'
+      labels:
+        app.kubernetes.io/managed-by: rhai-demo
+    spec:
+      project: rhai-demo
+      source:
+        repoURL: https://github.com/adnan-drina/rhai-demo.git
+        path: '{{ .path }}'
+        targetRevision: refs/heads/main
+      destination:
+        server: https://kubernetes.default.svc
+      syncPolicy:
+        automated:
+          prune: false
+          selfHeal: true

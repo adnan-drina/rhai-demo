@@ -1,0 +1,15 @@
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: platform-node-feature-discovery
+    path: gitops/platform/components/nfd/aggregate
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: platform-gpu-workers
+    path: gitops/platform/cluster-configs/gpu-workers/instance
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: platform-object-storage
+    path: gitops/platform/components/openshift-data-foundation/aggregate

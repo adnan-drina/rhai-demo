@@ -1,6 +1,8 @@
 # 0017 · Git workflow and demo releases
 
-**Status** — Accepted by the project owner on 2026-12-23 in the request for a lightweight GitHub workflow, product-based tags and command guard.
+**Status** — Accepted by the project owner on 2026-12-23.
+
+**Last amended** — 2026-12-24. The owner approved pinning all Applications of a module together, and temporary pins for a migration or a recovery.
 
 ## Context
 
@@ -11,7 +13,19 @@ One maintainer works with multiple agents. Development needs a single source of 
 - Keep `main` as the only long-lived branch. Small isolated changes may land directly. Squash short-lived branches for larger changes, upgrades or parallel work. Pull requests are optional.
 - Agents may make validated local commits within approved scope. Only the owner authorizes merges into `main`, pushes and the creation and publication of release tags. [Architecture approval](0007-architectural-authority.md) remains separate.
 - Derive immutable annotated tags from both product targets in the validated commit’s [version catalog](0015-product-version-management-and-controlled-upgrades.md). Use `rhocp-<ocp>-rhoai-<ai>-r<N>` with a revision sequence per pair. Require successful live validation of that exact commit.
-- Argo CD tracks `main` for development. For a release, resolve the approved tag to one commit and pin every selected project Application to it. Preserve [single ownership](0005-gitops-and-profiles.md) and [readiness gates](0012-modular-component-and-deployment-contract.md).
+- Argo CD tracks `main` for development. For a release, resolve the approved tag to one commit and pin the ApplicationSet of every selected module to it, which pins all of its Applications. Mixed revisions are never a release. Preserve [single ownership](0012-modular-component-and-deployment-contract.md#ownership) and [readiness gates](0012-modular-component-and-deployment-contract.md#dependencies-and-readiness).
+
+### Temporary pins
+
+A migration or a recovery may pin Argo CD to a commit without a release tag. The owner approves each one before it is applied. The approval names:
+
+1. **Purpose** — the one operation that needs it
+2. **Commit** — reviewed and published on `main`
+3. **Scope** — the Applications that it covers
+4. **Recovery** — how to go back if the operation fails
+5. **End** — the condition that returns everything to `main`
+
+A temporary pin is not a release and not a validated state, however healthy the cluster is. The scripts label it that way.
 
 ## Consequences
 

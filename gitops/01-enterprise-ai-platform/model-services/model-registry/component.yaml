@@ -1,4 +1,0 @@
-name: platform-model-registry
-requires:
-  - platform-rhoai-core
-  - platform-access

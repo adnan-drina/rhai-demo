@@ -1,3 +1,0 @@
-name: platform-inference-services
-requires:
-  - platform-gpu-quotas

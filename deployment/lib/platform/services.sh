@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Monitoring, MLflow and EvalHub.
+# Source it. A step carries the ID of its component, and commands/step.sh runs it. The README of the component says why it is needed.
+
+# What the monitoring settings produce: volumes, the telemetry that OpenShift AI creates and the GPU metrics path. ConfigMaps report no result themselves.
+validate_platform_observability() {
+    check_ready "Cluster monitoring" ClusterOperator.v1.config.openshift.io monitoring "" Available
+    for item in openshift-monitoring:prometheus-k8s openshift-user-workload-monitoring:prometheus-user-workload; do
+        namespace=${item%%:*} name=${item#*:}
+        volumes=$(read_resource StatefulSet.v1.apps "$name" "$namespace" | jq '.spec.volumeClaimTemplates // [] | length') || volumes=0
+        if ((volumes)); then report PASS "$name keeps its metrics on a volume"; else
+            report PENDING "$name has no volume yet" "OpenShift replaces the pods one by one. Allow a few minutes. Inspect: oc describe clusteroperator monitoring"; fi
+    done
+    for type in MonitoringStackAvailable ThanosQuerierAvailable TempoAvailable OpenTelemetryCollectorAvailable PersesAvailable; do
+        check_ready "OpenShift AI telemetry" Monitoring.v1alpha1.services.platform.opendatahub.io default-monitoring "" "$type"
+    done
+    # The OpenTelemetry Operator looks for cert-manager only when it starts, before OpenShift AI lets it use cert-manager.
+    if read_resource Monitoring.v1alpha1.services.platform.opendatahub.io default-monitoring | jq -e 'any(.status.conditions[]?; .message // "" | contains("cert-manager is not available"))' >/dev/null; then
+        report PENDING "The OpenTelemetry Operator started before it could use cert-manager" "Restart its pods once, after approval. See gitops/platform/components/observability-operators/README.md#operations."; fi
+    if [[ $(read_resource ServiceMonitor.v1.monitoring.coreos.com nvidia-dcgm-exporter nvidia-gpu-operator) != null ]]; then report PASS "GPU metrics have a monitoring target"; else
+        report PENDING "GPU metrics have no monitoring target" "Inspect: oc get servicemonitors -n nvidia-gpu-operator"; fi
+    # OBS-1 allows the Operators without confirmed support until this day. See components/observability-operators/README.md.
+    if [[ $(date +%Y%m%d) > 20270124 ]]; then report FAIL "The exception OBS-1 for tracing has expired" "Upgrade to a supported release, or ask the owner for a new decision."; else
+        report INFO "Tracing runs under the exception OBS-1 until 2027-01-24, with synthetic data only"; fi
+    finish
+}
+
+# Create the credentials of the MLflow database.
+# Side effects: creates one Secret if it does not exist. It is not a manifest, because Git holds no credentials.
+configure_platform_mlflow() {
+    ensure_database redhat-ods-applications mlflow-database mlflow "${1:-}"
+    finish
+}
+
+# Create the credentials of the EvalHub database.
+# Side effects: creates one Secret if it does not exist. It is not a manifest, because Git holds no credentials.
+configure_platform_evaluation() {
+    ensure_database evalhub evalhub-database evalhub "${1:-}"
+    finish
+}
+
+# EvalHub activated each selected provider and collection and prepared the evaluation project. Its own status does not say so.
+validate_platform_evaluation() {
+    missing=$(desired platform-evaluation | jq -c 'select(.kind == "EvalHub")' | compare |
+        jq -r '((.want.spec.providers - (.live.status.activeProviders // [])) + (.want.spec.collections - (.live.status.activeCollections // []))) | join(", ")') || missing=unreadable
+    if [[ -z $missing ]]; then report PASS "Every selected provider and collection is active"; else
+        report PENDING "Providers or collections are not active: $missing" "Inspect: oc describe evalhub evalhub -n evalhub"; fi
+    # EvalHub binds its service account in every project with the tenant label.
+    bindings=$(read_list RoleBinding.v1.rbac.authorization.k8s.io model-evaluation | jq '[.items[] | select(any(.subjects[]?; .kind == "ServiceAccount" and .namespace == "evalhub"))] | length') || bindings=0
+    if ((bindings)); then report PASS "EvalHub has prepared the project model-evaluation"; else
+        report PENDING "EvalHub has not prepared the project model-evaluation" "Check its label evalhub.trustyai.opendatahub.io/tenant."; fi
+    finish
+}

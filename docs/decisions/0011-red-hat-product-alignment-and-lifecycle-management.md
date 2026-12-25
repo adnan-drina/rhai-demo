@@ -1,6 +1,8 @@
 # 0011 · Red Hat product alignment and lifecycle management
 
-**Status** — Accepted by the project owner on 2026-12-23 during the governance review, with explicit approval to record ADR 0011 and retain the authority rules in [0007](0007-architectural-authority.md).
+**Status** — Accepted by the project owner on 2026-12-23.
+
+**Last amended** — 2026-12-24. The owner approved the order of preference in ADR 0024.
 
 ## Context
 
@@ -8,7 +10,7 @@ A profile combines OpenShift, OpenShift AI, supporting Operators and hardware. A
 
 ## Decision
 
-Follow Red Hat’s official guidance for the installed and proposed releases throughout installation, operation, maintenance, upgrades, recovery and retirement. Apply the [platform lifecycle review](../../CONTRIBUTING.md#platform-lifecycle) to each component and every affected profile.
+Follow Red Hat’s official guidance for the installed and proposed releases throughout installation, operation, maintenance, upgrades, recovery and retirement. [ADR 0024](0024-prefer-supported-native-capabilities.md) sets the order of preference where that guidance leaves a choice. Apply the [platform lifecycle review](../../CONTRIBUTING.md#platform-lifecycle) to each component and every affected profile.
 
 Verify compatibility, support windows and the documented upgrade path, including intermediate steps. Record the release-specific sources, Git pins, observed versions and next support deadline in the component README and change review. Distinguish supported configurations, preview features, upstream experiments and project preferences.
 

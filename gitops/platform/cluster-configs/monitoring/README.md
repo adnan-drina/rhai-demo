@@ -1,0 +1,70 @@
+# Monitoring
+
+Collects metrics and traces from the platform and its GPUs and shows them in the web console and the OpenShift AI dashboard.
+
+> **Status, 2026-12-24** — Written and checked offline. Not deployed. No live evidence yet.
+
+## Architecture
+
+Argo CD owns the settings in [instance/](instance/): seven days of cluster and project metrics on volumes, and the console pages for dashboards and traces.
+
+OpenShift AI runs its own metrics and trace storage. [Core](../../components/openshift-ai/instance/features/telemetry/) turns it on, and OpenShift AI collects the GPU metrics itself. This component checks the result and adds no second collector. Usage per consumer and gateway metrics follow with Models-as-a-Service in Task 006.
+
+## Dependencies
+
+[OpenShift AI Core](../../components/openshift-ai/README.md) and the [NVIDIA GPU Operator](../../components/gpu-operator-certified/README.md).
+
+## Deploy
+
+Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
+
+```bash
+./deployment/deploy.sh plan platform-services
+```
+
+```bash
+./deployment/deploy.sh apply platform-services
+```
+
+The first deployment restarts the monitoring pods one by one, because they move to volumes. Metrics collected before are lost.
+
+## Verify
+
+```bash
+./deployment/deploy.sh validate --component platform-observability
+```
+
+The settings are ConfigMaps, which report no result, and OpenShift AI creates the telemetry itself. A [step of its own](../../../../deployment/lib/platform/services.sh) therefore checks the outcome: both Prometheus instances keep their data on volumes, the telemetry of OpenShift AI is available and GPU metrics have a target. It also ends the exception OBS-1 on its date. While a GPU runs, open the GPU dashboard and confirm that it shows values.
+
+The [functional test](../../../../deployment/tests/functional/platform-observability.sh) sends a synthetic trace through the collector, reads it back from Tempo by its ID and queries current metrics. With a running GPU it also reads the GPU’s utilization.
+
+```bash
+./deployment/deploy.sh test --component platform-observability
+```
+
+## Operations
+
+- **Storage** — 40 GiB for the cluster and 20 GiB for projects, for each of two replicas. Watch the volumes before extending the retention.
+- **Traces** — Send only synthetic data while [exception OBS-1](../../components/observability-operators/README.md#support) is in force. The verification fails after 2027-01-24.
+
+## Recovery and removal
+
+An interrupted deployment continues with the same command. Metrics and traces are not backed up. Removing the settings returns monitoring to temporary storage. Removal needs owner approval.
+
+## Product alignment
+
+**OpenShift AI 3.6** · Documentation reviewed 2026-12-23 · [Release and evidence status](../../README.md#review-status)
+
+Core owns `DSCInitialization`. Check the reconciled monitoring resource without introducing another writer. [platform-observability ownership](../../ARCHITECTURE.md#mandatory-components) · [ADR 0013](../../../../docs/decisions/0013-protected-platform-architecture.md)
+
+| Setting | Red Hat section | Design or version constraint | Verification needed | Status |
+| --- | --- | --- | --- | --- |
+| Monitoring | [Monitoring resource](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/observe-enabling_the_observability_stack_and_metrics) | Review `spec.monitoring` and the controller-managed singleton `default-monitoring`. Confirm metrics storage and retention. | Verify current platform and GPU metrics and appropriate dashboard access. | Pending |
+| Migration | [User workload monitoring migration](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/observe-enabling_the_observability_stack_and_metrics) | Map existing queries and alerts before changing collectors. Enabling the stack does not automatically replace user workload monitoring. | Compare coverage and duplicate collection before retiring any existing path. | Pending |
+| MaaS | [Platform prerequisites](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | Confirm the metrics path before accepting MaaS. Separate platform metrics from usage evidence for a published model. | Verify collection first, then compare usage with a known authenticated request. | Pending |
+
+## Limitations
+
+- OpenShift owns `cluster-monitoring-config` only by name. If another tool writes to it, the deployment stops instead of taking it over.
+- The trace store ran out of memory in an earlier project at the default 256 MiB. Watch it after the rollout. No setting was changed in advance.
+- Alerts, logs and usage reports are not part of this milestone.

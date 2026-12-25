@@ -1,4 +1,0 @@
-name: platform-mlflow
-requires:
-  - platform-rhoai-core
-  - platform-object-storage

@@ -1,6 +1,6 @@
 # 0019 · Lightweight demo security
 
-**Status** — Accepted by the project owner on 2026-12-23 in the request to record the RHDP demo security posture.
+**Status** — Accepted by the project owner on 2026-12-23.
 
 **Last amended** — 2026-12-24. The owner approved consolidating the RHDP API certificate exception into the demo security policy.
 
@@ -12,7 +12,7 @@ We regularly rebuild [short-lived RHDP environments](0016-demo-environment-owner
 
 - Use documented product defaults or the simplest supported configuration that meets the demo requirements. Reuse platform certificate services. Avoid custom PKI, certificate rotation tooling and additional hardening unless a product requirement, agreed scenario or material risk justifies them.
 - Accept self-signed certificates on RHDP. Verify connections by default using the appropriate trusted certificate or CA. Keep verification enabled for GitOps repository access, external services and other environments.
-- For the configured [RHDP demo API](../../deployment/environments/rhdp-aws/README.md#demo-api-access), accept the current `oc` login with or without certificate verification for authenticated preflight, deployment, routine operations and validation. Require HTTPS and the exact server and user checks in the [shared guard](../../deployment/scripts/lib.sh). Leave the login unchanged. Require no additional opt-in. Report skipped verification as information without changing the exit code or invalidating functional demo results.
+- For the configured [RHDP demo API](../../deployment/environments/rhdp-aws/README.md#demo-api-access), accept the current `oc` login with or without certificate verification for authenticated preflight, deployment, routine operations and validation. Require HTTPS and the exact server and user checks in the [shared guard](../../deployment/lib/guard.sh). Leave the login unchanged. Require no additional opt-in. Report skipped verification as information without changing the exit code or invalidating functional demo results.
 - For other known RHDP demo endpoints, only a one-off read-only diagnostic may skip verification. Send no credentials, cookies or sensitive data. Limit the exception to that request and never persist it in configuration or scripts.
 - Keep real credentials out of Git. Preserve the cluster and user guard, separate administrator and developer permissions, [MaaS authentication, quotas and rate limits](0003-governed-model-access.md), data access controls and agent isolation.
 

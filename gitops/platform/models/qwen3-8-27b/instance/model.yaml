@@ -1,0 +1,53 @@
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: qwen3-8-27b
+  namespace: private-models
+  labels:
+    opendatahub.io/dashboard: "true"
+    # Kueue admits the model through this queue. The hardware profile sets the same one.
+    kueue.x-k8s.io/queue-name: gpu
+  annotations:
+    openshift.io/display-name: Qwen3.8 27B
+    opendatahub.io/hardware-profile-name: nvidia-rtx-pro-6000
+    opendatahub.io/hardware-profile-namespace: redhat-ods-applications
+    security.opendatahub.io/enable-auth: "true"
+spec:
+  model:
+    name: qwen3-8-27b
+    # The artifact registered in demo-registry. Change both together.
+    uri: oci://registry.redhat.io/rhai/modelcar-redhatai-qwen3-8-27b-nvfp4@sha256:ab0c4ddfca82975832892ef4695eb78783ff93476f9f99d184b7136af1363314
+  replicas: 1
+  # One GPU cannot hold two copies, so the old pod stops before the new one starts.
+  rolloutStrategy:
+    maxSurge: 0
+    maxUnavailable: 1
+  router:
+    route: {}
+    scheduler: {}
+    gateway:
+      refs:
+        # Task 006 changes this to maas-default-gateway.
+        - name: openshift-ai-inference
+          namespace: openshift-ingress
+  template:
+    containers:
+      # OpenShift AI supplies the vLLM image, the command, its default arguments and the probes.
+      - name: main
+        env:
+          # Merged with the default arguments. A list under args would replace them. The context length is a starting value, which Task 006 qualifies.
+          - name: VLLM_ADDITIONAL_ARGS
+            value: >-
+              --max-model-len=65536
+              --reasoning-parser=qwen3
+              --enable-auto-tool-choice
+              --tool-call-parser=qwen3_xml
+        resources:
+          requests:
+            cpu: "5"
+            memory: 40Gi
+            nvidia.com/gpu: "1"
+          limits:
+            cpu: "7"
+            memory: 52Gi
+            nvidia.com/gpu: "1"

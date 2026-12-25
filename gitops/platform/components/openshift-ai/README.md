@@ -1,0 +1,144 @@
+# OpenShift AI
+
+Installs the OpenShift AI Operator, turns on the parts that the platform uses and keeps their settings in one place.
+
+> **Status, 2026-12-25** — The Operator and Core run on the reference cluster, and Argo CD reports both `Synced` and `Healthy`. KServe became ready once the [permission for monitoring resources](#core) was published. The monitoring module got it on the same day and created its metrics store and monitors. After one [restart of the OpenTelemetry Operator](../observability-operators/README.md#operations), `DSCInitialization` is ready too. Traces and metrics [work](../../cluster-configs/monitoring/README.md#verify). The dashboard module lacked the same [permission](#core) and became ready within two minutes of getting it. Nobody has signed in to the dashboard yet.
+
+## Architecture
+
+Two components with separate Applications share this directory, because everything else that Core needs must be ready between them. The Operator belongs to stage 01 and Core to stage 02.
+
+| Component | Source | Delivers |
+| --- | --- | --- |
+| `platform-rhoai-operator` | [operator/](operator/) | The `redhat-ods-operator` namespace, an OperatorGroup and the Subscription |
+| `platform-rhoai-core`, called Core | [instance/](instance/) | The three shared resources and their settings |
+
+### Operator
+
+**DSCInitialization** — The [Operator source for 3.6](https://github.com/red-hat-data-services/rhods-operator/blob/rhoai-3.6/config/rhoai/manager/manager.yaml) sets `DISABLE_DSC_CONFIG` to `false`, so the Operator creates a `DSCInitialization` with default settings when it starts. On the reference cluster it is named `default-dsci`, with monitoring and the trusted CA bundle managed, in `redhat-ods-applications` and `redhat-ods-monitoring`. No page in the 3.6 documentation describes this. The default object is the Operator’s, not a second GitOps owner. Core must then manage the existing object under its name instead of adding another.
+
+**Gateway** — From the default object the Operator also creates a `GatewayConfig`, the GatewayClass `data-science-gateway-class`, the gateway `data-science-gateway`, a login proxy and a public OpenShift Route. It uses the existing router and no new load balancer. Without a dashboard the Route answered 404 on the paths tested.
+
+**Access** — The default `Auth` object allows every authenticated OpenShift user and names `rhods-admins` as the administrator group. [Users and projects](../../cluster-configs/users-and-projects/README.md) decides the final groups.
+
+### Core
+
+Argo CD owns the three shared resources, and no other component writes to them: `DSCInitialization`, `DataScienceCluster` and `OdhDashboardConfig`. [instance/](instance/) holds a small base. Each capability has its own feature, so it can be reviewed alone:
+
+| Feature | Turns on |
+| --- | --- |
+| [telemetry](instance/features/telemetry/) | Metrics and traces with their storage |
+| [scheduling](instance/features/scheduling/) | Integration with the separate Kueue Operator |
+| [serving](instance/features/serving/) | KServe and llm-d |
+| [experiment-tracking](instance/features/experiment-tracking/) | The MLflow Operator |
+| [catalog-and-registry](instance/features/catalog-and-registry/) | The Model Catalog and registries |
+| [evaluation](instance/features/evaluation/) | TrustyAI and EvalHub |
+
+Models-as-a-Service stays off in Foundation. Task 006 turns it on in an [overlay](../../../README.md#change-a-component-in-a-later-stage) of `instance/`, which only a later stage selects. Other components configure the services themselves.
+
+**Permission for monitoring resources** — Since [1.5.7](https://docs.redhat.com/en/documentation/red_hat_openshift_cluster_observability_operator/1-latest/whats_new-coo_rel_notes_157) the Cluster Observability Operator accepts writes only from accounts with an additional permission. OpenShift AI 3.6.0 does not bring it, so on 2026-12-24 the cluster refused the dashboards of KServe and the `ServiceMonitor` of telemetry. After the correction the controllers retry by themselves, which took KServe five minutes. One Role in `redhat-ods-monitoring` gives it to three service accounts of OpenShift AI, without the right to delete. Two write dashboards only: that of KServe and `dashboard-operator`, which starts once telemetry runs. The third is `odh-observability`, the account of the monitoring module, which writes telemetry and also needs a permission for monitors that read a token file. This follows [the correction that Red Hat merged for 3.6](https://github.com/red-hat-data-services/odh-observability/pull/127) after this build. Ours leaves out the right to delete, so an administrator has to remove a monitor that OpenShift AI no longer needs. The other two share the Role and therefore also get the permission for token files, which they do not need. The release notes allow such a custom role. It adds nothing alone, because an account also needs the normal right to write a resource. The monitoring module has that for all five kinds, the others only for dashboards. No fourth account of OpenShift AI may write any of them. Check this at every upgrade. Remove each binding once an OpenShift AI release brings the permission for its account, and the Role with the last one.
+
+**Handoff** — The OpenShift AI Operator already created `default-dsci` with its defaults, and only one may exist. Argo CD takes over that resource in place. The plan lists every setting that changes, with its present value, and the deployment does nothing until you name the resource with `--take-over`. It permits this for `default-dsci` and `odh-dashboard-config` only, and only while nothing else owns them.
+
+## Dependencies
+
+**Operator** — No other component. A [check of its own](../../../../deployment/lib/platform/operators.sh) stops the deployment before its first write without a single default storage class that provisions volumes, or if Open Data Hub is installed. OLM checks neither.
+
+**Core** — The Operator above, the [observability Operators](../observability-operators/README.md), [Connectivity Link](../redhat-connectivity-link/README.md) and [Kueue](../redhat-build-of-kueue/README.md). Bootstrap needs the permissions and the health rule for `DataScienceCluster` from the same commit, so rerun it first.
+
+## Deploy
+
+[Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
+
+**Operator** — Review the plan, then deploy with approval for the build. The stage installs other Operators as well, and the plan lists their builds.
+
+```bash
+./deployment/deploy.sh plan operators
+```
+
+```bash
+./deployment/deploy.sh apply operators --approve-install-plan rhods-operator.3.6.0
+```
+
+**Core** — Review the plan, then deploy.
+
+```bash
+./deployment/deploy.sh plan openshift-ai
+```
+
+```bash
+./deployment/deploy.sh apply openshift-ai --take-over default-dsci
+```
+
+If a first run stops after OpenShift AI has created `odh-dashboard-config`, the next plan offers the same handoff for it. Review it before that run’s synchronization can continue. The Application is already registered, so Argo CD then takes the resource over by itself, without waiting for `--take-over`.
+
+## Verify
+
+```bash
+./deployment/deploy.sh validate --component platform-rhoai-operator
+```
+
+The [shared validation](../../../../deployment/README.md#validate) checks that the pinned build is installed and available and that the cluster serves `DataScienceCluster` and `DSCInitialization`. The [Subscription](operator/subscription.yaml) names both. This is what Core needs. No dashboard or model serving exists at this point.
+
+```bash
+./deployment/deploy.sh validate --component platform-rhoai-core
+```
+
+The same validation then checks that both resources of OpenShift AI are ready with every enabled component, among them the dashboard and the Kueue integration, and that the cluster serves the APIs that [DataScienceCluster](instance/data-science-cluster.yaml) names. Telemetry is checked by [platform observability](../../cluster-configs/monitoring/README.md).
+
+## Operations
+
+- **Restart** — Run the verification. Exit code 2 usually means that pods are still starting. Several controllers can need ten minutes.
+- **Change a feature** — Edit its directory. Setting a component to `Removed` can delete its workloads, so review the data first.
+- **Upgrade** — Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md) and the rows below. Change `startingCSV` in [subscription.yaml](operator/subscription.yaml), publish it, then deploy with approval for the new build. OpenShift AI keeps the previous selection, so compare new and removed fields. Check whether it brings its own [permission for monitoring resources](#core).
+
+## Recovery and removal
+
+An interrupted deployment continues with the same command. If the build fails, inspect its CSV and InstallPlan before changing anything.
+
+A synchronization that waits for `DataScienceCluster` stays bound to its commit, so publishing a correction does not reach it. The deployment then stops with `did not sync commit`. After owner approval, publish the correction, review the handoff above and end the running operation once with **Terminate** in Argo CD. Argo CD then starts one for the new commit by itself, which worked on 2026-12-25. Deploy the stage again to verify it.
+
+To return `default-dsci` to its earlier state, restore the values that the plan listed.
+
+Argo CD never prunes or deletes the three resources. Removing them uninstalls OpenShift AI’s components, so it needs owner approval and a decision about every consumer’s data.
+
+Removing the Operator also needs owner approval. Follow Red Hat’s procedure in the rows below. Deleting an Application leaves everything running, because Applications have no finalizer.
+
+## Product alignment
+
+**OpenShift AI 3.6** · Documentation reviewed 2026-12-23 · [Release and evidence status](../../README.md#review-status)
+
+The Operator supplies the APIs. Core is the sole GitOps owner of `DSCInitialization`, `DataScienceCluster` (DSC) and `OdhDashboardConfig`. Keep feature activation here and service configuration with the consumers. [Ownership](../../ARCHITECTURE.md#mandatory-components) · [ADR 0012](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md) · [ADR 0013](../../../../docs/decisions/0013-protected-platform-architecture.md)
+
+The [readiness gates](../../ARCHITECTURE.md#readiness-gates) make Core wait for the Connectivity Link and Kueue Operators. Verify controller integration here and perform final Kuadrant and enforcement checks on the MaaS path.
+
+**Target** — [versions.yaml](../../../../versions.yaml) selects OpenShift AI 3.6 on `stable-3.6`. On 2026-12-23 the reference cluster’s catalog offered 3.6.0. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists OpenShift 5.0 support, full support until 2027-09-17 with no Extended Update Support. Next support deadline 2027-09-17. Git pins `rhods-operator.3.6.0`, with manual approval of each build. The reference cluster runs that build.
+
+### Operator settings
+
+| Setting | Red Hat section | Design or version constraint | Verification needed | Status |
+| --- | --- | --- | --- | --- |
+| Installation | [CLI installation](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-installing_the_openshift_ai_operator) | Check dynamically provisioned default storage, namespace, OperatorGroup and Subscription before installing. | Live, 2026-12-24. The CSV succeeded, three Operator pods run and both APIs are served. | Aligned |
+| Upgrade policy | [Update channels](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-understanding_update_channels) | Select a supported channel and approval mode for the maintenance window. A starting CSV alone cannot define the upgrade policy. | Compare the installed CSV, available upgrade path and support deadline. | Pending |
+| 3.5 → 3.6 | [Pre-upgrade assessment](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) | Run the documented `rhai-cli upgrade-readiness` assessment for this path. Resolve any remaining DSC v1 storage before upgrade. | Retain the assessment result and removal or migration evidence. | Pending |
+| Version evidence | [Installed components](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-viewing_installed_components) | Capture the dashboard component inventory and its upstream versions separately from the Operator version. | Compare the reported versions with the supported product combination. | Pending |
+| Retirement | [Uninstallation effects](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-understanding_the_uninstallation_process) | Inventory Operator-managed namespaces and workloads separately from user projects and retained CRDs. | Confirm backups, affected profiles and the approved retention plan before removal. | Pending |
+| Removal | [Uninstall OpenShift AI](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-uninstalling_openshift_ai_self_managed) | Red Hat recommends the CLI for removal. Coordinate GitOps reconciliation and owner-approved data retention before following the procedure. | Check retained resources and other consumers afterward. | Pending |
+
+### Core settings
+
+| Setting | Red Hat section | Design or version constraint | Verification needed | Status |
+| --- | --- | --- | --- | --- |
+| Kueue activation | [Management states](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_workloads_with_kueue) | After the external Operator is available, set `spec.components.kueue.managementState` to `Unmanaged` and `autoCreateQueues` to `false`. | Live, 2026-12-24. The integration is active, and OpenShift AI created the only Kueue instance. Admission is still open. | Pending |
+| DSC API | [Component mapping, v2 to v3](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) | Prefer `datasciencecluster.opendatahub.io/v3` for new 3.6 GitOps configuration. Review `dashboard.standard`, `aiHub` and changed status conditions. v2 remains served but deprecated. | Live, 2026-12-24. The installed 3.6.0 build accepts the v3 resource. Compare the status conditions once Core is ready. | Pending |
+| Installation | [Component installation](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-installing_openshift_ai_components_using_cli) | The CLI example uses v2. Reconcile examples with the release notes before adopting them. | Verify the DSC Ready phase and component conditions independently of dashboard availability. | Pending |
+| MaaS migration | [MaaS configuration](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_enable_mass) | Use `aigateway.modelsAsAService` for fresh 3.5+ installations. On upgrades, review legacy `kserve.modelsAsService` before removal. After setting the legacy state to `Removed`, that path cannot be re-enabled. | Check API version and enabled components before and after the migration. | Pending |
+| Serving | [llm-d prerequisites](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-deploying_models_using_distributed_inference) | For the documented deployment path check OpenShift 4.20+, Gateway API and absence of Service Mesh v2. Check multi-node requirements against the actual topology. | Verify gateway readiness and authentication support before deploying a restricted candidate. | Pending |
+| Leader Worker Set | [Component requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-component_requirements_for_openshift_ai_self_managed) | Not installed. The requirements list includes it, and the deployment chapter needs it only when one model server spans more than 8 accelerators. Our model uses one GPU, so the owner [deferred it](../../../../BACKLOG.md#platform-ordering) in Task 005. | Confirm that serving reports no missing requirement. | Pending |
+| Upgrade | [Post-upgrade component status](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-updating_installation_status_of_openshift_ai_components_using_web_console) | Upgrades retain the prior component selection. Review new and removed fields explicitly. | Compare enabled components and observed versions with the intended Git revision. | Pending |
+
+## Limitations
+
+- Git does not describe the objects that the Operator creates by itself. Core took over `default-dsci` on 2026-12-24 with the eight telemetry settings that the plan had listed.
+- The checks of the Operator cover installation only.
+- `odh-dashboard-config` is created by OpenShift AI and then managed by Argo CD. Argo CD took it over on 2026-12-25 and kept the settings that only the product has. OpenShift AI marks it as unmanaged and leaves changes alone. Confirm that after its next restart or upgrade.

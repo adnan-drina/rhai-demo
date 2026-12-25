@@ -1,0 +1,5 @@
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: platform-access
+    path: gitops/platform/cluster-configs/users-and-projects/instance

@@ -1,0 +1,21 @@
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: rhcl-operator
+  namespace: openshift-operators
+  annotations:
+    # The platform needs these APIs. Validation notices if a later build no longer brings one.
+    rhai-demo/required-apis: >-
+      kuadrants.kuadrant.io
+      kuadrantcontrolplanes.kuadrant.io
+      authpolicies.kuadrant.io
+      ratelimitpolicies.kuadrant.io
+      tokenratelimitpolicies.kuadrant.io
+spec:
+  name: rhcl-operator
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  channel: stable-1.5
+  installPlanApproval: Manual
+  # The approved build. OLM starts here, and a deployment approves an InstallPlan for this build only.
+  startingCSV: rhcl-operator.v1.5.3

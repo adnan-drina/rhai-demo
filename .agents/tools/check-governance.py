@@ -33,14 +33,19 @@ def git(*args):
     return subprocess.check_output(["git", *args])
 
 
-PLATFORM_ARCH = "gitops/01-enterprise-ai-platform/ARCHITECTURE.md"
+PLATFORM_ARCH = "gitops/platform/ARCHITECTURE.md"
+# Where the last accepted baseline has it (ADR 0021).
+PREVIOUS_ARCH = "gitops/01-enterprise-ai-platform/ARCHITECTURE.md"
 
 
 def snapshot(staged):
-    paths = ["versions.yaml", "PROJECT.md", PLATFORM_ARCH, "AGENTS.md", ":(glob)**/AGENTS.md",
+    # AGENTS.md is the only instruction file (ADR 0010). The patterns also catch any other
+    # file that a supported tool would load, so that none can appear without owner review.
+    paths = ["versions.yaml", "PROJECT.md", PLATFORM_ARCH, "AGENTS.md",
+             *(f":(glob,icase)**/{name}" for name in ("AGENTS.md", "AGENTS.*.md", "CLAUDE.md", "CLAUDE.*.md",
+                                                      ".cursorrules", ".claude/**", ".codex/**", ".cursor/**")),
              "docs/decisions/", ".agents/", "CONTRIBUTING.md", ".gitignore",
-             "deployment/scripts/lib.sh", "env.example", ".mcp.json", ".cursor/mcp.json",
-             ".claude/settings.json", ".claude/skills", ".codex/hooks.json"]
+             "deployment/lib/guard.sh", "env.example", ".mcp.json"]
     options = ["--cached"] if staged else ["--cached", "--others", "--exclude-standard"]
     names = git("ls-files", "-z", *options, "--", *paths).decode().split("\0")
     result = {}
@@ -82,10 +87,10 @@ def review(current, baseline, full):
         require_review("Missing or invalid local governance baseline. Full owner review required.\n"
                        + "\n".join(sorted(current)))
 
-    # ADRs 0020 and 0021 moved the architecture. Recognize its former location only
-    # in the previous snapshot, so the owner can review the move incrementally.
+    # Recognize the location right before this one, and only in the accepted snapshot, so the
+    # owner can review the move incrementally. A baseline without either gets a full review.
     full = full or "versions.yaml" not in approved or not (
-        {PLATFORM_ARCH, "platform/ARCHITECTURE.md"} & approved.keys())
+        {PLATFORM_ARCH, PREVIOUS_ARCH} & approved.keys())
     if current == approved and not full:
         print(f"Governance check passed for {len(current)} protected files.")
         return

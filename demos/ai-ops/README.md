@@ -14,8 +14,8 @@ The [OpenShift 5 First Look lab](https://github.com/rhpds/ocp5-first-look-lab) b
 | Govern access | Two test identities see different tools, and each call is attributed. | Can we withdraw one tool without disrupting the rest? | MCP Gateway and governed tool access |
 | Decide | A person reviews the proposed fix, then approves or rejects it. The result is verified. | Who authorized the change, and how do we undo it? | Human-approved operational remediation |
 
-Every scene needs an architecture review and a check of the Red Hat documentation for the selected release. Some may stay out if the capability is still a preview. See the [module status](../../gitops/05-ai-ops/README.md#planned-capabilities).
+Every scene needs an architecture review and a check of the Red Hat documentation for the selected release. Some may stay out if the capability is still a preview. See the [status of the solution](../../gitops/solutions/ai-ops/README.md#planned-capabilities).
 
 **Data flow.** Route model calls through MaaS to an approved on-cluster model. Use a disposable namespace with synthetic faults, test identities and synthetic prompts. Lightspeed can send chats to Red Hat while cluster telemetry is on, so review that path before presenting.
 
-This demo stands alone. It needs the [ai-ops profile](../../deployment/profiles/ai-ops/README.md) and none of the other demos.
+This demo stands alone. It needs the solution [AI Ops](../../gitops/solutions/ai-ops/README.md) and none of the other demos.

@@ -1,6 +1,6 @@
 # 0016 · Demo environment ownership, reproducibility and lifecycle
 
-**Status** — Accepted by the project owner on 2026-12-23 in the request to define the RHDP AWS environment and its Platform dependencies.
+**Status** — Accepted by the project owner on 2026-12-23.
 
 **Last amended** — 2026-12-24. The owner approved removing provider installation of Lightspeed from the RHDP prerequisites.
 
@@ -14,7 +14,7 @@ Use [rhdp-aws](../../deployment/environments/rhdp-aws/README.md) as the primary 
 
 - **Consume** the RHDP cluster, base nodes and supplied administrator access. Discover the actual identity provider and installed services before writing.
 - **Provision** additional GPU capacity and the demo identities, groups and permissions through Platform. Preserve existing administrative access.
-- **Leave OpenShift Lightspeed unchecked** when requesting RHDP. Its absence is expected and never delays GitOps bootstrap or Platform readiness. [AI Ops](0021-enterprise-ai-platform-and-capability-modules.md) owns its lifecycle. If an installation already exists, verify its owner before any AI Ops writes. For an external or ambiguous owner, pause the affected work until ownership is clear and any [handoff and rollback](0005-gitops-and-profiles.md) have owner approval.
+- **Leave OpenShift Lightspeed unchecked** when requesting RHDP. Its absence is expected and never delays GitOps bootstrap or Platform readiness. [AI Ops](0021-enterprise-ai-platform-and-capability-modules.md) owns its lifecycle. If an installation already exists, verify its owner before any AI Ops writes. For an external or ambiguous owner, pause the affected work until ownership is clear and any [handoff and rollback](0012-modular-component-and-deployment-contract.md#ownership) have owner approval.
 
 ## Consequences
 

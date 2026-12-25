@@ -4,11 +4,23 @@
 
 Each scenario keeps its walkthrough, example code and fixtures in its own directory.
 
+## Which solution each demonstration shows
+
+A solution is a reusable capability. A demonstration tells a story with it and may combine several.
+
+| Solution | Demonstration |
+| --- | --- |
+| Integrated model inference, part of [Enterprise AI Platform](../gitops/platform/README.md) | Governed enterprise model serving, told in [Offer a model](#offer-a-model) |
+| [AI Development Platform](../gitops/solutions/ai-appdev/README.md) | Enterprise AI-assisted development, in [Enterprise AI Development](enterprise-development/README.md) |
+| [Enterprise Data](../gitops/solutions/ai-data/README.md) | [Enterprise RAG](enterprise-rag/README.md) |
+| [Agentic AI](../gitops/solutions/ai-agents/README.md) | Collaborative enterprise agents, in [Enterprise Agents](enterprise-agents/README.md) |
+| [AI Ops](../gitops/solutions/ai-ops/README.md) | [AI Ops with OCP5](ai-ops/README.md) |
+
 ## Deployable examples
 
-An example application that exists only for one scenario belongs in `demos/<scenario>/gitops/<component>/`. It follows the same [component layout](../docs/decisions/0020-repository-layout-and-component-ownership.md#a-component-is-self-contained) as every other component, including its own `application.yaml`. A future demo interface for Enterprise RAG could use `demos/enterprise-rag/gitops/rag-ui/`. Create the directory together with its first component. No demo components exist yet.
+An example application that exists only for one scenario belongs in `demos/<scenario>/gitops/<component>/`. It follows the same [component layout](../gitops/README.md#place-a-component) as every other component. A future demo interface for Enterprise RAG could use `demos/enterprise-rag/gitops/rag-ui/`. Create the directory together with its first component. No demo components exist yet.
 
-Services that a second scenario can use belong in a [reusable module](../gitops/README.md#reusable-ai-modules). A demo may require a module. A module never requires a demo.
+Services that a second scenario can use belong in the Platform or a [solution](../gitops/README.md#solutions). A demo may require both. Neither ever requires a demo.
 
 ## Start with the decision
 
@@ -18,7 +30,7 @@ Use the same change request throughout. A lookup for a missing order must return
 
 ## Tell the story
 
-Before presenting, follow the [environment lifecycle checks](../deployment/environments/rhdp-aws/README.md#lifecycle) for a fresh, resumed or rebuilt cluster. After [core and inference readiness](../gitops/01-enterprise-ai-platform/ARCHITECTURE.md#readiness-gates), follow the [model lifecycle](../gitops/01-enterprise-ai-platform/model-lifecycle/README.md).
+Before presenting, follow the [environment lifecycle checks](../deployment/environments/rhdp-aws/README.md#lifecycle) for a fresh, resumed or rebuilt cluster. After [core and inference readiness](../gitops/platform/ARCHITECTURE.md#readiness-gates), follow the [model lifecycle](../gitops/platform/models/README.md#model-lifecycle).
 
 ## Offer a model
 
@@ -58,4 +70,4 @@ Use the shared MLflow service to compare runs. Enterprise AI Platform evaluates 
 
 Use only synthetic code, documents and test identities. Route all model calls through MaaS to on-cluster models for this scenario. Check tool destinations separately. If a call would send content to an unapproved destination, stop that scene. Keep prompts, credentials and raw traces out of presentation captures.
 
-When profiles exist, verify Enterprise RAG works without the developer portal or agent runtime. Then add a second profile and confirm the same shared Applications and model publication still serve the first one. These checks are pending. See [open work](../BACKLOG.md).
+When the solutions exist, verify Enterprise RAG works without the developer portal or agent runtime. Then add a second solution and confirm the same shared Applications and model publication still serve the first one. These checks are pending. See [open work](../BACKLOG.md).

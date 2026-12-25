@@ -1,4 +1,0 @@
-name: platform-model-qwen3-8-27b
-requires:
-  - platform-inference-services
-  - platform-model-registry

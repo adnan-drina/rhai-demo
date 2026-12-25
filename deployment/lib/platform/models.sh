@@ -1,0 +1,176 @@
+#!/usr/bin/env bash
+# The model registry and the models that are linked to it.
+# Source it. A step carries the ID of its component, and commands/step.sh runs it. The README of the component says why it is needed.
+
+REGISTRIES=rhoai-model-registries
+# approved_models: the models in Git, one JSON object per line.
+approved_models() {
+    desired platform-model-registry |
+        jq -c 'select(.kind == "ConfigMap" and .metadata.name == "demo-registry-models") | .data["models.json"] | fromjson[]'
+}
+# rest <method> <path> [<JSON>]: call the API that forward opened. The API listens inside the pod, behind the access check of the registry,
+# so this path needs permission to open ports in the project. Prints the answer.
+rest() {
+    local args=(--silent --fail --max-time 30 --request "$1" --header "Content-Type: application/json")
+    [[ -z ${3:-} ]] || args+=(--data "$3")
+    curl "${args[@]}" "http://127.0.0.1:$local_port$2" 2>"$work/error"
+}
+API=/api/model_registry/v1alpha3
+encode() { jq -rn --arg value "$1" '$value | @uri'; }
+# registered <approved model>: "<model ID> <version ID> <artifact URI>" as registered, or nothing if a part is missing. Fails if the API does.
+registered() {
+    local name version models versions artifacts model_id version_id
+    IFS=$'\t' read -r name version < <(jq -r '[.name, .version] | @tsv' <<<"$1")
+    models=$(rest GET "$API/registered_models?pageSize=1000") || return 1
+    model_id=$(jq -r --arg name "$name" '[.items[]? | select(.name == $name)][0].id // ""' <<<"$models")
+    [[ -n $model_id ]] || return 0
+    versions=$(rest GET "$API/registered_models/$model_id/versions?pageSize=1000") || return 1
+    version_id=$(jq -r --arg name "$version" '[.items[]? | select(.name == $name)][0].id // ""' <<<"$versions")
+    [[ -n $version_id ]] || { echo "$model_id"; return 0; }
+    artifacts=$(rest GET "$API/model_versions/$version_id/artifacts?pageSize=1000") || return 1
+    jq -r --arg ids "$model_id $version_id" '$ids + " " + ([.items[]? | select(.artifactType == "model-artifact")][0].uri // "")' <<<"$artifacts"
+}
+# registered_as <artifact URI>: "<model ID> <version ID>" of the approved model with exactly this artifact, or nothing. Fails if the API does.
+registered_as() {
+    local model found model_id version_id known
+    while IFS= read -r model; do
+        [[ $(jq -r .uri <<<"$model") == "$1" ]] || continue
+        found=$(registered "$model") || return 1
+        read -r model_id version_id known <<<"$found" || true
+        if [[ -n $known && $known == "$1" ]]; then echo "$model_id $version_id"; return 0; fi
+    done < <(approved_models)
+}
+# link_of: "<registry> <model ID> <version ID>" from the labels of the deployment on standard input, or nothing if one is missing.
+LINK=modelregistry.opendatahub.io
+link_of() {
+    jq -r --arg l "$LINK" '.metadata.labels // {} | [.[$l + "/name"], .[$l + "/registered-model-id"], .[$l + "/model-version-id"]] | if all(. != null) then join(" ") else "" end'
+}
+
+# Create the database credentials of demo-registry and register the approved models.
+# Side effects: creates one Secret if it does not exist. Adds missing models, versions and artifacts to demo-registry. Never changes or deletes an entry.
+# It registers a model only if the Model Catalog offers exactly the artifact in Git.
+configure_platform_model_registry() {
+    if [[ ${1:-} == --plan ]]; then
+        ensure_database "$REGISTRIES" demo-registry-database registry --plan
+        while IFS= read -r model; do report INFO "Would register $(jq -r '"\(.name), version \(.version)"' <<<"$model") if it is missing"; done < <(approved_models)
+        finish
+    fi
+    ensure_database "$REGISTRIES" demo-registry-database registry
+    available() { read_resource "Deployment.v1.apps" "$1" "$REGISTRIES" | jq -e '(.status.availableReplicas // 0) > 0' >/dev/null; }
+    for name in demo-registry model-catalog; do
+        wait_for available "$name" || stop PENDING "$name is not available yet" "Inspect: oc get pods -n $REGISTRIES"
+    done
+
+    # find_in_catalog <model>: store {source, name} of the catalog entry that offers exactly this artifact.
+    find_in_catalog() {
+        local uri hits source name
+        uri=$(jq -r .uri <<<"$1")
+        hits=$(rest GET "/api/model_catalog/v1alpha1/models?pageSize=100&q=$(encode "$(jq -r .catalogSearch <<<"$1")")") || return 2
+        while IFS=$'\t' read -r source name; do
+            [[ -n $name ]] || continue
+            if rest GET "/api/model_catalog/v1alpha1/sources/$(encode "$source")/models/$(encode "$name")/artifacts?pageSize=100" |
+                jq -e --arg uri "$uri" 'any(.items[]?; .uri == $uri)' >/dev/null; then
+                entry=$(jq -nc --arg source "$source" --arg name "$name" '{source: $source, name: $name}')
+                return 0
+            fi
+        done < <(jq -r '.items[]? | [.source_id, .name] | @tsv' <<<"$hits")
+        return 1
+    }
+    while IFS= read -r model <&3; do
+        IFS=$'\t' read -r name version uri < <(jq -r '[.name, .version, .uri] | @tsv' <<<"$model")
+        forward "$REGISTRIES" deployment/demo-registry 8080 || stop FAIL "demo-registry could not be reached" "Inspect: oc get pods -n $REGISTRIES"
+        found=$(registered "$model") || stop FAIL "demo-registry did not answer" "Inspect: oc logs deployment/demo-registry -n $REGISTRIES"
+        read -r model_id version_id known <<<"$found" || true
+        if [[ -n ${known:-} ]]; then
+            [[ $known == "$uri" ]] || stop FAIL "$name, version $version is registered with another artifact" "A version never changes. Give the new artifact a new version in registered-models.yaml."
+            report PASS "$name, version $version is registered with the approved artifact"
+            continue
+        fi
+        forward "$REGISTRIES" deployment/model-catalog 8080 || stop FAIL "The Model Catalog could not be reached" "Inspect: oc get pods -n $REGISTRIES"
+        code=0
+        find_in_catalog "$model" || code=$?
+        ((code != 2)) || stop FAIL "The Model Catalog did not answer" "Inspect: oc logs deployment/model-catalog -n $REGISTRIES"
+        ((code == 0)) || stop FAIL "The Model Catalog does not offer the approved artifact of $name" "Do not replace it. Compare the catalog with registered-models.yaml and ask the owner."
+        report PASS "The Model Catalog offers the approved artifact of $name"
+        guard
+        forward "$REGISTRIES" deployment/demo-registry 8080 || stop FAIL "demo-registry could not be reached" "Rerun."
+        if [[ -z ${model_id:-} ]]; then
+            model_id=$(rest POST "$API/registered_models" "$(jq -c --argjson entry "$entry" '{name, description, license, provider: "Red Hat AI", state: "LIVE"}
+                | . + {customProperties: {catalog_source: {metadataType: "MetadataStringValue", string_value: $entry.source}, catalog_model: {metadataType: "MetadataStringValue", string_value: $entry.name}}}' <<<"$model")" |
+                jq -re .id) || stop FAIL "$name could not be registered" "Rerun. Existing entries are reused."
+        fi
+        if [[ -z ${version_id:-} ]]; then
+            version_id=$(rest POST "$API/model_versions" "$(jq -c --arg id "$model_id" '{name: .version, description, registeredModelId: $id, state: "LIVE"}' <<<"$model")" |
+                jq -re .id) || stop FAIL "Version $version of $name could not be registered" "Rerun. Existing entries are reused."
+        fi
+        rest POST "$API/model_versions/$version_id/artifacts" "$(jq -c --argjson entry "$entry" '{artifactType: "model-artifact", name: "\(.name)-\(.version)", uri, modelFormatName: .format,
+            state: "LIVE", modelSourceKind: "catalog", modelSourceGroup: $entry.source, modelSourceName: $entry.name}' <<<"$model")" |
+            jq -re .id >/dev/null || stop FAIL "The artifact of $name could not be registered" "Rerun. Existing entries are reused."
+        report PASS "Registered $name, version $version"
+    done 3< <(approved_models)
+    finish
+}
+
+# demo-registry holds each approved model with its artifact, and the Model Catalog runs. No status in the cluster reports either.
+validate_platform_model_registry() {
+    check_ready "The Model Catalog" Deployment.v1.apps model-catalog "$REGISTRIES" Available
+    if forward "$REGISTRIES" deployment/demo-registry 8080; then
+        while IFS= read -r model <&3; do
+            IFS=$'\t' read -r name version uri < <(jq -r '[.name, .version, .uri] | @tsv' <<<"$model")
+            known=""
+            found=$(registered "$model") && read -r _ _ known <<<"$found" || true
+            if [[ $known == "$uri" ]]; then report PASS "$name, version $version is registered with the approved artifact"
+            elif [[ -n $known ]]; then report FAIL "$name, version $version is registered with another artifact" "Compare it with registered-models.yaml before anyone deploys it."
+            else report PENDING "$name, version $version is not registered completely" "Deploy its stage again."; fi
+        done 3< <(approved_models)
+    else
+        report PENDING "demo-registry could not be reached" "Inspect: oc get pods -n $REGISTRIES"
+    fi
+    finish
+}
+
+# Link the deployed model to its entry in demo-registry.
+# Side effects: sets three labels on the model. The dashboard uses them to show the deployment with its registered version.
+# They are not in Git, because the registry assigns the numbers. Changes nothing if they are right.
+configure_platform_model_qwen3_8_27b() {
+    NAME=qwen3-8-27b
+    if [[ ${1:-} == --plan ]]; then report INFO "Would label $NAME with its numbers in demo-registry"; finish; fi
+    live=$(read_resource LLMInferenceService.v1alpha2.serving.kserve.io "$NAME" private-models) || stop FAIL "The model could not be read" "Resolve access, then rerun."
+    forward "$REGISTRIES" deployment/demo-registry 8080 || stop FAIL "demo-registry could not be reached" "Run: ./deployment/deploy.sh validate --component platform-model-registry"
+    entry=$(registered_as "$(jq -r .spec.model.uri <<<"$live")") || stop FAIL "demo-registry did not answer" "Run: ./deployment/deploy.sh validate --component platform-model-registry"
+    [[ -n $entry ]] || stop FAIL "The deployed artifact is not registered in demo-registry" "Register it first. Do not deploy another artifact."
+    if [[ $(link_of <<<"$live") != "demo-registry $entry" ]]; then
+        read -r model_id version_id <<<"$entry"
+        label=$LINK
+        guard
+        oc --request-timeout=15s label llminferenceservices.serving.kserve.io "$NAME" -n private-models --overwrite "$label/registered-model-id=$model_id" \
+            "$label/model-version-id=$version_id" "$label/name=demo-registry" >/dev/null 2>"$work/error" || stop FAIL "The model could not be labelled" "Check permissions, then rerun."
+    fi
+    report PASS "$NAME is linked to its version in demo-registry"
+    finish
+}
+
+# The model’s registry link, who has access and that Kueue admitted it to the GPU quota. Its status reports none of these. Sends no request.
+validate_platform_model_qwen3_8_27b() {
+    NAME=qwen3-8-27b NS=private-models
+    live=$(read_resource LLMInferenceService.v1alpha2.serving.kserve.io "$NAME" "$NS") || stop PENDING "The model could not be read" "Resolve access, then rerun."
+    [[ $live != null ]] || stop PENDING "The model does not exist" "Deploy its stage again."
+    uri=$(jq -r .spec.model.uri <<<"$live")
+    linked=$(link_of <<<"$live")
+    if [[ -z $linked ]]; then report PENDING "The model is not linked to demo-registry" "Deploy its stage again."
+    elif ! forward "$REGISTRIES" deployment/demo-registry 8080 || ! entry=$(registered_as "$uri"); then
+        report PENDING "The registry link could not be compared with demo-registry" "Run: ./deployment/deploy.sh validate --component platform-model-registry"
+    elif [[ $linked == "demo-registry $entry" ]]; then report PASS "The model is linked to its version in demo-registry"
+    else report FAIL "The model is linked to another entry than its artifact has in demo-registry" "Find out what changed. Then deploy its stage again."; fi
+    # Nobody else may get this resource by name, because that permission opens the gateway.
+    others=$(read_list RoleBinding.v1.rbac.authorization.k8s.io "$NS" | jq -r '[.items[] | select(.roleRef.name | IN("qwen3-8-27b-access", "admin", "edit", "view"))
+        | .subjects[]? | "\(.kind) \(.name)" | select(IN("Group rhods-admins", "ServiceAccount model-checks") | not)] | unique | join(", ")') || others=unreadable
+    if [[ -z $others ]]; then report PASS "Only administrators and automated checks have access"; else
+        report FAIL "Others have access to the model: $others" "Remove the RoleBinding. Consumers use Models-as-a-Service."; fi
+    # A model that waits for a GPU has no workload yet. The shared validation reports that.
+    [[ $(jq -r '[.status.conditions[]? | select(.type == "Ready") | .status][0]' <<<"$live") == True ]] || finish
+    admitted=$(read_list Workload.v1beta2.kueue.x-k8s.io "$NS" | jq '[.items[] | select(.spec.queueName == "gpu" and any(.status.conditions[]?; .type == "Admitted" and .status == "True")
+        and any(.status.admission.podSetAssignments[]?; .flavors["nvidia.com/gpu"] == "nvidia-rtxpro6000"))] | length') || admitted=0
+    if ((admitted)); then report PASS "Kueue admitted the model to the GPU queue with the approved flavor"; else report PENDING "Kueue has not admitted the model" "Inspect: oc describe workloads.kueue.x-k8s.io -n $NS"; fi
+    finish
+}

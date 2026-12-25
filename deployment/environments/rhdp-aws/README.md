@@ -8,16 +8,16 @@ Our primary test environment starts with a preinstalled, multi-node OpenShift cl
 | --- | --- |
 | RHDP supplies the cluster | Compare the three control-plane nodes and four `m5a.4xlarge` base workers with the request. Count project GPU workers separately. Check the actual release against [versions.yaml](../../../versions.yaml). |
 | Platform provisions access and GPUs | Expect one supplied administrator with cluster-admin privileges. Verify the login name. It may differ from `kubeadmin`. Check the configured [identity providers](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/secure-identity_provider_overview_2). Preserve admin access and let `platform-access` establish missing demo identities, groups and permissions. Confirm GPU capacity before provisioning separate workers. |
-| AI Ops provisions Lightspeed | Expect no installation. [AI Ops](../../../gitops/05-ai-ops/README.md) owns it under [ADR 0021](../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md). If the Operator or an `OLSConfig` already exists, find out what installed it and agree a handoff before AI Ops writes anything. |
+| AI Ops provisions Lightspeed | Expect no installation. [AI Ops](../../../gitops/solutions/ai-ops/README.md) owns it under [ADR 0021](../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md). If the Operator or an `OLSConfig` already exists, find out what installed it and agree a handoff before AI Ops writes anything. |
 
-If the cluster differs from the request, record the discrepancy and pause the affected activity. For AI Ops, use the [Lightspeed integration guide](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_integrate_with_llms) for the installed release. The linked edition is a reference only. Verify that the provider supports the governed endpoint. After [model approval and publication](../../../gitops/01-enterprise-ai-platform/model-lifecycle/README.md), test a synthetic prompt and confirm MaaS attribution. Keep Lightspeed pending if compatibility or ownership is unclear.
+If the cluster differs from the request, record the discrepancy and pause the affected activity. For AI Ops, use the [Lightspeed integration guide](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_integrate_with_llms) for the installed release. The linked edition is a reference only. Verify that the provider supports the governed endpoint. After [model approval and publication](../../../gitops/platform/models/README.md#model-lifecycle), test a synthetic prompt and confirm MaaS attribution. Keep Lightspeed pending if compatibility or ownership is unclear.
 
 ## Preflight
 
-Run the [preflight script](../../scripts/preflight.sh) before GitOps bootstrap, after every restart and on each replacement cluster. It only reads from the cluster and is safe to repeat.
+Run the [preflight](../../commands/preflight.sh) before GitOps bootstrap, after every restart and on each replacement cluster. It only reads from the cluster and is safe to repeat.
 
 ```bash
-./deployment/scripts/preflight.sh --environment rhdp-aws
+./deployment/deploy.sh preflight
 ```
 
 It needs `oc`, `jq`, Ruby, `curl`, Git, this checkout’s `.env` and the supplied administrator login. It compares the cluster with [environment.yaml](environment.yaml) and [versions.yaml](../../../versions.yaml), and names the deployment activity each finding affects.
@@ -29,15 +29,15 @@ It needs `oc`, `jq`, Ruby, `curl`, Git, this checkout’s `.env` and the supplie
 | `WARN`, `PENDING` | A discrepancy to review, or evidence that could not be collected | 2 |
 | `FAIL` | Blocks the named activity | 1 |
 
-The closing **Next step** line covers GitOps bootstrap alone. A finding can block a later component while bootstrap continues. GPU and AI Ops findings never block bootstrap. [bootstrap.sh](../../../gitops/bootstrap/README.md) runs preflight itself with `--for-bootstrap`, which keeps the full report but bases the exit code on that line.
+The closing **Next step** line covers GitOps bootstrap alone. A finding can block a later component while bootstrap continues. GPU and AI Ops findings never block bootstrap. [Bootstrap](../../bootstrap/README.md) runs preflight itself. It keeps the full report but bases the exit code on that line.
 
 ### How existing installations are judged
 
 - **Operators** — An Operator counts as absent only when it has no subscription and no installed version. For GitOps, GPUs and Lightspeed, its APIs must be gone too. Anything left behind needs review, as do several subscriptions for one package. A subscription must reference an original CSV in its own namespace and from its own package. Copies never count. If a component has only some of its Operators, preflight warns and names the missing ones. Leftover GitOps pauses bootstrap. Leftovers from other Operators affect only their own component.
-- **GitOps** — A fresh cluster has no Argo CD, which is expected. An existing installation needs one subscription, one available Argo CD instance and Applications in that instance’s namespace that use this repository. Anything else needs review before bootstrap. An installation whose Subscription carries this project’s [bootstrap label](../../../gitops/bootstrap/README.md#architecture) may be unfinished, restarting or due for an upgrade. Those findings stay visible but do not block bootstrap, because a rerun resolves them. A failed Operator, a second Argo CD instance or unfamiliar Applications still do. Matching repository URLs alone never prove who owns the controller.
+- **GitOps** — A fresh cluster has no Argo CD, which is expected. An existing installation needs one subscription, one available Argo CD instance and Applications in that instance’s namespace that use this repository. Anything else needs review before bootstrap. An installation whose Subscription carries this project’s [bootstrap label](../../bootstrap/README.md#architecture) may be unfinished, restarting or due for an upgrade. Those findings stay visible but do not block bootstrap, because a rerun resolves them. A failed Operator, a second Argo CD instance or unfamiliar Applications still do. Matching repository URLs alone never prove who owns the controller.
 - **GPUs** — Workers without the NVIDIA GPU Operator are expected during provisioning. Once the Operator is installed, its `ClusterPolicy` must be `ready` and every GPU worker must offer allocatable GPUs. An unfinished rollout is a warning. A ready policy with missing capacity is a failure for GPU workloads. Capacity comes from the nodes, so unreadable MachineSets or an unclear Operator installation are reported separately and never hide that failure.
 - **Lightspeed** — Absence is expected until AI Ops installs it. Preflight judges the Operator and `OLSConfig` separately, and keeps ownership apart from health. It does not test whether model calls go through MaaS.
-  - **Owned by AI Ops** when the tracking annotation identifies the resource, the only available Argo CD instance runs the named Application, and that Application uses this repository inside `gitops/05-ai-ops/`, targets this cluster and lists the exact resource. No other Application on this cluster may list it.
+  - **Owned by AI Ops** when the tracking annotation identifies the resource, the only available Argo CD instance runs the named Application, and that Application uses this repository inside `gitops/solutions/ai-ops/`, targets this cluster and lists the exact resource. No other Application on this cluster may list it.
   - **Warning** when nothing tracks the resource, when its Application uses another repository, module or cluster, or when several Applications claim it.
   - **Pending** when the Application, its controller, source or destination cluster cannot be established, or it does not list the resource. A tracking annotation alone proves nothing, because it can be copied.
 - **Demo identities** — Users and groups are reported separately. A matching name shows only that the record exists. Test sign-in, membership and permissions with `platform-access`.
@@ -79,10 +79,10 @@ Without certificate verification, an impersonator could intercept the login toke
 - Full ownership checks cover Lightspeed only. For GPU MachineSets and other Operators, preflight reports whether Argo CD tracks them, not which Application or repository does.
 - An Application’s destination counts as this cluster when it uses that address, the name `in-cluster`, or an API URL the cluster reports for itself. The name is Argo CD’s default and no Red Hat page was found for it. Any other name stays pending, because resolving it means reading cluster Secrets.
 - Overlapping claims come from the resources each Application last reported. An Application that has not reconciled yet, or that runs in another cluster’s Argo CD, is not seen.
-- The tracking annotation’s format is Argo CD behavior that no Red Hat page was found to describe. The [bootstrap smoke test](../../../gitops/bootstrap/README.md#verify) confirmed it for a namespaced resource on 2026-12-24. The deployed components confirm it for cluster-scoped ones too.
+- The tracking annotation’s format is Argo CD behavior that no Red Hat page was found to describe. The [bootstrap smoke test](../../bootstrap/README.md#verify) confirmed it for a namespaced resource on 2026-12-24. The deployed components confirm it for cluster-scoped ones too.
 - No OpenShift 5.0 page was found for reading catalog status, for `oc` client version skew or for AWS vCPU quotas. Those checks rely on the observed API fields or stay pending.
 
-The [offline tests](../../scripts/test-preflight.sh) cover fresh, ready, incomplete, conflicting, degraded and unreadable clusters with synthetic data. The [shared harness](../../../.agents/README.md#local-checks-and-live-access) runs them too. Run them alone with `bash deployment/scripts/test-preflight.sh`.
+The [offline tests](../../tests/regression/preflight.sh) cover fresh, ready, incomplete, conflicting, degraded and unreadable clusters with synthetic data. The [shared harness](../../../.agents/README.md#local-checks-and-live-access) runs them too. Run them alone with `bash .agents/tools/check-harness.sh --targeted preflight`.
 
 ## Observed state
 
@@ -99,12 +99,12 @@ On 2026-12-24 the cluster had just restarted. The first run blocked bootstrap be
 | Identity | One OpenID provider backed by an in-cluster Keycloak with a single replica and database. One user with cluster-admin. `kubeadmin` is absent. | Administrator login depends on Keycloak. Check it first after a restart and preserve the provider when adding demo identities. |
 | Certificates | Ingress uses a publicly trusted certificate renewed by cert-manager. The API uses a self-signed chain. | See [demo API access](#demo-api-access) for the accepted login settings. |
 | Storage | `gp3-csi` is the default storage class. No object storage service. | Dynamic provisioning is available. |
-| GitOps | None on the fresh cluster. [Bootstrap](../../../gitops/bootstrap/README.md) installed OpenShift GitOps 1.23.1 on 2026-12-24. | Expect it on this cluster and its absence on a replacement. |
+| GitOps | None on the fresh cluster. [Bootstrap](../../bootstrap/README.md) installed OpenShift GitOps 1.23.1 on 2026-12-24. | Expect it on this cluster and its absence on a replacement. |
 
 ## Lifecycle
 
-- **Deploy** on a fresh cluster. Verify this checkout’s [cluster and user guard](../../../AGENTS.md#evidence-and-safety), run [preflight](#preflight), bootstrap GitOps and reconcile the selected profiles. Seed reproducible demo data from approved sources.
+- **Deploy** on a fresh cluster. Verify this checkout’s [cluster and user guard](../../../AGENTS.md#clusters-and-evidence), run [preflight](#preflight), bootstrap GitOps and reconcile the selected profiles. Seed reproducible demo data from approved sources.
 - **Resume** after RHDP restarts the same environment. For overnight and weekend stops, verify separately that added GPU instances actually stop and return. Rerun [preflight](#preflight), which rechecks the target and user guard, then verify [nodes and Operators](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/administer-graceful_restart), storage, GitOps, GPUs, core readiness, selected inference services, approved model publications, MaaS controls and any selected consumers in order. Preserve existing data. Diagnose failures before any targeted recovery.
 - **Rebuild** typically monthly and within three months. Before destruction, agree which data to export and account for project-created AWS resources. Refresh local credentials and target settings, verify the replacement API and administrator, then repeat deployment from Git. Recreate fixtures and restore only approved retained data. Verify the same demo outcomes without relying on the old cluster.
 
-[GitOps bootstrap](../../../gitops/bootstrap/README.md) is installed on the current cluster. The checks after it are planned. Record live evidence and unresolved items in the [backlog](../../../BACKLOG.md#rhdp-validation). See [ADR 0016](../../../docs/decisions/0016-demo-environment-ownership-and-lifecycle.md).
+[GitOps bootstrap](../../bootstrap/README.md) is installed on the current cluster. The checks after it are planned. Record live evidence and unresolved items in the [backlog](../../../BACKLOG.md#rhdp-validation). See [ADR 0016](../../../docs/decisions/0016-demo-environment-ownership-and-lifecycle.md).

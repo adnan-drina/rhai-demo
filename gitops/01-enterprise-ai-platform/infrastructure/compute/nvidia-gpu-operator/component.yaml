@@ -1,4 +1,0 @@
-name: platform-nvidia-gpu-operator
-requires:
-  - platform-gpu-workers
-  - platform-node-feature-discovery

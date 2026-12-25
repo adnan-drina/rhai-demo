@@ -1,0 +1,23 @@
+# Disposable. Stands for an Application that was registered directly, before the ApplicationSet. README.md explains the rehearsal.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: applicationset-rehearsal
+  namespace: openshift-gitops
+  labels:
+    app.kubernetes.io/managed-by: rhai-demo
+spec:
+  project: rhai-demo
+  source:
+    repoURL: https://github.com/adnan-drina/rhai-demo.git
+    path: gitops/bootstrap/tests/smoke-test/manifests
+    targetRevision: refs/heads/main
+    # Gives the test resources a namespace of their own, apart from bootstrap-smoke-test.
+    kustomize:
+      namespace: applicationset-rehearsal
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true

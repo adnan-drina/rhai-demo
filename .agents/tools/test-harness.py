@@ -15,7 +15,7 @@ CHECK = ".agents/tools/check-governance.py"
 STRUCTURE = ".agents/tools/check-structure.rb"
 HARNESS = ".agents/tools/check-harness.sh"
 REVIEW = 3  # The governance checker’s code for an outstanding review.
-ARCH = "gitops/01-enterprise-ai-platform/ARCHITECTURE.md"
+ARCH = "gitops/platform/ARCHITECTURE.md"
 RETIRED = [f"gitops/{name}/" for name in ("applications", "demos")]  # ADR 0020
 
 
@@ -26,7 +26,7 @@ class Harness(unittest.TestCase):
         self.root = Path(tmp.name)
         self.env = {"PATH": str(self.root) + os.pathsep + os.environ["PATH"],
                     "HOME": tmp.name, "GIT_CONFIG_NOSYSTEM": "1"}
-        for path in (GUARD, CHECK, ARCH, "versions.yaml", "deployment/scripts/lib.sh", "AGENTS.md", "PROJECT.md", ".gitignore"):
+        for path in (GUARD, CHECK, ARCH, "versions.yaml", "deployment/lib/guard.sh", "AGENTS.md", "PROJECT.md", ".gitignore"):
             (self.root / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / path, self.root / path)
         self.invoke("git", "init", "-q")
@@ -48,11 +48,15 @@ class Harness(unittest.TestCase):
         return self.invoke(sys.executable, GUARD, data=payload, code=code)
 
     def test_target(self):
-        self.guard("oc kustomize gitops/01-enterprise-ai-platform/infrastructure/compute/example/manifests")
+        self.guard("oc kustomize gitops/platform/components/example/operator")
         self.guard("cat <<'DOC'\noc get pods\nDOC")
         self.guard("oc apply -f example.yaml", 2)
-        self.guard("./deployment/scripts/deploy.sh", 2)
-        settings = "RHOAI_EXPECTED_API_SERVER=https://api.demo.invalid:6443\nRHOAI_EXPECTED_USER=demo-user\n"
+        for cmd in ("./deployment/deploy.sh status", "./deployment/deploy.sh", "bash deployment/commands/apply.sh x", "./deployment/scripts/deploy.sh"):
+            self.guard(cmd, 2)
+        for cmd in ("./deployment/deploy.sh help", "./deployment/deploy.sh preflight", "bash deployment/tests/regression/bootstrap.sh"):
+            self.guard(cmd)
+        self.guard("./deployment/deploy.sh preflight && ./deployment/deploy.sh apply x", 2)
+        settings = "OPENSHIFT_API_URL=https://api.demo.invalid:6443\nOPENSHIFT_ADMIN_USER=demo-user\n"
         env = self.root / ".env"
         env.write_text(settings.replace("demo.invalid", "wrong.invalid"))
         self.guard("kubectl -n demo get pods", 2)
@@ -63,11 +67,12 @@ class Harness(unittest.TestCase):
         self.guard("oc apply --dry-run=server -f example.yaml")
         self.guard("kubectl --context other get pods", 2)
         self.guard("KUBECONFIG=/tmp/other oc get pods", 2)
-        self.guard("./deployment/scripts/deploy.sh")
-        self.guard("bash deployment/scripts/validate.sh --component example")
+        self.guard("./deployment/deploy.sh apply example")
+        self.guard("./deployment/deploy.sh validate --component example")
+        self.guard("./deployment/deploy.sh status --token x", 2)
 
     def test_guard_library_shells(self):
-        settings = "RHOAI_EXPECTED_API_SERVER=https://api.demo.invalid:6443\nRHOAI_EXPECTED_USER=demo-user\n"
+        settings = "OPENSHIFT_API_URL=https://api.demo.invalid:6443\nOPENSHIFT_ADMIN_USER=demo-user\n"
         env = self.root / ".env"
         other = self.root / "elsewhere"
         other.mkdir()
@@ -78,17 +83,21 @@ class Harness(unittest.TestCase):
                     self.skipTest(f"{shell[0]} is not installed")
                 env.unlink(missing_ok=True)
                 self.assertIn("Missing project-local .env",
-                              self.invoke(*shell, "-c", f"source deployment/scripts/lib.sh && {check}", code=1))
+                              self.invoke(*shell, "-c", f"source deployment/lib/guard.sh && {check}", code=1))
                 env.write_text(settings)
-                self.invoke(*shell, "-c", f"set -u; source deployment/scripts/lib.sh && {check}")
-                self.invoke(*shell, "-c", f"cd elsewhere && source '{self.root}/deployment/scripts/lib.sh' && {check}")
-                self.invoke(*shell, "-c", f"chpwd() {{ echo noise; }}; source deployment/scripts/lib.sh && {check}")
+                self.invoke(*shell, "-c", f"set -u; source deployment/lib/guard.sh && {check}")
+                self.invoke(*shell, "-c", f"cd elsewhere && source '{self.root}/deployment/lib/guard.sh' && {check}")
+                self.invoke(*shell, "-c", f"chpwd() {{ echo noise; }}; source deployment/lib/guard.sh && {check}")
+                # The names from before are not read, and a value from the caller’s environment does not count.
+                env.write_text(settings.replace("OPENSHIFT_API_URL", "RHOAI_EXPECTED_API_SERVER"))
+                self.assertIn("Set OPENSHIFT_API_URL",
+                              self.invoke(*shell, "-c", f"export OPENSHIFT_API_URL=https://api.demo.invalid:6443; source deployment/lib/guard.sh && {check}", code=1))
                 env.write_text(settings.replace("demo-user", "another-user"))
                 self.assertIn("intended OpenShift identity",
-                              self.invoke(*shell, "-c", f"source deployment/scripts/lib.sh && {check}", code=1))
+                              self.invoke(*shell, "-c", f"source deployment/lib/guard.sh && {check}", code=1))
                 env.write_text(settings.replace("demo.invalid", "wrong.invalid"))
                 self.assertIn("intended OpenShift server",
-                              self.invoke(*shell, "-c", f"source deployment/scripts/lib.sh && {check}", code=1))
+                              self.invoke(*shell, "-c", f"source deployment/lib/guard.sh && {check}", code=1))
 
     def test_git(self):
         self.guard("git commit -sm test", 2)
@@ -161,8 +170,8 @@ class Harness(unittest.TestCase):
         self.invoke(sys.executable, CHECK, "--accept-reviewed")
         self.invoke("git", "add", ".")
         hook = ".git/hooks/pre-commit"
-        (self.root / "gitops/01-enterprise-ai-platform/README.md").write_text("updated release evidence")
-        self.invoke("git", "add", "gitops/01-enterprise-ai-platform/README.md")
+        (self.root / "gitops/platform/README.md").write_text("updated release evidence")
+        self.invoke("git", "add", "gitops/platform/README.md")
         self.invoke(sys.executable, CHECK)
         self.invoke(hook)
         architecture.write_text(original.replace("OBS --> MAAS", "OBS --> READY"))
@@ -175,7 +184,7 @@ class Harness(unittest.TestCase):
         self.assertIn(ARCH, self.invoke(hook, code=REVIEW))
 
     def test_relocated_cluster_guard(self):
-        library = "deployment/scripts/lib.sh"
+        library = "deployment/lib/guard.sh"
         self.invoke(sys.executable, CHECK, "--accept-reviewed")
         self.invoke("git", "add", ".")
         (self.root / library).write_text("# changed guard")
@@ -230,10 +239,10 @@ class Harness(unittest.TestCase):
         baseline = self.root / ".git/rhai-governance.json"
         original = baseline.read_bytes()
         (self.root / "PROJECT.md").write_text("updated charter")
-        (self.root / "gitops/01-enterprise-ai-platform/AGENTS.md").write_text("new instructions")
+        (self.root / "gitops/platform/AGENTS.md").write_text("new instructions")
         (self.root / ".gitignore").unlink()
         report = self.invoke(*check, code=REVIEW)
-        self.assertIn("Added     gitops/01-enterprise-ai-platform/AGENTS.md", report)
+        self.assertIn("Added     gitops/platform/AGENTS.md", report)
         self.assertIn("Modified  PROJECT.md", report)
         self.assertIn("Removed   .gitignore", report)
         self.assertNotIn("versions.yaml", report)
@@ -247,6 +256,51 @@ class Harness(unittest.TestCase):
         self.invoke(".git/hooks/pre-commit")
         self.assertIn("versions.yaml", json.loads(baseline.read_text()))
 
+    def test_previous_architecture_location(self):
+        check = (sys.executable, CHECK)
+        self.invoke(*check, "--accept-reviewed")
+        self.invoke("git", "add", ".")
+        self.invoke("git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "test: founding files")
+        baseline = self.root / ".git/rhai-governance.json"
+        accepted = json.loads(baseline.read_text())
+        previous = "gitops/01-enterprise-ai-platform/ARCHITECTURE.md"
+
+        def report(changes):
+            files = {**accepted, **changes}
+            baseline.write_text(json.dumps({name: digest for name, digest in files.items() if digest}))
+            return self.invoke(*check, code=REVIEW)
+        moved = report({ARCH: None, previous: accepted[ARCH]})
+        self.assertIn("changes since last acceptance", moved)
+        self.assertIn(f"Removed   {previous}", moved)
+        self.assertIn(f"Added     {ARCH}", moved)
+        self.assertNotIn("Unchanged", moved)
+        # Any other location, or a baseline without the catalog, cannot be trusted for a partial review.
+        for changes in ({ARCH: None}, {ARCH: None, "platform/ARCHITECTURE.md": accepted[ARCH]},
+                        {ARCH: None, "gitops/other/ARCHITECTURE.md": accepted[ARCH]},
+                        {ARCH: None, previous: accepted[ARCH], "versions.yaml": None}):
+            with self.subTest(changes=changes):
+                self.assertIn("full protected set", report(changes))
+        for changes in ({ARCH: None, previous: "invalid"}, {ARCH: None, previous: accepted[ARCH], "AGENTS.md": None}):
+            with self.subTest(changes=changes):
+                self.assertIn("Full owner review", report(changes))
+
+    def test_separate_checkouts(self):
+        # Each clone has its own baseline and hook. Linked worktrees would share the hook, so acceptance is refused there.
+        accept = f"'{sys.executable}' {CHECK} --accept-reviewed"
+        self.invoke(sys.executable, CHECK, "--accept-reviewed")
+        self.invoke("git", "add", ".")
+        self.invoke("git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "test: founding files")
+        kept = [(self.root / ".git" / name).read_bytes() for name in ("rhai-governance.json", "hooks/pre-commit")]
+        with tempfile.TemporaryDirectory() as tmp:
+            self.invoke("git", "clone", "-q", ".", f"{tmp}/clone")
+            self.assertIn("Full owner review", self.invoke("sh", "-c", f"cd '{tmp}/clone' && '{sys.executable}' {CHECK}", code=REVIEW))
+            Path(tmp, "clone/PROJECT.md").write_text("reviewed in the clone only")
+            self.invoke("sh", "-c", f"cd '{tmp}/clone' && {accept} && '{sys.executable}' {CHECK}")
+            self.invoke("git", "worktree", "add", "-q", f"{tmp}/linked")
+            self.assertIn("shared hook directory", self.invoke("sh", "-c", f"cd '{tmp}/linked' && {accept}", code=1))
+        self.assertEqual(kept, [(self.root / ".git" / name).read_bytes() for name in ("rhai-governance.json", "hooks/pre-commit")])
+        self.invoke(sys.executable, CHECK)
+
     def test_governance(self):
         # Install only in this throwaway repo with its own index and baseline.
         (self.root / ".claude").mkdir()
@@ -259,13 +313,17 @@ class Harness(unittest.TestCase):
         self.invoke("git", "add", "README.md")
         self.invoke(hook)
         for name in (".codex/hooks.json", ".cursor/mcp.json", "docs/decisions/9999-test.md",
-                     ".claude/settings.json", "gitops/AGENTS.md", ".mcp.json"):
+                     ".claude/settings.json", "gitops/AGENTS.md", ".mcp.json", "AGENTS.override.md", "demos/claude.md",
+                     ".claude/commands/x.md", "gitops/.cursor/rules/x.mdc", ".cursorrules"):
             file = self.root / name
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text("test")
+            self.invoke("git", "add", "-f", name)  # Git ignores personal tool settings, so only a forced add could publish them.
             self.assertIn(name, self.invoke(sys.executable, CHECK, code=REVIEW))
         self.invoke("git", "add", ".")
-        self.assertIn(".codex/hooks.json", self.invoke(hook, code=REVIEW))
+        report = self.invoke(hook, code=REVIEW)
+        for name in (".codex/hooks.json", "Added     gitops/AGENTS.md", "Added     AGENTS.override.md"):
+            self.assertIn(name, report)
 
     def test_retired_records_are_protected(self):
         record = self.root / "docs/decisions/retired/0001-example.md"
@@ -325,33 +383,87 @@ class Checkout(unittest.TestCase):
     def test_layout(self):
         self.structure()
         self.write(".env")  # Ignored by Git, so not part of the layout.
-        for home in ("gitops/05-ai-ops/example", "demos/ai-ops/gitops/example"):
-            self.write(f"{home}/component.yaml")
-            self.write(f"{home}/validate.sh")
-            self.write(f"{home}/tests/functional.sh")
+        for home in ("gitops/solutions/ai-ops/components/example", "demos/ai-ops/gitops/example"):
+            self.write(f"{home}/README.md")
+            self.write(f"{home}/operator/kustomization.yaml")
         self.write("demos/ai-ops/examples/run.sh")
-        self.write("deployment/scripts/example.sh")
+        for name in ("deploy.sh", "lib/example.sh", "commands/example.sh", "lib/ai-ops/example.sh", "tests/functional/example.sh", "tests/regression/example.sh"):
+            self.write(f"deployment/{name}")
+        (self.root / "deployment/deploy.sh").chmod(0o755)
         self.structure()
         for name, message in (
             ("deploy.sh", "deploy.sh is not an approved root entry"),
             ("scripts/deploy.sh", "scripts is not an approved root entry"),
             (".example/config", ".example is not an approved root entry"),
-            ("gitops/05-ai-ops/helper.sh", "gitops/05-ai-ops/helper.sh belongs in deployment/scripts/"),
-            ("demos/ai-ops/gitops/other/helper.sh", "demos/ai-ops/gitops/other/helper.sh belongs in deployment/scripts/"),
+            ("gitops/solutions/ai-ops/helper.sh", "gitops/solutions/ai-ops/helper.sh is not in a place for automation"),
+            ("gitops/solutions/ai-ops/components/example/validate.sh", "components/example/validate.sh is not in a place for automation"),
+            ("deployment/bootstrap/tests/functional.sh", "bootstrap/tests/functional.sh is not in a place for automation"),
+            ("deployment/helper.sh", "deployment/helper.sh is not in a place for automation"),
+            ("deployment/modules/kueue.sh", "deployment/modules/kueue.sh is not in a place for automation"),
+            ("demos/ai-ops/gitops/other/helper.sh", "demos/ai-ops/gitops/other/helper.sh is not in a place for automation"),
             ("demos/ai-ops/.gitkeep", "demos/ai-ops/.gitkeep is obsolete"),
-            (RETIRED[0] + "platform-example.yaml", "platform-example.yaml is outside bootstrap and the numbered modules"),
-            (RETIRED[1] + "README.md", "README.md is outside bootstrap and the numbered modules"),
+            (RETIRED[0] + "platform-example.yaml", "platform-example.yaml is outside the Platform and the approved solutions"),
+            (RETIRED[1] + "README.md", "README.md is outside the Platform and the approved solutions"),
+            ("gitops/02-ai-development-platform/README.md", "README.md is outside the Platform and the approved solutions"),
+            ("gitops/bootstrap/operator/namespace.yaml", "namespace.yaml is outside the Platform and the approved solutions"),
+            ("gitops/solutions/model-inference/README.md", "README.md is outside the Platform and the approved solutions"),
+            ("gitops/solutions/ai-ops/ARCHITECTURE.md", "gitops/solutions/ai-ops/ARCHITECTURE.md is not protected"),
         ):
             with self.subTest(name=name):
                 path = self.write(name)
                 self.finds(message)
                 path.unlink()
+        other = self.write("deployment/commands/other.sh")
+        other.chmod(0o755)
+        self.finds("deployment/commands/other.sh is executable, but deployment/deploy.sh is the only command")
+        other.unlink()
         for old in RETIRED:
             with self.subTest(reference=old):
                 path = self.write("docs/note.md", f"Register it in `{old}`.\n")
                 self.finds(f"docs/note.md still refers to {old}, which no longer exists")
                 path.unlink()
+        # Earlier layouts, which only the migration section of the deployment guide may still name.
+        for name, text, old in (
+            ("docs/note.md", "See gitops/platform/infrastructure/compute/kueue.", "gitops/platform/infrastructure"),
+            ("docs/note.md", "See gitops/01-enterprise-ai-platform/README.md.", "01-enterprise-ai-platform"),
+            ("demos/ai-ops/NOTES.md", "Reuse 05-ai-ops.", "05-ai-ops"),
+            ("docs/note.md", "See deployment/modules/kueue.sh.", "deployment/modules"),
+            ("deployment/commands/example.sh", "# gitops/platform/model-services/mlflow", "gitops/platform/model-services"),
+            ("docs/note.md", "Write an `application.yaml`.", "application.yaml"),
+            ("gitops/solutions/ai-ops/components/example/NOTES.md", "Resources live in `manifests/`.", "manifests/"),
+            ("docs/note.md", "Describe it in `component.yaml`.", "component.yaml"),
+            ("docs/note.md", "See deployment/profiles/README.md.", "deployment/profiles"),
+            ("docs/note.md", "Run deployment/scripts/deploy.sh.", "deployment/scripts"),
+            ("docs/note.md", "Run gitops/bootstrap/bootstrap.sh.", "gitops/bootstrap"),
+        ):
+            with self.subTest(reference=old):
+                path = self.write(name, text + "\n")
+                self.finds(f"{name} still refers to {old}, which ADR 0012 or 0020 retired")
+                path.unlink()
         self.structure()
+
+    def test_instructions(self):
+        """The root AGENTS.md is the only instruction file, and it leads to every guide."""
+        for name in ("gitops/AGENTS.md", "deployment/AGENTS.md", "docs/agents.override.md", "demos/ai-ops/CLAUDE.md",
+                     ".claude/agents/x.md", ".claude/CLAUDE.md", ".cursor/rules/x.mdc", "deployment/.codex/config.toml"):
+            with self.subTest(name=name):
+                path = self.write(name)
+                self.run_in("git", "add", "-f", name)  # Git ignores some of them, so only a forced add could publish them.
+                self.finds(f"{name} would add agent instructions or tool settings")
+                path.unlink()
+        rules = self.root / "AGENTS.md"
+        text = rules.read_text(encoding="utf-8")
+        for guide in ("gitops/README.md", "deployment/README.md", "demos/README.md", "CONTRIBUTING.md"):
+            with self.subTest(guide=guide):
+                rules.write_text(text.replace(f"({guide}", "(README.md"), encoding="utf-8")
+                self.finds(f"AGENTS.md does not say when to read {guide}")
+        rules.write_text(text, encoding="utf-8")
+        self.edit("gitops/README.md", "## Place a component\n", "## Another title\n")
+        self.finds("AGENTS.md links to a missing section: gitops/README.md#place-a-component")
+        self.edit("gitops/README.md", "## Another title\n", "## Place a component\n")
+        self.structure()
+        rules.unlink()
+        self.structure(code=1)
 
     def next_number(self):
         return re.search(r"next available number is (\d{4})", (self.root / "PROJECT.md").read_text(encoding="utf-8")).group(1)
@@ -431,8 +543,8 @@ class Checkout(unittest.TestCase):
 
     def test_scenario_selection(self):
         # Every requested name must run, and a helper function or an unknown name must fail, alone or beside a valid one.
-        preflight, components, bootstrap = ("deployment/scripts/test-preflight.sh", "deployment/scripts/test-components.sh",
-                                            "gitops/bootstrap/tests/test-bootstrap.sh")
+        preflight, components, bootstrap = (
+            f"deployment/tests/regression/{name}.sh" for name in ("preflight", "components", "bootstrap"))
         special = ("rerun", "no-env", "no-tool", "unknown-environment", "bad-catalog", "bad-subscription",
                    "gate-proceeds", "gate-blocked", "gate-review")
         output = self.run_in("bash", preflight, "fresh", *special, "unknown-scenario", code=1)
@@ -457,16 +569,15 @@ class Checkout(unittest.TestCase):
         oc = self.bin / "oc"
         oc.write_text("#!/bin/sh\nexit 0\n")
         oc.chmod(0o755)
-        calls = self.root.parent / "calls"
-        suites = {"components": "deployment/scripts/test-components.sh", "bootstrap": "gitops/bootstrap/tests/test-bootstrap.sh",
-                  "preflight": "deployment/scripts/test-preflight.sh", "harness": ".agents/tools/test-harness.py"}
+        calls, busy = self.root.parent / "calls", self.root.parent / "busy"  # A suite fails if another one still runs.
+        suites = {name: f"deployment/tests/regression/{name}.sh" for name in ("components", "bootstrap", "preflight")}
+        suites["harness"] = ".agents/tools/test-harness.py"
         for name, path in suites.items():
             if name == "harness":
-                self.write(path, f"import sys\nopen({str(calls)!r}, 'a').write(' '.join(['harness', *sys.argv[1:]]) + '\\n')\n")
+                self.write(path, f"import os, sys, time\nos.mkdir({str(busy)!r})\ntime.sleep(0.1)\nos.rmdir({str(busy)!r})\nopen({str(calls)!r}, 'a').write(' '.join(['harness', *sys.argv[1:]]) + '\\n')\n")
             else:
-                self.write(path, f"echo '{name}' \"$@\" >>'{calls}'\necho 'ok   first'\necho '1 scenarios'\n")
-        contract = self.write("deployment/scripts/validate-components.sh", "#!/bin/sh\nexit 0\n")
-        contract.chmod(0o755)
+                self.write(path, f"mkdir '{busy}' || exit 1\nsleep 0.1\nrmdir '{busy}'\necho '{name}' \"$@\" >>'{calls}'\necho 'ok   first'\necho '1 scenarios'\n")
+        self.write("deployment/commands/check-components.sh", "exit 0\n")
 
         def level(*args, code=0):
             calls.write_text("")

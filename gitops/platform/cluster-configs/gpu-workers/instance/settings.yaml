@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gpu-workers
+  namespace: openshift-machine-api
+data:
+  # The deployment combines these with the network, image and identity settings of the cluster’s own workers.
+  instanceType: g7e.2xlarge
+  volumeGiB: "200"
+  # Kueue flavors and node checks select on this label.
+  accelerator: nvidia-rtxpro6000
+  # Only workloads that tolerate this taint run on the GPU workers.
+  taint: nvidia-gpu-only

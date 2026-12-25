@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner as part of the founding baseline recorded on 2026-12-23.
 
-**Last amended** — 2026-12-24. The owner approved living ADRs with the one-time alignment of existing decisions, and a separate directory for retired records with checks of the index.
+**Last amended** — 2026-12-24. The owner approved living ADRs and a separate directory for retired records.
 
 ## Context
 

@@ -1,0 +1,18 @@
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: rhods-operator
+  namespace: redhat-ods-operator
+  annotations:
+    # The platform needs these APIs. Validation notices if a later build no longer brings one.
+    rhai-demo/required-apis: >-
+      datascienceclusters.datasciencecluster.opendatahub.io
+      dscinitializations.dscinitialization.opendatahub.io
+spec:
+  name: rhods-operator
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  channel: stable-3.6
+  installPlanApproval: Manual
+  # The approved build. OLM starts here, and a deployment approves an InstallPlan for this build only.
+  startingCSV: rhods-operator.3.6.0

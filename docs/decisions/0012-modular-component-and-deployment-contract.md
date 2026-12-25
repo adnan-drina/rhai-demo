@@ -1,95 +1,69 @@
 # 0012 · Modular component and deployment contract
 
-**Status** — Accepted by the project owner on 2026-12-23 in the component contract review and request to document the Platform inventory, dependencies and Red Hat alignment.
+**Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-24. The owner approved applying the component contract regardless of module count, direct Application registration with its synchronization defaults in Task 002, in Task 003 the wording that records which parts are implemented, the entry points in `deployment/scripts/`, and in Task 005 Operators that bring others along and registration inside the component directory.
+**Last amended** — 2026-12-24. The owner approved refocusing this record on the enduring contract, consolidating ADR 0005 on GitOps profiles into it, and the refinements of Task 005.1 on composition, readiness, revisions, the unified deployment interface and independently selected solutions. After the independent review it also requires the complete Platform below every solution, mandatory functional tests and published inputs.
 
 ## Context
 
-Profiles share services on one cluster. Agents need a consistent way to discover dependencies, deploy a component once, verify it and maintain it without disrupting other consumers. Implementation must preserve [single ownership](0005-gitops-and-profiles.md) and [Red Hat lifecycle alignment](0011-red-hat-product-alignment-and-lifecycle-management.md).
+Several profiles and demos share one cluster. Overlapping desired state causes competing reconciliation and accidental pruning. People and agents need one way to deploy a component once, verify it and maintain it without disrupting other consumers.
 
 ## Decision
 
-Use this contract for independently deployable components in every [reusable module](../../gitops/README.md) and in [demo-specific components](../../demos/README.md#deployable-examples). A component owns a distinct operational responsibility. The [Platform inventory and graph](../../gitops/01-enterprise-ai-platform/ARCHITECTURE.md) define the initial deployment. Bootstrap establishes GitOps before the first managed Application and has its own lifecycle.
+Compose every deployment from independent components. This contract applies to the [Platform and every solution](0021-enterprise-ai-platform-and-capability-modules.md), here called modules, and to the components of a demo. [Bootstrap](0009-bash-first-automation.md) establishes GitOps first. It has its own lifecycle and stays outside the ApplicationSets that it enables. The [GitOps guide](../../gitops/README.md#place-a-component) describes the layout and the manifests, the [deployment guide](../../deployment/README.md) the procedure.
 
-### Identity and layout
+### Components
 
-Use a stable, globally unique `<module>-<component>` ID for the descriptor, Application name, dependency references, profile selections and validation output. Keep sequence numbers, releases and environments out of the ID. Each component has one Argo CD Application. Each managed resource has one owner.
+- **Declarative and self-contained.** Manifests, a registration and a README make a complete component. It renders on its own, every manifest in it is reachable, and it contains nothing that runs.
+- **Clear boundary.** One component has one operational responsibility and one Argo CD Application. Installing an Operator and configuring its product are separate parts, so each can have its own gate where the product needs that.
+- **Stable identity.** A globally unique ID names the Application, the entry in the dependency graph and the validation result. It never depends on a directory, sequence number, release or environment.
+- **No custom script by default.** Add a step only for a requirement that native capabilities and the shared checks cannot meet. It lives [under `deployment/`](0020-repository-layout-and-component-ownership.md), and the component README justifies it. [ADR 0024](0024-prefer-supported-native-capabilities.md) applies.
 
-The MLflow example uses the layout in [ADR 0020](0020-repository-layout-and-component-ownership.md). The module number is for navigation only.
+### Ownership
 
-```text
-gitops/01-enterprise-ai-platform/model-services/mlflow/
-    README.md             architecture, product alignment, operation
-    component.yaml        identity and direct dependencies
-    application.yaml      Argo CD registration
-    manifests/            desired state
-        kustomization.yaml
-        <resource>.yaml
-        features/         optional
-    validate.sh
-    preflight.sh          optional
-    configure.sh          optional
-    tests/functional.sh   optional
-```
+- **Every resource that Git manages has exactly one owner** across all stages, modules, demos and the bootstrap. API group, kind, namespace and name identify it. A profile reuses a component and never creates a second owner.
+- **A shared resource has one component that declares all of its configuration.** A new capability changes it inside that component. The [Platform architecture](../../gitops/platform/ARCHITECTURE.md#shared-resource-ownership) assigns the shared resources.
+- **What an Operator generates belongs to that Operator.** Git configures it through the Operator’s own resources.
+- **Retirement, replacement and transfer of ownership are explicit lifecycle operations** with owner approval, a handoff and a way back.
 
-Keep desired state in `manifests/` and follow the [GitOps rules](../../gitops/AGENTS.md). Use one YAML file per resource. Add overlays only for real variants and Kustomize components only for optional features. Keep [operational automation](../../deployment/scripts/AGENTS.md) in the owning module.
+Never change another component’s resource with a hook, a Job, a script or a second Application. Never ignore differences, because that hides drift. A field that an Operator or a documented Red Hat procedure must write at run time is a valid exception. Keep it narrow and [listed](../../deployment/README.md#what-the-scripts-add).
 
-### Dependencies and profiles
+### Composition and profiles
 
-`component.yaml` is project metadata. Exclude it and `application.yaml` from the Kustomize render. The initial schema has exactly two required fields.
+Each module has one ApplicationSet. Kustomize overlays select its components in cumulative stages, and the ApplicationSet generates their Applications. Nobody writes an Application by hand.
 
-```yaml
-name: platform-mlflow
-requires:
-  - platform-rhoai-core
-  - platform-object-storage
-```
+- **A stage keeps everything from the earlier ones.** It adds components or gives an earlier one another configuration, through ordinary Kustomize patches or overlays inside that component. The component keeps its Application, its resources and its owner. The change is intentional, visible in review and affects only clusters at that stage.
+- **Applications and resources never disappear by accident.** Neither the ApplicationSet nor an Application deletes or prunes. Changing the sync policy, finalizer or generator that ensure this needs owner approval. Leaving something out never authorizes its removal.
+- **A profile is complete at a named stage.** The two Platform profiles share one ApplicationSet.
+- **A solution is selected by itself.** Its ApplicationSet arrives with its first component and never repeats a component of the Platform. No stage selects a component of another module.
+- **Dependencies point one way.** Solutions build on the complete Platform with governed model access, and demos on both. The Platform never depends on a solution or a demo, and no module depends on a demo.
 
-List only direct component IDs that must be ready before deployment. Use `requires: []` for a root. Check environment prerequisites separately. Profiles select components and determine which are mandatory. Every complete deployment includes the `openshift-ai-foundation` selection. A targeted component operation does not certify the full Platform.
+### Dependencies and readiness
 
-Resolve transitive dependencies once per ID. Reject missing or duplicate IDs, cycles and dependencies from reusable modules to demos. Platform must stand alone. New cross-module dependencies require [owner approval](0007-architectural-authority.md). An Operator can install others with it. Its Subscription then lists every accompanying build in the annotation `rhai-demo/installs-with`. Deployment shows the whole InstallPlan for review and refuses it if any build differs.
+A protected graph is the only place that lists dependencies between components. Each prerequisite is in an earlier stage. A dependency between solutions needs [owner approval](0007-architectural-authority.md).
 
-If an installation cannot wait for a dependency to be ready, review the contract before introducing a second dependency mechanism.
+| Term | Means |
+| --- | --- |
+| **Deployed** | The intended configuration is applied, and everything runs that needs no GPU |
+| **Ready** | Infrastructure, capacity and services are operational |
+| **Validated** | The intended user outcome was demonstrated |
 
-### Deployment and evidence
+A stage starts only when the earlier ones are deployed. Paused GPU capacity does not prevent that, but it never counts as ready. Nothing of a next profile starts until the one before is ready and validated, and nothing of a solution or demo until the complete Platform is. This also holds when an existing Application is adopted and when an interrupted deployment continues. The order in which Applications are created proves none of this, and progressive syncs of ApplicationSets are a Technology Preview and not used.
 
-Use one shared Bash deployment entry point and one shared validation entry point. Components supply checks without individual deployment scripts. [deploy.sh](../../deployment/scripts/deploy.sh) and [validate.sh](../../deployment/scripts/validate.sh) implement the `--component` form. The `--profile` form is planned.
+### Deployment and lifecycle
 
-```bash
-./deployment/scripts/deploy.sh --profile openshift-ai-foundation
-./deployment/scripts/deploy.sh --component platform-mlflow
-./deployment/scripts/deploy.sh --profile enterprise-rag --plan
-./deployment/scripts/validate.sh --component platform-mlflow --readiness
-./deployment/scripts/validate.sh --profile openshift-ai-foundation
-```
-
-1. **Plan.** Select a profile or component, resolve the graph and show the ordered plan without writes. Check rendered resource identities across the selection. Reuse shared Applications. Removing a selection never authorizes an uninstall.
-2. **Preflight.** Verify the environment, ownership, permissions and lifecycle evidence. Run optional read-only component preflight checks before its first write. For live calls, enforce the project cluster and identity guard.
-3. **Reconcile.** Find each Application through its component’s directory and register it directly, in dependency order. App of Apps and ApplicationSet are deferred. Applications synchronize and self-heal automatically and never prune by default. Removal is an explicit lifecycle operation. Let Argo CD apply Kustomize desired state. Keep deployment idempotent. Use an optional runtime configuration step only when the supported procedure requires it. Document its timing, side effects and safe rerun behavior. Never wait for a condition that this step must first establish.
-4. **Gate dependents.** Verify the intended Git revision and sync state, then run the component's read-only `validate.sh --readiness`. Require usable APIs, services and backing resources. Retry pending checks within a bounded timeout. Failure or timeout blocks affected dependents.
-5. **Validate.** Run each selected component's read-only `validate.sh` and the profile checks. Prove the intended user outcome separately where writes are necessary. Document test identity, side effects, cleanup and evidence. Verify shared components still serve existing profiles after changes.
-
-Exit 0 means pass, 1 means failure and 2 means pending. Comprehensive validation may also report warnings with 2. Only readiness exit 0 releases dependents. Report reconciliation, readiness and functional evidence separately.
-
-### Documentation and lifecycle
-
-Every component README covers purpose, architecture, dependencies, product alignment, configuration, deployment, readiness and validation, operations and lifecycle, recovery and removal, known limitations and references.
-
-Follow the [platform lifecycle review](../../CONTRIBUTING.md#platform-lifecycle) from selection through retirement. Each component owner maintains a **Product alignment** section. Compare installation, configuration, operation, maintenance, upgrade, recovery and removal with the official Red Hat guidance for the installed and proposed releases. Use one row per applicable recommendation or requirement.
-
-| Procedure or setting | Red Hat guidance and section link | Project choice and Git path | Evidence and review date | Alignment or deviation ID |
-| --- | --- | --- | --- | --- |
-| Example topic | Release-specific recommendation | Actual implementation | Check and result | Pending, aligned or deviation |
-
-Record product and support status, Git version pin, channel and update strategy where applicable, observed version, compatibility, support deadline and review date. Recheck when versions, recommendations or behavior change. Keep previews and upstream integrations explicit. If guidance is missing or unclear, mark the item pending and pause the affected rollout.
-
-**Document every deviation**, including departures from recommendations. In the component README record an ID, official source and recommendation, actual difference, rationale, affected profiles, risk and support impact, mitigation, validation, recovery, owner approval reference and date, and review or removal condition. Obtain explicit owner approval before implementing an exception. Link ongoing limitations from [BACKLOG.md](../../BACKLOG.md). Approval cannot confer vendor support.
+- **Use one interface for every module.** People name the Platform, a solution, profile, stage or component, never a path. `platform` stands for the complete Platform. As long as Git cannot deploy a part of it, the command names that part and does not report completion. The commands separate reading from writing: preflight, plan, status and validation change nothing. Deployment includes configuration and readiness checks. Functional tests write test data, so they run only on request.
+- **Validated needs evidence.** The Platform architecture names the mandatory functional tests of each profile. A profile, solution or demo counts as validated only if every one of them ran and showed its result. A missing, skipped or incomplete test is never a pass, and a stage or component alone validates nothing.
+- **Plan and check before the first write.** Verify the cluster and user, prerequisites, permissions and existing owners. A person approves each Operator build, takeover, removal and GPU expenditure by name. Starting a deployment approves none of them.
+- **Deploy idempotently.** An interrupted deployment continues with the same command.
+- **Follow one intended revision.** The ApplicationSet and every selected Application must target it and must have reconciled its commit. Mixed revisions never pass. Everything that decides about a deployment, including new files and the automation, must match that commit. Only a read-only plan accepts unpublished work. A solution follows the same revision as the Platform below it. [ADR 0017](0017-git-workflow-and-demo-releases.md) distinguishes a release from a temporary pin.
+- **Validation is mandatory. Automation for one component is exceptional.** Checks are read-only, and a state that they do not know is never a pass. They verify the APIs that the platform requires, independently of what an installed build declares. Functional tests demonstrate user outcomes separately.
+- **Every component records its [product alignment](0011-red-hat-product-alignment-and-lifecycle-management.md)** in its README and follows the [lifecycle review](../../CONTRIBUTING.md#platform-lifecycle) from selection to retirement. A deviation needs owner approval first.
 
 ## Consequences
 
-- The offline check [validate-components.sh](../../deployment/scripts/validate-components.sh) must verify IDs, required files and README sections, Application names, paths and placement, graph validity, agreement of `requires` with the protected Platform graph, Bash syntax, Kustomize renders, manifest inclusion and unique resource ownership. Verification of profile references is planned with `--profile`.
-- Human review evaluates the actual configuration and operational evidence. A successful render or healthy Application alone cannot establish product alignment.
-- Changes to component ownership, dependencies or lifecycle must update the inventory, graph and affected evidence together. Protect retained state and check all consumers before an approved removal.
+- An [offline check](../../CONTRIBUTING.md#component-check) enforces the contract. It cannot judge whether a configuration is right, so people review that. A successful render or a healthy Application does not establish product alignment.
+- Adding a profile reuses the Applications and owners that exist. Before an approved removal, check all consumers and protect retained state.
+- Changes to ownership, dependencies or lifecycle update the inventory, graph, stages and evidence together.
 
 [Current decisions and approval process](../../PROJECT.md)

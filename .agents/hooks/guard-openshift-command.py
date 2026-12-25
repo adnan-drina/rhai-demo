@@ -11,9 +11,13 @@ from typing import Any, Iterable
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMAND_KEYS = {"cmd", "command", "shellCommand", "shell_command"}
+# deploy.sh is the only command. The others are its parts, and the names of the checkout before the restructuring.
+# Help and the preflight run without a login, because the preflight reports a missing one itself.
 LIVE = re.compile(
-    r"(?:^|[\s;&|(`])(?:[^\s;&|]*/)?"
-    r"(?:(?:oc|kubectl)\s+(?!kustomize\b|version\s+--client\b)|(?:deploy|validate|bootstrap)\.sh\b)"
+    r"(?:^|[\s;&|(`])(?!(?:\S*/)?deployment/tests/regression/[\w-]+\.sh\b)(?:[^\s;&|]*/)?"
+    r"(?:(?:oc|kubectl)\s+(?!kustomize\b|version\s+--client\b)"
+    r"|deploy\.sh\b(?!\s+(?:help|preflight)\b)|(?:validate|bootstrap)\.sh\b"
+    r"|commands/(?:apply|apply-stages|gpu|status|step|validate-bootstrap)\.sh\b)"
 )
 OVERRIDE = re.compile(r"(?:^|\s)(?:KUBECONFIG=|--(?:kubeconfig|context|cluster|user|server|token|as|as-group)(?:=|\s)|-s(?:=|\s))")
 
@@ -154,7 +158,7 @@ def main():
     if OVERRIDE.search(text):
         block("Use the verified OpenShift context without inline target or identity overrides.")
     try:
-        subprocess.run(["bash", "-c", "source deployment/scripts/lib.sh && load_env && check_oc_logged_in"],
+        subprocess.run(["bash", "-c", "source deployment/lib/guard.sh && load_env && check_oc_logged_in"],
                        cwd=ROOT, timeout=20, check=True, stdout=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError):
         block("OpenShift command blocked. Check this checkout’s .env and active login.")

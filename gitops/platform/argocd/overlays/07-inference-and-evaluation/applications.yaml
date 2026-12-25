@@ -1,0 +1,10 @@
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: platform-evaluation
+    path: gitops/platform/components/evalhub/instance
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: platform-inference-services
+    path: gitops/platform/cluster-configs/hardware-profiles/instance

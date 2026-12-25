@@ -1,41 +1,50 @@
 # 0020 · Repository layout and component ownership
 
-**Status** — Accepted by the project owner on 2026-12-23 and revised at the owner’s request before baseline acceptance to centralize components under `gitops/`.
+**Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-24. The owner approved separating the repository layout from the current module inventory, the explicit root layout and file placement, and in Task 005 self-contained components.
+**Last amended** — 2026-12-24. The owner approved consolidating ADR 0004 on demonstrations into this record, separating desired state from operational automation, and the layout with `platform/`, `solutions/` and the bootstrap under `deployment/`.
 
 ## Context
 
-A single GitOps directory makes reusable desired state easy to find. People and agents should be able to understand and maintain a component without searching unrelated directories. A central list of registrations would be a second tree to keep in step.
+A single GitOps directory makes reusable desired state easy to find. People and agents should be able to understand and maintain a component without searching unrelated directories. One enterprise scenario can use services from several areas. Numbered directories side by side suggested an order that does not exist. Bundling each service with its first demo would force later demos to install unrelated software or duplicate resources. Scripts between the manifests hide what is declared and make people look for the right command.
 
 ## Decision
 
-Use four visible root directories. Besides them the root holds only the existing guides, the version catalog, the environment template and hidden tooling. Any other root file or directory needs explicit owner approval. The harness holds the exact list.
+Use four visible root directories. Any other root file or directory needs explicit owner approval, apart from the project guides, the version catalog, the environment template and hidden tooling.
 
 | Directory | Responsibility |
 | --- | --- |
-| [gitops/](../../gitops/README.md) | Bootstrap and the numbered reusable modules, nothing else |
-| [demos/](../../demos/README.md) | One directory per scenario with its walkthrough, example source code, fixtures and demo-specific components |
-| [deployment/](../../deployment/README.md) | Environment definitions, profile selections, the deployment and validation entry points and shared scripts |
+| [gitops/](../../gitops/README.md) | Desired state and documentation of the Platform and the solutions, nothing else |
+| [demos/](../../demos/README.md) | One directory per scenario with everything that only this scenario needs |
+| [deployment/](../../deployment/README.md) | Environment definitions, the bootstrap and all automation for deployment, configuration, validation and testing |
 | [docs/](../) | Decision records and supporting documentation |
 
-Place reusable components directly under their owning [numbered GitOps modules](../../gitops/README.md#reusable-ai-modules). Numbers guide navigation only. Keep them out of component IDs, Application names and dependency declarations. The [Platform graph](../../gitops/01-enterprise-ai-platform/ARCHITECTURE.md#dependency-graph) and direct `requires` entries determine deployment order. Enterprise AI Platform remains mandatory and independently deployable.
+The three parts with a lifecycle of their own are visible in the paths:
 
-Keep [scenario-specific components](../../demos/README.md#deployable-examples) in `demos/<scenario>/gitops/<component>/`. A reusable module must never depend on a demo. Establish the reconciler separately under `gitops/bootstrap/`.
+| Path | Holds |
+| --- | --- |
+| `gitops/platform/` | [Enterprise AI Platform](../../gitops/platform/README.md) with its protected architecture and integrated model inference |
+| `gitops/solutions/<solution>/` | One directory for each [approved solution](0021-enterprise-ai-platform-and-capability-modules.md#solutions), laid out like the Platform |
+| `deployment/bootstrap/` | The [bootstrap](0009-bash-first-automation.md) of OpenShift GitOps |
 
-### A component is self-contained
+`platform/` is the directory. The product-facing name is Enterprise AI Platform, which its ApplicationSet `enterprise-ai-platform` carries. Directories of modules have no numbers, because the layers are no sequence. Deployment stages and decision records keep theirs.
 
-**Everything required to understand, deploy, validate and operate a component belongs in its own directory.** The [component contract](0012-modular-component-and-deployment-contract.md#identity-and-layout) names the files.
+**Reusable capabilities stay separate from demonstrations.** A reusable component belongs to the [module](0021-enterprise-ai-platform-and-capability-modules.md) that owns the capability. Walkthroughs, source code, fixtures and components of one scenario stay with that demo. They follow the same [component contract](0012-modular-component-and-deployment-contract.md). A reusable module never requires a demo.
 
-- `application.yaml` beside `component.yaml` is the only registration. Its `spec.source.path` is the component’s `manifests/` directory or a selected overlay inside it. There is no second index, copy, wrapper or symbolic link.
-- Keep the Application, metadata, scripts and documentation outside the Kustomize render.
-- Shared libraries and the deployment and validation entry points stay in `deployment/scripts/`. [ADR 0009](0009-bash-first-automation.md) places the scripts.
-- Create a directory together with its first component. Add no placeholders.
+**Desired state is separate from operational automation.**
 
-Move a file rather than leaving a wrapper or alias at its old path. Keep a `.gitkeep` only in a directory that is intentionally empty.
+> GitOps components are declarative and self-contained. Each component owns its desired state and documentation. Deployment, operational automation and testing belong under `deployment/`. Shared tooling provides a consistent interface across all modules. Component-specific automation is exceptional and must be justified.
+
+The same separation applies to the GitOps components of a demo. The checks and tools for contributors and agents stay in `.agents/`. `deployment/` never repeats the hierarchy of components.
+
+**A component is self-contained.** Its manifests, its guide and the instructions to deploy, check, operate and remove it are in its own directory. Its registration in the owning module and a justified step under `deployment/` are the only entries elsewhere. There is no repository-wide index, copy, wrapper or symbolic link.
+
+**Components follow product responsibility and lifecycle.** Name them after the product that an administrator knows. A dependency that only one component uses stays with it. Shared infrastructure and capabilities with a lifecycle of their own are separate components. Do not split further.
+
+The [GitOps guide](../../gitops/README.md#place-a-component) and the [deployment guide](../../deployment/README.md#what-is-where) show where each file goes. The groups within a module follow Red Hat’s [ai-accelerator](https://github.com/redhat-ai-services/ai-accelerator) reference.
 
 ## Consequences
 
-The [module boundaries](0021-enterprise-ai-platform-and-capability-modules.md) can evolve without changing the root layout. Preserve [single ownership](0005-gitops-and-profiles.md), [Kustomize delivery](0008-kustomize-first-gitops.md), [Bash automation](0009-bash-first-automation.md) and the [component contract](0012-modular-component-and-deployment-contract.md). The governance check protects the Platform architecture and shared cluster guard.
+The module boundaries can evolve without changing the root layout. Retrieval, for example, can serve both RAG and agents. Move a file rather than leaving an alias at its old path, and create a directory together with its first content.
 
 [Current decisions and approval process](../../PROJECT.md)

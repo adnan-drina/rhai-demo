@@ -38,7 +38,7 @@ run() {
 
 shell_syntax() { git ls-files -z --cached --others --exclude-standard '*.sh' | { code=0; while IFS= read -r -d '' file; do [[ ! -f $file ]] || bash -n "$file" || code=1; done; exit "$code"; }; }
 python_syntax() { python3 -B -c 'import ast, sys; [ast.parse(open(p, encoding="utf-8").read(), p) for p in sys.argv[1:]]' .agents/hooks/*.py .agents/tools/*.py; }
-bootstrap_renders() { local dir; for dir in gitops/bootstrap/manifests/*/ gitops/bootstrap/tests/smoke-test/manifests/; do oc kustomize "$dir" >/dev/null || return 1; done; }
+bootstrap_renders() { local dir; for dir in deployment/bootstrap/*/ deployment/tests/functional/bootstrap-smoke-test/manifests/; do oc kustomize "$dir" >/dev/null || return 1; done; }
 # git grep exits 1 when it finds nothing. Any higher code means that it could not search.
 whitespace() { local code=0; git grep --untracked -nIE '[[:blank:]]+$|^(<<<<<<<|>>>>>>>) ' || code=$?; ((code == 1)); }
 
@@ -47,7 +47,7 @@ run "Bash syntax" shell_syntax
 run "Python syntax" python_syntax
 run "Whitespace and conflict markers" whitespace
 run "Bootstrap manifests" bootstrap_renders
-run "Component contract" ./deployment/scripts/validate-components.sh
+run "Component contract" bash deployment/commands/check-components.sh
 
 # suite <name> [<scenario>...]
 suite() {
@@ -55,24 +55,21 @@ suite() {
     shift
     case "$name" in
         harness) python3 -B .agents/tools/test-harness.py "$@" ;;
-        preflight) bash deployment/scripts/test-preflight.sh "$@" ;;
-        bootstrap) bash gitops/bootstrap/tests/test-bootstrap.sh "$@" ;;
-        components) bash deployment/scripts/test-components.sh "$@" ;;
+        preflight) bash deployment/tests/regression/preflight.sh "$@" ;;
+        bootstrap) bash deployment/tests/regression/bootstrap.sh "$@" ;;
+        components) bash deployment/tests/regression/components.sh "$@" ;;
     esac
 }
-# The suites are independent, so they run at the same time. A passing suite prints one line, a failing one its failures.
-pids=() start=$SECONDS
-for i in ${suites[@]+"${!suites[@]}"}; do
+# Each suite already runs about as many scenarios at once as a computer has cores, so the suites follow each other. Together they compete for the
+# processor, and scenarios with a time limit fail for no other reason. A passing suite prints one line, a failing one its failures.
+for item in ${suites[@]+"${suites[@]}"}; do
+    start=$SECONDS
     # shellcheck disable=SC2086
-    { code=0; suite ${suites[i]} >"$work/$i" 2>&1 || code=$?; echo "$((SECONDS - start)) s" >"$work/$i.time"; exit "$code"; } &
-    pids[i]=$!
-done
-for i in ${suites[@]+"${!suites[@]}"}; do
-    if wait "${pids[i]}"; then
-        echo "Passed: ${suites[i]} · $(grep -E '^[0-9]+ scenarios$|^Ran [0-9]+ tests' "$work/$i" | sed 's/ in .*//') · $(cat "$work/$i.time")"
+    if suite $item >"$work/suite" 2>&1; then
+        echo "Passed: $item · $(grep -E '^[0-9]+ scenarios$|^Ran [0-9]+ tests' "$work/suite" | sed 's/ in .*//') · $((SECONDS - start)) s"
     else
-        grep -v '^ok ' "$work/$i" >&2 || true
-        echo "FAILED: ${suites[i]} regression tests" >&2
+        grep -v '^ok ' "$work/suite" >&2 || true
+        echo "FAILED: $item regression tests" >&2
         failed=true
     fi
 done

@@ -1,0 +1,23 @@
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: cluster-observability-operator
+  namespace: openshift-cluster-observability-operator
+  annotations:
+    # The platform needs these APIs. Validation notices if a later build no longer brings one.
+    rhai-demo/required-apis: >-
+      monitoringstacks.monitoring.rhobs
+      thanosqueriers.monitoring.rhobs
+      servicemonitors.monitoring.rhobs
+      perses.perses.dev
+      persesdashboards.perses.dev
+      persesdatasources.perses.dev
+      uiplugins.observability.openshift.io
+spec:
+  name: cluster-observability-operator
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  channel: stable
+  installPlanApproval: Manual
+  # The approved build. OLM starts here, and a deployment approves an InstallPlan for this build only.
+  startingCSV: cluster-observability-operator.v1.5.8

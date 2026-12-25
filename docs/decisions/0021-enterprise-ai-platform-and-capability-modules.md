@@ -1,42 +1,89 @@
-# 0021 · Enterprise AI Platform and capability modules
+# 0021 · Enterprise AI Platform and independently deployable solutions
 
-**Status** — Accepted by the project owner on 2026-12-23 in the request to group model lifecycle under Platform and give AI Development its own module. Local baseline acceptance remains separate.
+**Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-24. The owner approved two Platform profiles in place of three layers, and the boundary between baseline qualification and advanced evaluation, in Task 005.
+**Last amended** — 2026-12-24. The owner approved two layers, Platform and Solutions, with governed model inference as an integrated part of the Platform. This replaces five peer modules. The complete, validated Platform is the prerequisite of every solution. ADR 0001 on the shared Platform is consolidated here.
 
 ## Context
 
-Every team needs governed models. Cluster operators need to investigate issues independently of the tools used to build applications or run application agents. A model can change more often than the cluster that serves it. The developer portal, workspaces and coding assistants can serve several projects, while the example order service belongs to one walkthrough.
+The demonstrations share infrastructure and controls, and every team needs governed models. Five modules side by side hid that one of them carries the others and already delivers a complete result. Each demonstration must also work independently for its own audience. A model can change more often than the cluster that serves it. Cluster operators need to investigate issues independently of the tools used to build applications or run agents.
 
 ## Decision
 
-Follow the [repository layout](0020-repository-layout-and-component-ownership.md). Organize [reusable modules](../../gitops/README.md) by ownership. Enterprise AI Platform supplies shared services. Each optional module addresses a distinct user need.
+> The Enterprise AI Platform delivers governed model inference out of the box and provides a shared foundation for independently deployable enterprise AI solutions.
 
-| Module | Owns | Evidence of success |
+| Layer | What it is | Selection |
 | --- | --- | --- |
-| 01 Enterprise AI Platform | Hardware, AI infrastructure, inference and model services, governance, observability and the model lifecycle | An approved model serves authorized requests through MaaS. Unauthorized calls fail. |
-| 02 AI Development Platform | Developer portal, workspaces, coding assistants, templates and delivery integrations | A developer can make, test and submit a change for review. |
-| 03 Enterprise Data | Authorized ingestion, retrieval, customization, application guardrails and advanced evaluation, including RAG, custom datasets and adversarial tests | An answer cites permitted evidence and respects revocation. |
-| 04 Agentic AI | Isolated runtimes, identities, tool access, collaboration and agent evaluation | Delegated actions are traceable and unauthorized actions are denied. |
-| [05 AI Ops](../../gitops/05-ai-ops/README.md) | AI-assisted cluster operations, including OpenShift Lightspeed installation, configuration, upgrades, recovery and removal | An authorized operator receives an answer, MaaS attributes the request and a user without access is denied. |
+| **Platform** | The shared foundation, including integrated enterprise model inference | Mandatory |
+| **Solutions** | Enterprise AI capabilities built on the Platform | Each one by itself |
 
-### Two deployment profiles within Enterprise AI Platform
+[Bootstrap](../../deployment/bootstrap/README.md) sets up the GitOps infrastructure that delivers both layers. It belongs to neither and has [its own lifecycle](0009-bash-first-automation.md). Where a rule applies to the Platform and to every solution, these records say **module**.
 
-These [profiles](../../deployment/profiles/README.md) select components within module 01 and share the existing GitOps owners. The [Platform architecture](../../gitops/01-enterprise-ai-platform/ARCHITECTURE.md#deployment-profiles) lists them.
+These layers are a choice of this project. Red Hat’s product documentation decides [how each product is installed and configured](0011-red-hat-product-alignment-and-lifecycle-management.md).
 
-1. **`openshift-ai-foundation`** establishes an operational AI platform, from GPU infrastructure to the first privately hosted model. It includes scheduling, storage, identity, MLflow, observability, the model catalog and registry, inference services and evaluation. Consumer access stays closed.
-2. **`models-as-a-service`** requires the Foundation. It adds governed access to private and external models, baseline qualification and controlled publication.
+### Platform with integrated model inference
 
-Platform owns the shared evaluation service and baseline qualification, meaning standard benchmarks and performance tests. Enterprise Data owns advanced evaluation workflows and reuses that service.
+Governed model inference is the first solution, and the Platform delivers it. It is therefore no separate module and has no directory, ApplicationSet or lifecycle of its own. The complete Platform provides:
 
-Keep the [component contract](0012-modular-component-and-deployment-contract.md). Only direct component IDs belong in `requires`. Changes to a model can proceed independently of the shared services.
+- hardware and GPU infrastructure, AI infrastructure and workload scheduling
+- object storage and supporting data services
+- identity, security, governance and observability
+- the OpenShift AI dashboard and access to the platform
+- the model catalog and registry
+- private model serving, starting with Qwen3.8, and the integration of approved external models
+- shared evaluation and experiment tracking
+- model onboarding, baseline qualification and controlled promotion
+- Models-as-a-Service with governed consumption, usage monitoring and access enforcement
 
-Apply the same [promotion process](../../gitops/01-enterprise-ai-platform/model-lifecycle/README.md) to private and external models. Limit candidates to authorized evaluators through MaaS. Test capability, performance, cost, security and safety against agreed criteria. Record evidence and explicit human approval for the intended use, exact model revision and serving configuration before granting consumer access. Missing or failed checks block promotion. Reassess changes before switching consumers and retain a recovery path.
+Two deployment profiles deliver it. They share the same components and owners, and the [Platform architecture](../../gitops/platform/ARCHITECTURE.md#deployment-stages) names their stages.
+
+1. **`openshift-ai-foundation`** establishes an operational AI platform. It includes the first registered and privately hosted model, the shared evaluation infrastructure and access for administrators only.
+2. **`models-as-a-service`** extends the Foundation with governed consumption of private and external models, baseline qualification, controlled publication and access policies.
+
+Together they are the complete Platform. This describes the target. The [Platform guide](../../gitops/platform/README.md#review-status) records what is implemented and validated.
+
+### Solutions
+
+| Solution | Owns | Evidence of success |
+| --- | --- | --- |
+| Integrated model inference, part of the Platform | The capabilities listed above | An approved model serves authorized requests through MaaS. Unauthorized calls fail. |
+| AI Development Platform | Developer portal, workspaces, coding assistants, templates, software delivery and modernization workflows | A developer can make, test and submit a change for review. |
+| Enterprise Data | Private data processing, enterprise knowledge, retrieval, customization, application guardrails and advanced evaluation | An answer cites permitted evidence and respects revocation. |
+| Agentic AI | Isolated runtimes, identities, tool access, collaboration, agent evaluation and AgentOps | Delegated actions are traceable and unauthorized actions are denied. |
+| AI Ops | AI-assisted cluster operations, including the complete lifecycle of OpenShift Lightspeed | An authorized operator receives an answer, MaaS attributes the request and a user without access is denied. |
+
+- **Every solution builds on the complete Platform.** It is deployed and validated only on a Platform whose two profiles are ready and validated, because it needs governed model access. It reaches models through MaaS and reuses the shared services without a second copy or owner.
+- **Solutions are independent.** Each has its own ApplicationSet and can be deployed without any other solution. A dependency between two solutions needs explicit [owner approval](0007-architectural-authority.md).
+- **The Platform depends on no solution and no demonstration.**
+- **`gitops/solutions/` only groups directories.** It adds no layer, shared ApplicationSet or order of deployment.
+
+Ownership is not a deployment sequence. A module says who is responsible for a capability. The dependency graph and the [stages](0012-modular-component-and-deployment-contract.md) say when it is deployed.
+
+### Solutions and demonstrations
+
+A solution is a reusable capability. A demonstration tells a story with it. The [demonstrations](../../demos/README.md#which-solution-each-demonstration-shows) keep their own names and directories. One demonstration may combine several solutions. A reusable solution never requires a demonstration to be installed.
+
+### Model evaluation and promotion
+
+| Enterprise AI Platform owns | Enterprise Data owns |
+| --- | --- |
+| Shared evaluation infrastructure, including MLflow and EvalHub | Custom evaluation datasets |
+| Model onboarding and lifecycle management | Evaluation of enterprise knowledge |
+| Standard capability benchmarks | Evaluation and optimization of RAG |
+| Performance and cost evaluation | Advanced adversarial testing and red teaming |
+| Baseline security and safety qualification | Judge-model workflows |
+| Validation of access enforcement | Application-specific guardrails and advanced evaluation scenarios |
+| Promotion, publication and retirement | |
+
+Enterprise Data reuses Platform’s evaluation services and hands its evidence to Platform. **Platform sets the minimum qualification and is responsible for the promotion decision.** An intended use can also require advanced evidence. The [promotion process](../../gitops/platform/models/README.md#model-lifecycle) records which evidence applies. If any of it is missing or failed, promotion is blocked. Its absence never waives a requirement.
+
+The same process and agreed criteria apply to private and external models. Limit candidates to authorized evaluators through MaaS. Require explicit human approval of the exact model revision, serving configuration and intended use before consumers get access. Reassess changes before switching consumers and retain a recovery path. [ADR 0003](0003-governed-model-access.md) governs access, including the narrow exception before MaaS exists.
 
 ## Consequences
 
-Each [consumer profile](../../deployment/profiles/README.md#consumer-profiles) runs independently of other consumers. Reuse shared Platform services and model publications approved for the intended use and audience. Keep walkthroughs, fixtures and scenario-specific components in [demos](../../demos/README.md).
-
-The optional [AI Ops profile](../../deployment/profiles/ai-ops/README.md) uses Platform identity, monitoring and gateway services. Lightspeed needs a model approved for cluster operations and a verified MaaS route before user access. Its installation is outside the [RHDP prerequisites](0016-demo-environment-ownership-and-lifecycle.md) and its readiness is independent of Platform readiness. Future tool integrations require review of shared ownership and access boundaries before implementation.
+- The Platform is useful by itself, and each solution runs on it without the others. Enterprise RAG can use an approved model without the developer portal, agent runtime or AI Ops.
+- A model can change independently of the shared services.
+- A new solution needs owner approval. The structure check knows the approved ones.
+- AI Ops uses Platform identity, monitoring and gateway services. Lightspeed needs a model approved for cluster operations and a verified MaaS route before user access. Its installation is outside the [RHDP prerequisites](0016-demo-environment-ownership-and-lifecycle.md), and its readiness is independent of Platform readiness. Review shared ownership and access boundaries before giving it further tools.
 
 [Current decisions and approval process](../../PROJECT.md)

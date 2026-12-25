@@ -207,6 +207,12 @@ synced() {
 # settled: Argo CD reports the Application as Git defines it, Synced and Healthy at the expected commit and without an error. That is enough only for a
 # component that this run has checked completely and that nothing changed since. Argo CD also calls resources healthy that it has no rule for.
 settled() { synced && [[ $status == "Synced Healthy $expected" ]]; }
+# as_deployed <ID>: judge a component with the directory that the live ApplicationSet lists for it.
+as_deployed() {
+    component "$1" >/dev/null # This lists the components of the stage.
+    jq -c --arg id "$1" --slurpfile set "$work/set.compared" 'if .name == $id
+        then (first($set[0].live.spec.generators[]?.list.elements[]? | select(.name == $id) | .path) // .path) as $path | .path = $path | .spec.source.path = $path else . end' "$work/components" >"$work/as-deployed" && mv "$work/as-deployed" "$work/components"
+}
 # check_earlier: something new starts only when every earlier stage is deployed. What follows a complete profile, and every solution or demo, also needs
 # the one below to be ready and to pass its functional tests. Creating Applications in order would not prove that.
 check_earlier() {
@@ -246,7 +252,10 @@ check_earlier() {
         use_stage "$stage"
         at=$(component_path "$id")
         use_stage "$earlier"
-        if [[ $at != "$(component_path "$id")" ]] && ! grep -qxF -- "$id" "$work/moving"; then
+        if grep -qxF -- "$id" "$work/moving"; then
+            # Git can also change it after this stage was deployed. It is then judged as it runs, and the deployment below gives it the change.
+            [[ -s $work/missing ]] || as_deployed "$id"
+        elif [[ $at != "$(component_path "$id")" ]]; then
             ! grep -qxF -- "$id" "$work/starting" || continue
             use_stage "$stage"
         fi

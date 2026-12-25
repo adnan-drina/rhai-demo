@@ -12,7 +12,7 @@ S3-compatible storage for MLflow artifacts, evaluation results and other shared 
 - **Ordinary volumes** stay on `gp3-csi`. This component does not replace it.
 - **Buckets** belong to their consumers. Each declares its own ObjectBucketClaim with the class `openshift-storage.noobaa.io`.
 - **Access** is limited to the cluster and to HTTPS. Routes and the AWS load balancer are off.
-- **Web console** — A [step of its own](../../../../deployment/lib/platform/services.sh) adds `odf-console` to the console’s list of plugins, because OpenShift owns that list. [Red Hat’s command](https://docs.redhat.com/en/documentation/red_hat_openshift_data_foundation/5.0/html/troubleshooting_openshift_data_foundation/enabling-the-red-hat-openshift-data-foundation-console-plugin-option-cli_rhodf) would replace the whole list and turn off the plugins of other Operators. On 2026-12-25 the step added the plugin, the six others stayed and the console restarted without errors.
+- **Web console** — A [step of its own](../../../../deployment/lib/platform/services.sh) adds `odf-console` to the console’s list of plugins, because OpenShift owns that list. [Red Hat’s command](https://docs.redhat.com/en/documentation/red_hat_openshift_data_foundation/5.0/html/troubleshooting_openshift_data_foundation/enabling-the-red-hat-openshift-data-foundation-console-plugin-option-cli_rhodf) would replace the whole list and turn off the plugins of other Operators. On 2026-12-25 the step added the plugin, the six others stayed and the console restarted without errors. The owner opened **Storage → Data Foundation** the same day. **Block and File Resiliency** is unknown there and capacity is missing, because there is no Ceph. The bucket count includes `first.bucket`, which the gateway creates for itself.
 
 ## Dependencies
 
@@ -47,6 +47,7 @@ The [shared validation](../../../../deployment/README.md#validate) checks the Op
 ## Operations
 
 - **Restart** — Run the verification. The gateway can need several minutes after the nodes return.
+- **Expected alerts** — Three warnings stay on a healthy installation. `KubeStatefulSetReplicasMismatch` names `noobaa-core`, whose second pod waits as a standby and reports ready only when it takes over. `PodDisruptionBudgetAtLimit` names the primary of the gateway database, which has one pod by design. `CloudCredentialOperatorProvisioningFailed` comes from the missing AWS root credential [described above](#architecture).
 - **Upgrade** — Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). Keep the minor release equal to OpenShift’s. Change `startingCSV` and the accompanying builds together.
 - **Backup** — The Operator snapshots the gateway database daily at 12:00 UTC and keeps three. The database maps every object to its data, so objects are unreadable without it.
 

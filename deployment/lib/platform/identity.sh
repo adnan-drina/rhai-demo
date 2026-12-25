@@ -11,16 +11,19 @@ configure_platform_access() {
     REALM=sso
 
     # keycloak <script> [<argument>...]: run a script in the Keycloak pod, signed in as its bootstrap administrator. The pod already holds those
-    # credentials, so they never leave it. The session file is removed at the end.
+    # credentials, so nobody has to supply them. RHDP serves Keycloak over HTTPS only, with a certificate for its service from the CA that
+    # OpenShift mounts into every pod. The password of the store that holds this CA protects nothing secret. The session is removed at the end.
     keycloak() {
         local script=$1
         shift
         oc --request-timeout=60s exec -i -n keycloak statefulset/keycloak -- bash -c '
             set -euo pipefail
-            config=$(mktemp); trap "rm -f $config" EXIT
-            admin() { /opt/keycloak/bin/kcadm.sh "$@" --config "$config"; }
-            KC_CLI_PASSWORD=$KC_BOOTSTRAP_ADMIN_PASSWORD admin config credentials --server http://localhost:8080 --realm master \
-                --user "$KC_BOOTSTRAP_ADMIN_USERNAME" >/dev/null 2>&1
+            session=$(mktemp -d); trap "rm -rf $session" EXIT
+            admin() { /opt/keycloak/bin/kcadm.sh "$@" --config "$session/config"; }
+            { keytool -importcert -noprompt -alias service-ca -file /var/run/secrets/kubernetes.io/serviceaccount/service-ca.crt -keystore "$session/ca" -storepass changeit
+              admin config truststore --trustpass changeit "$session/ca"
+              KC_CLI_PASSWORD=$KC_BOOTSTRAP_ADMIN_PASSWORD admin config credentials --server https://keycloak.keycloak.svc:8443 --realm master \
+                --user "$KC_BOOTSTRAP_ADMIN_USERNAME"; } </dev/null >/dev/null
             '"$script" keycloak "$@" 2>"$work/error"
     }
     # read_setting <name>: a literal value from .env. Never print a password.
@@ -42,7 +45,7 @@ configure_platform_access() {
         name=${item%%:*} variable=${item#*:}
         # shellcheck disable=SC2016 # The pod expands it.
         found=$(keycloak 'admin get users --target-realm "$1" --query username="$2" --query exact=true --fields username' "$REALM" "$name" </dev/null | jq -r 'length') ||
-            stop FAIL "Keycloak did not accept its bootstrap administrator" "Check whether RHDP disabled that account. Create the users in the Keycloak console instead."
+            stop FAIL "The administrator of Keycloak could not sign in or read its users" "Run: oc get pods,services -n keycloak. If RHDP disabled the account, create the users in the Keycloak console."
         if ((found)); then report PASS "The user $name exists and stays unchanged"; continue; fi
         password=$(read_setting "$variable")
         [[ -n $password ]] || { report PENDING "The user $name does not exist, and .env has no $variable" "Set it as described in env.example, then rerun."; continue; }

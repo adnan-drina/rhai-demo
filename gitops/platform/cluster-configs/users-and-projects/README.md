@@ -16,7 +16,7 @@ Argo CD owns the projects, one group and the role bindings in [instance/](instan
 
 `ai-admin` is also an OpenShift AI administrator through the group `rhods-admins`, which OpenShift AI creates. That group alone cannot read any monitoring data. Two bindings add the [documented access](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability): `view` in `redhat-ods-monitoring` for dashboards and metrics, and OpenShift’s own Role for cluster metrics, which covers less than the documented `cluster-monitoring-view`. Developers see the metrics of their own projects without a binding.
 
-The deployment [creates the users](../../../../deployment/lib/platform/identity.sh) in the Keycloak that RHDP provides. They are not manifests, because Git holds no passwords. It runs Keycloak’s own command line inside its pod, so the administrator credentials never leave the pod. It never changes an existing user, a password, the realm, the OAuth configuration or the RHDP administrator.
+The deployment [creates the users](../../../../deployment/lib/platform/identity.sh) in the Keycloak that RHDP provides. They are not manifests, because Git holds no passwords. It runs Keycloak’s own command line inside its pod, which already holds the administrator credentials, over HTTPS with the certificate of its service. It never changes an existing user, a password, the realm, the OAuth configuration or the RHDP administrator.
 
 ## Dependencies
 

@@ -11,9 +11,13 @@ spec:
   backendStoreUriFrom:
     name: mlflow-database
     key: uri
-  # MLflow reads and writes the artifacts itself, so clients need no storage credentials.
-  serveArtifacts: true
+  # A separate server reads and writes the artifacts, so clients need no storage credentials. It keeps projects apart, which Red Hat leaves off by default.
+  serveArtifacts: false
   artifactsDestination: s3://mlflow-artifacts
+  artifactsServer:
+    enabled: true
+    replicas: 1
+    workers: 2
   env:
     - name: MLFLOW_S3_ENDPOINT_URL
       value: https://s3.openshift-storage.svc

@@ -9,7 +9,7 @@ Records experiments and evaluation results: parameters, metrics and files. Every
 Argo CD owns the MLflow instance, its database and its bucket claim in [instance/](instance/). All run in `redhat-ods-applications`, where OpenShift AI expects them.
 
 - **Metadata** is kept in a PostgreSQL 16 instance that belongs to MLflow alone.
-- **Files** go to the bucket `mlflow-artifacts` in our [object storage](../openshift-data-foundation/README.md). MLflow reads and writes them itself, so users need no storage credentials.
+- **Files** go to the bucket `mlflow-artifacts` in our [object storage](../openshift-data-foundation/README.md). A [dedicated artifact server](instance/mlflow.yaml) reads and writes them, so users need no storage credentials. It checks the caller’s access to the project before each transfer.
 - **Access** follows OpenShift permissions. Someone who may view a project sees its experiments, and someone who may edit it can write them.
 
 The deployment [creates the database credentials](../../../../deployment/lib/platform/services.sh) once. They are not a manifest, because Git holds no credentials. Until then the database and MLflow wait.
@@ -36,7 +36,7 @@ Review the plan, then deploy. [Deployment](../../../../deployment/README.md#depl
 ./deployment/deploy.sh validate --component platform-mlflow
 ```
 
-The [shared validation](../../../../deployment/README.md#validate) checks the database, its volume, the bucket and MLflow. The [functional test](../../../../deployment/tests/functional/platform-mlflow.sh) shows what no status can: that MLflow keeps and returns data. It stores a run with a metric and a file in `model-evaluation`, reads both back and deletes them. It uses your own login and needs [platform access](../../cluster-configs/users-and-projects/README.md) first.
+The [shared validation](../../../../deployment/README.md#validate) checks the database, its volume, the bucket and MLflow. The [functional test](../../../../deployment/tests/functional/platform-mlflow.sh) shows what no status can: that MLflow keeps and returns data. It stores a run with a metric and a file in `model-evaluation`, reads both back, confirms that an account without permission is refused, and deletes them. It uses your own login and needs [platform access](../../cluster-configs/users-and-projects/README.md) first.
 
 ```bash
 ./deployment/deploy.sh test --component platform-mlflow
@@ -65,7 +65,7 @@ Core enables the MLflow Operator. This component configures the shared tracking 
 | --- | --- | --- | --- | --- |
 | Scope | [MLflow and MLflowConfig](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-install_and_configure_mlflow) | Use the cluster-scoped `MLflow` named `mlflow`. A project override uses a namespaced `MLflowConfig` named `mlflow`. | Check the singleton and verify access boundaries between projects. | Pending |
 | Metadata | [Deploy MLflow](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-install_and_configure_mlflow) | PostgreSQL through `spec.backendStoreUriFrom`, in [mlflow.yaml](instance/mlflow.yaml). This component owns its recovery. | Verify the connection and restore a test run with its metric. | Pending |
-| Artifacts | [Workspace-aware artifact serving](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-install_and_configure_mlflow) | `serveArtifacts` with `artifactsDestination`, and no direct S3 address as the default root. | Write and retrieve a test artifact and verify denial from an unrelated project. | Pending |
+| Artifacts | [Workspace-aware artifact serving](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-install_and_configure_mlflow) | `artifactsServer` with `serveArtifacts: false` and no `defaultArtifactRoot`, in [mlflow.yaml](instance/mlflow.yaml). Red Hat leaves this separation off by default. | Write and retrieve a test artifact and verify denial from an unrelated project. | Pending |
 
 ## Limitations
 

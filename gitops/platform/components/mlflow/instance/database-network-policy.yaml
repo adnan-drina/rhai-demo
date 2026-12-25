@@ -1,4 +1,4 @@
-# Only MLflow may connect.
+# Only MLflow and its artifact server may connect.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -12,8 +12,8 @@ spec:
   ingress:
     - from:
         - podSelector:
-            matchLabels:
-              app: mlflow
+            matchExpressions:
+              - {key: app, operator: In, values: [mlflow, mlflow-artifacts]}
       ports:
         - protocol: TCP
           port: 5432

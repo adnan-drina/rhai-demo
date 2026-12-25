@@ -9,5 +9,6 @@ roleRef:
   name: observability-writer
 subjects:
   - kind: ServiceAccount
-    name: redhat-ods-operator-controller-manager
-    namespace: redhat-ods-operator
+    # The monitoring module writes telemetry with its own account, not with that of the main Operator.
+    name: odh-observability
+    namespace: redhat-ods-applications

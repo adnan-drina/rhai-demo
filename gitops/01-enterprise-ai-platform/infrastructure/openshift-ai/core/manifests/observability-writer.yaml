@@ -8,3 +8,7 @@ rules:
   - apiGroups: [authorization.observability.openshift.io]
     resources: [monitoringstacks, servicemonitors, perses, persesdatasources, persesdashboards]
     verbs: [create, update]
+  # The monitors of telemetry read a token file, which needs a permission of its own.
+  - apiGroups: [authorization.observability.openshift.io]
+    resources: [servicemonitors/bearertokenfile]
+    verbs: [create, update]

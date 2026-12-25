@@ -2,7 +2,7 @@
 
 Models-as-a-Service (MaaS) gives approved users a model through subscriptions, API keys and token limits. This component owns its database today, and later its shared policies.
 
-> **Status, 2026-12-25** — [Stage 09](../../ARCHITECTURE.md#deployment-stages) is deployed on the reference cluster, and the owner accepted it. The database runs with encryption on, and `maas-db-config` waits for `maas-api`. MaaS itself is off, so nothing has connected yet.
+> **Status, 2026-12-25** — [Stage 09](../../ARCHITECTURE.md#deployment-stages) is deployed on the reference cluster, and the owner accepted it. The database runs with encryption on, and `maas-db-config` holds its connection. [Stage 10](../openshift-ai/README.md#models-as-a-service) turned MaaS on the same day. `maas-api` started with this database and created its tables.
 
 ## Architecture
 
@@ -39,7 +39,7 @@ The deployment also [creates the database credentials and the connection for `ma
 ./deployment/deploy.sh validate --component platform-maas
 ```
 
-The [shared validation](../../../../deployment/README.md#validate) checks that the database runs. A [step of its own](../../../../deployment/lib/platform/services.sh) checks that the credentials are complete and that `maas-api` gets the same ones. Neither says anything about MaaS itself. [Core](../openshift-ai/README.md#after-stage-10) has those checks, once stage 10 turns it on.
+The [shared validation](../../../../deployment/README.md#validate) checks that the database runs. A [step of its own](../../../../deployment/lib/platform/services.sh) checks that the credentials are complete and that `maas-api` gets the same ones. Neither says anything about MaaS itself. [Core](../openshift-ai/README.md#after-stage-10) has those checks.
 
 ## Operations
 
@@ -65,8 +65,8 @@ Argo CD never prunes the namespace or the database. Removal needs owner approval
 | Setting | Red Hat source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
 | PostgreSQL | [Infrastructure requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | Version 14 or later, provided by us. The same pinned PostgreSQL 16 image as the other databases, in [database.yaml](instance/database.yaml). | Live, 2026-12-25 at `68fe640`. PostgreSQL 16.16 runs with its 10 GiB volume. | Aligned |
-| Encryption | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | `sslmode=require`, with a certificate from OpenShift in [database-options.yaml](instance/database-options.yaml). | Live, 2026-12-25. The server reports `ssl = on`. In stage 10 `maas-api` has to connect. | Pending |
-| Connection of `maas-api` | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | `maas-db-config` in `redhat-ai-gateway-infra` holds `DB_CONNECTION_URL`. Red Hat needs no restart if it exists before MaaS is turned on, so stage 09 creates it. The owner approved that order on 2026-12-25. | Live, 2026-12-25. The Secret matches the credentials. In stage 10 `maas-api` has to start with its database. | Pending |
+| Encryption | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | `sslmode=require`, with a certificate from OpenShift in [database-options.yaml](instance/database-options.yaml). | Live, 2026-12-25. The server reports `ssl = on`, and in stage 10 `maas-api` connected with TLS 1.3. | Aligned |
+| Connection of `maas-api` | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | `maas-db-config` in `redhat-ai-gateway-infra` holds `DB_CONNECTION_URL`. Red Hat needs no restart if it exists before MaaS is turned on, so stage 09 creates it. The owner approved that order on 2026-12-25. | Live, 2026-12-25. The Secret matches the credentials. In stage 10 `maas-api` started with it, created its tables and needed no restart. | Aligned |
 
 The requirements for access, policies and limits are still in the [Platform overview](../../README.md#models-as-a-service-planned) and move here with stage 11.
 

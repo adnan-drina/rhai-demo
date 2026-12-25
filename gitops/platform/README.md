@@ -59,7 +59,7 @@ State of the reference cluster on 2026-12-25:
 | Waived at the acceptance, not verified | Steps 1–3 with both users, storage from a workbench, and a direct request to the model by each user. The [acceptance session](../../demos/enterprise-ai-platform/README.md#acceptance-session) describes them. |
 | Follow-up after the acceptance | [Database restores and a pipeline with the sandbox bucket](../../BACKLOG.md#component-deployment), and the same deployment on a [fresh environment](../../BACKLOG.md#rhdp-validation) |
 | Deployed and accepted by the owner | Stage 09 at commit `68fe640`, with the [MaaS gateway](components/redhat-connectivity-link/README.md#architecture) and the [MaaS database](components/models-as-a-service/README.md) |
-| Prepared in Git, not deployed | [Stage 10](components/openshift-ai/README.md#models-as-a-service), which turns on Models-as-a-Service without giving anyone access |
+| Deployed, waiting for the review of the owner | [Stage 10](components/openshift-ai/README.md#models-as-a-service) at commit `48776b1`, which turns on Models-as-a-Service without giving anyone access |
 | Planned | [Stage 11](#models-as-a-service-planned) with policies, qualification and publication |
 
 A read-only [environment review](../../deployment/environments/rhdp-aws/README.md#observed-state) on 2026-12-23 recorded the starting point. **Pending** means evidence is incomplete. **—** means deviations have yet to be assessed. The [Platform architecture](ARCHITECTURE.md#readiness-gates) settles the order. The [installation and upgrade checks](../../BACKLOG.md#platform-ordering) remain open.

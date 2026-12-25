@@ -53,7 +53,7 @@ The [Platform review](gitops/platform/README.md#review-status) shows what runs o
 
 ## Task 006: Models-as-a-Service
 
-Started on 2026-12-25. Stage 09 is prepared in Git and not deployed. The owner confirmed on 2026-12-25 [what its functional tests must show](gitops/platform/ARCHITECTURE.md#deployment-stages). Close each item with a test that ran live.
+Started on 2026-12-25. Stage 09 is deployed and waits for the review of the owner. The owner confirmed on 2026-12-25 [what its functional tests must show](gitops/platform/ARCHITECTURE.md#deployment-stages). Close each item with a test that ran live.
 
 - **Stages** — The owner agreed on [stages 09–11](gitops/platform/ARCHITECTURE.md#deployment-stages) and their order: infrastructure, activation by Core, then shared policies and publication. PostgreSQL belongs to `platform-maas`. Implement them in this order, each with its own review.
 - **Database Secret** — `platform-maas` creates it [before MaaS is turned on](gitops/platform/components/models-as-a-service/README.md#architecture). Close when `maas-api` starts with its database in stage 10, without a restart by hand.

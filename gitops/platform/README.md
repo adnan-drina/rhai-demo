@@ -35,7 +35,7 @@ The [walkthrough](../../demos/enterprise-ai-platform/README.md) shows it, and it
 
 See the [protected inventory, ownership and dependency graph](ARCHITECTURE.md) for the architecture referenced by [ADR 0012](../../docs/decisions/0012-modular-component-and-deployment-contract.md). [ADR 0013](../../docs/decisions/0013-protected-platform-architecture.md) records the separation of architecture and operational evidence.
 
-**Design status** — Use [versions.yaml](../../versions.yaml) for approved product targets and channels. All 17 components of `openshift-ai-foundation` are implemented and have a guide. The components of `models-as-a-service` are [planned](#models-as-a-service-planned). The table describes the evidence to collect. Routine updates here cannot change a dependency, owner or gate.
+**Design status** — Use [versions.yaml](../../versions.yaml) for approved product targets and channels. All 17 components of `openshift-ai-foundation` are implemented and have a guide. Of `models-as-a-service`, [`platform-maas`](components/models-as-a-service/README.md) has started and the rest is [planned](#models-as-a-service-planned). The table describes the evidence to collect. Routine updates here cannot change a dependency, owner or gate.
 
 ## Before the first Application
 
@@ -58,7 +58,7 @@ State of the reference cluster on 2026-12-25:
 | Accepted | The owner [accepted the Foundation](../../demos/enterprise-ai-platform/README.md#foundation-acceptance) on 2026-12-25 |
 | Waived at the acceptance, not verified | Steps 1–3 with both users, storage from a workbench, and a direct request to the model by each user. The [acceptance session](../../demos/enterprise-ai-platform/README.md#acceptance-session) describes them. |
 | Follow-up after the acceptance | [Database restores and a pipeline with the sandbox bucket](../../BACKLOG.md#component-deployment), and the same deployment on a [fresh environment](../../BACKLOG.md#rhdp-validation) |
-| Prepared, not deployed | Stage 09 with the [MaaS gateway](components/redhat-connectivity-link/README.md#architecture) and the [MaaS database](components/models-as-a-service/README.md) |
+| Deployed, waiting for MaaS | Stage 09 at commit `68fe640`, with the [MaaS gateway](components/redhat-connectivity-link/README.md#architecture) and the [MaaS database](components/models-as-a-service/README.md) |
 | Planned | [Stages 10 and 11](#models-as-a-service-planned) of Models-as-a-Service |
 
 A read-only [environment review](../../deployment/environments/rhdp-aws/README.md#observed-state) on 2026-12-23 recorded the starting point. **Pending** means evidence is incomplete. **—** means deviations have yet to be assessed. The [Platform architecture](ARCHITECTURE.md#readiness-gates) settles the order. The [installation and upgrade checks](../../BACKLOG.md#platform-ordering) remain open.
@@ -91,7 +91,7 @@ Open a component to see the Red Hat sections, design choices, version constraint
 
 ## Models-as-a-Service, planned
 
-[Stages 09–11](ARCHITECTURE.md#deployment-stages) add it, and the [architecture](ARCHITECTURE.md#models-as-a-service) defines the owners and dependencies. Stage 09 is prepared: the [gateway](components/redhat-connectivity-link/README.md#architecture) and the [database](components/models-as-a-service/README.md). `platform-model-publication` and `platform-external-models` follow in `models/`. Until then this section keeps their requirements, reviewed on 2026-12-23 for OpenShift AI 3.6.
+[Stages 09–11](ARCHITECTURE.md#deployment-stages) add it, and the [architecture](ARCHITECTURE.md#models-as-a-service) defines the owners and dependencies. Stage 09 is deployed: the [gateway](components/redhat-connectivity-link/README.md#architecture) and the [database](components/models-as-a-service/README.md). `platform-model-publication` and `platform-external-models` follow in `models/`. Until then this section keeps their requirements, reviewed on 2026-12-23 for OpenShift AI 3.6.
 
 **Access and policy** — Core alone activates the AI Gateway and MaaS, in stage 10. The shared policies follow in stage 11, because they need the controllers and APIs that this brings. After Core and inference readiness, Platform restricts candidates to evaluators and [requires approval](models/README.md#model-lifecycle) before granting consumer access. The [readiness gates](ARCHITECTURE.md#readiness-gates) require checks of Kuadrant and gateway health before Core activates MaaS, and of the MaaS controllers and database before the policies. Verify policies after creation. Test model access only after restricted publication.
 

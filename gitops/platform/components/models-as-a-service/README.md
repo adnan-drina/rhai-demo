@@ -2,7 +2,7 @@
 
 Models-as-a-Service (MaaS) gives approved users a model through subscriptions, API keys and token limits. This component owns its database today, and later its shared policies.
 
-> **Status, 2026-12-25** — Prepared in Git for [stage 09](../../ARCHITECTURE.md#deployment-stages), not deployed. MaaS itself is off.
+> **Status, 2026-12-25** — [Stage 09](../../ARCHITECTURE.md#deployment-stages) is deployed on the reference cluster. The database runs with encryption on, and `maas-db-config` waits for `maas-api`. MaaS itself is off, so nothing has connected yet.
 
 ## Architecture
 
@@ -64,9 +64,9 @@ Argo CD never prunes the namespace or the database. Removal needs owner approval
 
 | Setting | Red Hat source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
-| PostgreSQL | [Infrastructure requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | Version 14 or later, provided by us. The same pinned PostgreSQL 16 image as the other databases, in [database.yaml](instance/database.yaml). | Database runs with its volume. | Pending |
-| Encryption | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | `sslmode=require`, with a certificate from OpenShift in [database-options.yaml](instance/database-options.yaml). | The server reports `ssl = on`, and later `maas-api` connects. | Pending |
-| Connection of `maas-api` | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | `maas-db-config` in `redhat-ai-gateway-infra` holds `DB_CONNECTION_URL`. Red Hat needs no restart if it exists before MaaS is turned on, so stage 09 creates it. The owner approved that order on 2026-12-25. | The Secret matches the credentials. Later `maas-api` starts with its database. | Pending |
+| PostgreSQL | [Infrastructure requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | Version 14 or later, provided by us. The same pinned PostgreSQL 16 image as the other databases, in [database.yaml](instance/database.yaml). | Live, 2026-12-25 at `68fe640`. PostgreSQL 16.16 runs with its 10 GiB volume. | Aligned |
+| Encryption | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | `sslmode=require`, with a certificate from OpenShift in [database-options.yaml](instance/database-options.yaml). | Live, 2026-12-25. The server reports `ssl = on`. In stage 10 `maas-api` has to connect. | Pending |
+| Connection of `maas-api` | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | `maas-db-config` in `redhat-ai-gateway-infra` holds `DB_CONNECTION_URL`. Red Hat needs no restart if it exists before MaaS is turned on, so stage 09 creates it. The owner approved that order on 2026-12-25. | Live, 2026-12-25. The Secret matches the credentials. In stage 10 `maas-api` has to start with its database. | Pending |
 
 The requirements for access, policies and limits are still in the [Platform overview](../../README.md#models-as-a-service-planned) and move here with stage 11.
 

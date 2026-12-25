@@ -1,122 +1,139 @@
 # Enterprise AI Platform
 
-**Audience** — Platform engineers, AI administrators and application developers.
+**Audience** — Platform engineers, AI administrators and developers.
 
-**Status** — Steps 1–3 are ready for the first joint walkthrough. The full tour needs the remaining [Platform capabilities](../../gitops/platform/README.md#review-status).
+**Status** — Walkthrough for the profile [`openshift-ai-foundation`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). Steps 1–3 are ready for the first joint visit. Steps 4–6 are planned until stage 08 is deployed and accepted. See [what is verified](#foundation-acceptance).
 
 ## Why this matters
 
-A developer needs a project and access to a model. The team that serves the model needs to control who can use it and see what each request costs. Can both teams do their work without sharing administrator access?
+Our order service leaks customer details in an error message. Before offering a coding model to the team, can we prove which model is running and who can call it?
 
 ## What you'll do
 
-Start on the Red Hat OpenShift AI dashboard with two users and one empty project. Compare their permissions. Later, follow Qwen from the catalog through deployment to a governed prompt, then find the evidence behind the response.
+Compare two users’ views of the same workspace. Follow Qwen from the catalog to a private GPU deployment and verify the access boundary before anyone publishes it.
 
 ## Before you begin
 
-- **First login, from stage 03 on** — Core must be ready with Workbenches and AI Pipelines. Use separate browser sessions for `ai-admin` and `ai-developer`. Complete steps 1–3 together. Inspect forms and cancel without saving. Leave the sandbox empty.
-- **Full tour** — Repeat once the [project tools and AI hub settings](../../gitops/platform/components/openshift-ai/README.md#dashboard-features), model and services are available. Confirm each prerequisite before using it. Use existing results where possible.
-- **Data and access** — Use [synthetic order data](../README.md#start-with-the-decision) only. Send prompts through Models-as-a-Service (MaaS) to an approved on-cluster model. Keep credentials, raw traces and private addresses off screen. Do not invoke external tools.
+| Visit | Starting state | Steps |
+| --- | --- | --- |
+| **First dashboard visit** | Core, Workbenches and AI Pipelines are ready, from stage 04 on | 1–3. It accepts nothing beyond them. |
+| **Foundation acceptance** | Stage 08 passes its [readiness checks](../../gitops/platform/ARCHITECTURE.md#readiness-gates) at one revision, with a running GPU | 1–6 |
 
-## Step 1 — Start at Home
+- **Identities** — Open separate browser sessions for `ai-admin` and `ai-developer`.
+- **First visit** — Inspect forms and cancel without saving. Do not start a GPU, create a workspace or change access during the tour.
+- **Acceptance** — Show the results of the approved tests, without private details. Follow the [deployment guide](../../deployment/README.md) if anything needs recovery.
+- **Data** — Use only the [fictional order example](../README.md#start-with-the-decision). Requests stay on the cluster. Keep credentials, private URLs and raw logs off screen.
 
-1. Open Red Hat OpenShift AI and sign in as `ai-admin`. Start on **Home**. Point out the signed-in user and sidebar.
-2. Open **Projects**. Find **Demo sandbox**, **Private models** and **Model evaluation**.
-3. In the second session, sign in as `ai-developer`. Compare **Home**, **Projects** and the available administration options.
+## Step 1 — Compare the two home pages
 
-**What you should see** — Both users reach the dashboard. The administrator sees all three demo projects. The developer can work in the sandbox and participate in evaluation. Compare with the [project access table](../../gitops/platform/cluster-configs/users-and-projects/README.md#architecture).
+1. Sign in as `ai-admin` and start at **Home**. Point out the signed-in user and the sidebar.
+2. Open **Projects** and locate **Demo sandbox**, **Private models** and **Model evaluation**.
+3. Switch to `ai-developer`. Compare the project list and the administrative actions.
+
+**What you should see** — Both users reach the dashboard. The developer can open the sandbox and the evaluation project. Only the administrator finds **Private models** and the **Settings** menu. Compare with the [project access table](../../gitops/platform/cluster-configs/users-and-projects/README.md#architecture).
 
 ## Step 2 — Explore Demo sandbox
 
-As the developer, select **Projects → Demo sandbox → Overview**. Confirm that the project identifier is `demo-sandbox`. Explain how the team shares workbenches, pipelines, deployments and storage in a project. Visit the tabs in order. For **Permissions**, change to the administrator’s session.
+As the developer, select **Projects → Demo sandbox → Overview**. Confirm the identifier `demo-sandbox`. Visit each tab available to your role.
 
-| Tab | During the first visit | After the Platform is delivered |
-| --- | --- | --- |
-| Workbenches | Open **Create workbench**. Inspect the Jupyter images, the default CPU profile and the storage choices. Cancel. | For an approved test, start a small workbench and reopen a saved notebook after restarting it. |
-| Pipelines | Look for **Configure pipeline server**. Leave it unconfigured. | Select the writable `pipelines` connection, verify server readiness and find the artifact from a successful example run. |
-| Deployments | Check for an empty list. | Qwen belongs in **Private models**. Expect no model in the sandbox or evaluation project. |
-| Cluster storage | Look for existing claims and inspect the storage options. | Inspect the example claim `aiworkbench-storage`, its size and attachment. The default `gp3-csi` class supplies a persistent volume. |
-| Connections | Inspect available types without entering credentials. | Check `my-storage` for data, `pipelines` for artifacts and `models` for a permitted S3 location or model URI, if provisioned. Verify reachability without displaying keys. |
-| Permissions | The developer has no such tab, because it needs the right to manage access. As the administrator, find `ai-developers` with **Contributor** rights. | Confirm the developer cannot grant themselves administrative access. |
-| Settings | Look at the option for model bias monitoring. Leave it off, because it installs a service in the project. | Verify that changes would affect the intended project. Leave Git-managed settings alone. |
+| Tab | What to show |
+| --- | --- |
+| Workbenches | Open **Create workbench**. Inspect the notebook images, the default CPU profile and the storage choices, then cancel. |
+| Pipelines | Open **Configure pipeline server** and identify the required artifact storage. Cancel. |
+| Deployments | The sandbox starts empty. Shared inference runs in `private-models`. |
+| Cluster storage | Show where a persistent claim would appear. The default `gp3-csi` class supplies volumes. |
+| Connections | Inspect the available types without entering credentials. Explain how a pipeline would use an S3 bucket from the [Multicloud Object Gateway](../../gitops/platform/components/openshift-data-foundation/README.md#architecture). |
+| Permissions | The developer has no such tab, because it needs the right to manage access. Switch to the administrator and locate `ai-developers` with **Contributor** access. |
+| Settings | Look at the option for model bias monitoring. Leave it off, because it installs a service in the project. |
 
-**What you should see** — The developer can open both setup forms. No workspace, pipeline server, connection or volume is pre-created. Record a missing action separately from an empty list. The storage and connection names are examples.
-
-**Why it matters** — The workbench saves files on a volume. [OpenShift Data Foundation](../../gitops/platform/components/openshift-data-foundation/README.md#architecture) provides S3 buckets through standalone Multicloud Object Gateway. A pipeline server needs a writable bucket before it can store artifacts.
+**What you should see** — Both creation forms are available. An empty project is expected. A missing action needs investigation, so record it separately from an empty list. Opening a form proves neither workload execution nor storage access.
 
 ## Step 3 — Check the project boundary
 
-1. As the administrator, open **Private models** (`private-models`) and inspect **Deployments**. At first login there is no model yet.
-2. Try the same project link in the developer session without sharing a session token. Verify that no private project content is accessible.
-3. Open **Model evaluation** (`model-evaluation`) and compare the roles. Return to **Demo sandbox**.
+1. As the administrator, open **Private models** (`private-models`) and check **Deployments**.
+2. Try the same project in the developer session, without sharing a session.
+3. As the developer, open **Model evaluation** (`model-evaluation`).
 
-**What you should see** — The developer can open the evaluation project. Private model administration remains restricted. If the developer sees private project contents, stop and report the access issue.
+**What you should see** — The developer can participate in evaluation without seeing private project content. Expect an empty deployment list before stage 08. Stop on any unexpected access and report it.
 
-> **First walkthrough ends here.** Compare observations together and close both sessions. Keep storage, GPU capacity and later stages unchanged. Resume below only for the full tour.
+> **The first visit ends here.** Compare observations, close both sessions and leave the sandbox empty. Repeat the same role checks at the acceptance, once Foundation is deployed.
 
-## Step 4 — Follow Qwen through AI hub
+## Step 4 — Follow one model through AI hub
 
-As `ai-admin`, open **AI hub → Models**. Follow a single artifact without registering or deploying a second copy.
+As `ai-admin`, open **AI hub → Models**. Follow one artifact without registering or deploying a second copy.
 
-1. **Catalog** — Find the Red Hat Qwen3.8 27B NVFP4 entry. Inspect the model card, source and license.
-2. **Registry** — After stage 06, open `demo-registry` and select `qwen3-8-27b`. Compare the version and artifact digest with the [registered image](../../gitops/platform/components/model-registry/instance/registered-models.yaml).
-3. **Deployments** — After stage 08, select `private-models`. Check [Qwen's deployment](../../gitops/platform/models/qwen3-8-27b/README.md#architecture) for readiness and the link to the registered version.
-4. After stage 07, inspect **Skills** and **Data** when available. Look for an authorized skill version and dataset metadata. These registries are Technology Previews. Data Connect Hub awaits documented setup.
+1. **Catalog** — Find the Red Hat Qwen3.8 27B NVFP4 entry. Check the model card, source and license.
+2. **Registry** — Open `demo-registry` and locate `qwen3-8-27b`. Compare its version and digest with the [registered artifact](../../gitops/platform/components/model-registry/instance/registered-models.yaml).
+3. **Deployments** — Follow the [deployment](../../gitops/platform/models/qwen3-8-27b/README.md#architecture) in `private-models` back to its registry version. Use the deployment evidence for identifiers that the page omits.
 
-**What you should see** — The catalog, registry and deployment identify the same artifact. A running model can still be restricted to evaluators. Show the [promotion decision](../README.md#offer-a-model) before demonstrating developer access.
+**What you should see** — The running model matches the selected artifact and its registry version. Stop if the version cannot be traced.
 
-## Step 5 — Try the approved model in Gen AI Studio
+## Step 5 — Show what supports inference
 
-Continue only with OGX available, a published model and a subscription that grants the developer access. Start with an empty sandbox playground. The request consumes subscription quota.
+1. **Capacity** — In **Settings**, inspect the serving runtimes and compare the CPU and GPU hardware profiles. Under **Observe & monitor**, show the running workload and its GPU use during the approved test.
+2. **Storage** — Show the result of the storage test: write, read back and the refusal of a request without credentials.
+3. **Tracking** — Show the result of the MLflow test, which stored and returned a metric and an artifact. Both tests remove what they created, so expect no run of theirs under **Experiments**.
+4. **Evaluation** — In `model-evaluation`, open **Evaluations → Evaluation gallery**. Identify a benchmark from an enabled [EvalHub collection](../../gitops/platform/components/evalhub/README.md#architecture) and explain what it measures.
 
-1. As `ai-developer`, configure the project playground when authorized. Under **Gen AI Studio → AI asset endpoints**, choose **Try in playground** for Qwen. Check the model and subscription.
-2. Ask the following question and keep the first answer for comparison.
+**What you should see** — Evidence connects real capacity, working storage and experiment tracking to this deployment. A gallery listing shows that evaluation is possible. This model is qualified later, in [Models-as-a-Service](../models-as-a-service/README.md#step-3--explain-the-promotion-decision).
 
-   > What should our orders API return for a missing order? Cite the applicable policy if you have it.
+## Step 6 — Prove private inference works
 
-3. Attach the synthetic [revision 2 policy](../enterprise-rag/README.md) as a knowledge source. Repeat the same question. Inspect the retrieved passage.
-4. Review the prompt, parameters and generated application code. If an approved MCP server is available, show its **Registered** source without calling a tool. Leave Developer Preview agent saving and deployment off.
+Show the results for the same model on the [internal gateway](../../gitops/platform/ARCHITECTURE.md#private-model-serving).
 
-**What you should see** — The developer uses MaaS without receiving a private deployment URL. With the policy attached, look for HTTP 404, exactly `{"code":"ORDER_NOT_FOUND"}` and the supporting passage. A correct guess alone does not demonstrate retrieval.
+1. **Answers** — Show the success of the administrator. Then show the automated check: its answer with token usage, the streamed answer, the tool call and the approved GPU worker.
+2. **Refusals** — Show a missing token, an invalid token and the developer.
+3. Distinguish actual users from the service accounts of the tests.
 
-## Step 6 — Compare runs in Develop & train
+**What you should see** — The administrator and the authorized check can call Qwen. The developer cannot. If an identity was never tested, record it as pending. If a forbidden request succeeds, [pause the GPU](../../deployment/README.md#pause-and-resume-the-gpu) and stop before Models-as-a-Service.
 
-1. Open **Pipelines** and follow a successful run from its definition to the output artifact.
-2. When Trainer and JobSet are available, inspect a **Training jobs** entry, its runtime, resources, status and logs. Leave new GPU work for an approved run.
-3. Open **Experiments** and compare two MLflow runs by parameter, metric and artifact.
-4. In `model-evaluation`, open **Evaluations → Evaluation gallery**. Browse Red Hat’s curated benchmarks. Inspect an enabled [EvalHub collection](../../gitops/platform/components/evalhub/instance/evalhub.yaml) such as `instruction-following-v1`. Find a capability score and a GuideLLM performance result for the same model revision.
+## Foundation acceptance
 
-**What you should see** — Run details connect the configuration to the measured outcome. A gallery entry describes a benchmark. Only a completed evaluation provides a result.
+This walkthrough explains the result and complements the tests. The [readiness gates](../../gitops/platform/ARCHITECTURE.md#readiness-gates) and [mandatory functional tests](../../gitops/platform/ARCHITECTURE.md#deployment-stages) decide.
 
-## Step 7 — Trace a request in Observe & monitor
+**Reuse valid evidence.** A presentation alone never requires repeating a functional test. Under [ADR 0018](../../docs/decisions/0018-pragmatic-engineering-and-lightweight-governance.md), a recorded result stays valid while its relevant inputs stay the same. Note its date and revision when you show it. Run the validation or a test again only when a relevant input changed or evidence is missing:
 
-1. Pick a project and time window with known activity. Inspect workload health, CPU, memory, GPU use, latency and request volume where available. Check attributed MaaS usage against the subscription.
-2. Under **Agent traces**, select the project receiving MLflow traces and a GenAI experiment. Follow a synthetic request through its spans, timing, session and evaluation feedback when recorded.
-3. Repeat in the developer session to check project boundaries.
+```bash
+./deployment/deploy.sh validate openshift-ai-foundation
+```
 
-**What you should see** — Activity matches the selected workload and time window. If the experiment is empty, check where the workload logged its trace. Infrastructure traces in Tempo alone do not populate MLflow agent traces.
+```bash
+./deployment/deploy.sh test openshift-ai-foundation
+```
 
-## Step 8 — Review Settings as the administrator
+| Step | What it confirms | Evidence on 2026-12-25 |
+| --- | --- | --- |
+| 1–3 | Roles, projects and available tools | **Partly verified** — The [permission checks](../../gitops/platform/cluster-configs/users-and-projects/README.md) pass, the owner signed in as both users, and Workbenches and AI Pipelines are ready. The joint visit is outstanding. |
+| 4 | One traceable artifact | **Planned** — Stages 06 and 08 |
+| 5 | Storage | **Verified** — `platform-object-storage` passed its functional test |
+| 5 | Capacity, tracking and evaluation | **Planned** — Stages 05 to 07, with the test `platform-mlflow` |
+| 6 | Private inference and refused callers | **Planned** — Stage 08, with the test `platform-model-qwen3-8-27b`. It uses service accounts, so the requests of the two actual users [need their own evidence](../../BACKLOG.md#component-deployment). |
 
-1. Compare user access, environment setup, workbench images, connection types and storage classes with the developer session.
-2. Inspect model serving resources. Look for **Runtime library** and review the runtimes and installation options without installing a duplicate.
-3. Compare the CPU profile and queued GPU profile. Explain what a profile using dynamic resource allocation (DRA) would require. The dashboard flag provisions no devices.
-4. With MaaS running, inspect **MaaS governance**. Distinguish inference scheduling priority from the priority used to select a default subscription. Leave Feature Store disabled.
+Foundation is accepted when all 17 components pass at one revision with a running GPU. The same acceptance on a [fresh environment](../../BACKLOG.md#rhdp-validation) will show that it can be reproduced.
 
-**What you should see** — The administrator can inspect organizational settings. Record unavailable features separately from restricted permissions. Check [preview limits and prerequisites](../../gitops/platform/components/openshift-ai/README.md#dashboard-features) before claiming a feature works.
+## Explore more
+
+These scenes are optional and no part of the acceptance. Show one only when its service is available.
+
+- **Workbench** — Start a small workbench on a volume and reopen a saved notebook after restarting it.
+- **Pipelines** — With a pipeline server and a writable bucket, follow a successful run from its definition to the output artifact.
+- **Training jobs** — When Trainer and JobSet are available, inspect an entry with its runtime, resources, status and logs. Leave new GPU work for an approved run.
+- **Skills and Data** — Look for an authorized skill version and dataset metadata. These registries are Technology Previews. Data Connect Hub awaits documented setup.
+- **Agent traces** — Under **Observe & monitor**, select a project with a GenAI experiment in MLflow. Follow a synthetic request through its spans, timing and feedback. Infrastructure traces in Tempo alone do not appear there.
+- **Administrator settings** — Compare workbench images, connection types and storage classes with the developer session. Explain what a hardware profile with dynamic resource allocation (DRA) would require. Its dashboard flag provisions no devices. Check the [preview limits](../../gitops/platform/components/openshift-ai/README.md#dashboard-features) first.
 
 ## Wrap-up
 
-Can the developer use an approved model without administering its deployment? Ask the audience to identify the project permission, model revision, subscription and trace that support the answer.
+Return to the question. Ask the audience to identify the model digest, the workload and the evidence that protects it. After the first visit, report only steps 1–3.
 
-Record the deployed revision, role, project and each observed result outside Git. Mark unavailable prerequisites pending and unexpected behavior failed. At first login, report only steps 1–3. Close the sessions and account for temporary artifacts before any approved cleanup.
+Record the revision, roles and observed results outside Git. Keep gaps in the evidence apart from dashboard observations. Mark an unavailable prerequisite as pending and unexpected behavior as failed. Close both sessions. Leave the model private.
 
 ## References
 
-- Red Hat OpenShift AI 3.6 guides for [workbenches](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-create_a_workbench), [pipeline servers](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configuring_pipeline_servers) and [connections](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_project_connections).
-- [Playground setup](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-set_up_a_playground), [RAG and tool requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configure_playground_requirements_and_assets) and [testing a MaaS subscription](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-test_maas_models_in_playground).
-- [Inspect MLflow agent traces](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-find_and_inspect_agent_traces_2) and the [Platform lifecycle](../../gitops/platform/models/README.md#model-lifecycle).
+- [Platform stages and required tests](../../gitops/platform/ARCHITECTURE.md#deployment-stages) and the [Qwen deployment](../../gitops/platform/models/qwen3-8-27b/README.md)
+- Red Hat OpenShift AI 3.6 [workbenches](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-create_a_workbench), [pipeline servers](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configuring_pipeline_servers), [connections](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_project_connections) and [agent traces](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-find_and_inspect_agent_traces_2)
+- Red Hat OpenShift AI 3.6 [distributed inference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-deploying_models_using_distributed_inference) and [its authentication](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configure_llminferenceservice_authentication)
 
 ## Next demo
 
-Follow the same order-service change into [Enterprise AI Development](../enterprise-development/README.md) or choose a [standalone walkthrough](../README.md).
+[Models-as-a-Service](../models-as-a-service/README.md) follows the same deployment through qualification and controlled developer access.

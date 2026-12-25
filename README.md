@@ -6,15 +6,16 @@ A developer asks for a code change. An agent reads the project standards, edits 
 
 **rhai-demo** explores how an enterprise can answer those questions on Red Hat OpenShift AI. A platform team can serve private models on shared infrastructure and offer governed access to other teams. Developers get a common way to use models, connect authorized knowledge and delegate work while retaining human control.
 
-> **Project status** — See [approved versions](versions.yaml) and the [Platform review](gitops/platform/README.md#review-status). The dashboard, Workbenches and AI Pipelines run and are ready for the first joint walkthrough. The full model lifecycle and solution walkthroughs still need live evidence.
+> **Project status** — See [approved versions](versions.yaml) and the [Platform review](gitops/platform/README.md#review-status). The dashboard, Workbenches and AI Pipelines run and are ready for the first joint walkthrough. The first private model, Models-as-a-Service and the solution walkthroughs still need live evidence.
 
 ## Demo walkthroughs
 
-Start with [Enterprise AI Platform](demos/enterprise-ai-platform/README.md). Then choose an independent walkthrough or follow the [order-service story](demos/README.md#modernize-an-order-service) through Development, RAG and Agents. AI Ops with OCP5 stands alone.
+Start with [Enterprise AI Platform](demos/enterprise-ai-platform/README.md) and continue with [Models-as-a-Service](demos/models-as-a-service/README.md). Each one shows and confirms a profile of the Platform. Then choose an independent walkthrough or follow the [order-service story](demos/README.md#modernize-an-order-service) through Development, RAG and Agents. AI Ops with OCP5 stands alone.
 
 | Demonstration | Customer question | Evidence to show |
 | --- | --- | --- |
-| [Enterprise AI Platform](demos/enterprise-ai-platform/README.md) | How can a team use a model without managing its deployment? | Compare two dashboard roles, then follow a registered model through governed access and evaluation. |
+| [Enterprise AI Platform](demos/enterprise-ai-platform/README.md) | Which model is running, and who can call it? | Compare two dashboard roles, then follow a registered model to an answer from our own GPU and a refused request. |
+| [Models-as-a-Service](demos/models-as-a-service/README.md) | Can developers use the approved model within a budget while we keep control? | Trace the same model through restricted evaluation, a human decision, a developer’s request, its limit and the recorded usage. |
 | [Enterprise AI Development](demos/enterprise-development/README.md) | What does a successful code change cost? | Run the same tests on two serving configurations. Compare latency, token usage and estimated GPU cost per accepted change. |
 | [Enterprise RAG](demos/enterprise-rag/README.md) | Which standard informed the change, and who can read it? | Trace an answer to a document revision, change the standard and repeat with a restricted identity. |
 | [Enterprise Agents](demos/enterprise-agents/README.md) | What can an agent do on our behalf? | Trace a proposed change, a denied action, an independent review, a human decision and access revocation. |

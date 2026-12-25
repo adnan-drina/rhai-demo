@@ -4,8 +4,8 @@ The Platform is the mandatory foundation of every [solution](../README.md#soluti
 
 Two profiles lead there, and their [stages](ARCHITECTURE.md#deployment-stages) decide how far to deploy. The second one is planned, so the Platform is [not complete yet](#review-status).
 
-1. `openshift-ai-foundation` brings up the GPU infrastructure, storage, identity, monitoring, OpenShift AI with its model services and the first [private model](models/README.md).
-2. `models-as-a-service` adds [governed access](#models-as-a-service-planned), [qualification](models/README.md#model-lifecycle) and publication.
+1. `openshift-ai-foundation` brings up the GPU infrastructure, storage, identity, monitoring, OpenShift AI with its model services and the first [private model](models/README.md). Its [walkthrough](../../demos/enterprise-ai-platform/README.md) shows the result.
+2. `models-as-a-service` adds [governed access](#models-as-a-service-planned), [qualification](models/README.md#model-lifecycle) and publication. Its [walkthrough](../../demos/models-as-a-service/README.md) follows the same model.
 
 | Directory | What to find there |
 | --- | --- |

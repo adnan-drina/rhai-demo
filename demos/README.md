@@ -1,12 +1,18 @@
 # Demo walkthroughs
 
-Start with [Enterprise AI Platform](enterprise-ai-platform/README.md). At first login, complete the first three steps together. Return for the full tour when the remaining services are available. The other walkthroughs are planned and can each stand alone.
+Start with the Platform. Each of its two [profiles](../gitops/platform/ARCHITECTURE.md#deployment-stages) has its own walkthrough, which shows and confirms that the profile was delivered. Everything after them is planned, and each solution walkthrough can stand alone.
+
+1. [Enterprise AI Platform](enterprise-ai-platform/README.md) shows `openshift-ai-foundation`. Complete its first three steps together at the first dashboard visit. Return for the rest after stage 08.
+2. [Models-as-a-Service](models-as-a-service/README.md) shows `models-as-a-service` with the same Qwen model.
+
+A walkthrough complements the [functional tests](../deployment/README.md#validate) of its profile and replaces none of them. Both profiles are finally confirmed in a [fresh environment](../BACKLOG.md#rhdp-validation).
 
 ## Which solution each demonstration shows
 
 | Walkthrough | What the audience will decide | Capability |
 | --- | --- | --- |
-| [Enterprise AI Platform](enterprise-ai-platform/README.md) | Can a developer use a model without administering its deployment? | [Platform and governed inference](../gitops/platform/README.md) |
+| [Enterprise AI Platform](enterprise-ai-platform/README.md) | Which model is running, and who can call it? | [Platform](../gitops/platform/README.md), profile `openshift-ai-foundation` |
+| [Models-as-a-Service](models-as-a-service/README.md) | Can a developer use the approved model within a budget while the Platform team keeps control? | [Platform](../gitops/platform/README.md), profile `models-as-a-service` |
 | [Enterprise AI Development](enterprise-development/README.md) | What does an accepted code change cost? | [AI Development Platform](../gitops/solutions/ai-appdev/README.md) |
 | [Enterprise RAG](enterprise-rag/README.md) | Which policy informed the answer and who could read it? | [Enterprise Data](../gitops/solutions/ai-data/README.md) |
 | [Enterprise Agents](enterprise-agents/README.md) | Who can propose, review and accept a change? | [Agentic AI](../gitops/solutions/ai-agents/README.md) |
@@ -51,13 +57,13 @@ Before presenting, follow the [environment lifecycle checks](../deployment/envir
 
 ## Offer a model
 
-**From token consumer to token provider.** Start with a candidate restricted to evaluators through MaaS. Show a developer being denied. Compare the candidate’s task results, performance, cost and safety with the agreed criteria. Show the human decision for this revision and configuration. A failed or unapproved candidate stays restricted. Verify the model’s policies, authorized access, rejection of missing or invalid credentials and throttling before allowing consumer traffic. Keep access closed if any check is missing or fails.
+**From token consumer to token provider.** Follow [Models-as-a-Service](models-as-a-service/README.md) from the restricted candidate to the approved service. The other scenes use only a model that a person approved there. Keep access closed if any check is missing or fails.
 
 ## Use the approved model
 
 | Scene | What to show | Question for the audience |
 | --- | --- | --- |
-| Offer a model | Show a developer’s allowed request through MaaS, a denied request and usage attributed to the test team. | Who can use the service and how much capacity is available? |
+| [Offer a model](models-as-a-service/README.md) | Show a developer’s allowed request through MaaS, a denied request and the usage of the test team’s subscription. | Who can use the service and how much capacity is available? |
 | [Develop](enterprise-development/README.md) | Compare a coding suggestion with a tested migration using the same acceptance criteria. | Did faster inference produce an acceptable change at lower cost? |
 | [Retrieve](enterprise-rag/README.md) | Ask where the error contract came from. Inspect the authorized passage and repeat with a restricted identity. | Can the team explain and reproduce the answer? |
 | [Delegate](enterprise-agents/README.md) | Let one agent propose the change and a second review it. Show a denied action and a human decision. | Can the operator trace and withdraw access? |

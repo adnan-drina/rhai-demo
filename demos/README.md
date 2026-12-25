@@ -33,7 +33,17 @@ Write each walkthrough in `demos/<scenario>/README.md`. Use [Enterprise AI Platf
 | References | Link the owning component and release-specific Red Hat guidance for product behavior. Label illustrative upstream examples. |
 | Next demo | Offer a related walkthrough or return to this index. Presentation order creates no deployment dependency. |
 
-**Media** — Keep walkthroughs text-only for now. Later, place a sanitized screenshot or a short captioned video link immediately after the relevant expected result. Include meaningful alt text or a transcript and keep the instructions complete without it. Add a local `media/` directory only with the first asset. Never show private URLs, credentials or sensitive traces.
+### Visuals and live evidence
+
+Use [Enterprise AI Platform](enterprise-ai-platform/README.md) as the reference. Each numbered walkthrough step gets **one visual**, either a screenshot or a captioned GIF. This applies to the walkthrough itself, separate from setup, acceptance checklists and optional scenes.
+
+Work one step at a time. Identify what the audience should learn, perform the step live, then capture, process and review its visual before moving on. Keep an existing capture if it still shows the right result. If evidence is missing, say what remains to capture. Never simulate a result.
+
+- Use a **screenshot** for a visible state, such as [Qwen ready in Private models](enterprise-ai-platform/README.md#step-3--check-the-project-boundary). Name the role and project so readers know whose view they are seeing.
+- Use a **short, captioned GIF** for a sequence, such as [finding a model in AI hub](enterprise-ai-platform/README.md#step-4--follow-one-model-through-ai-hub). Use real frames in order and give each caption time to read. Put the animation in a collapsed `<details>` block with a descriptive summary so readers can choose when to view it.
+- Capture only the relevant view. For the dashboard, use the Chrome tab with consistent viewport, zoom and theme. For an access check, show only the sanitized results and identify the caller type. Keep addresses, tokens, credentials, private data, chat history and raw traces out of every frame. Show only prompts explicitly approved for the demo. Treat generated claims as unverified.
+- Place the visual directly after **What you should see**. Use descriptive alt text and a relative link into the walkthrough’s own `media/` directory. Keep the steps complete without images. Refresh a visual when the relevant screen or behavior changes.
+- Record the date, deployed revision and observed result in the walkthrough. A visible deployment can confirm its displayed status. Only a request tests whether a particular user can call it. Record untested roles and actions separately and keep owner acceptance explicit.
 
 ## Deployable examples
 
@@ -91,6 +101,6 @@ Use the shared MLflow service to compare runs. Enterprise AI Platform evaluates 
 
 ## Keep the evidence credible
 
-Use only synthetic code, documents and test identities. Route all model calls through MaaS to on-cluster models for this scenario. Check tool destinations separately. If a call would send content to an unapproved destination, stop that scene. Keep prompts, credentials and raw traces out of presentation captures.
+Use only synthetic code, documents and test identities. Route all model calls through MaaS to on-cluster models for this scenario. Check tool destinations separately. If a call would send content to an unapproved destination, stop that scene. Follow the [capture guidelines](#visuals-and-live-evidence).
 
 When the solutions exist, verify Enterprise RAG works without the developer portal or agent runtime. Then add a second solution and confirm the same shared Applications and model publication still serve the first one. These checks are pending. See [open work](../BACKLOG.md).

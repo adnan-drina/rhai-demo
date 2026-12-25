@@ -207,7 +207,7 @@ Everything else is declared in Git by [one owner](../docs/decisions/0012-modular
 | Written at run time | Why it cannot be in Git |
 | --- | --- |
 | TLS settings on the `Authorino` that Kuadrant creates, and the certificate request on its Service | Kuadrant generates both. Red Hat’s procedure changes them after installation. |
-| One entry in the console’s list of plugins | OpenShift owns the list, and each Operator owns its entry |
+| One entry for each of our Operators in the console’s list of plugins | OpenShift owns the list, and each Operator owns its entry |
 | The demo users, and `ai-admin` as a member of `rhods-admins` | Git holds no passwords, and OpenShift AI creates the group |
 | Entries in the model registry, and their IDs as labels on the private model | The registry keeps its entries in a database and assigns the IDs. The component labels its own model. |
 | GPU MachineSets, their size and the pause of a model | They depend on the cluster’s zones and image, and a person decides about the cost |

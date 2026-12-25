@@ -1,6 +1,25 @@
 #!/usr/bin/env bash
-# Monitoring, MLflow and EvalHub.
+# Object storage, monitoring, MLflow and EvalHub.
 # Source it. A step carries the ID of its component, and commands/step.sh runs it. The README of the component says why it is needed.
+
+# Turn on the storage pages in the web console.
+# Side effects: adds one entry to the console Operator’s list of enabled plugins, which several Operators share. Changes nothing on a rerun.
+configure_platform_object_storage() {
+    local PLUGIN=odf-console
+    if [[ ${1:-} == --plan ]]; then
+        [[ $(plugin_state) == enabled ]] || report INFO "Would enable the console plugin $PLUGIN"
+    else
+        enable_plugin
+    fi
+    finish
+}
+
+# The web console plugin, which no resource in Git reports.
+validate_platform_object_storage() {
+    local PLUGIN=odf-console
+    check_plugin "the deployment of its stage"
+    finish
+}
 
 # What the monitoring settings produce: volumes, the telemetry that OpenShift AI creates and the GPU metrics path. ConfigMaps report no result themselves.
 validate_platform_observability() {

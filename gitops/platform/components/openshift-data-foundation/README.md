@@ -12,6 +12,7 @@ S3-compatible storage for MLflow artifacts, evaluation results and other shared 
 - **Ordinary volumes** stay on `gp3-csi`. This component does not replace it.
 - **Buckets** belong to their consumers. Each declares its own ObjectBucketClaim with the class `openshift-storage.noobaa.io`.
 - **Access** is limited to the cluster and to HTTPS. Routes and the AWS load balancer are off.
+- **Web console** — A [step of its own](../../../../deployment/lib/platform/services.sh) adds `odf-console` to the console’s list of plugins, because OpenShift owns that list. [Red Hat’s command](https://docs.redhat.com/en/documentation/red_hat_openshift_data_foundation/5.0/html/troubleshooting_openshift_data_foundation/enabling-the-red-hat-openshift-data-foundation-console-plugin-option-cli_rhodf) would replace the whole list and turn off the plugins of other Operators.
 
 ## Dependencies
 
@@ -37,7 +38,7 @@ This Operator brings others with it. [subscription.yaml](operator/subscription.y
 ./deployment/deploy.sh validate --component platform-object-storage
 ```
 
-The [shared validation](../../../../deployment/README.md#validate) checks the Operator, its APIs and that the StorageCluster is ready, which includes the object gateway. The [functional test](../../../../deployment/tests/functional/platform-object-storage.sh) shows what no status can. It claims a bucket, stores an object, reads it back, checks that a request without credentials is refused and removes the bucket.
+The [shared validation](../../../../deployment/README.md#validate) checks the Operator, its APIs and that the StorageCluster is ready, which includes the object gateway, and that the console plugin is enabled. The [functional test](../../../../deployment/tests/functional/platform-object-storage.sh) shows what no status can. It claims a bucket, stores an object, reads it back, checks that a request without credentials is refused and removes the bucket.
 
 ```bash
 ./deployment/deploy.sh test --component platform-object-storage
@@ -53,7 +54,7 @@ The [shared validation](../../../../deployment/README.md#validate) checks the Op
 
 An interrupted deployment continues with the same command. On the reference cluster the first run stopped as pending, because the Operator waited ten minutes for AWS keys before it used volumes. The volumes were ready afterwards. Another cluster can behave differently, so check the backing store before you rerun. Restore the database from a snapshot through the StorageCluster’s `dbRecovery` setting, following Red Hat’s procedure for 5.0. The restore is untested. Snapshots live in the same AWS account and do not survive its removal.
 
-Deleting an ObjectBucketClaim deletes the bucket and its objects. Argo CD never prunes the namespace or the StorageCluster. Removal needs owner approval and a decision about the data of every consumer.
+Deleting an ObjectBucketClaim deletes the bucket and its objects. Argo CD never prunes the namespace or the StorageCluster. Removal needs owner approval and a decision about the data of every consumer. Also remove `odf-console` from `spec.plugins` of the console Operator configuration.
 
 ## Product alignment
 
@@ -74,5 +75,5 @@ The owner selected the standalone gateway in Task 005. [platform-object-storage 
 ## Limitations
 
 - The database and the default backing store are single points of failure, which is acceptable for a demo.
-- The web console plugin `odf-console` stays disabled until the owner decides on it.
+- It offers buckets only. Without Ceph there is no storage class for volumes, so **Cluster storage** in OpenShift AI offers the classes of AWS.
 - The list of accompanying builds comes from the catalog. The first InstallPlan shows whether it is complete.

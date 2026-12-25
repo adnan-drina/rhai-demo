@@ -1,0 +1,17 @@
+apiVersion: opendatahub.io/v1alpha
+kind: OdhDashboardConfig
+metadata:
+  name: odh-dashboard-config
+  namespace: redhat-ods-applications
+spec:
+  dashboardConfig:
+    # Stage 06 supplies MLflow. The registries can start empty.
+    skillRegistry: true
+    dataRegistry: true
+    genAiStudio: true
+    genAiMcpRegistryServers: true
+    # Dashboard controls only. Task 006 owns MaaS access and subscriptions.
+    modelAsService: true
+    inferencePriorityField: true
+    # Keep the existing queued GPU profile. This flag allocates no devices.
+    hardwareProfileDRA: true

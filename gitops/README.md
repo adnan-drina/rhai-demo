@@ -13,7 +13,7 @@ The Platform and every solution are laid out alike. `argocd/` holds an Applicati
 
 ## Platform
 
-The Platform delivers the first solution itself: an approved model that authorized users call through Models-as-a-Service (MaaS). The [stages](platform/ARCHITECTURE.md#deployment-stages) of its two profiles lead there, and its [dependency graph](platform/ARCHITECTURE.md#dependency-graph) decides their order. The [review status](platform/README.md#review-status) shows what exists today. The matching walkthrough is [From token consumer to token provider](../demos/README.md#offer-a-model).
+The Platform delivers the first solution itself: an approved model that authorized users call through Models-as-a-Service (MaaS). The [stages](platform/ARCHITECTURE.md#deployment-stages) of its two profiles lead there, and its [dependency graph](platform/ARCHITECTURE.md#dependency-graph) decides their order. The [review status](platform/README.md#review-status) shows what exists today. The matching walkthrough is [Enterprise AI Platform](../demos/enterprise-ai-platform/README.md).
 
 ## Solutions
 

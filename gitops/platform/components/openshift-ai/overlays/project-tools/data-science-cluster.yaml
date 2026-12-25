@@ -1,0 +1,22 @@
+apiVersion: datasciencecluster.opendatahub.io/v3
+kind: DataScienceCluster
+metadata:
+  name: default-dsc
+  annotations:
+    rhai-demo/required-apis: >-
+      llminferenceservices.serving.kserve.io
+      mlflows.mlflow.opendatahub.io
+      modelregistries.modelregistry.opendatahub.io
+      evalhubs.trustyai.opendatahub.io
+      odhdashboardconfigs.opendatahub.io
+      notebooks.kubeflow.org
+      datasciencepipelinesapplications.datasciencepipelinesapplications.opendatahub.io
+spec:
+  components:
+    workbenches:
+      managementState: Managed
+    aipipelines:
+      managementState: Managed
+      # Use the bundled controller only on clusters without another Argo Workflows installation.
+      argoWorkflowsControllers:
+        managementState: Managed

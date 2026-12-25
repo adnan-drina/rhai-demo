@@ -1,0 +1,9 @@
+apiVersion: datasciencecluster.opendatahub.io/v3
+kind: DataScienceCluster
+metadata:
+  name: default-dsc
+spec:
+  components:
+    data:
+      dataRegistry:
+        managementState: Managed

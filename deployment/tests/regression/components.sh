@@ -370,7 +370,12 @@ select_stages() {
         for id in ${line#* }; do
             path=$(sed -n "s/^$id //p" <<<"$SELECTED"); keep="$keep${path%/*} "
             printf -- '- op: add\n  path: /spec/generators/0/list/elements/-\n  value:\n    name: %s\n    path: %s\n' "$id" "$path" >>"$repo/$P/argocd/overlays/$name/applications.yaml"
-            [[ -d $repo/$path ]] || { mkdir -p "$repo/${path%/*}"; cp -R "$root/${path%/*}/." "$repo/${path%/*}/"; }
+            if [[ ! -d $repo/$path ]]; then
+                mkdir -p "$repo/${path%/*}"
+                cp -R "$root/${path%/*}/." "$repo/${path%/*}/"
+                # Synthetic stages start from the original source and add their own overlays.
+                rm -rf "$repo/${path%/*}/overlays"
+            fi
         done
         previous=../$name
     done

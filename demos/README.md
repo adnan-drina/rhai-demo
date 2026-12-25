@@ -1,26 +1,43 @@
-# Modernize an order service
+# Demo walkthroughs
 
-**Presenter guide · Planned demonstrations.** Use this story to connect three demos or choose one for a focused session. [AI Ops with OCP5](#operate-the-cluster) is a separate walkthrough. The examples below are synthetic. No application, deployment or recorded results are included yet.
-
-Each scenario keeps its walkthrough, example code and fixtures in its own directory.
+Start with [Enterprise AI Platform](enterprise-ai-platform/README.md). At first login, complete the first three steps together. Return for the full tour when the remaining services are available. The other walkthroughs are planned and can each stand alone.
 
 ## Which solution each demonstration shows
 
-A solution is a reusable capability. A demonstration tells a story with it and may combine several.
+| Walkthrough | What the audience will decide | Capability |
+| --- | --- | --- |
+| [Enterprise AI Platform](enterprise-ai-platform/README.md) | Can a developer use a model without administering its deployment? | [Platform and governed inference](../gitops/platform/README.md) |
+| [Enterprise AI Development](enterprise-development/README.md) | What does an accepted code change cost? | [AI Development Platform](../gitops/solutions/ai-appdev/README.md) |
+| [Enterprise RAG](enterprise-rag/README.md) | Which policy informed the answer and who could read it? | [Enterprise Data](../gitops/solutions/ai-data/README.md) |
+| [Enterprise Agents](enterprise-agents/README.md) | Who can propose, review and accept a change? | [Agentic AI](../gitops/solutions/ai-agents/README.md) |
+| [AI Ops with OCP5](ai-ops/README.md) | Who authorizes a change to the cluster? | [AI Ops](../gitops/solutions/ai-ops/README.md) |
 
-| Solution | Demonstration |
+## Walkthrough style
+
+Write each walkthrough in `demos/<scenario>/README.md`. Use [Enterprise AI Platform](enterprise-ai-platform/README.md) as the example. Write directly to the presenter in plain language. Keep the sequence usable from the text alone.
+
+| Section | What to include |
 | --- | --- |
-| Integrated model inference, part of [Enterprise AI Platform](../gitops/platform/README.md) | Governed enterprise model serving, told in [Offer a model](#offer-a-model) |
-| [AI Development Platform](../gitops/solutions/ai-appdev/README.md) | Enterprise AI-assisted development, in [Enterprise AI Development](enterprise-development/README.md) |
-| [Enterprise Data](../gitops/solutions/ai-data/README.md) | [Enterprise RAG](enterprise-rag/README.md) |
-| [Agentic AI](../gitops/solutions/ai-agents/README.md) | Collaborative enterprise agents, in [Enterprise Agents](enterprise-agents/README.md) |
-| [AI Ops](../gitops/solutions/ai-ops/README.md) | [AI Ops with OCP5](ai-ops/README.md) |
+| Title, audience and status | Name the demo, who it serves and what has been demonstrated. Distinguish planned steps, previews and verified results. |
+| Why this matters | Open with the decision the audience faces and a concrete example. |
+| What you'll do | Describe the outcome in one or two sentences. |
+| Before you begin | Name the starting state, roles, synthetic inputs, permissions and prerequisites. Explain what data leaves the platform. Link setup and recovery to the owning guide. |
+| Step 1 — Action | Give each numbered step a short verb-led heading. Use **bold** for UI labels, `code` for resource names and blockquotes for reusable prompts. Say when to switch identity. End with **What you should see** and an observable result. Identify stop conditions and any action that needs approval. |
+| Wrap-up | Return to the opening question. Describe the evidence, what remains unproven and how to leave the demo ready for another session. |
+| References | Link the owning component and release-specific Red Hat guidance for product behavior. Label illustrative upstream examples. |
+| Next demo | Offer a related walkthrough or return to this index. Presentation order creates no deployment dependency. |
+
+**Media** — Keep walkthroughs text-only for now. Later, place a sanitized screenshot or a short captioned video link immediately after the relevant expected result. Include meaningful alt text or a transcript and keep the instructions complete without it. Add a local `media/` directory only with the first asset. Never show private URLs, credentials or sensitive traces.
 
 ## Deployable examples
 
 An example application that exists only for one scenario belongs in `demos/<scenario>/gitops/<component>/`. It follows the same [component layout](../gitops/README.md#place-a-component) as every other component. A future demo interface for Enterprise RAG could use `demos/enterprise-rag/gitops/rag-ui/`. Create the directory together with its first component. No demo components exist yet.
 
 Services that a second scenario can use belong in the Platform or a [solution](../gitops/README.md#solutions). A demo may require both. Neither ever requires a demo.
+
+## Modernize an order service
+
+Use the same change request to connect Development, RAG and Agents. For a standalone session, supply the example directly.
 
 ## Start with the decision
 

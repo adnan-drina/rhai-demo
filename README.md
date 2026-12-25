@@ -6,16 +6,15 @@ A developer asks for a code change. An agent reads the project standards, edits 
 
 **rhai-demo** explores how an enterprise can answer those questions on Red Hat OpenShift AI. A platform team can serve private models on shared infrastructure and offer governed access to other teams. Developers get a common way to use models, connect authorized knowledge and delegate work while retaining human control.
 
-> **Project status** — See [versions.yaml](versions.yaml) for approved release targets and the [Platform review](gitops/platform/README.md#review-status) for compatibility evidence. [GitOps bootstrap](deployment/bootstrap/README.md) runs on the reference cluster and reconciles a test Application from this repository. The [deployment command](deployment/README.md) has installed the Platform Operators for Kueue, Connectivity Link, OpenShift AI and observability. OpenShift AI itself is deployed, but model serving and telemetry are not ready yet. The rest of the OpenShift AI foundation is written, but not deployed. Models-as-a-Service, the additional solutions and runnable demos are pending.
+> **Project status** — See [approved versions](versions.yaml) and the [Platform review](gitops/platform/README.md#review-status). Dashboard access is ready for a joint sign-in check. The full model lifecycle and solution walkthroughs still need live evidence.
 
-## One model service, four demonstrations
+## Demo walkthroughs
 
-Start with [From token consumer to token provider](demos/README.md#offer-a-model). Show how a candidate earns approval and how the team controls access through MaaS.
-
-Follow a team modernizing an order service. A missing order should produce a useful error without exposing customer details. The first three demos can stand alone or form part of the [modernization walkthrough](demos/README.md). AI Ops with OCP5 stands alone.
+Start with [Enterprise AI Platform](demos/enterprise-ai-platform/README.md). Then choose an independent walkthrough or follow the [order-service story](demos/README.md#modernize-an-order-service) through Development, RAG and Agents. AI Ops with OCP5 stands alone.
 
 | Demonstration | Customer question | Evidence to show |
 | --- | --- | --- |
+| [Enterprise AI Platform](demos/enterprise-ai-platform/README.md) | How can a team use a model without managing its deployment? | Compare two dashboard roles, then follow a registered model through governed access and evaluation. |
 | [Enterprise AI Development](demos/enterprise-development/README.md) | What does a successful code change cost? | Run the same tests on two serving configurations. Compare latency, token usage and estimated GPU cost per accepted change. |
 | [Enterprise RAG](demos/enterprise-rag/README.md) | Which standard informed the change, and who can read it? | Trace an answer to a document revision, change the standard and repeat with a restricted identity. |
 | [Enterprise Agents](demos/enterprise-agents/README.md) | What can an agent do on our behalf? | Trace a proposed change, a denied action, an independent review, a human decision and access revocation. |

@@ -818,7 +818,7 @@ forward() { [[ ! -e $FIXTURE/no-registry ]]; }
 rest() {
     case "$1 $2" in
         "GET "*/registered_models\?*) echo '{"items": [{"id": "3", "name": "other"}, {"id": "4", "name": "qwen3-8-27b"}]}' ;;
-        "GET "*/registered_models/4/versions\?*) echo '{"items": [{"id": "9", "name": "2026-12-08"}]}' ;;
+        "GET "*/registered_models/4/versions\?*) echo '{"items": [{"id": "9", "name": "2026-10-08"}]}' ;;
         "GET "*/model_versions/9/artifacts\?*) jq -n --arg uri "$(<"$FIXTURE/uri")" '{items: [{artifactType: "model-artifact", uri: $uri}]}' ;;
         *) return 1 ;;
     esac
@@ -831,6 +831,33 @@ EOF
     state "$MODEL.metadata.labels[\"$link/registered-model-id\"] = \"3\""; expect 1 "$STEP validate platform-model-qwen3-8-27b --deployed" "linked to another entry"
     restore; touch "$dir/no-registry"; expect 2 "$STEP validate platform-model-qwen3-8-27b --deployed" "could not be compared"; rm "$dir/no-registry"
     echo oci://other >"$dir/uri"; expect 1 "$STEP validate platform-model-qwen3-8-27b --deployed" "linked to another entry"; expect 1 "$STEP configure platform-model-qwen3-8-27b" "is not registered in demo-registry"
+}
+registry_build() { # The catalog names a tag. Only the approved digest behind it is registered.
+    local make="$STEP configure platform-model-registry" approved
+    stages "01-registry platform-model-registry"
+    printf 'resources:\n  - registered-models.yaml\n' >"$dir/repo/$P/components/model-registry/instance/kustomization.yaml"
+    approved=$(sed -n 's/.*"uri": ".*@\(sha256:[0-9a-f]*\)".*/\1/p' "$root/$P/components/model-registry/instance/registered-models.yaml")
+    state '.resources += (["demo-registry", "model-catalog"] | map({key: "Deployment/rhoai-model-registries/\(.)", value: {kind: "Deployment", metadata: {namespace: "rhoai-model-registries", name: .}, status: {availableReplicas: 1}}}) | from_entries)'
+    cat >>"$dir/repo/deployment/lib/platform/models.sh" <<'EOF'
+forward() { :; }
+oc() { if [[ $* == *"create -f -"* ]]; then cat >/dev/null; jq -n --arg digest "$(<"$FIXTURE/digest")" '{status: {images: [if $digest == "" then {} else {image: {metadata: {name: $digest}}} end]}}'; else command oc "$@"; fi; }
+rest() {
+    case "$1 $2" in
+        "GET "*/models\?*) echo '{"items": [{"source_id": "red_hat", "name": "RedHatAI/Qwen"}]}' ;;
+        "GET "*/artifacts\?artifactType=model-artifact*) echo '{"items": [{"uri": "oci://registry.redhat.io/rhai/modelcar-redhatai-qwen3-8-27b-nvfp4:3.0"}]}' ;;
+        "GET "*/registered_models\?*) echo '{"items": []}' ;;
+        "POST "*) echo "$3" >>"$FIXTURE/posted"; echo '{"id": "1"}' ;;
+        *) return 1 ;;
+    esac
+}
+EOF
+    echo sha256:other >"$dir/digest"; expect 1 "$make" "offers another build of qwen3-8-27b: modelcar-redhatai-qwen3-8-27b-nvfp4:3.0 is sha256:other"
+    : >"$dir/digest"; expect 1 "$make" "did not say which build"
+    [[ ! -e $dir/posted ]] || errors="$errors
+    registered a build that nobody approved"
+    echo "$approved" >"$dir/digest"; expect 0 "$make" "offers the approved artifact" "Registered qwen3-8-27b"
+    grep -q "$approved" "$dir/posted" || errors="$errors
+    registered another artifact"
 }
 gateway() { # The inference gateway stays inside the cluster, and Authorino gets TLS once.
     local maas="$D 01-link" check="$RUN validate --component platform-maas-operators"
@@ -2104,7 +2131,7 @@ contract_untargeted() { edit "$K/operator/subscription.yaml" "  name: kueue-oper
 contract_readme() { edit "$K/README.md" "## Limitations" "## Notes"; expect 1 "$CHECK" "has no section Limitations"; }
 contract_script() { echo 'if' >>"$dir/repo/deployment/lib/platform/operators.sh"; expect 1 "$CHECK" "operators.sh has a syntax error"; }
 
-all="rehearsal rehearsal_commands cleanup demo_users local_settings complete_platform solutions solution_early profile_tests contract_solutions contract_bootstrap walk walk_once walk_changed walk_gate walk_again names guarded walk_grown walk_unready shown sourcing adopted extended inherited mixed_revisions contract_overlay release profile_acceptance profile_crossing moved dependency settings_set contract_set contract_stages take_over compared_values take_over_refused registry_link contract_graph contract_scripts gateway gateway_authentication no_authorino database lost_credentials gpu_capacity gpu_machine gpu_changed contract_permission fresh rerun all_four no_istio foreign_class console_plugin console_forbidden console_missing contract_build_name observability one_approval dependency_fails interrupted pinned upgrade update_available bootstrap_failed bootstrap_pending
+all="rehearsal rehearsal_commands cleanup demo_users local_settings complete_platform solutions solution_early profile_tests contract_solutions contract_bootstrap walk walk_once walk_changed walk_gate walk_again names guarded walk_grown walk_unready shown sourcing adopted extended inherited mixed_revisions contract_overlay release profile_acceptance profile_crossing moved dependency settings_set contract_set contract_stages take_over compared_values take_over_refused registry_link registry_build contract_graph contract_scripts gateway gateway_authentication no_authorino database lost_credentials gpu_capacity gpu_machine gpu_changed contract_permission fresh rerun all_four no_istio foreign_class console_plugin console_forbidden console_missing contract_build_name observability one_approval dependency_fails interrupted pinned upgrade update_available bootstrap_failed bootstrap_pending
     no_cert_manager no_storage open_data_hub unpublished publication not_fetched no_github foreign_application foreign_namespace foreign_tracking installed_elsewhere
     wrong_server unreadable conflict sync_error old_revision operand approval_errors approval_errors_synced mixed_plan listed_plan csv_failed no_plan no_api required_apis required_apis_of_three arguments validate_absent validate_waiting
     plan_evidence settings_application set_errors tracking_identity tracking_missing plan_unrelated plan_shared plan_changed plan_tracking plan_synced_error controller_missing controller_stopped controller_updating one_controller_missing observability_updates partly_installed leftover_build dependency_stopped

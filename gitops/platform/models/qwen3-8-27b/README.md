@@ -8,7 +8,7 @@ Our first private model. It runs on our own GPU, and prompts never leave the clu
 
 Argo CD owns the model and its access in [instance/](instance/).
 
-- **Artifact** — Red Hat’s ModelCar of December 8, 2026, quantized to NVFP4, fixed by its image digest. The same digest is registered in [`demo-registry`](../../components/model-registry/README.md).
+- **Artifact** — Red Hat’s ModelCar of October 8, 2026, quantized to NVFP4, fixed by its image digest. The Model Catalog and Red Hat’s [validated models](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/plan-model_support_matrix) name this build `3.0`. Newer builds exist, but neither names them. The same digest is registered in [`demo-registry`](../../components/model-registry/README.md).
 - **Serving** — `LLMInferenceService` with OpenShift AI’s own vLLM image, command and probes. We set only the context length, the reasoning and tool parsers and the resources. The first two go through `VLLM_ADDITIONAL_ARGS`, which [adds to the defaults](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-vllm_configuration).
 - **Admission** — Through the [GPU queue](../../cluster-configs/gpu-quotas/README.md). Without a GPU the model waits.
 - **Access** — The internal gateway asks OpenShift whether the caller may read this one resource. [access-role.yaml](instance/access-role.yaml) grants that to administrators and to the service account `model-checks`. There is no public address.
@@ -67,7 +67,7 @@ Removal needs owner approval. Delete the Application and the model, then keep th
 
 | Setting | Source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
-| Artifact | [Red Hat catalog](https://catalog.redhat.com/) | `rhai/modelcar-redhatai-qwen3-8-27b-nvfp4`, published 2026-12-08 under Apache 2.0. Needs OpenShift AI 3.5 or later and vLLM 0.24 or later. | Find it in the Model Catalog and pull it. | Pending |
+| Artifact | [Red Hat catalog](https://catalog.redhat.com/) | `rhai/modelcar-redhatai-qwen3-8-27b-nvfp4`, published 2026-10-08 under Apache 2.0. Needs OpenShift AI 3.5 or later and vLLM 0.24 or later. | Find it in the Model Catalog and pull it. | Pending |
 | Hardware | Red Hat’s model card | **Deviation QWEN-1.** Validated on A100, H100, H200 and MI300X, not on the RTX PRO 6000. | Run the model and the functional test. | Deviation |
 | Serving | [Distributed inference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-deploying_models_using_distributed_inference) | The supported runtime without a custom image. | Compare the logged vLLM version with the minimum. | Pending |
 

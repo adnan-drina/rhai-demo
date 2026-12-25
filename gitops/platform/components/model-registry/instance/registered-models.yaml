@@ -10,9 +10,9 @@ data:
       {
         "name": "qwen3-8-27b",
         "description": "Qwen3.8 27B, quantized to NVFP4 and validated by Red Hat",
-        "version": "2026-12-08",
+        "version": "2026-10-08",
         "catalogSearch": "Qwen3.8-27B",
-        "uri": "oci://registry.redhat.io/rhai/modelcar-redhatai-qwen3-8-27b-nvfp4@sha256:ab0c4ddfca82975832892ef4695eb78783ff93476f9f99d184b7136af1363314",
+        "uri": "oci://registry.redhat.io/rhai/modelcar-redhatai-qwen3-8-27b-nvfp4@sha256:302ea228a61d6338cea42dbc224928763adb62d8b27b23b887a5cdcd1481688e",
         "format": "safetensors",
         "license": "apache-2.0"
       }

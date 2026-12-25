@@ -16,7 +16,7 @@ spec:
   model:
     name: qwen3-8-27b
     # The artifact registered in demo-registry. Change both together.
-    uri: oci://registry.redhat.io/rhai/modelcar-redhatai-qwen3-8-27b-nvfp4@sha256:ab0c4ddfca82975832892ef4695eb78783ff93476f9f99d184b7136af1363314
+    uri: oci://registry.redhat.io/rhai/modelcar-redhatai-qwen3-8-27b-nvfp4@sha256:302ea228a61d6338cea42dbc224928763adb62d8b27b23b887a5cdcd1481688e
   replicas: 1
   # One GPU cannot hold two copies, so the old pod stops before the new one starts.
   rolloutStrategy:

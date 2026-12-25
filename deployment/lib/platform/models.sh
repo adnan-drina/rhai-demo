@@ -48,7 +48,7 @@ link_of() {
 
 # Create the database credentials of demo-registry and register the approved models.
 # Side effects: creates one Secret if it does not exist. Adds missing models, versions and artifacts to demo-registry. Never changes or deletes an entry.
-# It registers a model only if the Model Catalog offers exactly the artifact in Git.
+# It registers a model only if the Model Catalog offers exactly the artifact in Git. The catalog names images by tag, so the registry says which digest is behind it.
 configure_platform_model_registry() {
     if [[ ${1:-} == --plan ]]; then
         ensure_database "$REGISTRIES" demo-registry-database registry --plan
@@ -61,18 +61,30 @@ configure_platform_model_registry() {
         wait_for available "$name" || stop PENDING "$name is not available yet" "Inspect: oc get pods -n $REGISTRIES"
     done
 
-    # find_in_catalog <model>: store {source, name} of the catalog entry that offers exactly this artifact.
+    # digest_of <image>: the digest behind a tag. The cluster looks it up with its own access to the registry. Nothing is stored, because import is false.
+    digest_of() {
+        jq -nc --arg image "$1" --arg namespace "$REGISTRIES" '{apiVersion: "image.openshift.io/v1", kind: "ImageStreamImport", metadata: {name: "lookup", namespace: $namespace},
+            spec: {import: false, images: [{from: {kind: "DockerImage", name: $image}, importPolicy: {importMode: "PreserveOriginal"}}]}}' |
+            oc --request-timeout=30s create -f - -o json 2>"$work/error" | jq -re '.status.images[0].image.metadata.name'
+    }
+    # find_in_catalog <model>: store {source, name} of the catalog entry that offers exactly this artifact. Otherwise store the build that it offers instead.
     find_in_catalog() {
-        local uri hits source name
+        local uri hits source name offer digest
         uri=$(jq -r .uri <<<"$1")
+        other=""
         hits=$(rest GET "/api/model_catalog/v1alpha1/models?pageSize=100&q=$(encode "$(jq -r .catalogSearch <<<"$1")")") || return 2
         while IFS=$'\t' read -r source name; do
             [[ -n $name ]] || continue
-            if rest GET "/api/model_catalog/v1alpha1/sources/$(encode "$source")/models/$(encode "$name")/artifacts?pageSize=100" |
-                jq -e --arg uri "$uri" 'any(.items[]?; .uri == $uri)' >/dev/null; then
+            # Without the type, hundreds of benchmark results fill the page.
+            offer=$(rest GET "/api/model_catalog/v1alpha1/sources/$(encode "$source")/models/$(encode "$name")/artifacts?artifactType=model-artifact&pageSize=100" |
+                jq -r --arg image "${uri%@*}" '[.items[]?.uri // empty | select(sub("[@:][^/]*$"; "") == $image)][0] // ""') || return 2
+            [[ -n $offer ]] || continue
+            if [[ $offer == *@* ]]; then digest=${offer#*@}; else guard; digest=$(digest_of "${offer#oci://}") || return 3; fi
+            if [[ $digest == "${uri#*@}" ]]; then
                 entry=$(jq -nc --arg source "$source" --arg name "$name" '{source: $source, name: $name}')
                 return 0
             fi
+            other="${offer##*/} is $digest"
         done < <(jq -r '.items[]? | [.source_id, .name] | @tsv' <<<"$hits")
         return 1
     }
@@ -90,6 +102,8 @@ configure_platform_model_registry() {
         code=0
         find_in_catalog "$model" || code=$?
         ((code != 2)) || stop FAIL "The Model Catalog did not answer" "Inspect: oc logs deployment/model-catalog -n $REGISTRIES"
+        ((code != 3)) || stop FAIL "The registry did not say which build of $name the Model Catalog offers" "Check that the cluster can pull from registry.redhat.io, then rerun."
+        [[ -z $other ]] || ((code == 0)) || stop FAIL "The Model Catalog offers another build of $name: $other" "Do not replace it. Ask the owner which build is approved."
         ((code == 0)) || stop FAIL "The Model Catalog does not offer the approved artifact of $name" "Do not replace it. Compare the catalog with registered-models.yaml and ask the owner."
         report PASS "The Model Catalog offers the approved artifact of $name"
         guard

@@ -92,18 +92,18 @@ Show the results for the same model on the [internal gateway](../../gitops/platf
 The model runs and refuses strangers. Now use it as the team that provides it. A Playground is a chat page of [Gen AI Studio](../../gitops/platform/components/openshift-ai/README.md#gen-ai-studio) and creates its own small server and database. Create it live, because Git delivers none.
 
 1. **Find the model** — As `ai-admin`, open **Gen AI studio → AI asset endpoints** and select **Private models**. Locate Qwen3.8 27B on the **Models** tab.
-2. **Create the Playground** — Choose **Add to playground**, keep Qwen as an **Inference** model and leave tracing off. Click **Create** and wait for the chat to load. Explain that everyone who may edit this project shares it.
+2. **Create the Playground** — Choose **Add to playground**, keep Qwen as an **Inference** model and turn on **Enable tracing**. Click **Create** and wait for the chat to load. Explain that everyone who may edit this project shares it.
 3. **Ask** — Select Qwen and send this prompt:
 
    > Our orders API returns a stack trace with customer details when an order is missing. Suggest a safe HTTP response and explain it in three sentences.
 
 4. **Change one thing** — Lower the temperature, start a new chat and send the prompt again. Then add the system instruction “Answer with the JSON body only.” Compare the answers. Turn streaming off once to show what it changes.
-5. **Watch the cost** — Under **Observe & monitor**, find the GPU use during these requests and compare it with the idle model.
+5. **Follow one request** — Under an answer, open **Show metrics** and read the response time and the tokens. Choose **View trace** and find in MLflow how long the model took. Then find the GPU use under **Observe & monitor** and compare it with the idle model.
 6. **Switch to `ai-developer`** — Open **Gen AI studio → AI asset endpoints**. **Private models** is not in the project list, and **Demo sandbox** shows no model. The page suggests deploying one. Explain that developers here get their model through MaaS instead.
 
 **What you should see** — The administrator finds Qwen and gets an answer from the deployment of step 4. The developer reaches Gen AI Studio and finds no model there. The Playground sends each request with the token of the signed-in user through the gateway of step 6, so it opens no second way in. Stop if the developer finds the private model.
 
-**Say this too** — A good answer here shows that the model works. It does not qualify the model for the team. That takes the evaluation and approval in [Models-as-a-Service](../models-as-a-service/README.md#step-3--explain-the-promotion-decision). The database that comes with a Playground is a Technology Preview.
+**Say this too** — A good answer here shows that the model works. It does not qualify the model for the team. That takes the evaluation and approval in [Models-as-a-Service](../models-as-a-service/README.md#step-3--explain-the-promotion-decision). The database that comes with a Playground and its tracing are Technology Previews. MLflow stores the full prompts and answers of a traced Playground, so keep the data fictional.
 
 **Clean up** — Choose **Delete playground** from the action menu. This removes its server, database and volume for everyone in the project.
 

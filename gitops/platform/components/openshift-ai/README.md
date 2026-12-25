@@ -50,7 +50,7 @@ Follow the [dashboard walkthrough](../../../../demos/enterprise-ai-platform/READ
 
 The demo includes only the selected Technology Previews. `hardwareProfileDRA` enables a selector. Keep the existing queued GPU profile. Red Hat documents MIG allocation through DRA as YAML-only in 3.6 and requires a namespace-local `ResourceClaimTemplate`. The selector alone does not establish support. `modelAsService` and `inferencePriorityField` stay `false` from the base on, because Task 006 owns MaaS. Without the first line the dashboard would show its MaaS tab by default.
 
-Leave `dataConnectHub` unset pending documented setup and support status. The installed schema recognizes it, but the 3.6 dashboard reference omits it. Leave Developer Preview agent saving (`agentConfigManagement`) and deployment (`genAiAgentDeployment`) disabled. Trainer remains off pending [JobSet](../../../../BACKLOG.md#component-deployment). Use MLflow GenAI experiments for agent traces independently of Playground tracing.
+Leave `dataConnectHub` unset pending documented setup and support status. The installed schema recognizes it, but the 3.6 dashboard reference omits it. Leave Developer Preview agent saving (`agentConfigManagement`) and deployment (`genAiAgentDeployment`) disabled. Trainer remains off pending [JobSet](../../../../BACKLOG.md#component-deployment). MLflow GenAI experiments hold agent traces, with or without a Playground.
 
 On an existing cluster, review the plan for the current stage before applying the changed ApplicationSet. For stage 03 use `./deployment/deploy.sh plan access`. Confirm the Core source path, DSC readiness, required APIs and access for both users. For recovery, stop new workloads, preserve project data and review dependent resources before reverting the stage's source change in Git. Returning a component to `Removed` can uninstall it. Do not roll the whole Platform back to an earlier stage.
 
@@ -69,16 +69,18 @@ Stage 07 turns on the OGX Operator and Gen AI Studio, so an administrator can cr
 | A connection in the project | None. Our model comes from the registry image and uses none. Creation works without it. |
 
 - **Shared** — One Playground serves everyone who may edit the project. [Deleting it](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_and_troubleshoot_a_playground) deletes it for all of them, with its database and 5 GiB volume.
-- **Technology Previews** — The database that comes with every Playground, saving prompts and the discovery of registered MCP servers. The dashboard always creates the database, even though we attach no documents. The owner accepted this preview on 2026-12-25.
-- **Prompts** — `promptManagement` is on by default and [saves prompts to MLflow](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_playground_prompts) in the same project. They stay when the Playground goes. Chats are not kept.
+- **Technology Previews** — The database that comes with every Playground, saving prompts, tracing and the discovery of registered MCP servers. The dashboard always creates the database, even though we attach no documents. The owner accepted the database and tracing on 2026-12-25.
+- **Prompts** — `promptManagement` is on by default and [saves prompts to MLflow](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_playground_prompts) in the same project. They stay when the Playground goes. Chats are not kept, unless they are traced.
+- **Tracing** — `genAiTracing` adds the switch **Enable tracing** to the dialog that configures a Playground. It is off until someone turns it on, and changing it restarts the Playground. Each answer then shows its response time and tokens, and [**View trace** opens the request in MLflow](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-observe_playground_responses). MLflow stores the full prompts and answers, so use fictional data only.
 
 What Red Hat’s documentation leaves open comes from the 3.6 source of the [dashboard](https://github.com/red-hat-data-services/odh-dashboard/tree/rhoai-3.6/packages/gen-ai) and the [OGX Operator](https://github.com/red-hat-data-services/ogx-k8s-operator/tree/rhoai-3.6). The cluster confirmed the points below on 2026-12-25, except that deletion removes everything:
 
 - **Resources** — The Operator adds two small controllers, which together request 20m CPU and 384 MiB. Each Playground requests 500m CPU and about 760 MiB for its OGX server and PostgreSQL, with limits of 2.5 CPU and 12.5 GiB. It uses no GPU of its own, and its volume uses the default storage class.
 - **Permissions** — The Operator extends OpenShift’s project roles `admin` and `edit`. Whoever may edit a project can create a Playground there, so we add no Role.
 - **Requests** — The Playground calls the model through its internal gateway with the token of the signed-in user. The gateway decides for each person as before. There is no shared key and no new route. The Playground’s server holds no credential for the model, so a request without a token gets no answer. It fails with a general error 500.
+- **Trace collector** — With the first traced Playground, the dashboard creates its own collector `gen-ai-trace-collector` in `redhat-ods-monitoring`. It leaves the collector of the [observability stack](../../cluster-configs/monitoring/README.md) unchanged. Neither Git nor Argo CD manages it. The traces go to the MLflow experiment `Gen AI studio Playground` of the project. Not confirmed live yet.
 
-Leave custom endpoints (`aiAssetCustomEndpoints`), tracing (`genAiTracing`), guardrails and the MCP catalog off. Custom endpoints would let people reach models of other projects, or of external providers, past MaaS. Document upload belongs to Enterprise Data.
+Leave custom endpoints (`aiAssetCustomEndpoints`), guardrails and the MCP catalog off. Custom endpoints would let people reach models of other projects, or of external providers, past MaaS. Document upload belongs to Enterprise Data.
 
 ## Dependencies
 
@@ -129,6 +131,12 @@ The same validation then checks that both resources of OpenShift AI are ready wi
 ## Operations
 
 - **Restart** — Run the verification. Exit code 2 usually means that pods are still starting. Several controllers can need ten minutes.
+- **Tracing after a first installation** — Gen AI Studio looks for the collector and MLflow only when it starts, and it starts before both exist. Its log then says `trace route management disabled`, and no trace reaches MLflow. Red Hat does not document this. It comes from the 3.6 source and the log of the reference cluster. After stage 07, restart the service once, which briefly interrupts Gen AI Studio:
+
+  ```bash
+  oc rollout restart deployment/gen-ai-ui -n redhat-ods-applications
+  ```
+
 - **Change a feature** — Edit its directory. Setting a component to `Removed` can delete its workloads, so review the data first.
 - **Upgrade** — Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md) and the rows below. Change `startingCSV` in [subscription.yaml](operator/subscription.yaml), publish it, then deploy with approval for the new build. OpenShift AI keeps the previous selection, so compare new and removed fields. Check whether it brings its own [permission for monitoring resources](#core).
 

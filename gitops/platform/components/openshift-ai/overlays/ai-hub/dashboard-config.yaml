@@ -11,5 +11,7 @@ spec:
     # AI asset endpoints and the Playground, which needs the OGX Operator. MCP servers come from the MLflow registry.
     genAiStudio: true
     genAiMcpRegistryServers: true
+    # Offers tracing in the Playground dialog. Each Playground opts in, and MLflow then stores its prompts and answers.
+    genAiTracing: true
     # Keep the existing queued GPU profile. This flag allocates no devices.
     hardwareProfileDRA: true

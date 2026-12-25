@@ -20,17 +20,17 @@ stage_directory() {
 components() { render "$root/$1" | jq -c '.spec.generators[].list.elements[]'; }
 set_name() { render "$root/$1" | jq -r .metadata.name; }
 live_set() { read_resource ApplicationSet.v1alpha1.argoproj.io "$1" "$INSTANCE_NS"; }
-# deployed_stage <stage>: where the cluster is, as the first stage of this module with every component that the live ApplicationSet lists.
-# Nothing if nothing is deployed, and "unknown" if no stage in Git has them all.
+# deployed_stage <stage>: the one stage of this module that selects exactly the components and paths of the live ApplicationSet.
+# Nothing if nothing is deployed, and "unknown" if no stage or more than one matches. Then a person has to compare them.
 deployed_stage() {
     local live at
     live=$(live_set "$(set_name "$1")") || return 1
     [[ $live != null ]] || return 0
     for at in "$root/${1%/*}"/*; do
         at=${at#"$root"/}
-        if components "$at" | jq -se --argjson live "$live" '[$live.spec.generators[].list.elements[].name] - map(.name) == []' >/dev/null; then echo "$at"; return; fi
-    done
-    echo unknown
+        components "$at" | jq -sc --arg at "$at" '{at: $at, components: (map({name, path}) | sort)}'
+    done | jq -rs --argjson live "$live" '([$live.spec.generators[].list.elements[] | {name, path}] | sort) as $now
+        | map(select(.components == $now).at) | if length == 1 then .[0] else "unknown" end'
 }
 # STAGE is the stage whose configuration counts. A later stage can give a component another directory.
 component_path() { components "$STAGE" | jq -r --arg id "$1" 'select(.name == $id) | .path' | grep .; }

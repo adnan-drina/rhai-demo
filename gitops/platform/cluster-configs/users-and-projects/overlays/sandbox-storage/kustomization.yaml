@@ -3,3 +3,5 @@ kind: Kustomization
 resources:
   - ../../instance
   - demo-sandbox-bucket.yaml
+  - demo-sandbox-models-bucket.yaml
+  - demo-sandbox-pipelines-bucket.yaml

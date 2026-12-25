@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and developers.
 
-**Status** — Walkthrough for the profile [`openshift-ai-foundation`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). All steps are deployed, and the tests behind them pass. The joint visit with both users is outstanding. Steps 4–7 need a running GPU. See [what is verified](#foundation-acceptance).
+**Status** — Walkthrough for the profile [`openshift-ai-foundation`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). All steps are deployed, and the five mandatory tests pass. The [acceptance session](#acceptance-session) with both users is outstanding. Steps 4–7 need a running GPU. See [what is verified](#foundation-acceptance).
 
 ## Why this matters
 
@@ -39,14 +39,14 @@ As the developer, select **Projects → Demo sandbox → Overview**. Confirm the
 | Tab | What to show |
 | --- | --- |
 | Workbenches | Open **Create workbench**. Inspect the notebook images, the default CPU profile and the storage choices, then cancel. |
-| Pipelines | Open **Configure pipeline server** and identify the required artifact storage. Cancel. |
+| Pipelines | Open **Configure pipeline server** and identify the required artifact storage. Cancel. A wrong bucket name cannot be corrected later, only by creating the server again. |
 | Deployments | The sandbox starts without models. Shared inference runs in `private-models`. |
 | Cluster storage | Show where a persistent claim would appear. The default `gp3-csi` class supplies volumes. |
-| Connections | Show **Demo sandbox storage**, the connection to the project’s own bucket on the [Multicloud Object Gateway](../../gitops/platform/components/openshift-data-foundation/README.md#architecture). Do not reveal its credentials. |
+| Connections | Show **Demo sandbox storage**, the connection to a bucket of the project on the [Multicloud Object Gateway](../../gitops/platform/components/openshift-data-foundation/README.md#architecture). Do not reveal its credentials. |
 | Permissions | The developer has no such tab, because it needs the right to manage access. Switch to the administrator and locate `ai-developers` with **Contributor** access. |
 | Settings | Look at the option for model bias monitoring. Leave it off, because it installs a service in the project. |
 
-**What you should see** — Both creation forms are available. Only the connection exists at the start. A missing action needs investigation, so record it separately from an empty list. Opening a form proves neither workload execution nor storage access.
+**What you should see** — Both creation forms are available. Only connections exist at the start. A missing action needs investigation, so record it separately from an empty list. Opening a form proves neither workload execution nor storage access.
 
 ## Step 3 — Check the project boundary
 
@@ -121,17 +121,92 @@ This walkthrough explains the result and complements the tests. The [readiness g
 ./deployment/deploy.sh test openshift-ai-foundation
 ```
 
+The mandatory tests are `platform-object-storage`, `platform-nvidia-gpu-operator`, `platform-observability`, `platform-mlflow` and `platform-model-qwen3-8-27b`. All five passed on 2026-12-25 at commit `da9a1d8`. Passing them accepts nothing by itself. The owner decides.
+
 | Step | What it confirms | Evidence on 2026-12-25 |
 | --- | --- | --- |
-| 1–3 | Roles, projects and available tools | **Partly verified** — The [permission checks](../../gitops/platform/cluster-configs/users-and-projects/README.md) pass, the owner signed in as both users, and Workbenches and AI Pipelines are ready. The joint visit is outstanding. |
+| 1–3 | Roles, projects and available tools | **Partly verified** — The [permission checks](../../gitops/platform/cluster-configs/users-and-projects/README.md) pass, the owner signed in as both users, and a first workbench started. The joint visit is outstanding. |
+| 2 | Storage of the sandbox | **Partly verified** — The connection stored, returned and deleted an object from outside a workbench. The same from a real workbench is outstanding. |
 | 4 | One traceable artifact | **Verified** — The running model, its registry version and Git name the same digest |
 | 5 | Storage | **Verified** — `platform-object-storage` passed its functional test |
 | 5 | Capacity and tracking | **Verified** — `platform-nvidia-gpu-operator`, `platform-observability` and `platform-mlflow` passed their functional tests |
-| 5 | Evaluation | **Ready** — EvalHub runs and offers its collections. No benchmark has run. |
-| 6 | Private inference and refused callers | **Partly verified** — `platform-model-qwen3-8-27b` passed its functional test. It uses service accounts, so the requests of the two actual users [need their own evidence](../../BACKLOG.md#component-deployment). |
+| 5 | Console pages | **Verified** — The owner opened **Storage → Data Foundation** and the **NVIDIA DCGM Exporter Dashboard** |
+| 5 | Evaluation | **Partly verified** — EvalHub is ready and offers its collections. Browsing the Evaluation Gallery is outstanding. Running a benchmark belongs to Models-as-a-Service. |
+| 6 | Private inference and refused callers | **Partly verified** — `platform-model-qwen3-8-27b` passed its functional test. It uses service accounts. The Playground of step 7 used the token of `ai-admin` on the same gateway and got answers. A direct request as `ai-admin` and a refused one as `ai-developer` are outstanding. |
+| 7, point 5 | A traced Playground produces a trace | **Verified** — The owner turned tracing on and opened a trace with **View trace**. All recorded steps of the request were in MLflow. |
 | 7, points 1–3 and 6 | An administrator finds the model and gets an answer in a Playground. A developer finds none. | **Verified** — The owner got answers from Qwen in a Playground as `ai-admin`. As `ai-developer`, the owner found neither **Private models** nor a model in **Demo sandbox**. |
 
-Points 4 and 5 of step 7 belong to the demonstration, not to the acceptance. Foundation is accepted when all 17 components pass at one revision with a running GPU and every step in this table is verified. The same acceptance on a [fresh environment](../../BACKLOG.md#rhdp-validation) will show that it can be reproduced.
+Point 4 of step 7 belongs to the demonstration, not to the acceptance. The Foundation can be accepted when all 17 components pass at one revision with a running GPU and every step in this table is verified. Evaluation needs a ready EvalHub and a visit to the Evaluation Gallery, but no benchmark.
+
+These limits are known and do not stand in the way: [no confirmed Red Hat support for two Operators](../../gitops/platform/components/observability-operators/README.md#support), and a [GPU that Red Hat has not validated for this model](../../gitops/platform/models/qwen3-8-27b/README.md#limitations). The dependencies of the storage Operator also have an [approved exception](../../gitops/platform/components/openshift-data-foundation/README.md#approval-of-dependencies). [Database restores, a pipeline with the sandbox bucket](../../BACKLOG.md#component-deployment) and the same acceptance on a [fresh environment](../../BACKLOG.md#rhdp-validation) follow later.
+
+### Acceptance session
+
+The owner and the reviewer collect the outstanding evidence together. Everything else above stays valid while its inputs do not change. The storage check has not run in a workbench yet, and the two requests have not been sent with the tokens of the actual users.
+
+**1. Compare both users.** Follow steps 1–3 in two separate browser sessions. The sandbox also holds the workbench and the pipeline server of 2026-12-25, which is expected. Leave the [pipeline server](../../gitops/platform/cluster-configs/users-and-projects/README.md#limitations) alone.
+
+**2. Store an object from a workbench.** As `ai-admin`, start `test-wb` in **Demo sandbox**, which uses the connection **Demo sandbox storage**. Open a terminal in it and run this. It checks the certificate, uses an object name of its own and removes that object even if a step fails:
+
+```bash
+pip install --quiet boto3 && python3 - <<'EOF'
+import os, uuid, boto3
+s3 = boto3.client("s3", endpoint_url=os.environ["AWS_S3_ENDPOINT"])
+item = {"Bucket": os.environ["AWS_S3_BUCKET"], "Key": f"acceptance-{uuid.uuid4()}.txt"}
+print("Object:", item["Key"])
+try:
+    s3.put_object(**item, Body=b"synthetic test data")
+    print("Read back:", s3.get_object(**item)["Body"].read().decode())
+finally:
+    s3.delete_object(**item)
+    print("Removed")
+EOF
+```
+
+*Expect* `Read back: synthetic test data`, then `Removed`. If the terminal closes before that, delete the object with the printed name.
+
+**3. Browse the Evaluation Gallery.** As `ai-admin`, open **Evaluations → Evaluation gallery** in `model-evaluation` and open one benchmark. *Expect* the enabled collections and a description of the benchmark. Start nothing. Benchmarks run in Models-as-a-Service.
+
+**4. Ask the model as each user.** Use a terminal on your own trusted computer, never a workbench. Others can edit that project, and the token of an administrator does not belong there. The gateway has only an internal address, so the login of the platform administrator opens a way to it. Keep this running in one terminal:
+
+```bash
+oc port-forward -n openshift-ingress service/openshift-ai-inference-openshift-ai-inference 8443:443
+```
+
+In a second terminal, fetch the certificate authority of OpenShift, so that `curl` can check the gateway:
+
+```bash
+oc get configmap openshift-service-ca.crt -n default -o jsonpath='{.data.service-ca\.crt}' > /tmp/service-ca.crt
+```
+
+Now do the rest once as `ai-admin` and once as `ai-developer`. In a private browser window, sign in to the OpenShift console as that user, choose **Copy login command** and copy only the token. Do not run the login command, because it would replace the login of this terminal. Run this line alone, then paste the token, which stays invisible:
+
+```bash
+printf 'Token: '; read -rs TOKEN; echo
+```
+
+```bash
+printf 'Authorization: Bearer %s' "$TOKEN" | curl --silent --header @- --write-out '\nStatus: %{http_code}\n' \
+  --cacert /tmp/service-ca.crt --resolve openshift-ai-inference-openshift-ai-inference.openshift-ingress.svc:8443:127.0.0.1 \
+  --header 'Content-Type: application/json' \
+  --data '{"model": "qwen3-8-27b", "max_tokens": 1000, "messages": [{"role": "user", "content": "Suggest a safe HTTP response for a missing order, in one sentence."}]}' \
+  https://openshift-ai-inference-openshift-ai-inference.openshift-ingress.svc:8443/private-models/qwen3-8-27b/v1/chat/completions
+```
+
+```bash
+unset TOKEN
+```
+
+| User | Expect | It fails if |
+| --- | --- | --- |
+| `ai-admin` | `Status: 200`, and a sentence from Qwen in `content` | The status is 200 without an answer |
+| `ai-developer` | `Status: 403` | The model answers. Then [pause the GPU](../../deployment/README.md#pause-and-resume-the-gpu) and stop. |
+
+`401` shows only that the token is not valid. It says nothing about permission, so copy a new token and repeat.
+
+**5. Reuse the rest.** The two console pages and the trace are verified. Open them again only if you want to see them.
+
+**6. Finish.** Stop the port-forward and the workbench. Keep no copy of a token, because it stays valid for up to a day by OpenShift’s default. Record the date, the revision and each result in the table. Then the owner decides about the acceptance.
 
 ## Explore more
 

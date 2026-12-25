@@ -71,11 +71,23 @@ The [shared validation](../../../../deployment/README.md#validate) checks the pi
   EOF
   ```
 
-  Rerun the deployment. Delete the route once the first model runs, because the model brings its own:
+  Rerun the deployment. Once the first model runs, it has brought its own route. Then delete this one:
 
   ```bash
   oc delete httproutes.gateway.networking.k8s.io authentication-check -n private-models
   ```
+
+  Check that authentication is still enforced, now with the route of the model, and that callers without permission are refused:
+
+  ```bash
+  ./deployment/deploy.sh validate --component platform-inference-services
+  ```
+
+  ```bash
+  ./deployment/deploy.sh test --component platform-model-qwen3-8-27b
+  ```
+
+  This stays a manual step. Do not turn the route into a permanent one.
 
 - **Upgrade** — Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). Change `startingCSV` in [subscription.yaml](operator/subscription.yaml), publish it, then deploy with approval for the new build.
 - **Shared namespace** — OLM can combine updates for all Operators in `openshift-operators` into one InstallPlan. A deployment refuses such a plan. Do not add other Operators to this namespace.

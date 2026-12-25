@@ -64,10 +64,16 @@ Prepare the [RHDP environment](environments/rhdp-aws/README.md) and its login fi
 ```
 
 ```bash
+./deployment/deploy.sh apply inference-and-evaluation
+```
+
+This ends after stage 07, before the first model. Start the [GPU](#pause-and-resume-the-gpu), then deploy the model with stage 08:
+
+```bash
 ./deployment/deploy.sh apply openshift-ai-foundation
 ```
 
-`bootstrap` and `apply` stop with exit code 2 whenever a person has to approve something, and name the option for it. Add it and rerun the same command. It continues where it stopped. A GPU machine starts only with a [separate command](#pause-and-resume-the-gpu). Until then the foundation is deployed, but not ready. Once the GPU runs:
+`bootstrap` and `apply` stop with exit code 2 whenever a person has to approve something, and name the option for it. Add it and rerun the same command. It continues where it stopped. A GPU machine starts only with its own command. Without it the foundation is deployed, but not ready. Once the model runs:
 
 ```bash
 ./deployment/deploy.sh validate openshift-ai-foundation
@@ -85,15 +91,18 @@ The result is what the [Foundation delivers](../gitops/platform/README.md#what-t
 
 | When | What to do |
 | --- | --- |
-| Before the start | Fill in `.env` from [env.example](../env.example), with a password for each demo user |
-| At each Operator | [Approve its build](#deploy). The plan lists all of them. |
+| Before the start | Prepare the [environment](environments/rhdp-aws/README.md), fill in `.env` from [env.example](../env.example) with a password for each demo user, then run the bootstrap |
+| At each Operator | [Approve its build](#deploy). The plan lists all of them. Review the dependencies of `odf-operator` with it, because this approval [includes them](../gitops/platform/components/openshift-data-foundation/README.md#approval-of-dependencies). |
 | Stage 02 | [Take over](#deploy) the two resources that OpenShift AI creates |
 | Stage 02 stops, because `DSCInitialization` is not ready | [Restart the OpenTelemetry Operator](../gitops/platform/components/observability-operators/README.md#operations) once. OpenShift AI can need 17 minutes to try again. |
-| Stage 07 stops at `platform-inference-services` | [Create a temporary route](../gitops/platform/components/redhat-connectivity-link/README.md#operations) and delete it when the model runs |
-| Before stage 08 | [Start the GPU](#pause-and-resume-the-gpu). The first start of the model can outlast the wait. |
-| After stage 08 | [Restart Gen AI Studio](../gitops/platform/components/openshift-ai/README.md#operations) once, or no trace of a Playground arrives. Nothing stops without it. |
+| Stage 07 stops at `platform-inference-services` | [Create a temporary route](../gitops/platform/components/redhat-connectivity-link/README.md#operations), which shows that the gateway enforces authentication |
+| After stage 07 | [Restart Gen AI Studio](../gitops/platform/components/openshift-ai/README.md#operations) once, if its log shows that tracing is off. Nothing stops without it, but no trace of a Playground arrives. |
+| Before stage 08 | [Start the GPU](#pause-and-resume-the-gpu), which costs money |
+| Stage 08 | Deploy the model. Its first start can outlast the wait, so rerun the command. |
+| The model runs | [Delete the temporary route and check authentication again](../gitops/platform/components/redhat-connectivity-link/README.md#operations) |
+| At the end | Run the [five functional tests](#test) and follow the [walkthrough](../demos/enterprise-ai-platform/README.md#foundation-acceptance). The owner accepts the Foundation. |
 
-The reference cluster grew over several days, so this order combines its records with what the checks require. The [first fresh environment](../BACKLOG.md#rhdp-validation) has to confirm it.
+The reference cluster grew over several days, so this order combines its records with what the checks require. The [first fresh environment](../BACKLOG.md#rhdp-validation) has to confirm it. There the Foundation is deployed and accepted on its own before Models-as-a-Service follows. The two restarts and the route stay manual until then.
 
 ## Return after a shutdown
 
@@ -180,8 +189,10 @@ Functional tests show a user outcome, so they write to the cluster. They run onl
 | --- | --- | --- |
 | `bootstrap` | The Application `bootstrap-smoke-test` with one namespace and one ConfigMap | Stays to show reconciliation after a restart. Remove it with `test bootstrap --remove`. |
 | `platform-object-storage` | One ObjectBucketClaim with its bucket in `openshift-storage` | Removed at the end, also after a failure |
+| `platform-nvidia-gpu-operator` | Nothing. It needs a running GPU. | — |
+| `platform-observability` | One synthetic trace without content | Expires with the retention |
 | `platform-mlflow` | One experiment in the project `model-evaluation` | Deleted at the end. MLflow keeps a deleted experiment until garbage collection. |
-| `platform-model-qwen3-8-27b` | Nothing. It requests two tokens and sends one short synthetic prompt, which needs a running GPU. | The tokens expire after 10 minutes |
+| `platform-model-qwen3-8-27b` | Nothing. It requests two tokens and sends three short synthetic prompts, which needs a running GPU. | The tokens expire after 10 minutes |
 
 ## Pause and resume the GPU
 
@@ -227,7 +238,7 @@ Everything else is declared in Git by [one owner](../docs/decisions/0012-modular
 | The demo users, and `ai-admin` as a member of `rhods-admins` | Git holds no passwords, and OpenShift AI creates the group |
 | Entries in the model registry, and their IDs as labels on the private model | The registry keeps its entries in a database and assigns the IDs. The component labels its own model. |
 | GPU MachineSets, their size and the pause of a model | They depend on the cluster’s zones and image, and a person decides about the cost |
-| Database credentials and the storage connection of `demo-sandbox`, once | Secrets stay out of Git |
+| Database credentials and the storage connections of `demo-sandbox`, once | Secrets stay out of Git |
 
 The command applies the ApplicationSet itself. An App of Apps would have to manage objects in the Argo CD namespace, which the project’s [AppProject](bootstrap/instance/app-project.yaml) rules out on purpose.
 
@@ -272,6 +283,10 @@ Keep the special case of a component out of the shared functions. A function tha
 - Pass sensitive data through protected input streams, never through arguments, logs or shell traces.
 - Try a change live through `deploy.sh`: `plan` first, then the command and a rerun.
 
-## Move a component later
+## Another stage
 
-A new directory changes only the source path. After approval of a [temporary pin](../docs/decisions/0017-git-workflow-and-demo-releases.md#temporary-pins), pin the Platform or solution to the published commit with `apply --stage <current stage> --revision <SHA>`, publish the new directory together with the changed entry in its stage, then apply the stage without `--revision`, which ends the pin. [Another configuration in a later stage](../gitops/README.md#change-a-component-in-a-later-stage) needs no pin, because the earlier directory stays.
+The command knows the stage of a cluster only if the components and paths of its ApplicationSet match exactly one stage in Git. Otherwise it reports `unknown`, changes nothing and leaves the comparison to a person. It never picks the closest stage.
+
+So do not change the list of components or a path in a stage that a cluster already uses. Add a later stage, which may also only [change a configuration](../gitops/README.md#change-a-component-in-a-later-stage). Changes to the files below a path are no problem.
+
+Moving a directory changes the path in every stage that names it, so afterwards no stage matches a cluster that is already deployed. The command has no way past that. Agree the procedure with the owner before such a move.

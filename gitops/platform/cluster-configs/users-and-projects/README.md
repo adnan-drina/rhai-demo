@@ -28,7 +28,15 @@ Gen AI Studio follows the same permissions. The OGX Operator [adds its rights](.
 
 Two things stay with the cluster administrator, as Red Hat documents: access to [Argo CD itself](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/plan-gitops_default_cluster_scoped_instance) and the [approval of Operator updates](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-installing_the_openshift_ai_operator).
 
-**Storage of the sandbox** — `demo-sandbox` has one bucket on the [shared object storage](../../components/openshift-data-foundation/README.md). The [claim](overlays/sandbox-storage/demo-sandbox-bucket.yaml) is an overlay that stage 06 selects, because storage comes after the projects. The storage generates the credentials, so a [step of its own](../../../../deployment/lib/platform/identity.sh) copies them with the address into the connection **Demo sandbox storage**. It uses the labels and annotations of the dashboard, which lists a Secret only with them. It never changes an existing connection. Everyone who can edit the project can read the credentials, and they open only this bucket.
+**Storage of the sandbox** — `demo-sandbox` has buckets on the [shared object storage](../../components/openshift-data-foundation/README.md), each with a ready connection in OpenShift AI:
+
+| Connection | Bucket | For |
+| --- | --- | --- |
+| **Demo sandbox storage** | `demo-sandbox` | Files of workbenches |
+| **Demo sandbox models** | `demo-sandbox-models` | Model files. In Git, not deployed yet. |
+| **Demo sandbox pipelines** | `demo-sandbox-pipelines` | Pipeline definitions and artifacts. In Git, not deployed yet. |
+
+The [claims](overlays/sandbox-storage/) are an overlay that stage 06 selects, because storage comes after the projects. The storage generates the credentials, so a [step of its own](../../../../deployment/lib/platform/identity.sh) copies them with the address into the connection. It uses the labels and annotations of the dashboard, which lists a Secret only with them. It never changes an existing connection. If one differs from the present credentials or address of its bucket, validation reports it as pending until a [person reviews it](#operations). Everyone who can edit the project can read the credentials, and each set opens only its own bucket.
 
 The deployment [creates the users](../../../../deployment/lib/platform/identity.sh) in the Keycloak that RHDP provides. They are not manifests, because Git holds no passwords. It runs Keycloak’s own command line inside its pod, which already holds the administrator credentials, over HTTPS with the certificate of its service. It never changes an existing user, a password, the realm, the OAuth configuration or the RHDP administrator.
 
@@ -60,12 +68,12 @@ Any other binding could give a user more than Git does, so a [step of its own](.
 
 - **Change a password** — Use the Keycloak console. The value in `.env` is not used again.
 - **Remove access** — Remove the group membership or the role binding. Active sessions can outlive it.
-- **Empty the sandbox** — Delete the demonstration’s resources in `demo-sandbox` and the objects in its bucket. Keep the project, the claim `demo-sandbox` and the connection.
-- **Restore the connection** — If somebody edited it, or the claim was created again, delete the Secret `demo-sandbox-storage` and deploy again. Restart workbenches that use it.
+- **Empty the sandbox** — Delete the demonstration’s resources in `demo-sandbox` and the objects in its buckets. Keep the project, the claims and the connections.
+- **Review a connection that differs** — If the connection does not match its bucket, validation reports `PENDING` and a deployment to stage 06 or later ends as pending. Either somebody edited it, or the claim was created again and has new credentials. Find out which, and ask whoever edited it. Nothing overwrites it. To return to the credentials of the bucket, delete the Secret of the connection, such as `demo-sandbox-storage`, and deploy again. Then restart workbenches that use it.
 
 ## Recovery and removal
 
-An interrupted deployment continues with the same command. On a rebuilt cluster the users are created again from `.env`. Argo CD never prunes the projects or the bucket claim, because they hold models and results. Deleting the claim deletes every object in the bucket. Removal needs owner approval.
+An interrupted deployment continues with the same command. On a rebuilt cluster the users are created again from `.env`. Argo CD never prunes the projects or the bucket claims, because they hold models and results. Deleting a claim deletes every object in its bucket. Removal needs owner approval.
 
 ## Product alignment
 
@@ -82,7 +90,8 @@ Use separate administrator and developer personas. Route dashboard setting chang
 
 ## Limitations
 
-- On 2026-12-25 the connection of the sandbox stored, returned and deleted an object. Its credentials were refused at the bucket of MLflow. No workbench or pipeline has used it yet. Both [should trust](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configure_certificates_for_components) its certificate, because OpenShift AI 3.6 adds the CA of OpenShift’s services to them.
+- On 2026-12-25 the connection of the sandbox stored, returned and deleted an object. Its credentials were refused at the bucket of MLflow. The first workbench started with the connection, but was stopped after 90 seconds, before anybody stored an object. Workbenches and pipelines [should trust](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configure_certificates_for_components) its certificate, because OpenShift AI 3.6 adds the CA of OpenShift’s services to them.
+- **The pipeline server of 2026-12-25 references a bucket that does not exist**, `demo-sandbox-pipelines`. The intended bucket is `demo-sandbox`, to which its credentials belong. OpenShift AI still reports the server ready, and no run has tested it. Red Hat [does not allow a change of these settings](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configuring_pipeline_servers). The server has to be deleted and configured again, which deletes its pipelines, versions and runs. Check first for anything to keep. Both steps need a separate approval of the owner. Until then nobody touches it. If the pipelines bucket of this name is deployed first, the server still cannot use it, because its credentials open only `demo-sandbox`.
 - `cluster-reader` shows logs and ConfigMaps of every project. Keep credentials out of both.
 - The console pages and the trace view have not been opened as `ai-admin` with these rights.
 - Creating users depends on the bootstrap administrator that RHDP leaves in Keycloak. If RHDP disables it, create both users in the Keycloak console.

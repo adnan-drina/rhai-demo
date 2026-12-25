@@ -36,7 +36,7 @@ if [[ -z $stage ]]; then
     STAGE=${stages[${#stages[@]} - 1]#"$root"/}
 else STAGE=$stage; fi
 present=$(deployed_stage "$STAGE") || stop PENDING "The ApplicationSet could not be read" "Resolve access, then rerun."
-if [[ $present == unknown ]]; then report FAIL "The cluster has components that no stage in Git deploys" "Compare: ./deployment/deploy.sh status"
+if [[ $present == unknown ]]; then report FAIL "The stage of the cluster is unknown: its components and paths match no single stage in Git" "A person has to compare the ApplicationSet with the stages. See Another stage in deployment/README.md."
 elif [[ -n $present && (-z $stage || $present > $stage) ]]; then STAGE=$present; fi
 export STAGE
 [[ -n $ids ]] || ids=$(components "$stage" | jq -r .name)

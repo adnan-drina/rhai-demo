@@ -1,0 +1,14 @@
+apiVersion: objectbucket.io/v1alpha1
+kind: ObjectBucketClaim
+metadata:
+  name: demo-sandbox-models
+  namespace: demo-sandbox
+  annotations:
+    # Its connection in OpenShift AI gets this name and description.
+    openshift.io/display-name: Demo sandbox models
+    openshift.io/description: Model files
+    # Deleting the claim deletes every object in the bucket.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  bucketName: demo-sandbox-models
+  storageClassName: openshift-storage.noobaa.io

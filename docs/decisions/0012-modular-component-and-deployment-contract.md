@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-25. The owner approved expressing deployment order only through the stages in Git, leaving permissions, reconciliation and API checks to the products, and requiring functional tests of a profile as a gate that a person passes.
+**Last amended** — 2026-12-25. The owner approved expressing deployment order only through the stages in Git, leaving permissions, reconciliation and API checks to the products, requiring functional tests of a profile as a gate that a person passes, and a narrow exception for the dependencies that OpenShift Data Foundation manages.
 
 ## Context
 
@@ -55,6 +55,7 @@ A stage starts only when the earlier ones are deployed. Paused GPU capacity does
 - **Use one interface for every module.** People name the Platform, a solution, profile, stage or component, never a path. `platform` stands for every stage of the Platform that Git has. The commands separate reading from writing: preflight, plan, status and validation change nothing. Deployment includes configuration and readiness checks. Functional tests write test data, so they run only on request.
 - **Validated needs evidence.** The Platform architecture names the mandatory functional tests of each profile. A profile, solution or demo counts as validated only if every one of them ran and showed its result. A missing, skipped or incomplete test is never a pass.
 - **Plan and check before the first write.** Verify the cluster and user, prerequisites and existing owners. A person approves each Operator build, takeover, removal and GPU expenditure by name. Starting a deployment approves none of them.
+- **One exception: the dependencies of OpenShift Data Foundation.** The owner approves the build of `odf-operator` by name and reviews the builds of its dependencies as part of that approval. The product may then approve the InstallPlans of these required dependencies itself. Nothing intercepts or overrides that, and the Subscriptions that OLM generates keep their owner. After an upgrade, compare the installed versions and investigate any unexpected change. The exception covers this product only. Its [component guide](../../gitops/platform/components/openshift-data-foundation/README.md#approval-of-dependencies) holds the evidence, the limits and the conditions for reconsidering it.
 - **Deploy idempotently.** An interrupted deployment continues with the same command.
 - **Follow one intended revision.** The ApplicationSet and every selected Application must target it and must have reconciled its commit. Only a checkout that matches that commit deploys. A solution follows the same revision as the Platform below it. [ADR 0017](0017-git-workflow-and-demo-releases.md) distinguishes a release from a temporary pin.
 - **Validation is mandatory. Automation for one component is exceptional.** Checks are read-only, read what Argo CD, OLM and the products report, and never count an unknown state as a pass. Functional tests demonstrate user outcomes separately.

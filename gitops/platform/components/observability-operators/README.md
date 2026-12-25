@@ -87,7 +87,8 @@ Track the lifecycle of these Operators independently of the OpenShift AI Operato
 - **Limit** — Synthetic demonstration data only. The exception ends on 2027-01-24 or when a supported release is available, whichever comes first.
 - **Risk** — Red Hat may decline a support case, and fixes come only with the next release.
 - **Reassess** when a newer build appears in the channel, when Red Hat’s dates change, when Red Hat Support confirms the status, or before any use of real data.
-- **When it ends** — Upgrade to the supported release. If there is none, turn tracing off in [OpenShift AI Core](../openshift-ai/README.md) or ask the owner for a new decision. Both Operators can stay installed without use.
+- **Preferred resolution** — Upgrade to a supported release, or get a clarification from Red Hat Support that these builds are supported.
+- **Otherwise** — The owner reviews the exception explicitly before it ends. Without a new decision, turn tracing off in [OpenShift AI Core](../openshift-ai/README.md). Both Operators can stay installed without use.
 
 ### Settings
 

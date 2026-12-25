@@ -2,7 +2,7 @@
 
 Installs the OpenShift AI Operator, turns on the parts that the platform uses and keeps their settings in one place.
 
-> **Status, 2026-12-25** — The Operator and Core run on the reference cluster, and Argo CD reports both `Synced` and `Healthy`. KServe became ready once the [permission for monitoring resources](#core) was published. The monitoring module got it on the same day and created its metrics store and monitors. After one [restart of the OpenTelemetry Operator](../observability-operators/README.md#operations), `DSCInitialization` is ready too. Traces and metrics [work](../../cluster-configs/monitoring/README.md#verify). The dashboard module and AI Pipelines lacked the same [permission](#core) and became ready after getting it. Workbenches and AI Pipelines run, but nobody has created a workbench or a pipeline server yet. The owner [signed in as both demo users](../../cluster-configs/users-and-projects/README.md).
+> **Status, 2026-12-25** — The Operator and Core run on the reference cluster, and Argo CD reports both `Synced` and `Healthy`. KServe became ready once the [permission for monitoring resources](#core) was published. The monitoring module got it on the same day and created its metrics store and monitors. After one [restart of the OpenTelemetry Operator](../observability-operators/README.md#operations), `DSCInitialization` is ready too. Traces and metrics [work](../../cluster-configs/monitoring/README.md#verify). The dashboard module and AI Pipelines lacked the same [permission](#core) and became ready after getting it. Workbenches and AI Pipelines run. A first workbench started and a first pipeline server reports ready, but [neither has used storage yet](../../cluster-configs/users-and-projects/README.md#limitations). The owner [signed in as both demo users](../../cluster-configs/users-and-projects/README.md).
 
 ## Architecture
 
@@ -131,7 +131,13 @@ The same validation then checks that both resources of OpenShift AI are ready wi
 ## Operations
 
 - **Restart** — Run the verification. Exit code 2 usually means that pods are still starting. Several controllers can need ten minutes.
-- **Tracing after a first installation** — Gen AI Studio looks for the collector and MLflow only when it starts, and it starts before both exist. Its log then says `trace route management disabled`, and no trace reaches MLflow. Red Hat does not document this. It comes from the 3.6 source and the log of the reference cluster. After stage 07, restart the service once, which briefly interrupts Gen AI Studio:
+- **Tracing after a first installation** — Gen AI Studio looks for the collector and MLflow only when it starts, and it starts before both exist. Its log then says `trace route management disabled`, and no trace reaches MLflow. Red Hat does not document this. It comes from the 3.6 source and the log of the reference cluster. After stage 07, look for that line:
+
+  ```bash
+  oc logs deployment/gen-ai-ui -n redhat-ods-applications | grep 'trace route management disabled'
+  ```
+
+  If it is there, restart the service once, which briefly interrupts Gen AI Studio. If not, leave it alone:
 
   ```bash
   oc rollout restart deployment/gen-ai-ui -n redhat-ods-applications

@@ -4,7 +4,7 @@ metadata:
   name: odf-operator
   namespace: openshift-storage
   annotations:
-    # OLM adds these Operators to the same InstallPlan. A deployment rejects a plan with any other build.
+    # OLM can add these Operators to the same InstallPlan. A deployment rejects a plan with any other build.
     rhai-demo/installs-with: >-
       cephcsi-operator.v5.0.4-rhodf
       mcg-operator.v5.0.4-rhodf

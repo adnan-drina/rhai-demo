@@ -30,7 +30,7 @@ Review the plan, deploy, then approve the build. [Deployment](../../../../deploy
 ./deployment/deploy.sh apply infrastructure --approve-install-plan odf-operator.v5.0.4-rhodf
 ```
 
-This Operator brings others with it. [subscription.yaml](operator/subscription.yaml) lists the builds that may be part of the InstallPlan, and any other build stops the deployment. Argo CD creates the StorageCluster after the Operator runs.
+This Operator brings eleven others with it and [approves them itself](#approval-of-dependencies). [subscription.yaml](operator/subscription.yaml) lists the builds that may be part of the InstallPlan that we approve, and any other build stops the deployment. Argo CD creates the StorageCluster after the Operator runs.
 
 ## Verify
 
@@ -48,8 +48,28 @@ The [shared validation](../../../../deployment/README.md#validate) checks the Op
 
 - **Restart** — Run the verification. The gateway can need several minutes after the nodes return.
 - **Expected alerts** — Three warnings stay on a healthy installation. `KubeStatefulSetReplicasMismatch` names `noobaa-core`, whose second pod waits as a standby and reports ready only when it takes over. `PodDisruptionBudgetAtLimit` names the primary of the gateway database, which has one pod by design. `CloudCredentialOperatorProvisioningFailed` comes from the missing AWS root credential [described above](#architecture).
-- **Upgrade** — Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). Keep the minor release equal to OpenShift’s. Change `startingCSV` and the accompanying builds together.
+- **Upgrade** — Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). Keep the minor release equal to OpenShift’s. Change `startingCSV` and the accompanying builds together. Review the new builds of the dependencies before you approve, because [no second approval follows](#approval-of-dependencies).
 - **Backup** — The Operator snapshots the gateway database daily at 12:00 UTC and keeps three. The database maps every object to its data, so objects are unreadable without it.
+
+### Approval of dependencies
+
+**Exception ODF-1, approved by the owner on 2026-12-25** — Whoever approves a build of `odf-operator` also approves the builds of its eleven dependencies. The Operator may approve their InstallPlans itself. This is an exception to [our rule](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md#deployment-and-lifecycle) that a person approves each build by name. It covers this product only.
+
+1. **Before the approval** — Review the versions of the dependencies together with the parent build, and update the list in [subscription.yaml](operator/subscription.yaml).
+2. **After every upgrade** — Compare what is installed with that list. Investigate every difference:
+
+   ```bash
+   oc get clusterserviceversions.operators.coreos.com -n openshift-storage
+   ```
+
+What we know about it:
+
+- **OpenShift’s rule** — OLM applies one update policy to [all Operators of a namespace](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/extend-olm_colocation_namespaces). If one is manual, all are. Our Subscription is manual, so every InstallPlan in `openshift-storage` waits for an approval, whatever the other Subscriptions say.
+- **Seen on 2026-12-25** — OpenShift 5.0.5 with build 5.0.4. Ten Subscriptions that OLM generated say `Automatic`, and `odf-dependencies`, which the Operator creates, says nothing. Still both InstallPlans were manual. Our deployment approved the first, which held `odf-operator` alone. `odf-operator` approved the second, with all eleven dependencies, one second after it appeared.
+- **Why** — By its [source for 5.0](https://github.com/red-hat-storage/odf-operator/blob/release-5.0/controllers/subscriptions.go), the Operator approves a waiting InstallPlan that contains a dependency build which it names and which is missing. It does not look at what else the plan contains. No Red Hat page describing this was found.
+- **Limit** — While `odf-operator` stays at its build, it names only builds that are already installed, so it should not approve a newer one. Once we approve a newer `odf-operator`, its dependencies follow without another approval. If an installed dependency went missing, the Operator could also approve a waiting plan that holds more than that build.
+- **What stays** — Our Subscription is manual, and OLM and the Operator own the other eleven. The list `rhai-demo/installs-with` checks every plan that our deployment approves. It cannot check a plan that the Operator approves. We add nothing that intercepts it.
+- **Reconsider** when an upgrade installs a build that was not reviewed, when a dependency changes without an approval of `odf-operator`, when Red Hat documents this behavior differently or offers a separate approval, or when another product shares the namespace. No upgrade has been observed yet.
 
 ## Recovery and removal
 
@@ -68,6 +88,7 @@ The owner selected the standalone gateway in Task 005. [platform-object-storage 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
 | Installation | [§4.1 Operator installation](https://docs.redhat.com/en/documentation/red_hat_openshift_data_foundation/5.0/html/deploying_openshift_data_foundation_using_amazon_web_services/deploy-standalone-multicloud-object-gateway_rhodf) | Channel, namespace and Manual approval follow the guide, which describes the web console. At least three worker or infrastructure nodes. | Operator health after installation. | Pending |
+| Updates | [Operators in one namespace](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/extend-olm_colocation_namespaces) and [updating Data Foundation](https://docs.redhat.com/en/documentation/red_hat_openshift_data_foundation/5.0/html/updating_openshift_data_foundation/updating-zstream-odf_rhodf) | Manual approval for the whole namespace. **Exception ODF-1.** The Operator [approves its dependencies](#approval-of-dependencies). | Live, 2026-12-25, for the installation. Compare the InstallPlans and installed versions at the first upgrade. | Deviation |
 | Gateway | [§4.2 Standalone gateway](https://docs.redhat.com/en/documentation/red_hat_openshift_data_foundation/5.0/html/deploying_openshift_data_foundation_using_amazon_web_services/deploy-standalone-multicloud-object-gateway_rhodf) | [storage-cluster.yaml](instance/storage-cluster.yaml) is the equivalent of the console steps. No page with the manifest was found, so the fields follow the [upstream API for 5.0](https://github.com/red-hat-storage/ocs-operator/blob/release-5.0/api/v1/storagecluster_types.go). | Compare with the installed API before the first sync. Test an authenticated bucket. | Pending |
 | Database volume | [§4.2 prerequisites](https://docs.redhat.com/en/documentation/red_hat_openshift_data_foundation/5.0/html/deploying_openshift_data_foundation_using_amazon_web_services/deploy-standalone-multicloud-object-gateway_rhodf) | The database uses `ReadWriteOncePod`, which the CSI driver has to support. | Check the bound volume. | Pending |
 | Capacity | [§7.3.4 MCG only](https://docs.redhat.com/en/documentation/red_hat_openshift_data_foundation/5.0/html-single/planning_your_deployment/index) | Core and database need 1 CPU and 4 GiB each, an endpoint 1 CPU and 2 GiB. | Compare with free capacity before the rollout. | Pending |
@@ -77,4 +98,4 @@ The owner selected the standalone gateway in Task 005. [platform-object-storage 
 
 - The database and the default backing store are single points of failure, which is acceptable for a demo.
 - It offers buckets only. Without Ceph there is no storage class for volumes, so **Cluster storage** in OpenShift AI offers the classes of AWS.
-- The list of accompanying builds comes from the catalog. The first InstallPlan shows whether it is complete.
+- Dependency builds are installed [without an approval of their own](#approval-of-dependencies), under exception ODF-1.

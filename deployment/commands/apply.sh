@@ -45,7 +45,7 @@ check_published "$(if [[ -n $plan_only ]]; then echo INFO; else echo FAIL; fi)"
 present=$(deployed_stage "$target") || stop PENDING "The ApplicationSet could not be read" "Resolve access, then rerun."
 case "$present" in
     "") report INFO "Nothing of this module is deployed yet" ;;
-    unknown) stop FAIL "The cluster has components that no stage in Git deploys" "Compare: ./deployment/deploy.sh status. Nothing was changed." ;;
+    unknown) stop FAIL "The stage of the cluster is unknown: its components and paths match no single stage in Git" "A person has to compare the ApplicationSet with the stages. See Another stage in deployment/README.md. Nothing was changed." ;;
     *) report INFO "The cluster is at ${present##*/}" ;;
 esac
 [[ ! $present > $target ]] || stop FAIL "The cluster is at a later stage than ${target##*/}" "Use that stage. A deployment never removes or reverts a component."

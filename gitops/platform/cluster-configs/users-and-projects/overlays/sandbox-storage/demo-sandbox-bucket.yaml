@@ -4,6 +4,9 @@ metadata:
   name: demo-sandbox
   namespace: demo-sandbox
   annotations:
+    # Its connection in OpenShift AI gets this name and description.
+    openshift.io/display-name: Demo sandbox storage
+    openshift.io/description: The bucket of this project
     # Deleting the claim deletes every object in the bucket.
     argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:

@@ -14,7 +14,7 @@ The owner confirmed this scope on 2026-12-25. `apply openshift-ai-foundation` ha
 | Area | Result |
 | --- | --- |
 | Access | `ai-admin` and `ai-developer` with [their rights](cluster-configs/users-and-projects/README.md#architecture), and the projects **Demo sandbox**, **Private models** and **Model evaluation** |
-| Working in projects | Workbenches and AI Pipelines, and a bucket with a ready connection in **Demo sandbox** |
+| Working in projects | Workbenches and AI Pipelines, and buckets for files, models and pipelines with ready connections in **Demo sandbox**. The buckets for models and pipelines are [not deployed yet](cluster-configs/users-and-projects/README.md). |
 | Models | Catalog, `demo-registry` with the approved version, and [Qwen3.8 27B](models/qwen3-8-27b/README.md) on one GPU behind an authenticated gateway |
 | Gen AI Studio | Qwen as an AI asset endpoint for administrators, and Playgrounds with optional tracing. A person creates a Playground, so none is delivered. |
 | Shared services | MLflow, EvalHub, object storage, and GPU quotas with hardware profiles |
@@ -53,8 +53,10 @@ State of the reference cluster on 2026-12-25:
 | State | Components |
 | --- | --- |
 | Deployed and verified | [Bootstrap](../../deployment/bootstrap/README.md) and all 17 components of `openshift-ai-foundation`, with all functional tests passed at commit `da9a1d8` while a GPU ran |
-| Deployed, first Playground works | [Gen AI Studio with the OGX Operator](components/openshift-ai/README.md#gen-ai-studio), and the private model as an AI asset endpoint |
-| Evidence pending | [The dashboard walkthrough and requests to the model by both users](../../BACKLOG.md#component-deployment), and the same deployment on a [fresh environment](../../BACKLOG.md#rhdp-validation) |
+| Deployed and confirmed by the owner in the browser | [Gen AI Studio with the OGX Operator](components/openshift-ai/README.md#gen-ai-studio): Qwen as an AI asset endpoint, a Playground that answers `ai-admin` and a trace of it. Also the pages for [storage](components/openshift-data-foundation/README.md) and [GPU metrics](components/gpu-operator-certified/README.md). |
+| Known limitations | [OBS-1](components/observability-operators/README.md#support) until 2027-01-24, GPU-1, GPU-2, ODF-1, OGX-1 and QWEN-1 in the [index](#component-index) |
+| Outstanding for the acceptance | The [joint session](../../demos/enterprise-ai-platform/README.md#acceptance-session): steps 1–3 with both users, a direct request to the model by each of them, storage from a workbench, and the Evaluation Gallery |
+| Follow-up after the acceptance | [Database restores and a pipeline with the sandbox bucket](../../BACKLOG.md#component-deployment), and the same deployment on a [fresh environment](../../BACKLOG.md#rhdp-validation) |
 | Planned | [Models-as-a-Service](#models-as-a-service-planned) |
 
 A read-only [environment review](../../deployment/environments/rhdp-aws/README.md#observed-state) on 2026-12-23 recorded the starting point. **Pending** means evidence is incomplete. **—** means deviations have yet to be assessed. The [Platform architecture](ARCHITECTURE.md#readiness-gates) settles the order. The [installation and upgrade checks](../../BACKLOG.md#platform-ordering) remain open.
@@ -71,12 +73,11 @@ Open a component to see the Red Hat sections, design choices, version constraint
 | [platform-maas-operators](components/redhat-connectivity-link/README.md#product-alignment) | Before Core, Connectivity Link, Kuadrant and the internal gateway ready | Pending | — |
 | [platform-gpu-workers](cluster-configs/gpu-workers/README.md#product-alignment) | Requested GPU machines provisioned and nodes Ready | Pending | [GPU-1](cluster-configs/gpu-workers/README.md#limitations) |
 | [platform-node-feature-discovery](components/nfd/README.md#product-alignment) | Discovery running and reporting hardware labels | Pending | — |
-| [platform-object-storage](components/openshift-data-foundation/README.md#product-alignment) | S3 endpoint reachable and bucket provisioning available | Pending | — |
+| [platform-object-storage](components/openshift-data-foundation/README.md#product-alignment) | S3 endpoint reachable and bucket provisioning available | Pending | [ODF-1](components/openshift-data-foundation/README.md#approval-of-dependencies) |
 | [platform-rhoai-core](components/openshift-ai/README.md#product-alignment) | Shared resources reconciled, dashboard, Kueue integration, serving controllers and OGX Operator available | Pending | [OGX-1](components/openshift-ai/README.md#limitations) |
 | [platform-nvidia-gpu-operator](components/gpu-operator-certified/README.md#product-alignment) | Drivers and device plugin healthy, GPUs allocatable and telemetry available | Pending | [GPU-2](components/gpu-operator-certified/README.md#limitations) |
 | [platform-access](cluster-configs/users-and-projects/README.md#product-alignment) | Demo logins work, supplied admin access is preserved and ai-admin and ai-developer permissions match policy | Pending | — |
 | [platform-kueue](components/redhat-build-of-kueue/README.md#product-alignment) | cert-manager verified, Kueue Operator running and APIs served before DSC activation | Pending | — |
-| [platform-maas-database](#models-as-a-service-planned) | Persistent database ready and service identity can connect | Pending | — |
 | [platform-mlflow](components/mlflow/README.md#product-alignment) | Authorized tracking query succeeds and metadata and artifact stores are accessible | Pending | — |
 | [platform-observability](cluster-configs/monitoring/README.md#product-alignment) | Platform, user workload and GPU metrics available | Pending | — |
 | [platform-gpu-quotas](cluster-configs/gpu-quotas/README.md#product-alignment) | After Core, admission works and GPU queues expose usable quota | Pending | — |
@@ -84,20 +85,20 @@ Open a component to see the Red Hat sections, design choices, version constraint
 | [platform-evaluation](components/evalhub/README.md#product-alignment) | EvalHub ready with its tools, collections and evaluation project | Pending | — |
 | [platform-inference-services](cluster-configs/hardware-profiles/README.md#product-alignment) | Serving controllers and GPU profile available, gateway authenticated | Pending | — |
 | [platform-model-qwen3-8-27b](models/qwen3-8-27b/README.md#product-alignment) | Approved artifact admitted, healthy and refused to callers without permission | Pending | [QWEN-1](models/qwen3-8-27b/README.md#limitations) |
-| [platform-maas](#models-as-a-service-planned) | Kuadrant ready, gateway programmed, TLS and database binding verified, expected policies enforced | Pending | — |
+| [platform-maas](#models-as-a-service-planned) | Persistent database ready and reachable by its service identity, Kuadrant ready, gateway programmed, TLS and database binding verified, expected policies enforced | Pending | — |
 
 ## Models-as-a-Service, planned
 
-Task 006 adds `platform-maas-database` and `platform-maas` in `components/models-as-a-service`, and `platform-model-publication` and `platform-external-models` in `models/`. The [architecture](ARCHITECTURE.md#models-as-a-service) already defines their owners and dependencies. Their directories and guides arrive with the implementation. Until then this section keeps the requirements that were reviewed on 2026-12-23 for OpenShift AI 3.6.
+Task 006 adds `platform-maas` with its PostgreSQL in `components/models-as-a-service`, and `platform-model-publication` and `platform-external-models` in `models/`. The [architecture](ARCHITECTURE.md#models-as-a-service) already defines their owners and dependencies, and [stages 09–11](ARCHITECTURE.md#deployment-stages). Their directories and guides arrive with the implementation. Until then this section keeps the requirements that were reviewed on 2026-12-23 for OpenShift AI 3.6.
 
-**Database** — Keep persistent data independent of gateway policies. MaaS owns the application connection binding.
+**Database** — `platform-maas` owns PostgreSQL, its credentials and the connection binding. Keep persistent data independent of gateway policies.
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
 | PostgreSQL | [Infrastructure requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | This release calls for separately provisioned PostgreSQL 14 or newer for API keys. Provider and supported update path remain open. | Verify service connectivity and database version. Exercise backup and recovery before migration. | Pending |
-| Namespace | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | From 3.5 onward resolve the infrastructure namespace from the tenant status before binding `maas-db-config`. Check for a legacy location on upgrade. | Verify namespace, reference and connectivity without printing credentials. | Pending |
+| Namespace | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | From 3.5 onward resolve the infrastructure namespace from the tenant status before binding `maas-db-config`. Check for a legacy location on upgrade. On 2026-12-25, with MaaS off, neither the default namespace `redhat-ai-gateway-infra` nor the tenant API existed. Stage 09 therefore creates the credentials, and stage 10 creates this Secret once the namespace exists. If MaaS is already on by then, Red Hat’s procedure restarts `maas-api`. | Verify namespace, reference and connectivity without printing credentials. | Pending |
 
-**Access and policy** — Core configures activation. After Core and inference readiness, Platform restricts candidates to evaluators and [requires approval](models/README.md#model-lifecycle) before granting consumer access. The [readiness gates](ARCHITECTURE.md#readiness-gates) require checks of Kuadrant and gateway health after Core and before MaaS configuration. Verify policies after creation. Test model access only after restricted publication.
+**Access and policy** — Core alone activates the AI Gateway and MaaS, in stage 10. The shared policies follow in stage 11, because they need the controllers and APIs that this brings. After Core and inference readiness, Platform restricts candidates to evaluators and [requires approval](models/README.md#model-lifecycle) before granting consumer access. The [readiness gates](ARCHITECTURE.md#readiness-gates) require checks of Kuadrant and gateway health before Core activates MaaS, and of the MaaS controllers and database before the policies. Verify policies after creation. Test model access only after restricted publication.
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
@@ -106,7 +107,7 @@ Task 006 adds `platform-maas-database` and `platform-maas` in `components/models
 | Gen AI Studio | [Enable MaaS](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_enable_mass) and [Playground with MaaS](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-test_maas_models_in_playground) | Set `modelAsService: true` and `inferencePriorityField: true` in the overlay of Core. OGX and `genAiStudio` are already on. A Playground needs no API key and consumes the quota of the subscription. The guide also names `externalModels`, but the [dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) says that new installations cannot set this field. | As `ai-developer`, create a Playground in `demo-sandbox`, which holds no model of its own, and select the subscription. | Pending |
 | Gateway selection | [Models-as-a-Service deployments](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-gateway_discovery_for_llmd) | Distinguish `maas-default-gateway` from the default llm-d gateway `openshift-ai-inference`. Check the published route and namespace permissions. | Verify the governed gateway is used and access cannot bypass policy. | Pending |
 | Enforcement | [MaaS known issues](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) | Check the expected gateway policies at Platform readiness and model policies on restricted publication. Missing or unenforced policies block access. | Verify `Enforced=True`, denied unauthenticated access and effective rate limits before allowing consumers. | Pending |
-| Token limits | [MaaS metering limitations](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) | In 3.6, `/v1/messages` and `/v1/responses` can bypass subscription token counting. Do not infer token enforcement from successful authentication. | Test counters and refusal at quota independently for each route before use. | Pending |
+| Token limits | [MaaS metering limitations](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) | Quotas start with `/v1/chat/completions` only. In 3.6, `/v1/messages` and `/v1/responses` can bypass subscription token counting, so consumers must not reach them. Do not infer token enforcement from successful authentication. | Test counters and refusal at quota independently for each route before use. | Pending |
 | Endpoint coverage | [MaaS support and known issues](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) | Review metering by route. Embedding model governance is Technology Preview in 3.6. Verify support for each Enterprise RAG endpoint separately. | Prove usage and throttling per route. Hold unverified routes for review and keep the MaaS boundary. | Pending |
 
 ## Updating a component

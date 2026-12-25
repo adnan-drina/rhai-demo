@@ -77,7 +77,7 @@ The README has [eight sections](../CONTRIBUTING.md#component-documentation). Whe
 
 ## Change a component in a later stage
 
-A later capability can need other settings in a component that is already deployed. Give that component an overlay of its own source with ordinary patches, and let the later stage point the existing entry to it. The Application keeps its name and resources, so nothing changes owner. Clusters at the earlier stage stay as they are.
+A later capability can need other settings in a component that is already deployed. Give that component an overlay of its own source with ordinary patches, and let the later stage point the existing entry to it. The Application keeps its name and resources, so nothing changes owner. A stage may do only this and add no component. Clusters at the earlier stage stay as they are.
 
 ```yaml
 # <component>/overlays/<name>/kustomization.yaml
@@ -105,7 +105,7 @@ patches:
 
 - Use one resource per YAML file, with an explicit namespace where it has one. Keep the files flat beside `kustomization.yaml` and reach every one from there. Use Kustomize components for optional features.
 - Install an Operator through its documented installation resources, and configure the product through its custom resources. Keep what a controller generates out of Git.
-- An Operator can install others with it. Only then its Subscription lists the accompanying builds in `rhai-demo/installs-with`, because OLM asks for one approval of all of them. A deployment refuses an InstallPlan with any other build.
+- An Operator can install others with it. Only then its Subscription lists the accompanying builds in `rhai-demo/installs-with`, because OLM can put them into the same InstallPlan. A deployment refuses an InstallPlan with any other build. Data Foundation [approves its dependencies itself](platform/components/openshift-data-foundation/README.md#approval-of-dependencies), which is an approved exception for this product only.
 - Keep Git cluster-neutral. Supply environment values through documented, scoped patches. Pin reviewed images and record their sources.
 - Render a necessary Helm chart offline under [ADR 0008](../docs/decisions/0008-kustomize-first-gitops.md). Record its source, version, digest, tool version, values, patches and the steps to reproduce it. Review the generated resources and hooks.
 - Choose a stable ID such as `platform-mlflow` that never depends on a directory, profile or stage. Put everything that the component depends on in an earlier stage.

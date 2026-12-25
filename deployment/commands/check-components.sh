@@ -26,12 +26,12 @@ def render(paths)
 end
 products = YAML.load_file("versions.yaml").fetch("products")
 
-# ---- Stages. Each one includes the earlier ones, and no ApplicationSet may delete anything. ----
+# ---- Stages. Each one includes the earlier ones and adds or reconfigures a component. No ApplicationSet may delete anything. ----
 stages = Dir["{gitops/platform,gitops/solutions/*,demos/*/gitops}/argocd/overlays/*"].sort
 sets = render(stages)
 paths = Hash.new { |all, id| all[id] = [] }
 stages.group_by { |stage| File.dirname(stage) }.each_value do |module_stages|
-  before = []
+  before = {}
   module_stages.each do |stage|
     set = sets[stage][0] or next
     spec = set["spec"]
@@ -40,9 +40,10 @@ stages.group_by { |stage| File.dirname(stage) }.each_value do |module_stages|
           spec.dig("template", "spec", "project") == "rhai-demo", "#{stage} must use the project rhai-demo and never delete or prune")
     elements = spec["generators"].flat_map { |generator| generator["list"]["elements"] }
     names = elements.map { |element| element["name"] }
-    check((before - names).empty? && names.uniq == names && names.size > before.size, "#{stage} must keep every earlier component, add at least one and name each once")
-    elements.each { |element| paths[element["name"]] |= [element["path"]] }
-    before = names
+    selected = elements.map { |element| element.values_at("name", "path") }.to_h
+    check((before.keys - names).empty? && names.uniq == names && selected != before, "#{stage} must keep every earlier component, name each once and add one or change the path of one")
+    selected.each { |name, path| paths[name] |= [path] }
+    before = selected
   end
 end
 

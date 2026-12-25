@@ -528,7 +528,7 @@ take_over() { # Only the two approved resources of Core, only when someone names
     for change in "" features/evaluation/; do edit "$core/manifests/${change}dashboard-config.yaml" "namespace: redhat-ods-applications" "namespace: demo-sandbox"; done
     expect 1 "$approve $both" "OdhDashboardConfig odh-dashboard-config exists, but platform-rhoai-core did not create it"; unchanged
     for change in "" features/evaluation/; do edit "$core/manifests/${change}dashboard-config.yaml" "namespace: demo-sandbox" "namespace: redhat-ods-applications"; done
-    restore; expect 0 "$approve $both" "takes over DSCInitialization default-dsci" "takes over OdhDashboardConfig" "Argo CD tracks all 6 resources of platform-rhoai-core"
+    restore; expect 0 "$approve $both" "takes over DSCInitialization default-dsci" "takes over OdhDashboardConfig" "Argo CD tracks all 7 resources of platform-rhoai-core"
     expect 0 "$deploy" "!take over" "!takes over"
 }
 take_over_refused() { # Nothing in Git can extend the approval to another component or resource.

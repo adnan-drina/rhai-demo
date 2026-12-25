@@ -8,6 +8,7 @@ resources:
   - observability-writer.yaml
   - observability-writer-operator.yaml
   - observability-writer-kserve.yaml
+  - observability-writer-dashboard.yaml
 components:
   - features/telemetry
   - features/scheduling

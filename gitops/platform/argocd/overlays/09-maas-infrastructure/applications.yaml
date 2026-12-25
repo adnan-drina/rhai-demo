@@ -1,0 +1,11 @@
+- op: test
+  path: /spec/generators/0/list/elements/2/name
+  value: platform-maas-operators
+- op: replace
+  path: /spec/generators/0/list/elements/2/path
+  value: gitops/platform/components/redhat-connectivity-link/overlays/maas-gateway
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: platform-maas
+    path: gitops/platform/components/models-as-a-service/instance

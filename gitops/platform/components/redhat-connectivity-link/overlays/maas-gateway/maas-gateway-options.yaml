@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: maas-default-gateway
+  namespace: openshift-ingress
+data:
+  # Reachable only inside the cluster: no load balancer. OpenShift issues the certificate for the service name.
+  service: |
+    metadata:
+      annotations:
+        service.beta.openshift.io/serving-cert-secret-name: maas-default-gateway-tls
+    spec:
+      type: ClusterIP
+  # The policy filter runs inside the proxy and needs more than its default limit of 1 GiB.
+  deployment: |
+    spec:
+      template:
+        spec:
+          containers:
+            - name: istio-proxy
+              resources:
+                limits:
+                  memory: 2Gi

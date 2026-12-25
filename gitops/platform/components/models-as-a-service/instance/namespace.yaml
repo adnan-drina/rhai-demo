@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  # Not the namespace of maas-api, because removing OpenShift AI deletes that one.
+  name: maas-database
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false

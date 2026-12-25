@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Object storage, monitoring, MLflow and EvalHub.
+# Object storage, monitoring, MLflow, EvalHub and the database of Models-as-a-Service.
 # Source it. A step carries the ID of its component, and commands/step.sh runs it. The README of the component says why it is needed.
 
 # Turn on the storage pages in the web console.
@@ -69,5 +69,12 @@ validate_platform_evaluation() {
     bindings=$(read_list RoleBinding.v1.rbac.authorization.k8s.io model-evaluation | jq '[.items[] | select(any(.subjects[]?; .kind == "ServiceAccount" and .namespace == "evalhub"))] | length') || bindings=0
     if ((bindings)); then report PASS "EvalHub has prepared the project model-evaluation"; else
         report PENDING "EvalHub has not prepared the project model-evaluation" "Check its label evalhub.trustyai.opendatahub.io/tenant."; fi
+    finish
+}
+
+# Create the credentials of the database of Models-as-a-Service.
+# Side effects: creates one Secret if it does not exist. It is not a manifest, because Git holds no credentials.
+configure_platform_maas() {
+    ensure_database maas-database maas-database maas "${1:-}" require
     finish
 }

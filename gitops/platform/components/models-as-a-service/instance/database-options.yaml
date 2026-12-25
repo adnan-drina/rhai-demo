@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: maas-database
+  namespace: maas-database
+data:
+  # The image includes every .conf file of this directory.
+  tls.conf: |
+    ssl = on
+    ssl_cert_file = '/etc/postgresql-tls/tls.crt'
+    ssl_key_file = '/etc/postgresql-tls/tls.key'

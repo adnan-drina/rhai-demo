@@ -27,7 +27,7 @@ Argo CD and Kustomize do the deployment itself. The Platform and every solution 
 | Target | Means |
 | --- | --- |
 | `platform` | Every stage of the Platform that Git has |
-| `openshift-ai-foundation` | The first Platform profile. `models-as-a-service` follows with its first stage. |
+| `openshift-ai-foundation` | The first Platform profile. The stages of `models-as-a-service` follow after it, one by one. |
 | The directory name of a [solution](../gitops/README.md#solutions) | That solution, once it has a stage |
 | `01-operators` | One stage, with everything before it. The number is optional. |
 | `bootstrap` | OpenShift GitOps itself, for `plan`, `validate` and `test` |

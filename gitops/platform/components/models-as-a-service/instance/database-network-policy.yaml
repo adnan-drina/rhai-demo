@@ -1,0 +1,22 @@
+# Only maas-api may connect.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: maas-database
+  namespace: maas-database
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: maas-database
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: redhat-ai-gateway-infra
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: maas-api
+      ports:
+        - protocol: TCP
+          port: 5432

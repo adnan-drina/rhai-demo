@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and developers.
 
-**Status** — Walkthrough for the profile [`openshift-ai-foundation`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). All steps are deployed, and the tests behind steps 1–6 pass. Nobody has created the Playground of step 7 yet. The joint visit with both users is outstanding. Steps 4–7 need a running GPU. See [what is verified](#foundation-acceptance).
+**Status** — Walkthrough for the profile [`openshift-ai-foundation`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). All steps are deployed, and the tests behind them pass. The joint visit with both users is outstanding. Steps 4–7 need a running GPU. See [what is verified](#foundation-acceptance).
 
 ## Why this matters
 
@@ -99,7 +99,7 @@ The model runs and refuses strangers. Now use it as the team that provides it. A
 
 4. **Change one thing** — Lower the temperature, start a new chat and send the prompt again. Then add the system instruction “Answer with the JSON body only.” Compare the answers. Turn streaming off once to show what it changes.
 5. **Watch the cost** — Under **Observe & monitor**, find the GPU use during these requests and compare it with the idle model.
-6. **Switch to `ai-developer`** — Open **Gen AI studio → AI asset endpoints**. **Private models** is not in the project list, and **Demo sandbox** shows no model.
+6. **Switch to `ai-developer`** — Open **Gen AI studio → AI asset endpoints**. **Private models** is not in the project list, and **Demo sandbox** shows no model. The page suggests deploying one. Explain that developers here get their model through MaaS instead.
 
 **What you should see** — The administrator finds Qwen and gets an answer from the deployment of step 4. The developer reaches Gen AI Studio and finds no model there. The Playground sends each request with the token of the signed-in user through the gateway of step 6, so it opens no second way in. Stop if the developer finds the private model.
 
@@ -129,7 +129,7 @@ This walkthrough explains the result and complements the tests. The [readiness g
 | 5 | Capacity and tracking | **Verified** — `platform-nvidia-gpu-operator`, `platform-observability` and `platform-mlflow` passed their functional tests |
 | 5 | Evaluation | **Ready** — EvalHub runs and offers its collections. No benchmark has run. |
 | 6 | Private inference and refused callers | **Partly verified** — `platform-model-qwen3-8-27b` passed its functional test. It uses service accounts, so the requests of the two actual users [need their own evidence](../../BACKLOG.md#component-deployment). |
-| 7, points 1–3 and 6 | An administrator finds the model and gets an answer in a Playground. A developer finds none. | **Pending** — Gen AI Studio and the OGX Operator run, and the permissions match. Needs one visit with both users. |
+| 7, points 1–3 and 6 | An administrator finds the model and gets an answer in a Playground. A developer finds none. | **Verified** — The owner got answers from Qwen in a Playground as `ai-admin`. As `ai-developer`, the owner found neither **Private models** nor a model in **Demo sandbox**. |
 
 Points 4 and 5 of step 7 belong to the demonstration, not to the acceptance. Foundation is accepted when all 17 components pass at one revision with a running GPU and every step in this table is verified. The same acceptance on a [fresh environment](../../BACKLOG.md#rhdp-validation) will show that it can be reproduced.
 

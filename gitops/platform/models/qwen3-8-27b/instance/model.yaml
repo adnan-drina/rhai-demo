@@ -5,6 +5,8 @@ metadata:
   namespace: private-models
   labels:
     opendatahub.io/dashboard: "true"
+    # Lists the model under AI asset endpoints for people who may see this project. It grants no access.
+    opendatahub.io/genai-asset: "true"
     # Kueue admits the model through this queue. The hardware profile sets the same one.
     kueue.x-k8s.io/queue-name: gpu
   annotations:

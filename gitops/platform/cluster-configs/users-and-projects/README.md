@@ -16,6 +16,8 @@ Argo CD owns the projects, one group, one small role and the role bindings in [i
 
 `ai-admin` is also an OpenShift AI administrator through the group `rhods-admins`, which OpenShift AI creates. That group alone cannot read any monitoring data. Two bindings add the [documented access](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability): `view` in `redhat-ods-monitoring` for dashboards and metrics, and OpenShift’s own Role for cluster metrics, which covers less than the documented `cluster-monitoring-view`. Developers see the metrics of their own projects without a binding.
 
+Gen AI Studio follows the same permissions. The OGX Operator [adds its rights](../../components/openshift-ai/README.md#gen-ai-studio) to the project roles in the table. `ai-admin` can therefore create a Playground in all three projects and `ai-developer` in `demo-sandbox`, where there is no model to choose until Task 006. We add no permission for this.
+
 `ai-admin` is no cluster administrator, but looks after OpenShift AI and what it runs on. The owner approved these rights on 2026-12-25:
 
 | Right | Granted by |

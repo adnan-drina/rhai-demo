@@ -6,11 +6,11 @@
 
 ## Why this matters
 
-The order-service team needs a coding assistant. Can a developer use the approved Qwen model within a token budget while the Platform team retains control of the deployment?
+The order-service team needs a coding assistant. [Enterprise AI Platform](../enterprise-ai-platform/README.md) ended with a model that only its provider could use. Can a developer now use the same Qwen model within a token budget while the Platform team retains control of the deployment?
 
 ## What you'll do
 
-Trace one model from restricted evaluation through human approval to a developer request. Show what happens at the limit and how much the subscription consumed.
+Trace one model from restricted evaluation through human approval to its publication. Then change sides: as a developer, find it, create a Playground and use it with a subscription. Show what happens at the limit and how much the subscription consumed.
 
 ## Before you begin
 
@@ -19,7 +19,7 @@ Trace one model from restricted evaluation through human approval to a developer
 - **Limits of the session** — Use a preapproved test subscription and an authorized test budget. Never grant access, alter shared limits or switch gateways for the presentation.
 - **Past decisions** — Replay the evidence for decisions and changes that already happened. If the candidate is awaiting approval, end after step 3. Send a live request only with approval.
 - **Data** — The fictional order request goes to the Qwen deployment on the cluster. Keep credentials, private endpoints, raw traces and personal data off screen.
-- **Previews and gaps** — Red Hat lists the dashboard flag behind **MaaS governance** as a [Technology Preview](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference). The usage dashboard is one too. The **Gen AI studio** pages also need [OGX](../../BACKLOG.md#component-deployment), which is deferred, so prepare the API for steps 4 and 5.
+- **Previews and gaps** — Red Hat lists the dashboard flag behind **MaaS governance** as a [Technology Preview](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference). The usage dashboard is one too, and so is the database that comes with a Playground. Foundation already provides **Gen AI studio** and [the OGX Operator](../../gitops/platform/components/openshift-ai/README.md#gen-ai-studio). Task 006 adds the MaaS pages. Have an authorized API client ready in case the Playground is not available.
 
 ## Step 1 — Inspect the service behind the endpoint
 
@@ -43,24 +43,30 @@ Trace one model from restricted evaluation through human approval to a developer
 1. Open the candidate’s evidence in MLflow. Compare an EvalHub capability result, a [GuideLLM measurement](../../gitops/platform/components/evalhub/README.md#architecture), the agreed quality and safety examples and the cost estimate with the acceptance criteria.
 2. Identify the configuration, the model digest, the intended audience and the person who decided.
 3. Explain what would change the decision.
+4. Show the publication that followed the approval: the authorization policy and the subscription for the developers. Compare the deployment with the one from Foundation. Only its audience changed.
 
 **What you should see** — The evidence and the decision cover exactly the version and configuration being offered. No test result or agent takes this decision. A missing, failed or mismatched decision keeps the [candidate restricted](../../gitops/platform/models/README.md#model-lifecycle). End the demonstration here in that case.
 
 ## Step 4 — Discover the approved model as a developer
 
 1. Switch to `ai-developer`. Review the assigned subscription and its limits.
-2. Open **Gen AI studio → AI asset endpoints → Models** when enabled. Otherwise list the models through `/v1/models` with the authorized client.
-3. Find the published model identifier. Keep the actual address private.
+2. Open **Gen AI studio → AI asset endpoints** and select **Demo sandbox**. In Foundation this list was empty. Now find Qwen among the MaaS models.
+3. Open the project list. **Private models** is still missing.
+4. Keep the actual address of the model private.
 
 **What you should see** — The developer discovers the approved model without getting access to `private-models`. A user outside the approved audience is still denied when calling it.
 
-## Step 5 — Ask for one regression test
+## Step 5 — Create a Playground and ask for one regression test
 
-Use the approved client with a temporary MaaS key, held privately. Send this prompt to `/v1/chat/completions`.
+1. As `ai-developer`, add Qwen to a playground in **Demo sandbox** and wait for the chat to load.
+2. On the **Model** tab, select Qwen and then the approved **Subscription**. A Playground needs no API key, because it uses the quota of the subscription.
+3. Send this prompt:
 
 > Write one regression test for a missing order. The service must return HTTP 404 with exactly `{"code":"ORDER_NOT_FOUND"}` and no customer details. An existing order must keep its successful response. Use fictional data only.
 
-**What you should see** — The response identifies the selected model and includes its token usage. Inspect the proposed assertions. A successful response proves access. Assess separately whether the test is useful.
+**What you should see** — Qwen answers in a project that holds no model and no GPU. Inspect the proposed assertions. A successful response proves access. Assess separately whether the test is useful.
+
+**The same request from an application** — Send the prompt to `/v1/chat/completions` with the approved client and a temporary MaaS key, held privately. Its response includes the token usage, which steps 6 and 7 need.
 
 ## Step 6 — Show the subscription limit in action
 
@@ -71,7 +77,7 @@ Use the evidence of the approved, bounded quota test. Avoid generating extra loa
 
 **What you should see** — The request over the limit received HTTP 429. The same authorized caller recovered after the reset. Distinguish this from a failed authentication, 401, or missing access, 403.
 
-**Say this too** — Token limits cover Chat Completions only. Requests to `/v1/messages` and `/v1/responses` still need a valid key and access, but [neither count nor stop](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference) at the limit.
+**Say this too** — Token limits cover Chat Completions only. Requests to `/v1/messages` and `/v1/responses` still need a valid key and access, but [neither count nor stop](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference) at the limit. Red Hat documents that [a Playground consumes the quota](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-test_maas_models_in_playground). Confirm it with the counters before you say so.
 
 ## Step 7 — Relate the requests to usage metrics
 
@@ -107,7 +113,7 @@ This walkthrough explains the result and complements the tests. The [readiness g
 | 1 | A ready service with enforced policies | Readiness gate 6 |
 | 2 | Restricted access through one route | Readiness gate 7, `platform-maas` and `platform-model-publication` |
 | 3 | Qualification and human approval | Recorded results and the decision for this revision, configuration and audience, readiness gate 8 |
-| 4–5 | Developer consumption | `platform-model-publication`: the approved audience gets an answer and others are denied |
+| 4–5 | Developer consumption | `platform-model-publication`: the approved audience gets an answer and others are denied. One visit as `ai-developer` that creates a Playground in `demo-sandbox` and shows its tokens on the subscription. |
 | 6 | Quota and throttling | `platform-maas` |
 | 7 | Usage by subscription, and 429 responses that match the metrics in time | `platform-maas`. Attribution to an individual request or user is pending and needs its own evidence. |
 | 8 | External inference, only when enabled | `platform-external-models` |
@@ -118,14 +124,15 @@ The same acceptance on a [fresh environment](../../BACKLOG.md#rhdp-validation) w
 
 These scenes are optional and no part of the acceptance.
 
-- **Playground** — With OGX available, choose **Try in playground** for Qwen as `ai-developer`. Check the model and the subscription, because requests consume its quota. Ask what the orders API should return for a missing order. Attach the synthetic [revision 2 policy](../enterprise-rag/README.md) as a knowledge source, ask again and inspect the retrieved passage. A correct guess alone does not demonstrate retrieval.
+- **Company knowledge** — Ask in the Playground what the orders API should return for a missing order. Without access to the company policy the model can only guess. [Enterprise RAG](../enterprise-rag/README.md) shows how it answers from permitted evidence.
+- **Inference priority** — As the administrator, show where a subscription gets its priority. Explain which requests go first when the GPU is busy.
 - **Generated code and tools** — Review the prompt, parameters and application code in the playground. If an approved MCP server is available, show its **Registered** source without calling a tool. Leave Developer Preview agent saving and deployment off.
 
 ## Wrap-up
 
-Ask who approved this model, who can invoke it and how to verify the limit. Confirm the results for `platform-maas` and `platform-model-publication`, plus `platform-external-models` when enabled.
+Ask who approved this model, who can invoke it and how to verify the limit. Compare the two sides: the provider runs one deployment, and the consumer sees a model, a subscription and a budget. Confirm the results for `platform-maas` and `platform-model-publication`, plus `platform-external-models` when enabled.
 
-Revoke any temporary key created for this session, close the sessions and leave shared subscriptions unchanged. Record the revision and the evidence outside Git, without private details, for comparison after the rebuild.
+Delete the Playground, revoke any temporary key created for this session, close the sessions and leave shared subscriptions unchanged. Record the revision and the evidence outside Git, without private details, for comparison after the rebuild.
 
 ## References
 

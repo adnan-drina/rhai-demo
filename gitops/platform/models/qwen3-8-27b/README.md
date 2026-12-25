@@ -12,12 +12,13 @@ Argo CD owns the model and its access in [instance/](instance/).
 - **Serving** — `LLMInferenceService` with OpenShift AI’s own vLLM image, command and probes. We set only the context length, the reasoning and tool parsers, the resources and a start [without kernel tuning](#limitations). All but the resources go through `VLLM_ADDITIONAL_ARGS`, which [adds to the defaults](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-vllm_configuration).
 - **Admission** — Through the [GPU queue](../../cluster-configs/gpu-quotas/README.md). Without a GPU the model waits.
 - **Access** — The internal gateway asks OpenShift whether the caller may read this one resource. [access-role.yaml](instance/access-role.yaml) grants that to administrators and to the service account `model-checks`. There is no public address.
+- **AI asset endpoint** — A label lists the model in Gen AI Studio for people who may see this project. It grants nothing. A request from the [Playground](../../components/openshift-ai/README.md#gen-ai-studio) passes the same gateway with the token of the signed-in user. The parsers above meet its [requirements for tool calling](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configure_playground_requirements_and_assets).
 
 Before the first deployment, a [step of its own](../../../../deployment/lib/platform/models.sh) requires that the gateway enforces its authentication over TLS. Otherwise nothing of the stage starts, even if someone deploys it alone.
 
 The deployment [links the model](../../../../deployment/lib/platform/models.sh) to its registered version, so the dashboard shows both together. The registry assigns those numbers, so they are not in Git. It stops if the deployed artifact is not registered.
 
-**Next step** — In Task 006 the model moves to the gateway of Models-as-a-Service by changing one reference in [model.yaml](instance/model.yaml). The deployment stays the same.
+**Next step** — In Task 006 the model moves to the gateway of Models-as-a-Service by changing one reference in [model.yaml](instance/model.yaml). The deployment stays the same. The label goes at that point, because the model then appears through MaaS.
 
 ## Dependencies
 
@@ -73,6 +74,7 @@ Removal needs owner approval. Delete the Application and the model, then keep th
 | Artifact | [Red Hat catalog](https://catalog.redhat.com/) | `rhai/modelcar-redhatai-qwen3-8-27b-nvfp4`, published 2026-10-08 under Apache 2.0. Needs OpenShift AI 3.5 or later and vLLM 0.24 or later. | Live, 2026-12-25. The cluster pulled the pinned digest, and the registry entry names it. The catalog entry is part of the [walkthrough](../../../../demos/enterprise-ai-platform/README.md#step-4--follow-one-model-through-ai-hub). | Aligned |
 | Hardware | Red Hat’s model card | **Deviation QWEN-1.** Validated on A100, H100, H200 and MI300X, not on the RTX PRO 6000. | Live, 2026-12-25. The functional test passes on this GPU. Speed and quality are not measured. | Deviation |
 | Serving | [Distributed inference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-deploying_models_using_distributed_inference) | The supported runtime without a custom image. | Live, 2026-12-25. The log names vLLM 0.31.0, above the minimum. | Aligned |
+| AI asset endpoint | [Playground setup](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-set_up_a_playground) asks for a model that is available as an AI asset endpoint and describes only the option in the deployment wizard. | The label `opendatahub.io/genai-asset`, which the wizard sets, as the [source for 3.6](https://github.com/red-hat-data-services/odh-dashboard/tree/rhoai-3.6/packages/gen-ai) shows. | `ai-admin` finds the model, `ai-developer` does not, and adding the label does not restart the pod. | Pending |
 | Start | [vLLM arguments](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/reference-vllm_serve_help) and [their use with llm-d](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-vllm_configuration) | `--no-enable-flashinfer-autotune`, because the default tuning outlasts the startup probe. | Live, 2026-12-25. The model starts within the default probe. | Aligned |
 
 ## Limitations

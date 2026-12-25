@@ -15,7 +15,7 @@ The project demonstrates how an enterprise can serve private models, connect the
 
 [Bootstrap](deployment/bootstrap/README.md) sets up the GitOps infrastructure for both layers and has its own lifecycle. A [demo](demos/README.md) shows one or more solutions and keeps what only it needs. No solution requires a demo.
 
-Platform has two [profiles](gitops/platform/ARCHITECTURE.md#deployment-stages), which together deliver governed inference. `openshift-ai-foundation` ends with a private model that only administrators and automated checks can call. `models-as-a-service` opens governed access, once Foundation is ready and validated. Every solution uses MaaS for model access. The [Platform guide](gitops/platform/README.md#review-status) shows how much of this exists today.
+Platform has two [profiles](gitops/platform/ARCHITECTURE.md#deployment-stages), which together deliver governed inference. `openshift-ai-foundation` ends with a private model that administrators can discover and try in a Playground. Only they and automated checks can call it. `models-as-a-service` opens governed access, once Foundation is ready and validated. Every solution uses MaaS for model access. The [Platform guide](gitops/platform/README.md#review-status) shows how much of this exists today.
 
 Platform provides the shared evaluation services, qualifies every model and decides about its [promotion](gitops/platform/models/README.md#model-lifecycle). Enterprise Data owns [advanced evaluation](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) and reuses those services. Candidates stay restricted to evaluators through MaaS until a person approves the model revision, serving configuration and intended use.
 

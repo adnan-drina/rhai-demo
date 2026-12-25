@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-24. The owner approved two layers, Platform and Solutions, with governed model inference as an integrated part of the Platform. This replaces five peer modules. The complete, validated Platform is the prerequisite of every solution. ADR 0001 on the shared Platform is consolidated here.
+**Last amended** — 2026-12-25. The owner placed Gen AI Studio and the OGX Operator in the Foundation. Models-as-a-Service extends both with governed consumption. On 2026-12-24 the owner approved two layers, Platform and Solutions, with governed model inference as an integrated part of the Platform. This replaces five peer modules. The complete, validated Platform is the prerequisite of every solution. ADR 0001 on the shared Platform is consolidated here.
 
 ## Context
 
@@ -31,14 +31,17 @@ Governed model inference is the first solution, and the Platform delivers it. It
 - the OpenShift AI dashboard and access to the platform
 - the model catalog and registry
 - private model serving, starting with Qwen3.8, and the integration of approved external models
+- Gen AI Studio with AI asset endpoints and the Playground, and the OGX Operator behind it
 - shared evaluation and experiment tracking
 - model onboarding, baseline qualification and controlled promotion
 - Models-as-a-Service with governed consumption, usage monitoring and access enforcement
 
 Two deployment profiles deliver it. They share the same components and owners, and the [Platform architecture](../../gitops/platform/ARCHITECTURE.md#deployment-stages) names their stages.
 
-1. **`openshift-ai-foundation`** establishes an operational AI platform. It includes the first registered and privately hosted model, the shared evaluation infrastructure and access for administrators only.
-2. **`models-as-a-service`** extends the Foundation with governed consumption of private and external models, baseline qualification, controlled publication and access policies.
+1. **`openshift-ai-foundation`** leads from infrastructure to a working private model that administrators can discover, operate and try in a Playground. It includes the first registered and privately hosted model, the shared evaluation infrastructure, Gen AI Studio and the OGX Operator. Only administrators and automated checks can call the model.
+2. **`models-as-a-service`** leads from private inference to governed consumption by authorized developers, applications and agents. It adds publication and authorization, subscriptions, API keys, token limits, inference priority, usage reporting, baseline qualification and optional external models. Developers then use the Playground through a subscription.
+
+MaaS extends the same OpenShift AI configuration, the same OGX Operator and the same model deployment. It adds no second copy and no other route. A Playground is created during a demonstration and never delivered by Git. Trying a model there is operational verification and qualifies nothing. Knowledge sources belong to Enterprise Data, and saved or deployed agents to Agentic AI.
 
 Together they are the complete Platform. This describes the target. The [Platform guide](../../gitops/platform/README.md#review-status) records what is implemented and validated.
 

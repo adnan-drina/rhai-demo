@@ -4,7 +4,7 @@ The Platform is the mandatory foundation of every [solution](../README.md#soluti
 
 Two profiles lead there, and their [stages](ARCHITECTURE.md#deployment-stages) decide how far to deploy. The second one is planned, so the Platform is [not complete yet](#review-status).
 
-1. `openshift-ai-foundation` brings up the GPU infrastructure, storage, identity, monitoring, OpenShift AI with its model services and the first [private model](models/README.md). Its [walkthrough](../../demos/enterprise-ai-platform/README.md) shows the result.
+1. `openshift-ai-foundation` brings up the GPU infrastructure, storage, identity, monitoring, OpenShift AI with its model services and Gen AI Studio, and the first [private model](models/README.md). Its [walkthrough](../../demos/enterprise-ai-platform/README.md) shows the result.
 2. `models-as-a-service` adds [governed access](#models-as-a-service-planned), [qualification](models/README.md#model-lifecycle) and publication. Its [walkthrough](../../demos/models-as-a-service/README.md) follows the same model.
 
 | Directory | What to find there |
@@ -35,6 +35,7 @@ State of the reference cluster on 2026-12-25:
 | State | Components |
 | --- | --- |
 | Deployed and verified | [Bootstrap](../../deployment/bootstrap/README.md) and all 17 components of `openshift-ai-foundation`, with all functional tests passed at commit `1498d2e` while a GPU ran |
+| Prepared, not deployed | [Gen AI Studio with the OGX Operator](components/openshift-ai/README.md#gen-ai-studio), and the private model as an AI asset endpoint |
 | Evidence pending | [The dashboard walkthrough and requests to the model by both users](../../BACKLOG.md#component-deployment), and the same deployment on a [fresh environment](../../BACKLOG.md#rhdp-validation) |
 | Planned | [Models-as-a-Service](#models-as-a-service-planned) |
 
@@ -53,7 +54,7 @@ Open a component to see the Red Hat sections, design choices, version constraint
 | [platform-gpu-workers](cluster-configs/gpu-workers/README.md#product-alignment) | Requested GPU machines provisioned and nodes Ready | Pending | [GPU-1](cluster-configs/gpu-workers/README.md#limitations) |
 | [platform-node-feature-discovery](components/nfd/README.md#product-alignment) | Discovery running and reporting hardware labels | Pending | — |
 | [platform-object-storage](components/openshift-data-foundation/README.md#product-alignment) | S3 endpoint reachable and bucket provisioning available | Pending | — |
-| [platform-rhoai-core](components/openshift-ai/README.md#product-alignment) | Shared resources reconciled, dashboard, Kueue integration and serving controllers available | Pending | — |
+| [platform-rhoai-core](components/openshift-ai/README.md#product-alignment) | Shared resources reconciled, dashboard, Kueue integration, serving controllers and OGX Operator available | Pending | [OGX-1](components/openshift-ai/README.md#limitations) |
 | [platform-nvidia-gpu-operator](components/gpu-operator-certified/README.md#product-alignment) | Drivers and device plugin healthy, GPUs allocatable and telemetry available | Pending | [GPU-2](components/gpu-operator-certified/README.md#limitations) |
 | [platform-access](cluster-configs/users-and-projects/README.md#product-alignment) | Demo logins work, supplied admin access is preserved and ai-admin and ai-developer permissions match policy | Pending | — |
 | [platform-kueue](components/redhat-build-of-kueue/README.md#product-alignment) | cert-manager verified, Kueue Operator running and APIs served before DSC activation | Pending | — |
@@ -84,6 +85,7 @@ Task 006 adds `platform-maas-database` and `platform-maas` in `components/models
 | --- | --- | --- | --- | --- |
 | Gateway prerequisites | [Deployment checks](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | Wait for Core, access, observability and PostgreSQL. Recheck Connectivity Link before configuring access. | Require one ready Kuadrant instance, a programmed MaaS gateway and Authorino TLS. | Pending |
 | Platform authentication | [LLMInferenceService authentication](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configure_llminferenceservice_authentication) | Keep platform authentication enabled for the shared serving path. Verify actual enforcement even when defaults enable it. | Check identity and API access before publication. Test valid, missing and invalid credentials after publication. | Pending |
+| Gen AI Studio | [Enable MaaS](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_enable_mass) and [Playground with MaaS](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-test_maas_models_in_playground) | Set `modelAsService: true` and `inferencePriorityField: true` in the overlay of Core. OGX and `genAiStudio` are already on. A Playground needs no API key and consumes the quota of the subscription. The guide also names `externalModels`, but the [dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) says that new installations cannot set this field. | As `ai-developer`, create a Playground in `demo-sandbox`, which holds no model of its own, and select the subscription. | Pending |
 | Gateway selection | [Models-as-a-Service deployments](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-gateway_discovery_for_llmd) | Distinguish `maas-default-gateway` from the default llm-d gateway `openshift-ai-inference`. Check the published route and namespace permissions. | Verify the governed gateway is used and access cannot bypass policy. | Pending |
 | Enforcement | [MaaS known issues](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) | Check the expected gateway policies at Platform readiness and model policies on restricted publication. Missing or unenforced policies block access. | Verify `Enforced=True`, denied unauthenticated access and effective rate limits before allowing consumers. | Pending |
 | Token limits | [MaaS metering limitations](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) | In 3.6, `/v1/messages` and `/v1/responses` can bypass subscription token counting. Do not infer token enforcement from successful authentication. | Test counters and refusal at quota independently for each route before use. | Pending |

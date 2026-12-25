@@ -10,9 +10,11 @@ metadata:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true,Prune=false,Delete=false
 spec:
   dashboardConfig:
-    # Pages for components that are off or belong to a solution.
+    # Pages for components that are off or belong to a solution. Stage 07 turns on Gen AI Studio.
     genAiStudio: false
+    # Models-as-a-Service turns both on in Task 006. The product shows modelAsService by default.
     modelAsService: false
+    inferencePriorityField: false
     automl: false
     autorag: false
     trainingJobs: false

@@ -8,10 +8,8 @@ spec:
     # Stage 06 supplies MLflow. The registries can start empty.
     skillRegistry: true
     dataRegistry: true
+    # AI asset endpoints and the Playground, which needs the OGX Operator. MCP servers come from the MLflow registry.
     genAiStudio: true
     genAiMcpRegistryServers: true
-    # Dashboard controls only. Task 006 owns MaaS access and subscriptions.
-    modelAsService: true
-    inferencePriorityField: true
     # Keep the existing queued GPU profile. This flag allocates no devices.
     hardwareProfileDRA: true

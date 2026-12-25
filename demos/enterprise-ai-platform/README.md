@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and developers.
 
-**Status** — Walkthrough for the profile [`openshift-ai-foundation`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). All steps are deployed, and the tests behind them pass. The joint visit with both users is outstanding. Steps 4–6 need a running GPU. See [what is verified](#foundation-acceptance).
+**Status** — Walkthrough for the profile [`openshift-ai-foundation`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). Steps 1–6 are deployed, and the tests behind them pass. Step 7 is prepared and awaits rollout. The joint visit with both users is outstanding. Steps 4–7 need a running GPU. See [what is verified](#foundation-acceptance).
 
 ## Why this matters
 
@@ -10,14 +10,14 @@ Our order service leaks customer details in an error message. Before offering a 
 
 ## What you'll do
 
-Compare two users’ views of the same workspace. Follow Qwen from the catalog to a private GPU deployment and verify the access boundary before anyone publishes it.
+Compare two users’ views of the same workspace. Follow Qwen from the catalog to a private GPU deployment and verify the access boundary. Then try the model in a Playground, before anyone publishes it.
 
 ## Before you begin
 
 | Visit | Starting state | Steps |
 | --- | --- | --- |
 | **First dashboard visit** | Core, Workbenches and AI Pipelines are ready, from stage 04 on | 1–3. It accepts nothing beyond them. |
-| **Foundation acceptance** | Stage 08 passes its [readiness checks](../../gitops/platform/ARCHITECTURE.md#readiness-gates) at one revision, with a running GPU | 1–6 |
+| **Foundation acceptance** | Stage 08 passes its [readiness checks](../../gitops/platform/ARCHITECTURE.md#readiness-gates) at one revision, with a running GPU | 1–7 |
 
 - **Identities** — Open separate browser sessions for `ai-admin` and `ai-developer`.
 - **First visit** — Inspect forms and cancel without saving. Do not start a GPU, create a workspace or change access during the tour.
@@ -87,6 +87,26 @@ Show the results for the same model on the [internal gateway](../../gitops/platf
 
 **What you should see** — The administrator and the authorized check can call Qwen. The developer cannot. If an identity was never tested, record it as pending. If a forbidden request succeeds, [pause the GPU](../../deployment/README.md#pause-and-resume-the-gpu) and stop before Models-as-a-Service.
 
+## Step 7 — Try the model in a Playground
+
+The model runs and refuses strangers. Now use it as the team that provides it. A Playground is a chat page of [Gen AI Studio](../../gitops/platform/components/openshift-ai/README.md#gen-ai-studio) and creates its own small server and database. Create it live, because Git delivers none.
+
+1. **Find the model** — As `ai-admin`, open **Gen AI studio → AI asset endpoints** and select **Private models**. Locate Qwen3.8 27B on the **Models** tab.
+2. **Create the Playground** — Choose **Add to playground**, keep Qwen as an **Inference** model and leave tracing off. Click **Create** and wait for the chat to load. Explain that everyone who may edit this project shares it.
+3. **Ask** — Select Qwen and send this prompt:
+
+   > Our orders API returns a stack trace with customer details when an order is missing. Suggest a safe HTTP response and explain it in three sentences.
+
+4. **Change one thing** — Lower the temperature, start a new chat and send the prompt again. Then add the system instruction “Answer with the JSON body only.” Compare the answers. Turn streaming off once to show what it changes.
+5. **Watch the cost** — Under **Observe & monitor**, find the GPU use during these requests and compare it with the idle model.
+6. **Switch to `ai-developer`** — Open **Gen AI studio → AI asset endpoints**. **Private models** is not in the project list, and **Demo sandbox** shows no model.
+
+**What you should see** — The administrator finds Qwen and gets an answer from the deployment of step 4. The developer reaches Gen AI Studio and finds no model there. The Playground sends each request with the token of the signed-in user through the gateway of step 6, so it opens no second way in. Stop if the developer finds the private model.
+
+**Say this too** — A good answer here shows that the model works. It does not qualify the model for the team. That takes the evaluation and approval in [Models-as-a-Service](../models-as-a-service/README.md#step-3--explain-the-promotion-decision). The database that comes with a Playground is a Technology Preview.
+
+**Clean up** — Choose **Delete playground** from the action menu. This removes its server, database and volume for everyone in the project.
+
 ## Foundation acceptance
 
 This walkthrough explains the result and complements the tests. The [readiness gates](../../gitops/platform/ARCHITECTURE.md#readiness-gates) and [mandatory functional tests](../../gitops/platform/ARCHITECTURE.md#deployment-stages) decide.
@@ -109,13 +129,16 @@ This walkthrough explains the result and complements the tests. The [readiness g
 | 5 | Capacity and tracking | **Verified** — `platform-nvidia-gpu-operator`, `platform-observability` and `platform-mlflow` passed their functional tests |
 | 5 | Evaluation | **Ready** — EvalHub runs and offers its collections. No benchmark has run. |
 | 6 | Private inference and refused callers | **Partly verified** — `platform-model-qwen3-8-27b` passed its functional test. It uses service accounts, so the requests of the two actual users [need their own evidence](../../BACKLOG.md#component-deployment). |
+| 7, points 1–3 and 6 | An administrator finds the model and gets an answer in a Playground. A developer finds none. | **Pending** — Prepared in Git, not deployed. Needs one visit with both users. |
 
-Foundation is accepted when all 17 components pass at one revision with a running GPU. The same acceptance on a [fresh environment](../../BACKLOG.md#rhdp-validation) will show that it can be reproduced.
+Points 4 and 5 of step 7 belong to the demonstration, not to the acceptance. Foundation is accepted when all 17 components pass at one revision with a running GPU and every step in this table is verified. The same acceptance on a [fresh environment](../../BACKLOG.md#rhdp-validation) will show that it can be reproduced.
 
 ## Explore more
 
 These scenes are optional and no part of the acceptance. Show one only when its service is available.
 
+- **Saved prompt** — In the Playground of step 7, save the system instruction on the **Prompt** tab, change it and save a second version. Find both under **Gen AI studio → Prompts**. MLflow keeps them after the Playground is deleted. This is a Technology Preview.
+- **MCP servers** — On the **MCP** tab of **AI asset endpoints**, show where a server registered in MLflow would appear. The list is empty until someone registers an active server. This is a Technology Preview. Calling tools belongs to [Collaborative enterprise agents](../enterprise-agents/README.md).
 - **Workbench** — Start a small workbench on a volume and reopen a saved notebook after restarting it.
 - **Pipelines** — With a pipeline server and a writable bucket, follow a successful run from its definition to the output artifact.
 - **Training jobs** — When Trainer and JobSet are available, inspect an entry with its runtime, resources, status and logs. Leave new GPU work for an approved run.
@@ -127,14 +150,15 @@ These scenes are optional and no part of the acceptance. Show one only when its 
 
 Return to the question. Ask the audience to identify the model digest, the workload and the evidence that protects it. After the first visit, report only steps 1–3.
 
-Record the revision, roles and observed results outside Git. Keep gaps in the evidence apart from dashboard observations. Mark an unavailable prerequisite as pending and unexpected behavior as failed. Close both sessions. Leave the model private.
+Record the revision, roles and observed results outside Git. Keep gaps in the evidence apart from dashboard observations. Mark an unavailable prerequisite as pending and unexpected behavior as failed. Delete the Playground and close both sessions. Leave the model private.
 
 ## References
 
 - [Platform stages and required tests](../../gitops/platform/ARCHITECTURE.md#deployment-stages) and the [Qwen deployment](../../gitops/platform/models/qwen3-8-27b/README.md)
 - Red Hat OpenShift AI 3.6 [workbenches](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-create_a_workbench), [pipeline servers](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configuring_pipeline_servers), [connections](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_project_connections) and [agent traces](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-find_and_inspect_agent_traces_2)
+- Red Hat OpenShift AI 3.6 [Playground setup](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-set_up_a_playground), [model parameters](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-test_and_evaluate_models_in_the_playground) and [saved prompts](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_playground_prompts)
 - Red Hat OpenShift AI 3.6 [distributed inference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-deploying_models_using_distributed_inference) and [its authentication](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configure_llminferenceservice_authentication)
 
 ## Next demo
 
-[Models-as-a-Service](../models-as-a-service/README.md) follows the same deployment through qualification and controlled developer access.
+You acted as the provider of a private model. [Models-as-a-Service](../models-as-a-service/README.md) takes the same deployment through qualification and approval, until `ai-developer` uses it in a Playground with a token budget.

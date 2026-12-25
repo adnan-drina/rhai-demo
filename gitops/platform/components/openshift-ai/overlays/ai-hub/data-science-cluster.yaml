@@ -7,3 +7,6 @@ spec:
     data:
       dataRegistry:
         managementState: Managed
+    # The Operator only. A person creates each Playground in the dashboard, and Git holds none.
+    ogx:
+      managementState: Managed

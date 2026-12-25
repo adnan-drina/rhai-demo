@@ -2,8 +2,8 @@
 
 Start with the Platform. Each of its two [profiles](../gitops/platform/ARCHITECTURE.md#deployment-stages) has its own walkthrough, which shows and confirms that the profile was delivered. Everything after them is planned, and each solution walkthrough can stand alone.
 
-1. [Enterprise AI Platform](enterprise-ai-platform/README.md) shows `openshift-ai-foundation`. Complete its first three steps together at the first dashboard visit. Return for the rest after stage 08.
-2. [Models-as-a-Service](models-as-a-service/README.md) shows `models-as-a-service` with the same Qwen model.
+1. [Enterprise AI Platform](enterprise-ai-platform/README.md) shows `openshift-ai-foundation` from the side of the team that provides a model. Complete its first three steps together at the first dashboard visit. Return for the rest after stage 08, which ends with a Playground for the administrator.
+2. [Models-as-a-Service](models-as-a-service/README.md) shows `models-as-a-service` with the same Qwen model, from its approval to a developer who uses it in a Playground within a budget.
 
 A walkthrough complements the [functional tests](../deployment/README.md#validate) of its profile and replaces none of them. Both profiles are finally confirmed in a [fresh environment](../BACKLOG.md#rhdp-validation).
 

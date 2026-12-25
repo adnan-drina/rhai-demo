@@ -3,3 +3,13 @@ kind: Kustomization
 resources:
   - cluster-policy.yaml
   - gpu-metrics.yaml
+configMapGenerator:
+  # The web console shows every ConfigMap with this label in this namespace. The file is NVIDIA’s, with two metric names changed. See the README.
+  - name: nvidia-dcgm-exporter-dashboard
+    namespace: openshift-config-managed
+    files:
+      - dashboard/dcgm-exporter-dashboard.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        console.openshift.io/dashboard: "true"

@@ -15,7 +15,7 @@ spec:
         managementState: Managed
       maasPortal:
         managementState: Removed
-    # Not used yet. Models-as-a-Service turns aigateway on in Task 006.
+    # Stage 10 turns on aigateway with Models-as-a-Service.
     aigateway:
       managementState: Removed
       modelsAsAService:

@@ -12,7 +12,7 @@ spec:
   dashboardConfig:
     # Pages for components that are off or belong to a solution. Stage 07 turns on Gen AI Studio.
     genAiStudio: false
-    # Models-as-a-Service turns both on in Task 006. The product shows modelAsService by default.
+    # Stage 10 turns both on. The product shows modelAsService by default.
     modelAsService: false
     inferencePriorityField: false
     automl: false

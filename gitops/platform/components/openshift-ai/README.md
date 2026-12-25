@@ -34,7 +34,7 @@ Argo CD owns the three shared resources, and no other component writes to them: 
 | [catalog-and-registry](instance/features/catalog-and-registry/) | The Model Catalog and registries |
 | [evaluation](instance/features/evaluation/) | TrustyAI and EvalHub |
 
-The MaaS backend stays off in Foundation. Task 006 must build on the last [Core overlay](#dashboard-features) so it preserves project tools and AI hub settings. Other components configure the services themselves.
+MaaS stays off in Foundation. [Stage 10](#models-as-a-service) builds on the last [Core overlay](#dashboard-features), so project tools and AI hub keep their settings. Other components configure the services themselves.
 
 **Permission for monitoring resources** — Since [1.5.7](https://docs.redhat.com/en/documentation/red_hat_openshift_cluster_observability_operator/1-latest/whats_new-coo_rel_notes_157) the Cluster Observability Operator accepts writes only from accounts with an additional permission. OpenShift AI 3.6.0 does not bring it, so on 2026-12-24 the cluster refused the dashboards of KServe and the `ServiceMonitor` of telemetry. After the correction the controllers retry by themselves, which took KServe five minutes. One Role in `redhat-ods-monitoring` gives it to three service accounts of OpenShift AI, without the right to delete. Two write dashboards only: that of KServe and `dashboard-operator`, which starts once telemetry runs. The third is `odh-observability`, the account of the monitoring module, which writes telemetry and also needs a permission for monitors that read a token file. This follows [the correction that Red Hat merged for 3.6](https://github.com/red-hat-data-services/odh-observability/pull/127) after this build. Ours leaves out the right to delete, so an administrator has to remove a monitor that OpenShift AI no longer needs. The other two share the Role and therefore also get the permission for token files, which they do not need. The release notes allow such a custom role. It adds nothing alone, because an account also needs the normal right to write a resource. The monitoring module has that for all five kinds, the others only for dashboards. AI Pipelines is the fourth account and has [a Role of its own](overlays/project-tools/pipelines-monitor-role.yaml) from stage 03 on. Its `ServiceMonitor` [reads the metrics of its controller](https://github.com/red-hat-data-services/data-science-pipelines-operator/blob/rhoai-3.6/config/prometheus/rhoai/rhoai_metrics_service_monitor.yaml) in `redhat-ods-applications` with a token file. That takes the permission for monitors, for monitors across namespaces and for token files. Without them the whole `DataScienceCluster` stayed not ready on 2026-12-25. With them AI Pipelines was ready at its next attempt. It waits up to 17 minutes between attempts, so allow for that before you intervene. The account can therefore point this monitoring at other namespaces, but it gets no additional right to delete. The monitor collects nothing yet: Prometheus may not list services and pods in `redhat-ods-applications`, as its log showed on 2026-12-25. OpenShift AI does not bring that permission either. Only the metrics of the pipelines controller are missing, and its readiness does not depend on them. The owner approved this Role on 2026-12-25. Check all four at every upgrade, and each module that you turn on. Remove each binding once an OpenShift AI release brings the permission for its account, and each Role with its last binding.
 
@@ -47,8 +47,9 @@ Follow the [dashboard walkthrough](../../../../demos/enterprise-ai-platform/READ
 - **02 · Core** keeps the original [installation](instance/). [Evaluations](instance/features/evaluation/dashboard-config.yaml) uses `disableLMEval: false`, the field in the installed 3.6.0 schema and dashboard reference. The [evaluation guide](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_dashboard_evaluation_requirements) calls it `disableEvalHub`, which that schema lacks. Verify the gallery after EvalHub and MLflow are ready.
 - **03 · Access** selects [project tools](overlays/project-tools/). Enable standard Workbenches with the default namespace and AI Pipelines with embedded Argo Workflows. Check for an existing Workflows installation before applying on any cluster. Stop on conflict. No workbench, claim, project pipeline server, connection or run is created. A writable bucket is required before configuring a server. AI Pipelines also installs an API named `applications.app.k8s.io`, so name Argo CD’s resources in full: `applications.argoproj.io`.
 - **07 · Inference and evaluation** selects [AI hub](overlays/ai-hub/) after MLflow. It inherits stage 03 and enables Data Registry independently of Feature Store. The [dashboard flags](overlays/ai-hub/dashboard-config.yaml) expose Skills, Data, [Gen AI Studio](#gen-ai-studio) and registered MCP server discovery. Access to an actual skill, server or data asset still requires a populated registry and permission. No third-party endpoint is added.
+- **10 · MaaS enablement** selects [MaaS](overlays/maas/). It inherits stage 07 and [turns on Models-as-a-Service](#models-as-a-service) with its dashboard pages.
 
-The demo includes only the selected Technology Previews. `hardwareProfileDRA` enables a selector. Keep the existing queued GPU profile. Red Hat documents MIG allocation through DRA as YAML-only in 3.6 and requires a namespace-local `ResourceClaimTemplate`. The selector alone does not establish support. `modelAsService` and `inferencePriorityField` stay `false` from the base on, because Task 006 owns MaaS. Without the first line the dashboard would show its MaaS tab by default. `disableDistributedWorkloads` hides the page **Workload metrics**, which the dashboard marks as deprecated. **Observe & monitor → Infrastructure** replaces it. The setting is live since 2026-12-25.
+The demo includes only the selected Technology Previews. `hardwareProfileDRA` enables a selector. Keep the existing queued GPU profile. Red Hat documents MIG allocation through DRA as YAML-only in 3.6 and requires a namespace-local `ResourceClaimTemplate`. The selector alone does not establish support. `modelAsService` and `inferencePriorityField` stay `false` until stage 10. Without the first line the dashboard would show its MaaS tab by default. `disableDistributedWorkloads` hides the page **Workload metrics**, which the dashboard marks as deprecated. **Observe & monitor → Infrastructure** replaces it. The setting is live since 2026-12-25.
 
 Leave `dataConnectHub` unset pending documented setup and support status. The installed schema recognizes it, but the 3.6 dashboard reference omits it. Leave Developer Preview agent saving (`agentConfigManagement`) and deployment (`genAiAgentDeployment`) disabled. Leave `disableKueue` unset as well, as the owner decided on 2026-12-25. It is a [Developer Preview](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) whose default hides the Kueue features of the dashboard. Kueue itself runs and admits work. The dashboard therefore says **Kueue is disabled in this cluster** in `private-models` and `model-evaluation`, and offers no creation of workbenches or models there. Models come from Git. Turning it on would also put [every new dashboard project](../../cluster-configs/gpu-quotas/README.md#product-alignment) under Kueue. Trainer remains off pending [JobSet](../../../../BACKLOG.md#component-deployment). MLflow GenAI experiments hold agent traces, with or without a Playground.
 
@@ -82,6 +83,23 @@ What Red Hat’s documentation leaves open comes from the 3.6 source of the [das
 
 Leave custom endpoints (`aiAssetCustomEndpoints`), guardrails and the MCP catalog off. Custom endpoints would let people reach models of other projects, or of external providers, past MaaS. Document upload belongs to Enterprise Data.
 
+### Models-as-a-Service
+
+[Stage 10](overlays/maas/) turns on MaaS as [Red Hat documents it](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_enable_mass). It changes two shared resources and adds no component. It has not been deployed yet.
+
+| Setting | Effect |
+| --- | --- |
+| `aigateway` and `modelsAsAService: Managed` | OpenShift AI starts the MaaS controller and `maas-api`, and adds its default policies to `maas-default-gateway` |
+| `modelAsService: true`, a Technology Preview flag | Shows the MaaS pages |
+| `inferencePriorityField: true` | Shows the priority of a subscription |
+| `observabilityDashboard: true` | No change, because it is on by default. Red Hat’s procedure sets it. |
+
+- **Access stays closed** — The stage creates no subscription, no authorization policy and no published model. Qwen keeps its Foundation gateway, and its project may not attach a route to the MaaS gateway. The default policies refuse any model without a rule of its own.
+- **What becomes reachable** — `maas-api` answers through the public [Route](../redhat-connectivity-link/README.md#architecture). It asks for a login, except for its health page. Until now nothing answered there.
+- **What OpenShift AI creates** — The namespaces `models-as-a-service` and `ai-tenants`, the workloads in `redhat-ai-gateway-infra`, request processing and policies in `openshift-ingress`, and the label that lets `maas-api` attach its route. Git describes none of it.
+- **Left off** — `externalModels`, which the installed schema refuses on a new installation. Also `maasPortal`, `batchGateway` and `aiGrid`, which nothing here needs.
+- **Expected warning** — By the [3.6 source](https://github.com/red-hat-data-services/models-as-a-service/blob/rhoai-3.6/maas-controller/pkg/platform/tenantreconcile/prerequisites.go), the tenant reports the phase `Degraded` without the usage logs, which need the Loki Operator. `Ready` stays `True`. Accept that one message only.
+
 ## Dependencies
 
 **Operator** — No other component. A [check of its own](../../../../deployment/lib/platform/operators.sh) stops the deployment before its first write without a single default storage class that provisions volumes, or if Open Data Hub is installed. OLM checks neither.
@@ -112,6 +130,16 @@ Leave custom endpoints (`aiAssetCustomEndpoints`), guardrails and the MCP catalo
 ./deployment/deploy.sh apply openshift-ai --take-over default-dsci
 ```
 
+**Models-as-a-Service** — After [stage 09](../models-as-a-service/README.md) and its checks, review the plan, then deploy.
+
+```bash
+./deployment/deploy.sh plan maas-enablement
+```
+
+```bash
+./deployment/deploy.sh apply maas-enablement
+```
+
 If a first run stops after OpenShift AI has created `odh-dashboard-config`, the next plan offers the same handoff for it. Review it before that run’s synchronization can continue. The Application is already registered, so Argo CD then takes the resource over by itself, without waiting for `--take-over`.
 
 ## Verify
@@ -127,6 +155,80 @@ The [shared validation](../../../../deployment/README.md#validate) checks that t
 ```
 
 The same validation then checks that both resources of OpenShift AI are ready with every enabled component, among them the dashboard and the Kueue integration, and that the cluster serves the APIs that [DataScienceCluster](instance/data-science-cluster.yaml) names. Telemetry is checked by [platform observability](../../cluster-configs/monitoring/README.md).
+
+### After stage 10
+
+The shared validation covers MaaS only as part of the ready `DataScienceCluster`. A person therefore follows [Red Hat’s verification](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-verify_maas_installation) once, before stage 11.
+
+1. MaaS is ready. *Expect* `True`. `AIGatewayReady` alone does not show that.
+
+   ```bash
+   oc get dsc default-dsc -o jsonpath='{.status.conditions[?(@.type=="ModelsAsAServiceReady")].status}{"\n"}'
+   ```
+
+2. Its APIs are installed. *Expect* `aitenants`, `maasauthpolicies`, `maasmodelrefs`, `maassubscriptions`, `maastenantconfigs` and `tenants`.
+
+   ```bash
+   oc get crd -o name | grep -E 'maas.opendatahub.io|aitenants'
+   ```
+
+3. The tenant is ready. *Expect* `True`, `Reconciled` and `redhat-ai-gateway-infra`.
+
+   ```bash
+   oc get maastenantconfigs.maas.opendatahub.io -n models-as-a-service
+   ```
+
+   ```bash
+   oc get aitenants.maas.opendatahub.io models-as-a-service -n ai-tenants
+   ```
+
+   Read the warning as well. *Expect* only the one about [usage logs](#models-as-a-service).
+
+   ```bash
+   oc get maastenantconfigs.maas.opendatahub.io default-tenant -n models-as-a-service -o jsonpath='{.status.conditions[?(@.type=="Degraded")].message}{"\n"}'
+   ```
+
+4. `maas-api` started with its database. *Expect* it running without restarts.
+
+   ```bash
+   oc get pods -n redhat-ai-gateway-infra
+   ```
+
+5. The policies are enforced. *Expect* `True` for the gateway policies in `openshift-ingress`. An empty list or another value blocks stage 11. If `Kuadrant` then reports `MissingDependency`, Red Hat asks for a restart of the Connectivity Link Operator.
+
+   ```bash
+   oc get authpolicy,tokenratelimitpolicy -A -o jsonpath='{range .items[*]}{.metadata.namespace}{"\t"}{.metadata.name}{"\t"}{.status.conditions[?(@.type=="Enforced")].status}{"\n"}{end}'
+   ```
+
+6. Authorino kept its certificate. *Expect* `authorino-server-cert`. [Its Operator can drop this annotation](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass), and API keys then fail with HTTP 500.
+
+   ```bash
+   oc get service authorino-authorino-authorization -n kuadrant-system -o jsonpath='{.metadata.annotations.service\.beta\.openshift\.io/serving-cert-secret-name}{"\n"}'
+   ```
+
+7. The Connectivity Link Operator has memory to spare. *Expect* well below its limit of 500 MiB. On 2026-12-25 it used 129 MiB before MaaS.
+
+   ```bash
+   oc adm top pods -n openshift-operators
+   ```
+
+8. Consumer access is closed. *Expect* `No resources found`, then `200` for the health page and `401` for the list of models without a login.
+
+   ```bash
+   oc get maassubscriptions,maasauthpolicies,maasmodelrefs -A
+   ```
+
+   ```bash
+   maas="https://$(oc get route maas -n openshift-ingress -o jsonpath='{.spec.host}')"; for path in /maas-api/health /v1/models; do curl --silent --output /dev/null --write-out "%{http_code} $path\n" "$maas$path"; done
+   ```
+
+9. Qwen still answers on its own gateway. This needs the GPU.
+
+   ```bash
+   ./deployment/deploy.sh test --component platform-model-qwen3-8-27b
+   ```
+
+10. In the dashboard, `ai-admin` finds **Settings → MaaS governance** without subscriptions. `ai-developer` finds no MaaS model under **Gen AI studio → AI asset endpoints**.
 
 ## Operations
 
@@ -144,6 +246,7 @@ The same validation then checks that both resources of OpenShift AI are ready wi
   ```
 
 - **Change a feature** — Edit its directory. Setting a component to `Removed` can delete its workloads, so review the data first.
+- **Turn MaaS off again** — Before stage 11 nothing depends on it. After owner approval, set `modelsAsAService` in [overlays/maas](overlays/maas/data-science-cluster.yaml) to `Removed`, publish it and wait until the workloads in `redhat-ai-gateway-infra` are gone. Then do the same for `aigateway`. By the [3.6 source](https://github.com/red-hat-data-services/ai-gateway-operator/blob/rhoai-3.6/internal/controller/aigateway/aigateway_infra_rbac.go), OpenShift AI keeps that namespace and the database Secret. This is untested.
 - **Upgrade** — Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md) and the rows below. Change `startingCSV` in [subscription.yaml](operator/subscription.yaml), publish it, then deploy with approval for the new build. OpenShift AI keeps the previous selection, so compare new and removed fields. Check whether it brings its own [permission for monitoring resources](#core).
 
 ## Recovery and removal
@@ -184,11 +287,12 @@ The [readiness gates](../../ARCHITECTURE.md#readiness-gates) make Core wait for 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
 | Project tools | [Component requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-component_requirements_for_openshift_ai_self_managed) and [Argo Workflows](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-configuring_pipelines_with_your_own_argo_workflows_instance) | [Stage 03](overlays/project-tools/data-science-cluster.yaml) uses the bundled controller and default workbench configuration. | 2026-12-25, OpenShift 5.0.5 and OpenShift AI 3.6.0. CPU profile and default `gp3-csi` present. No other Workflows installation found before the rollout. Workbenches, AI Pipelines and the bundled Workflows resources report ready. Verify project creation flows. | Pending |
-| AI hub and Studio | [Dashboard options](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) and [3.6 release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) | [Stage 07](overlays/ai-hub/) includes the Skills and Data registries, MCP discovery and DRA selection as demo previews. The MaaS tab and inference priority are off until Task 006. | 2026-12-25, dashboard fields and v3 Data Registry setting checked against installed schemas. Verify registry access, visible controls and permissions separately. | Pending |
+| AI hub and Studio | [Dashboard options](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) and [3.6 release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) | [Stage 07](overlays/ai-hub/) includes the Skills and Data registries, MCP discovery and DRA selection as demo previews. The MaaS pages and inference priority follow in stage 10. | 2026-12-25, dashboard fields and v3 Data Registry setting checked against installed schemas. Verify registry access, visible controls and permissions separately. | Pending |
 | OGX Operator | [Activation](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-activate_and_deploy_ogx_server) and [component requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-component_requirements_for_openshift_ai_self_managed) | **Deviation OGX-1.** `spec.components.ogx.managementState: Managed` in [stage 07](overlays/ai-hub/data-science-cluster.yaml), without the Service Mesh 3 Operator. | Live, 2026-12-25. The DSC reports `OGXReady=True` and both controllers run without the Service Mesh 3 Operator. A Playground started in about two minutes and Qwen answered `ai-admin`. Deleting it removed its server, database, network policies and volume. Qwen kept running. | Pending |
 | Kueue activation | [Management states](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_workloads_with_kueue) | After the external Operator is available, set `spec.components.kueue.managementState` to `Unmanaged` and `autoCreateQueues` to `false`. | Live, 2026-12-24. The integration is active, and OpenShift AI created the only Kueue instance. Admission is still open. | Pending |
 | DSC API | [Component mapping, v2 to v3](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) | Prefer `datasciencecluster.opendatahub.io/v3` for new 3.6 GitOps configuration. Review `dashboard.standard`, `aiHub` and changed status conditions. v2 remains served but deprecated. | Live, 2026-12-24. The installed 3.6.0 build accepts the v3 resource. Compare the status conditions once Core is ready. | Pending |
 | Installation | [Component installation](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-installing_openshift_ai_components_using_cli) | The CLI example uses v2. Reconcile examples with the release notes before adopting them. | Verify the DSC Ready phase and component conditions independently of dashboard availability. | Pending |
+| MaaS activation | [Enable MaaS](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_enable_mass) and [verification](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-verify_maas_installation) | [Stage 10](overlays/maas/) sets both `aigateway` states and three dashboard flags. Red Hat’s procedure also names `externalModels`, but its [dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) and the installed schema freeze that field. | 2026-12-25, fields checked against the installed schemas. [Verify](#after-stage-10) after the deployment. | Pending |
 | MaaS migration | [MaaS configuration](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_enable_mass) | Use `aigateway.modelsAsAService` for fresh 3.5+ installations. On upgrades, review legacy `kserve.modelsAsService` before removal. After setting the legacy state to `Removed`, that path cannot be re-enabled. | Check API version and enabled components before and after the migration. | Pending |
 | Serving | [llm-d prerequisites](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-deploying_models_using_distributed_inference) | For the documented deployment path check OpenShift 4.20+, Gateway API and absence of Service Mesh v2. Check multi-node requirements against the actual topology. | Verify gateway readiness and authentication support before deploying a restricted candidate. | Pending |
 | Leader Worker Set | [Component requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-component_requirements_for_openshift_ai_self_managed) | Not installed. The requirements list includes it, and the deployment chapter needs it only when one model server spans more than 8 accelerators. Our model uses one GPU, so the owner [deferred it](../../../../BACKLOG.md#platform-ordering) in Task 005. | Confirm that serving reports no missing requirement. | Pending |

@@ -2,7 +2,7 @@
 
 Models-as-a-Service (MaaS) gives approved users a model through subscriptions, API keys and token limits. This component owns its database today, and later its shared policies.
 
-> **Status, 2026-12-25** — [Stage 09](../../ARCHITECTURE.md#deployment-stages) is deployed on the reference cluster. The database runs with encryption on, and `maas-db-config` waits for `maas-api`. MaaS itself is off, so nothing has connected yet.
+> **Status, 2026-12-25** — [Stage 09](../../ARCHITECTURE.md#deployment-stages) is deployed on the reference cluster, and the owner accepted it. The database runs with encryption on, and `maas-db-config` waits for `maas-api`. MaaS itself is off, so nothing has connected yet.
 
 ## Architecture
 
@@ -39,7 +39,7 @@ The deployment also [creates the database credentials and the connection for `ma
 ./deployment/deploy.sh validate --component platform-maas
 ```
 
-The [shared validation](../../../../deployment/README.md#validate) checks that the database runs. A [step of its own](../../../../deployment/lib/platform/services.sh) checks that the credentials are complete and that `maas-api` gets the same ones. Neither says anything about MaaS, which is not on yet.
+The [shared validation](../../../../deployment/README.md#validate) checks that the database runs. A [step of its own](../../../../deployment/lib/platform/services.sh) checks that the credentials are complete and that `maas-api` gets the same ones. Neither says anything about MaaS itself. [Core](../openshift-ai/README.md#after-stage-10) has those checks, once stage 10 turns it on.
 
 ## Operations
 

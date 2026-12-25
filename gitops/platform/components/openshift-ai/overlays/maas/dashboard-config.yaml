@@ -1,0 +1,13 @@
+apiVersion: opendatahub.io/v1alpha
+kind: OdhDashboardConfig
+metadata:
+  name: odh-dashboard-config
+  namespace: redhat-ods-applications
+spec:
+  dashboardConfig:
+    # The MaaS pages, a Technology Preview flag that Red Hat's procedure requires.
+    modelAsService: true
+    # The priority of a subscription.
+    inferencePriorityField: true
+    # Already on by default. Red Hat's procedure for MaaS sets it.
+    observabilityDashboard: true

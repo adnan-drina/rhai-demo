@@ -64,7 +64,7 @@ As the developer, select **Projects → Demo sandbox → Overview**. Confirm the
 2. Try the same project in the developer session. Check that the developer cannot open the Qwen deployment shown below, even by following the project link.
 3. As the developer, open **Model evaluation** (`model-evaluation`).
 
-**What you should see** — The developer can participate in evaluation without seeing private project content. Expect an empty deployment list before stage 08. At stage 08 the administrator sees **Qwen3.8 27B** marked **Ready**. Stop on any unexpected access and report it.
+**What you should see** — The developer can open the evaluation project without seeing private project content. Only administrators [run evaluations](../../gitops/platform/components/evalhub/README.md#architecture). Expect an empty deployment list before stage 08. At stage 08 the administrator sees **Qwen3.8 27B** marked **Ready**. Stop on any unexpected access and report it.
 
 ![Private models as ai-admin shows Qwen3.8 27B Ready on NVIDIA RTX PRO 6000, with a Kueue warning above the deployment.](media/private-models.jpg)
 

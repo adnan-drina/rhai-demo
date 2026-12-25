@@ -12,7 +12,7 @@ Argo CD owns the projects, one group, one small role and the role bindings in [i
 | --- | --- | --- | --- |
 | `demo-sandbox` | Demonstrations, with buckets for files, models and pipelines | Administer | Edit |
 | `private-models` | Privately hosted models | Administer | No access |
-| `model-evaluation` | Benchmarks and evaluations | Administer | View, and run evaluations |
+| `model-evaluation` | Benchmarks and evaluations | Administer, and run evaluations | View |
 
 `ai-admin` is also an OpenShift AI administrator through the group `rhods-admins`, which OpenShift AI creates. That group alone cannot read any monitoring data. Two bindings add the [documented access](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability): `view` in `redhat-ods-monitoring` for dashboards and metrics, and OpenShift’s own Role for cluster metrics, which covers less than the documented `cluster-monitoring-view`. Developers see the metrics of their own projects without a binding.
 

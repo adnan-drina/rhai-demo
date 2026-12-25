@@ -12,7 +12,7 @@ Argo CD owns the project `evalhub` with the EvalHub instance and its PostgreSQL 
 - **Tools** — GuideLLM measures speed. LM Evaluation Harness and LightEval measure capability.
 - **Collections in the gallery** — `coding-v1`, `fairness-bias-v1` and `safety-ethical-principles-v1`. The [gallery](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_evaluate_using_collections_gallery_ui) shows only collections that Red Hat curated. These three are the ones that need nothing beyond the tools above.
 - **Collections for the API** — `leaderboard-v2`, `standard-llm-evals-v1`, `reasoning-v1` and `instruction-following-v1`. Red Hat ships them without curation, so EvalHub reports them as active and the gallery leaves them out.
-- **Access** — Both demo users may run evaluations in `model-evaluation`. That alone does not let them reach a model.
+- **Access** — Only OpenShift AI administrators run evaluations in `model-evaluation`. Developers can view the project and its MLflow experiments, but have no rights on the evaluations themselves. A job can use any credential that the project holds, so whoever starts one could reach a restricted model with the key of an evaluator. The owner decided this on 2026-12-25.
 
 **Benchmarks** — The same measurements for every model, so results can be compared. EvalHub runs them in `model-evaluation` and records the results in MLflow. The three performance runs use synthetic prompts of 2,000 tokens and answers of 256.
 
@@ -29,7 +29,7 @@ The definitions match the published API of EvalHub 3.6 and have not run yet. Tas
 
 **Before a run** — Replace `MODEL_URL` with the address of the model, `MODEL_DIGEST` with the digest of its artifact and `SERVING_COMMIT` with the deployed Git commit. One experiment covers one candidate, so give it a new name when either of them changes. `processor` names the public tokenizer of this model. Without it, GuideLLM counts the prompts with the tokenizer of GPT-2.
 
-**Credential** — Red Hat’s procedure keeps the key under `api-key` in a [Secret of the evaluation project](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-securing_the_evaluation_platform). Ours is named `model-access`. Never write the key or the address into these files. Everyone who may run evaluations here can name that Secret in a job. [Settle who that is](../../../../BACKLOG.md#task-006-models-as-a-service) before it holds the key of an evaluator, and delete it after the runs.
+**Credential** — Red Hat’s procedure keeps the key under `api-key` in a [Secret of the evaluation project](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-securing_the_evaluation_platform). Ours is named `model-access`. Never write the key or the address into these files. Whoever may run evaluations here can use that Secret, so only administrators may. Delete it after the runs.
 
 ## Dependencies
 

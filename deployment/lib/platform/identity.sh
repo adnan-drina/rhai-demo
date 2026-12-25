@@ -150,6 +150,7 @@ ai-developer|ai-developers system:authenticated:oauth|create|apps/deployments||d
 ai-developer|ai-developers system:authenticated:oauth|get|monitoring.coreos.com/prometheuses/api|k8s|openshift-monitoring|no|cannot read the metrics of the cluster
 ai-developer|ai-developers system:authenticated:oauth|get|serving.kserve.io/llminferenceservices|qwen3-8-27b|private-models|no|cannot read or call the model qwen3-8-27b
 ai-developer|ai-developers system:authenticated:oauth|create|apps/deployments||model-evaluation|no|cannot change workloads in model-evaluation
+ai-developer|ai-developers system:authenticated:oauth|create|trustyai.opendatahub.io/evaluations||model-evaluation|no|cannot start evaluations
 ai-developer|ai-developers system:authenticated:oauth|get|/secrets||private-models|no|cannot read secrets of private models
 ai-developer|ai-developers system:authenticated:oauth|list|config.openshift.io/clusteroperators|||no|cannot see the cluster Operators
 ai-developer|ai-developers system:authenticated:oauth|list|argoproj.io/applications||openshift-gitops|no|cannot see the Applications

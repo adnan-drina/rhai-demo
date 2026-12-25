@@ -5,4 +5,5 @@ resources:
   - database-options.yaml
   - database-service.yaml
   - database.yaml
+  - infrastructure-namespace.yaml
   - namespace.yaml

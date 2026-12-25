@@ -1,0 +1,20 @@
+# The public entry to Models-as-a-Service, on the existing router of the cluster. OpenShift assigns the host, so none is in Git.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: maas
+  namespace: openshift-ingress
+  annotations:
+    # The router ends a silent connection after 30 seconds. A long answer that is not streamed takes more.
+    haproxy.router.openshift.io/timeout: 10m
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  to:
+    kind: Service
+    name: maas-default-gateway-openshift-default
+  port:
+    targetPort: https
+  tls:
+    # The router presents its own trusted certificate and checks that of the gateway, which OpenShift issued.
+    termination: reencrypt
+    insecureEdgeTerminationPolicy: Redirect

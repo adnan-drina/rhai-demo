@@ -10,11 +10,11 @@ Connectivity Link applies authentication, rate limits and token limits to the ga
 
 **Inference gateway** — `openshift-ai-inference` lets administrators and automated checks reach a model before Models-as-a-Service exists. It has a cluster-internal address only: no load balancer, no route and no public name. Only projects labelled `inference-gateway-access=true` can attach a model. Models-as-a-Service gets a gateway of its own.
 
-**Gateway of Models-as-a-Service** — `maas-default-gateway` joins in [stage 09](../../ARCHITECTURE.md#deployment-stages) through [overlays/maas-gateway/](overlays/maas-gateway/) and is not deployed yet. Red Hat prescribes its name, namespace, class and both annotations. Its service has only an address inside the cluster, with a certificate from OpenShift. Only namespaces labelled `maas.opendatahub.io/gateway-access=true` can attach a route. Until OpenShift AI turns MaaS on, none does and the gateway answers nothing. The inference gateway stays as it is.
+**Gateway of Models-as-a-Service** — `maas-default-gateway` joins in [stage 09](../../ARCHITECTURE.md#deployment-stages) through [overlays/maas-gateway/](overlays/maas-gateway/) and is not deployed yet. Red Hat prescribes its name, namespace, class and both annotations. Its service has only an address inside the cluster, with a certificate from OpenShift. One [Route](overlays/maas-gateway/maas-gateway-route.yaml) on the existing router is the public entry. The router presents the trusted certificate of the cluster, encrypts again and checks the certificate of the gateway. OpenShift assigns the host name, so no address is in Git, and OpenShift AI [finds the Route by itself](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-gateway_discovery_for_llmd). Only namespaces labelled `maas.opendatahub.io/gateway-access=true` can attach a route. Until OpenShift AI turns MaaS on, none does and the gateway answers nothing. The inference gateway stays as it is.
 
 **Authentication** — OpenShift AI adds the policy `openshift-ai-inference-authn` to this gateway during the Core deployment, before any model exists. Connectivity Link accepts it, but reports `Enforced=False` as long as no route uses the gateway. Proof therefore needs a route. The [readiness gate](../../ARCHITECTURE.md#readiness-gates) asks for that before the first model, so a [test route without a model](../../../../BACKLOG.md#component-deployment) showed it on 2026-12-25. The route of the first model keeps the policy enforced since then.
 
-**Authorino** — The gateway sends each caller’s token to Authorino, so that connection needs TLS. The Kuadrant Operator creates Authorino, so the deployment [asks OpenShift for a certificate](../../../../deployment/lib/platform/gateway.sh) and sets its TLS fields. For Models-as-a-Service, Authorino also calls `maas-api` to check API keys. Stage 09 therefore sets the [two variables](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) that let it trust certificates of OpenShift services. The Operator manages that Deployment, so this is a step of the deployment and restarts Authorino once.
+**Authorino** — The gateway sends each caller’s token to Authorino, so that connection needs TLS. The Kuadrant Operator creates Authorino, so the deployment [asks OpenShift for a certificate](../../../../deployment/lib/platform/gateway.sh) and sets its TLS fields. For Models-as-a-Service, Authorino also calls `maas-api` to check API keys. Stage 09 therefore sets the [two variables](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) that let it trust certificates of OpenShift services. The Operator manages that Deployment, so this is a step of the deployment and restarts Authorino once. OpenShift starts the new pod before it stops the old one.
 
 In release 1.5 this is a single Operator. It deploys Authorino, Limitador and its other parts itself, without separate Subscriptions.
 
@@ -24,7 +24,7 @@ In release 1.5 this is a single Operator. It deploys Authorino, Limitador and it
 
 ## Dependencies
 
-No other component. Bootstrap needs the permissions for Kuadrant and gateways from the same commit, so rerun it before an update.
+No other component. Bootstrap needs the permissions for Kuadrant, gateways and the Route from the same commit, so rerun it before an update.
 
 ## Deploy
 
@@ -45,6 +45,44 @@ Review the plan, deploy, then approve the build. [Deployment](../../../../deploy
 ```
 
 The [shared validation](../../../../deployment/README.md#validate) checks the pinned build, the APIs that the platform requires, Kuadrant and the gateways. A [step of its own](../../../../deployment/lib/platform/gateway.sh) adds what no resource in Git reports: TLS for Authorino, the reach of the gateway’s Service and the console plugin. It fails if the service of a gateway is reachable from outside the cluster. This is the readiness that Core needs. It says nothing about policy enforcement, which [inference services](../../cluster-configs/hardware-profiles/README.md) checks.
+
+**After stage 09**, a person also checks these once:
+
+1. The Route is admitted. *Expect* `True`.
+
+   ```bash
+   oc get route maas -n openshift-ingress -o jsonpath='{.status.ingress[*].conditions[?(@.type=="Admitted")].status}{"\n"}'
+   ```
+
+2. The gateway answers over trusted TLS. *Expect* `404` until MaaS is on, because the gateway has no route yet. `503` comes from the router, which then cannot reach the gateway or does not trust its certificate. `000` means that your computer got no trusted connection.
+
+   ```bash
+   curl --silent --output /dev/null --write-out '%{http_code}\n' "https://$(oc get route maas -n openshift-ingress -o jsonpath='{.spec.host}')/"
+   ```
+
+3. Authorino finished its restart. *Expect* `successfully rolled out`.
+
+   ```bash
+   oc rollout status deployment/authorino -n kuadrant-system --timeout=5m
+   ```
+
+4. The certificate that Authorino now trusts is there. OpenShift mounts it from this ConfigMap. *Expect* `1` or more.
+
+   ```bash
+   oc get configmap openshift-service-ca.crt -n kuadrant-system -o jsonpath='{.data.service-ca\.crt}' | grep -c 'BEGIN CERTIFICATE'
+   ```
+
+5. The Foundation gateway is still private. *Expect* no Route to a service whose name starts with `openshift-ai-inference`.
+
+   ```bash
+   oc get routes -n openshift-ingress -o custom-columns=ROUTE:.metadata.name,SERVICE:.spec.to.name
+   ```
+
+6. Qwen still answers. This needs the GPU.
+
+   ```bash
+   ./deployment/deploy.sh test --component platform-model-qwen3-8-27b
+   ```
 
 ## Operations
 
@@ -119,6 +157,7 @@ The [readiness gates](../../ARCHITECTURE.md#readiness-gates) distinguish pre-Cor
 | Fresh installation | [MaaS known issues](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) | Red Hat confirmed cached `MissingDependency` on OpenShift AI 3.6.0 with RHCL 1.4.3 and 1.5.0. If detected after the gateway is programmed, stop access, confirm dependencies and follow the applicable approved recovery outside validation. | Block exposure until Kuadrant is Ready and each applicable policy reports `Enforced=True`. Retest after recovery. | Pending |
 | Gateway and TLS | [Gateway and TLS requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | Check the configured gateway, Authorino TLS and certificate trust for each affected gateway. | Live, 2026-12-24, for the inference gateway: it is programmed, its service has a cluster-internal address, and Authorino serves the certificate that OpenShift issued. End-to-end TLS through a route is still open, and so is the MaaS gateway. | Pending |
 | MaaS gateway | [Gateway requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) and the [companion guide](https://rh-aiservices-bu.github.io/rhoai-maas-guide/modules/main/02-platform-config.html) | `maas-default-gateway` with the class `openshift-default` in [maas-gateway.yaml](overlays/maas-gateway/maas-gateway.yaml). The guide raises the memory limit to 2 GiB, because the policy filter needs more than the default of 1 GiB. | The gateway is programmed, Authorino has both variables, and the inference gateway still answers for Qwen. | Pending |
+| Public entry | [Route discovery](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-gateway_discovery_for_llmd) and the [sample](https://github.com/red-hat-data-services/models-as-a-service/tree/rhoai-3.6/docs/samples/gateway-patterns/clusterip-route-reencrypt) of the MaaS source | An internal gateway behind a re-encrypting Route, approved by the owner on 2026-12-25. The guide uses a load balancer of its own, which costs extra and opens a second entry. The sample names a host and pastes the CA. Here OpenShift assigns the host and its router already trusts that CA. | The Route is admitted and reaches the gateway over verified TLS. Later the dashboard shows its address. | Pending |
 | Memory of the Operator | [Checks for Connectivity Link 1.5](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | With more than one gateway Red Hat advises checking the use against the limit of 500 MiB, and raising it through the Subscription. On 2026-12-25 the Operator used 128 MiB with the inference gateway, so nothing is raised yet. | Measure again with both gateways and the policies of MaaS. | Pending |
 | Authentication order | [Configure llm-d authentication](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configuring_authentication_for_llmd) | If OpenShift AI precedes Connectivity Link and Kuadrant, check the documented controller restart procedure. Distinguish it from the Connectivity Link startup issue. | Live, 2026-12-24. Kuadrant came first, so no restart was needed, and OpenShift AI created its policy during the Core deployment. Since 2026-12-25 the policy is also enforced, with the route of the first model. | Aligned |
 

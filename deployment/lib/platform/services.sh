@@ -72,9 +72,43 @@ validate_platform_evaluation() {
     finish
 }
 
-# Create the credentials of the database of Models-as-a-Service.
-# Side effects: creates one Secret if it does not exist. It is not a manifest, because Git holds no credentials.
+# maas_connection: whether maas-api gets the connection of its database: "present", "absent" or "different". An empty value never counts as present.
+maas_connection() {
+    local database connection
+    database=$(read_resource Secret maas-database maas-database) && connection=$(read_resource Secret maas-db-config redhat-ai-gateway-infra) || return 1
+    # Both go through a pipe, because arguments are visible to other processes.
+    printf '%s\n' "$database" "$connection" | jq -rs 'if .[1] == null then "absent"
+        elif (.[0].data.uri // "") != "" and .[1].data.DB_CONNECTION_URL == .[0].data.uri then "present" else "different" end'
+}
+MAAS_DIFFERENT="The Secret maas-db-config in redhat-ai-gateway-infra does not match the credentials in maas-database, or those are gone"
+
+# Create the credentials of the database of Models-as-a-Service and hand the connection to maas-api, before OpenShift AI starts it.
+# Side effects: creates two Secrets if they do not exist. They are not manifests, because Git holds no credentials.
 configure_platform_maas() {
+    # Before anything is created: a connection without its credentials means that a database was in use.
+    state=$(maas_connection) || stop FAIL "The database connection of maas-api could not be read" "Resolve access, then rerun."
+    [[ $state != different ]] || stop FAIL "$MAAS_DIFFERENT" "See Recovery in the README of the component. Nothing was changed."
     ensure_database maas-database maas-database maas "${1:-}" require
+    if [[ $state == present ]]; then report PASS "maas-api has the connection to its database"
+    elif [[ ${1:-} == --plan ]]; then report INFO "Would create the Secret maas-db-config for maas-api"
+    else
+        guard
+        read_resource Secret maas-database maas-database | jq -c '{apiVersion: "v1", kind: "Secret", type: "Opaque",
+            metadata: {name: "maas-db-config", namespace: "redhat-ai-gateway-infra", labels: {"app.kubernetes.io/managed-by": "rhai-demo"}}, data: {DB_CONNECTION_URL: (.data.uri // empty)}}' |
+            oc --request-timeout=15s create -f - >/dev/null 2>"$work/error" || stop FAIL "The Secret maas-db-config could not be created" "Check permissions, then rerun."
+        report PASS "Created the Secret maas-db-config for maas-api"
+    fi
+    finish
+}
+
+# No status shows that the credentials are complete and that maas-api gets the same ones.
+validate_platform_maas() {
+    ensure_database maas-database maas-database maas --plan require
+    state=$(maas_connection) || state=unreadable
+    case "$state" in
+        present) report PASS "maas-api has the connection to its database" ;;
+        different) report FAIL "$MAAS_DIFFERENT" "See Recovery in the README of the component." ;;
+        *) report PENDING "maas-api has no connection to its database ($state)" "Deploy its stage again." ;;
+    esac
     finish
 }

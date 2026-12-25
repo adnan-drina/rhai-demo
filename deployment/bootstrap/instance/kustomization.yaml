@@ -8,3 +8,5 @@ resources:
   - app-project.yaml
   - controller-role.yaml
   - controller-role-binding.yaml
+  - route-role.yaml
+  - route-role-binding.yaml

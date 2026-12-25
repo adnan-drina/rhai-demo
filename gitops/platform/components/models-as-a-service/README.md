@@ -6,9 +6,10 @@ Models-as-a-Service (MaaS) gives approved users a model through subscriptions, A
 
 ## Architecture
 
-Argo CD owns the namespace `maas-database` with one PostgreSQL 16 instance. See [instance/](instance/). `maas-api` keeps API keys there. OpenShift AI brings `maas-api` when [Core](../openshift-ai/README.md) turns MaaS on, but [no database](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass).
+Argo CD owns the namespace `maas-database` with one PostgreSQL 16 instance, and the namespace in which `maas-api` will run. See [instance/](instance/). `maas-api` keeps API keys there. OpenShift AI brings `maas-api` when [Core](../openshift-ai/README.md) turns MaaS on, but [no database](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass).
 
 - **A namespace of its own** — `maas-api` runs in `redhat-ai-gateway-infra`. OpenShift AI marks that namespace as generated, and [uninstalling the Operator deletes such namespaces](https://github.com/red-hat-data-services/rhods-operator/blob/rhoai-3.6/pkg/upgrade/uninstallation.go) with everything in them. The database would go with it.
+- **Connection before MaaS** — MaaS [does not become ready without the Secret](https://github.com/red-hat-data-services/models-as-a-service/blob/rhoai-3.6/maas-controller/pkg/platform/tenantreconcile/prerequisites.go) `maas-db-config`. So this component creates `redhat-ai-gateway-infra` and the Secret first. OpenShift AI [accepts the existing namespace](https://github.com/red-hat-data-services/ai-gateway-operator/blob/rhoai-3.6/internal/controller/aigateway/aigateway_infra_rbac.go) and adds its labels, which stay out of Git.
 - **Encrypted connection** — Red Hat’s connection string uses `sslmode=require`, so PostgreSQL serves a certificate that OpenShift issues for its service.
 - **Reach** — A network policy admits only `maas-api`.
 
@@ -30,7 +31,7 @@ Review the plan, then deploy. [Deployment](../../../../deployment/README.md#depl
 ./deployment/deploy.sh apply maas-infrastructure
 ```
 
-The deployment also [creates the database credentials](../../../../deployment/lib/platform/services.sh) once, because Git holds no credentials.
+The deployment also [creates the database credentials and the connection for `maas-api`](../../../../deployment/lib/platform/services.sh) once, because Git holds no credentials. It never overwrites either Secret.
 
 ## Verify
 
@@ -38,17 +39,22 @@ The deployment also [creates the database credentials](../../../../deployment/li
 ./deployment/deploy.sh validate --component platform-maas
 ```
 
-The [shared validation](../../../../deployment/README.md#validate) checks that the database runs. It says nothing about MaaS, which is not on yet.
+The [shared validation](../../../../deployment/README.md#validate) checks that the database runs. A [step of its own](../../../../deployment/lib/platform/services.sh) checks that the credentials are complete and that `maas-api` gets the same ones. Neither says anything about MaaS, which is not on yet.
 
 ## Operations
 
-- **Database** — PostgreSQL 16 with 10 GiB on `gp3-csi`. Its password was generated once, lives only in the Secret and stays the same on every rerun.
+- **Database** — PostgreSQL 16 with 10 GiB on `gp3-csi`. Its password was generated once and stays the same on every rerun.
 - **Certificate** — OpenShift renews it in the Secret `maas-database-tls`. PostgreSQL reads the new one after a restart.
+- **Password** — It stands in two Secrets, `maas-database` and `maas-db-config`. Change both together and restart `maas-api`. The deployment stops if they differ.
 - **Backup** — Snapshot `data-maas-database-0`. Losing the database invalidates every API key.
 
 ## Recovery and removal
 
-An interrupted deployment continues with the same command. The restore from a snapshot is untested. Argo CD never prunes the namespace or the database. Removal needs owner approval and must follow the removal of MaaS from Core.
+An interrupted deployment continues with the same command. If `redhat-ai-gateway-infra` was deleted, Argo CD creates it again and the next deployment restores the Secret from the credentials. The restore from a snapshot is untested.
+
+If the two Secrets do not match, or `maas-database` is incomplete or gone while its connection or data remains, the deployment stops and creates nothing. Find out what happened first. `maas-db-config` holds the user, password and database in its URL, so a person can restore `maas-database` from it, and the other way round. Never delete both to get past the check. If both are gone and the database is not running, the deployment can mistake that for a first installation. Look for the volume `data-maas-database-0` before you rerun it.
+
+Argo CD never prunes the namespace or the database. Removal needs owner approval and must follow the removal of MaaS from Core.
 
 ## Product alignment
 
@@ -60,7 +66,7 @@ An interrupted deployment continues with the same command. The restore from a sn
 | --- | --- | --- | --- | --- |
 | PostgreSQL | [Infrastructure requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | Version 14 or later, provided by us. The same pinned PostgreSQL 16 image as the other databases, in [database.yaml](instance/database.yaml). | Database runs with its volume. | Pending |
 | Encryption | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | `sslmode=require`, with a certificate from OpenShift in [database-options.yaml](instance/database-options.yaml). | The server reports `ssl = on`, and later `maas-api` connects. | Pending |
-| Connection of `maas-api` | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | `maas-db-config` belongs in the infrastructure namespace. Red Hat needs no restart if it exists before MaaS is turned on. [When it arrives](../../../../BACKLOG.md#task-006-models-as-a-service) is an open decision. | `maas-api` starts with its database. | Pending |
+| Connection of `maas-api` | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | `maas-db-config` in `redhat-ai-gateway-infra` holds `DB_CONNECTION_URL`. Red Hat needs no restart if it exists before MaaS is turned on, so stage 09 creates it. The owner approved that order on 2026-12-25. | The Secret matches the credentials. Later `maas-api` starts with its database. | Pending |
 
 The requirements for access, policies and limits are still in the [Platform overview](../../README.md#models-as-a-service-planned) and move here with stage 11.
 

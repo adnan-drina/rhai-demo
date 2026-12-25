@@ -35,16 +35,17 @@ The [solutions](../README.md#solutions) build on the complete Platform and reach
 
 Stage 06 selects an [overlay](cluster-configs/users-and-projects/overlays/sandbox-storage/) of `platform-access`, because the buckets need the projects of stage 03 and the object storage of stage 04. The component stays the owner of the buckets and their connections.
 
-These stages of `models-as-a-service` are agreed for Task 006. None exists yet.
+These stages of `models-as-a-service` are agreed for Task 006. The [Platform overview](README.md#review-status) shows which of them exist.
 
 | Stage | Responsibility | Owners |
 | --- | --- | --- |
-| 09 · MaaS infrastructure | Gateway, TLS, PostgreSQL and database credentials | `platform-maas-operators` for the gateway and TLS, `platform-maas` for the database |
-| 10 · MaaS enablement | Core activation, dashboard configuration, and the database Secret once the infrastructure namespace exists | `platform-rhoai-core` alone for `DataScienceCluster` and dashboard, `platform-maas` for the Secret |
+| 09 · MaaS infrastructure | Gateway with its public Route and TLS, PostgreSQL, database credentials, and the infrastructure namespace with the database Secret | `platform-maas-operators` for the gateway, Route and TLS, `platform-maas` for the database, namespace and Secret |
+| 10 · MaaS enablement | Core activation and dashboard configuration | `platform-rhoai-core` alone |
 | 11 · Models-as-a-Service | Shared policies, restricted model publication, qualification, and approved consumer access afterwards | `platform-maas` for the shared policies, `platform-model-publication`, the model for its own gateway reference, and `platform-external-models` when enabled |
 
 - **Activation comes first.** Core brings the MaaS controllers and their APIs in stage 10. Whatever depends on them comes after that.
-- **Database Secret** — Follow [Red Hat’s procedure](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass). The Secret belongs in the infrastructure namespace. If MaaS is already on when it arrives, `maas-api` may need a restart.
+- **Database Secret** — Follow [Red Hat’s procedure](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass). The Secret belongs in the infrastructure namespace `redhat-ai-gateway-infra`. MaaS does not become ready without it. `platform-maas` therefore creates both in stage 09, before Core turns MaaS on, and `maas-api` needs no restart. OpenShift AI adds its own labels to that namespace. PostgreSQL has a separate namespace, because uninstalling OpenShift AI deletes this one.
+- **Reach of the MaaS gateway** — Its service stays inside the cluster. One Route on the existing router of OpenShift is its only public entry. The gateway of the Foundation never gets one.
 - **No order inside a stage** — Argo CD reconciles the Applications of a stage independently. A step that needs another one’s result checks for it, or belongs in a later stage.
 - **Consumer access is no part of a first deployment.** It is a separate change after stage 11, once enforcement is proven and a person has approved the promotion.
 
@@ -109,9 +110,9 @@ A complete deployment includes every component of the selected profile. The grap
 | --- | --- |
 | `platform-rhoai-core` | `DSCInitialization` including shared telemetry settings, `DataScienceCluster` including Kueue integration, serving, MLflow Operator, OGX Operator, AI Gateway and MaaS enablement, and `OdhDashboardConfig` including dashboard flags. Also OpenShift AI’s other platform-wide settings, such as `Auth`, if they are ever set. Also the permission that lets OpenShift AI write its monitoring resources in `redhat-ods-monitoring`. |
 | `platform-mlflow` | MLflow instance resources and references to tracking and artifact stores |
-| `platform-maas-operators` | Connectivity Link installation, Kuadrant configuration, gateway infrastructure and TLS prerequisites |
+| `platform-maas-operators` | Connectivity Link installation, Kuadrant configuration, gateway infrastructure, the Route of the MaaS gateway and TLS prerequisites |
 | `platform-model-qwen3-8-27b` | Its `LLMInferenceService`, including the gateway that it uses. Each further private model gets its own component. |
-| `platform-maas` | PostgreSQL for MaaS, its credentials and connection binding, tenant access configuration and shared policies on the MaaS gateway |
+| `platform-maas` | PostgreSQL for MaaS, its credentials and connection binding, the namespace `redhat-ai-gateway-infra`, tenant access configuration and shared policies on the MaaS gateway |
 | `platform-model-publication` | MaaS references, access policies and subscriptions for private models |
 | `platform-external-models` | External providers and models, with their MaaS references, access policies and subscriptions |
 
@@ -171,10 +172,9 @@ flowchart TD
         QWEN["First private model"]
     end
     subgraph GOVERNED["models-as-a-service"]
-        MAASGW["MaaS gateway and TLS · Connectivity Link in stage 09"]
-        DB["PostgreSQL and credentials · MaaS in stage 09"]
+        MAASGW["MaaS gateway, Route and TLS · Connectivity Link in stage 09"]
+        DB["PostgreSQL and database Secret · MaaS in stage 09"]
         MAASCORE["MaaS activation and dashboard · Core in stage 10"]
-        MAASDB["Database Secret · MaaS in stage 10"]
         MAAS["Shared policies · MaaS in stage 11"]
         PUB["Restricted private model publication · stage 11"]
         EXT["External models · stage 11"]
@@ -218,9 +218,8 @@ flowchart TD
     CORE --> MAASCORE
     MAASGW --> MAASCORE
     OBS --> MAASCORE
-    DB --> MAASDB
-    MAASCORE --> MAASDB
-    MAASDB --> MAAS
+    DB --> MAASCORE
+    MAASCORE --> MAAS
     ACCESS --> MAAS
     MAAS --> PUB
     QWEN --> PUB
@@ -243,7 +242,7 @@ Here **Core** refers to the `platform-rhoai-core` component.
 3. **GPU quotas.** Verify the Kueue instance, webhook and admission APIs. Combine them with allocatable NVIDIA capacity before relying on resource flavors and queues. Verify usable quota and single queue ownership.
 4. **Inference access.** Before the first model, require the gateway’s authentication policy to report `Enforced=True` over TLS. Connectivity Link accepts every request if it started without its dependencies, so a missing policy or failed check blocks the model.
 5. **Foundation ready.** A GPU is running. All 17 components pass their read-only checks. An authorized administrator and the automated check receive an answer from the private model. The administrator finds it under AI asset endpoints and gets an answer in a Playground. A developer opens Gen AI Studio and finds no private model. Requests without a token, with an invalid token and from a developer are denied. The [mandatory functional tests](#deployment-stages) and the [walkthrough](../../demos/enterprise-ai-platform/README.md#foundation-acceptance) show this. Neither a missing or skipped test nor a deployment with paused capacity can certify the profile. The owner accepts the Foundation and starts the MaaS profile only after this gate, also on a fresh environment that will get both.
-6. **MaaS.** Verify the MaaS gateway, observability, access and PostgreSQL before Core activates MaaS. After activation, verify its controllers and APIs, the database Secret and that `maas-api` uses the database. Only then configure the shared policies. Require them to exist and report `Enforced=True`. A missing dependency, missing policy or failed check blocks access.
+6. **MaaS.** Verify the MaaS gateway, observability, access, PostgreSQL and the database Secret before Core activates MaaS. After activation, verify its controllers and APIs and that `maas-api` uses the database. Only then configure the shared policies. Require them to exist and report `Enforced=True`. A missing dependency, missing policy or failed check blocks access.
 7. **Candidate ready for evaluation.** Restrict MaaS access to evaluators. Verify permitted evaluator requests, denial of ordinary users and missing or invalid credentials, throttling and usage attribution. Block direct access outside the governed route.
 8. **Approved for consumption.** Follow the [model lifecycle](models/README.md#model-lifecycle). Require passing evidence and explicit human approval for the tested revision, configuration and audience. Verify access for the intended consumers and denial for others. If any check fails, keep access closed. Model rejection does not invalidate a healthy Foundation.
 

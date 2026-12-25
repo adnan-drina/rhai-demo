@@ -4,7 +4,7 @@ metadata:
   name: maas-default-gateway
   namespace: openshift-ingress
 data:
-  # Reachable only inside the cluster: no load balancer. OpenShift issues the certificate for the service name.
+  # The service has only an address inside the cluster. The Route is the one way in from outside. OpenShift issues the certificate for the service name.
   service: |
     metadata:
       annotations:

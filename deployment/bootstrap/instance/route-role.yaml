@@ -1,0 +1,12 @@
+# The Route of Models-as-a-Service, only in this namespace. Reading is part of the Operator’s own role.
+# Without routes/custom-host, so OpenShift assigns the host.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: rhai-demo-gitops-routes
+  namespace: openshift-ingress
+rules:
+  # platform-maas-operators
+  - apiGroups: [route.openshift.io]
+    resources: [routes]
+    verbs: [create, update, patch]

@@ -127,7 +127,7 @@ check_operators() {
 }
 
 # Argo CD judges the kinds of Kubernetes itself, and these others report no status, because they need none.
-NO_STATUS='["", "apps", "batch", "policy", "autoscaling", "networking.k8s.io", "rbac.authorization.k8s.io", "storage.k8s.io", "operators.coreos.com", "user.openshift.io",
+NO_STATUS='["", "apps", "batch", "policy", "autoscaling", "networking.k8s.io", "rbac.authorization.k8s.io", "storage.k8s.io", "operators.coreos.com", "user.openshift.io", "route.openshift.io",
     "ResourceFlavor", "HardwareProfile", "OdhDashboardConfig"]'
 # check_status <ID> [--deployed]: every custom resource reports that it is ready. Argo CD calls a resource healthy if it has no rule for its kind.
 # With --deployed, a model may wait for paused GPU capacity.

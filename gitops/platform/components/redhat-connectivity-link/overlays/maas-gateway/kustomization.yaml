@@ -3,4 +3,5 @@ kind: Kustomization
 resources:
   - ../../aggregate
   - maas-gateway-options.yaml
+  - maas-gateway-route.yaml
   - maas-gateway.yaml

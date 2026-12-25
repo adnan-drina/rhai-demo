@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  # OpenShift AI runs maas-api here and adds its own labels. It exists before MaaS, so that the database Secret can wait in it.
+  name: redhat-ai-gateway-infra
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false

@@ -1,0 +1,21 @@
+# The budget of the functional tests. It is small, so one request can use it up and the test of the limit takes about a minute.
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSSubscription
+metadata:
+  name: platform-checks
+  namespace: models-as-a-service
+  annotations:
+    openshift.io/display-name: Platform checks
+    openshift.io/description: Automated tests of access, limits and usage.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  priority: 1
+  owner:
+    users:
+      - system:serviceaccount:private-models:model-checks
+  modelRefs:
+    - name: qwen3-8-27b
+      namespace: private-models
+      tokenRateLimits:
+        - limit: 3000
+          window: 1m

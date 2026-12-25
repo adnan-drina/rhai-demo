@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The gateways for models: TLS for Authorino, the console plugin and the authentication of callers.
+# The gateways for models: TLS for Authorino, the console plugin, the authentication of callers and test calls through Models-as-a-Service.
 # Source it. A step carries the ID of its component, and commands/step.sh runs it. The README of the component says why it is needed.
 
 PLUGIN=kuadrant-console-plugin
@@ -64,8 +64,50 @@ validate_platform_inference_services() {
     routes=$(read_list HTTPRoute.v1.gateway.networking.k8s.io | jq '[.items[] | select(any(.spec.parentRefs[]?; .name == "openshift-ai-inference"))] | length') || routes=unreadable
     if [[ $policy == unreadable || $routes == unreadable ]]; then report PENDING "The gateway’s policy and routes could not be read" "Resolve access, then rerun."
     elif [[ $policy != null ]] && ((routes)); then check_ready "Authentication on the inference gateway" AuthPolicy.v1.kuadrant.io openshift-ai-inference-authn openshift-ingress Enforced
+    elif [[ $policy != null && $(model_gateway) == "$MAAS_GATEWAY" ]]; then report PASS "No route uses the inference gateway, because the model moved to Models-as-a-Service"
     elif [[ $policy != null ]]; then report PENDING "No route uses the inference gateway, so its authentication is unproven" "Prove it with a test route before the first model. See BACKLOG.md."
     elif ((routes)); then report FAIL "The inference gateway serves $routes route(s) without authentication" "Stop the models with ./deployment/deploy.sh gpu pause. Then inspect: oc get authpolicy -n openshift-ingress"
     else report PENDING "OpenShift AI has not added its authentication to the inference gateway" "Run: ./deployment/deploy.sh validate --component platform-rhoai-core Then inspect: oc get authpolicy -n openshift-ingress"; fi
     finish
+}
+
+# ---- Calls through Models-as-a-Service, for functional tests. They use the public address, as every client does. ----
+MAAS_GATEWAY=maas-default-gateway MAAS_NS=models-as-a-service CHECKS=platform-checks
+# model_gateway: the gateway that Qwen uses now, or nothing if the model does not exist.
+model_gateway() { read_resource LLMInferenceService.v1alpha2.serving.kserve.io qwen3-8-27b private-models | jq -r '.spec.router.gateway.refs[0].name // ""'; }
+# account_token <service account>: write the header with its token to a protected file, not to a command line.
+account_token() {
+    { printf 'Authorization: Bearer '; oc --request-timeout=15s create token "$1" -n private-models --duration=10m; } >"$work/$1" 2>"$work/error" ||
+        stop FAIL "No token for $1" "Check permissions, then rerun."
+}
+# open_maas: find the public address, which OpenShift assigned. It is private, so no message contains it.
+open_maas() {
+    maas=$(read_resource Route.v1.route.openshift.io maas openshift-ingress | jq -re '.status.ingress[0].host') ||
+        stop FAIL "Models-as-a-Service has no public address" "Run: ./deployment/deploy.sh validate --component platform-maas-operators"
+}
+# call_maas <path> <header file or ""> [<curl option>...]: write the answer to $work/answer and print the status code.
+call_maas() {
+    local path=$1 header=$2 args=()
+    shift 2
+    [[ -z $header ]] || args=(--header "@$header")
+    curl --silent --max-time "${CALL_SECONDS:-30}" --output "$work/answer" --write-out '%{http_code}' ${args[@]+"${args[@]}"} "$@" "https://$maas$path"
+}
+# request_key <subscription>: ask for an API key of the check account and print the status code. The key ends after 10 minutes, and MaaS removes it.
+request_key() {
+    call_maas /maas-api/v1/api-keys "$work/model-checks" --request POST --header "Content-Type: application/json" \
+        --data '{"name": "functional-test", "subscription": "'"$1"'", "expiresIn": "10m", "ephemeral": true}'
+}
+# create_key <name>: write the header with a new key to the protected file $work/<name> and set $key_id. Needs account_token model-checks.
+create_key() {
+    local code
+    code=$(request_key "$CHECKS") || code=none
+    [[ $code == 201 ]] && key_id=$(jq -re .id "$work/answer") && jq -re '"Authorization: Bearer \(.key | strings)"' "$work/answer" >"$work/$1" ||
+        stop FAIL "The check account got no API key (status $code)" "Inspect: oc get maassubscriptions,maasauthpolicies -n $MAAS_NS"
+    rm -f "$work/answer"
+}
+# revoke_key <ID>
+revoke_key() {
+    local code
+    code=$(call_maas "/maas-api/v1/api-keys/$1" "$work/model-checks" --request DELETE) || code=none
+    [[ $code == 200 ]] || stop FAIL "The API key could not be revoked (status $code)" "It ends by itself after 10 minutes. Inspect: oc logs deployment/maas-api -n redhat-ai-gateway-infra"
 }

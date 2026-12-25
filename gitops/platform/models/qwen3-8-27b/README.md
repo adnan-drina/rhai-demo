@@ -11,14 +11,22 @@ Argo CD owns the model and its access in [instance/](instance/).
 - **Artifact** — Red Hat’s ModelCar of October 8, 2026, quantized to NVFP4, fixed by its image digest. The Model Catalog and Red Hat’s [validated models](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/plan-model_support_matrix) name this build `3.0`. Newer builds exist, but neither names them. The same digest is registered in [`demo-registry`](../../components/model-registry/README.md).
 - **Serving** — `LLMInferenceService` with OpenShift AI’s own vLLM image, command and probes. We set only the context length, the reasoning and tool parsers, the resources and a start [without kernel tuning](#limitations). All but the resources go through `VLLM_ADDITIONAL_ARGS`, which [adds to the defaults](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-vllm_configuration).
 - **Admission** — Through the [GPU queue](../../cluster-configs/gpu-quotas/README.md). Without a GPU the model waits.
-- **Access** — The internal gateway asks OpenShift whether the caller may read this one resource. [access-role.yaml](instance/access-role.yaml) grants that to administrators and to the service account `model-checks`. There is no public address.
+- **Access in the Foundation** — The internal gateway asks OpenShift whether the caller may read this one resource. [access-role.yaml](instance/access-role.yaml) grants that to administrators and to the service account `model-checks`. There is no public address.
 - **AI asset endpoint** — A label lists the model in Gen AI Studio for people who may see this project. It grants nothing. A request from the [Playground](../../components/openshift-ai/README.md#gen-ai-studio) passes the same gateway with the token of the signed-in user. The parsers above meet its [requirements for tool calling](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configure_playground_requirements_and_assets).
 
 Before the first deployment, a [step of its own](../../../../deployment/lib/platform/models.sh) requires that the gateway enforces its authentication over TLS. Otherwise nothing of the stage starts, even if someone deploys it alone.
 
 The deployment [links the model](../../../../deployment/lib/platform/models.sh) to its registered version, so the dashboard shows both together. The registry assigns those numbers, so they are not in Git. It stops if the deployed artifact is not registered.
 
-**Next step** — In Task 006 the model moves to the gateway of Models-as-a-Service by changing one reference in [model.yaml](instance/model.yaml). The deployment stays the same. The label goes at that point, because the model then appears through MaaS.
+## Access through Models-as-a-Service
+
+[Stage 11](../../ARCHITECTURE.md#deployment-stages) selects [overlays/maas/](overlays/maas/), prepared in Git and not deployed yet. It changes how callers reach the model, not the model itself:
+
+- **Gateway** — The reference changes from `openshift-ai-inference` to `maas-default-gateway`. The former gateway then serves nobody, and the role above no longer opens anything. It stays for a [return](../model-publication/README.md#recovery-and-removal).
+- **Endpoints** — OpenShift AI’s own route also opens `/v1/responses`, `/v1/messages`, `/v1/completions` and every other path of vLLM. MaaS [counts tokens only for](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference) `/v1/chat/completions`. The overlay therefore replaces the rules of that route: callers can send requests to this one endpoint and otherwise only read the health and the name of the model. See [MAAS-1](#limitations).
+- **AI asset label** — It goes, because the model now appears through MaaS. Otherwise it would be listed twice, once without a subscription.
+
+[Model publication](../model-publication/README.md) says who may call it then.
 
 ## Qualification
 
@@ -63,7 +71,7 @@ This registers the model but starts no GPU. Resume [GPU capacity](../../cluster-
 ./deployment/deploy.sh validate --component platform-model-qwen3-8-27b
 ```
 
-The [shared validation](../../../../deployment/README.md#validate) checks the model itself. Paused capacity is pending. A [step of its own](../../../../deployment/lib/platform/models.sh) adds what the status of the model does not say: whether its registry link names the entry with this artifact, who may call it and whether Kueue admitted its own pods. OpenShift itself answers who may call it, [as this one resource](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configure_llminferenceservice_authentication), whatever role allows it. Anyone beyond administrators and `model-checks` is a failure. Accounts with a role for the whole cluster can always call it, and the step counts them. This shows permissions, not a sign-in: [sign in as both users](../../cluster-configs/users-and-projects/README.md#verify) to confirm the result. Once the model runs, the [functional test](../../../../deployment/tests/functional/platform-model-qwen3-8-27b.sh) proves that callers without permission are refused, that the model answers with its token usage, streams and calls a tool, and that it runs on the approved GPU worker.
+The [shared validation](../../../../deployment/README.md#validate) checks the model itself. Paused capacity is pending. A [step of its own](../../../../deployment/lib/platform/models.sh) adds what the status of the model does not say: whether its registry link names the entry with this artifact, who may call it and whether Kueue admitted its own pods. OpenShift itself answers who may call it, [as this one resource](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configure_llminferenceservice_authentication), whatever role allows it. Anyone beyond administrators and `model-checks` is a failure. Once the model uses MaaS, this permission opens nothing, and [model publication](../model-publication/README.md#verify) checks the access instead. Accounts with a role for the whole cluster can always call it, and the step counts them. This shows permissions, not a sign-in: [sign in as both users](../../cluster-configs/users-and-projects/README.md#verify) to confirm the result. Once the model runs, the [functional test](../../../../deployment/tests/functional/platform-model-qwen3-8-27b.sh) follows the gateway that the model names. On the gateway of MaaS it uses an API key. It proves that callers without permission are refused, that the model answers with its token usage, streams and calls a tool, and that it runs on the approved GPU worker.
 
 ```bash
 ./deployment/deploy.sh test --component platform-model-qwen3-8-27b
@@ -98,6 +106,7 @@ Removal needs owner approval. Delete the Application and the model, then keep th
 
 ## Limitations
 
+- **MAAS-1, waits for the approval of the owner** — In stage 11 our rules replace those of OpenShift AI in the route of the model. Red Hat documents the uncounted endpoints but no setting that closes them. The API of `LLMInferenceService` has a field for own rules, which we use, and Red Hat’s guides do not describe it. It affects `models-as-a-service` only. The risk is that a new release changes its own rules and ours miss that. Compare them on every upgrade. The functional test shows that the model answers and that the other endpoints stay closed. To go back, remove `route` from [gateway.yaml](overlays/maas/gateway.yaml). Remove it for good once MaaS counts every endpoint or can close them itself.
 - **QWEN-1, approved by the owner on 2026-12-24 in Task 005** — The GPU is not on Red Hat’s validated list for this model. It affects the Foundation profile. Speed and quality may differ, and support may ask for a validated GPU. Task 006 measures both. Review it when the model card adds this GPU, or if the model fails.
 - The context is limited to 65,536 tokens, a cautious start. The model supports more. The baseline uses requests of about 2,300 tokens, so it says nothing about longer contexts.
 - The cache and memory settings from the earlier project were left out. Each one returns only if a measurement shows a need.

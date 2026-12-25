@@ -29,7 +29,7 @@ spec:
     scheduler: {}
     gateway:
       refs:
-        # Task 006 changes this to maas-default-gateway.
+        # The stage models-as-a-service moves it to maas-default-gateway, in overlays/maas.
         - name: openshift-ai-inference
           namespace: openshift-ingress
   template:

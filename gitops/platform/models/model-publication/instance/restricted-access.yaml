@@ -1,0 +1,20 @@
+# Who may call the candidate: evaluators and the automated checks. A caller also needs a subscription.
+# Developers get a policy and a subscription of their own, in a separate change after the owner approves the promotion.
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSAuthPolicy
+metadata:
+  name: qwen3-8-27b-restricted
+  namespace: models-as-a-service
+  annotations:
+    openshift.io/display-name: Qwen3.8 27B, restricted
+    openshift.io/description: Evaluators and automated checks only, until the model is approved.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  modelRefs:
+    - name: qwen3-8-27b
+      namespace: private-models
+  subjects:
+    groups:
+      - name: rhods-admins
+    users:
+      - system:serviceaccount:private-models:model-checks

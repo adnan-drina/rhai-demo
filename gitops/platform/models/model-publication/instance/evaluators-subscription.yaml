@@ -1,0 +1,21 @@
+# The budget for the qualification. It is far above what one GPU delivers, so a limit never distorts a benchmark.
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSSubscription
+metadata:
+  name: evaluators
+  namespace: models-as-a-service
+  annotations:
+    openshift.io/display-name: Evaluators
+    openshift.io/description: Qualification of candidate models by administrators.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  priority: 10
+  owner:
+    groups:
+      - name: rhods-admins
+  modelRefs:
+    - name: qwen3-8-27b
+      namespace: private-models
+      tokenRateLimits:
+        - limit: 1000000
+          window: 1m

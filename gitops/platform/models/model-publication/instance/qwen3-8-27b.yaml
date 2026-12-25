@@ -1,0 +1,14 @@
+# Publishes the running model through Models-as-a-Service. It deploys nothing and grants nobody access.
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSModelRef
+metadata:
+  name: qwen3-8-27b
+  namespace: private-models
+  annotations:
+    openshift.io/display-name: Qwen3.8 27B
+    openshift.io/description: Private model for AI-assisted software development. A candidate in qualification.
+    opendatahub.io/genai-use-case: Coding assistance
+spec:
+  modelRef:
+    kind: LLMInferenceService
+    name: qwen3-8-27b

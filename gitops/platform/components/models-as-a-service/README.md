@@ -1,6 +1,6 @@
 # Models-as-a-Service
 
-Models-as-a-Service (MaaS) gives approved users a model through subscriptions, API keys and token limits. This component owns its database today, and later its shared policies.
+Models-as-a-Service (MaaS) gives approved users a model through subscriptions, API keys and token limits. This component owns its database and proves that its shared rules work.
 
 > **Status, 2026-12-25** — [Stage 09](../../ARCHITECTURE.md#deployment-stages) is deployed on the reference cluster, and the owner accepted it. The database runs with encryption on, and `maas-db-config` holds its connection. [Stage 10](../openshift-ai/README.md#models-as-a-service) turned MaaS on the same day. `maas-api` started with this database and created its tables.
 
@@ -14,6 +14,8 @@ Argo CD owns the namespace `maas-database` with one PostgreSQL 16 instance, and 
 - **Reach** — A network policy admits only `maas-api`.
 
 The [gateway of MaaS](../redhat-connectivity-link/README.md#architecture) belongs to Connectivity Link. Core alone activates MaaS.
+
+**Shared rules** — OpenShift AI brings them when Core turns MaaS on, so this component declares none. The gateway [refuses every request](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference) without a valid key, a matching policy and a subscription, and it allows no tokens for a model without a limit. It counts tokens per subscription and model. [Model publication](../../models/model-publication/README.md) adds who may use which model.
 
 ## Dependencies
 
@@ -41,6 +43,19 @@ The deployment also [creates the database credentials and the connection for `ma
 
 The [shared validation](../../../../deployment/README.md#validate) checks that the database runs. A [step of its own](../../../../deployment/lib/platform/services.sh) checks that the credentials are complete and that `maas-api` gets the same ones. Neither says anything about MaaS itself. [Core](../openshift-ai/README.md#after-stage-10) has those checks.
 
+From stage 11 on, the [functional test](../../../../deployment/tests/functional/platform-maas.sh) proves the shared rules with the first published model. It calls the public address with the account `model-checks` and shows that:
+
+- a missing, an invalid and a revoked key are refused
+- an account gets no key for the subscription of others
+- the request after the limit gets `429`, and the same key works again after a minute
+- Prometheus attributes the tokens to the subscription and the model
+
+It takes about two minutes, because it waits for the budget to return, and needs a running GPU.
+
+```bash
+./deployment/deploy.sh test --component platform-maas
+```
+
 ## Operations
 
 - **Database** — PostgreSQL 16 with 10 GiB on `gp3-csi`. Its password was generated once and stays the same on every rerun.
@@ -67,10 +82,11 @@ Argo CD never prunes the namespace or the database. Removal needs owner approval
 | PostgreSQL | [Infrastructure requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | Version 14 or later, provided by us. The same pinned PostgreSQL 16 image as the other databases, in [database.yaml](instance/database.yaml). | Live, 2026-12-25 at `68fe640`. PostgreSQL 16.16 runs with its 10 GiB volume. | Aligned |
 | Encryption | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | `sslmode=require`, with a certificate from OpenShift in [database-options.yaml](instance/database-options.yaml). | Live, 2026-12-25. The server reports `ssl = on`, and in stage 10 `maas-api` connected with TLS 1.3. | Aligned |
 | Connection of `maas-api` | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | `maas-db-config` in `redhat-ai-gateway-infra` holds `DB_CONNECTION_URL`. Red Hat needs no restart if it exists before MaaS is turned on, so stage 09 creates it. The owner approved that order on 2026-12-25. | Live, 2026-12-25. The Secret matches the credentials. In stage 10 `maas-api` started with it, created its tables and needed no restart. | Aligned |
-
-The requirements for access, policies and limits are still in the [Platform overview](../../README.md#models-as-a-service-planned) and move here with stage 11.
+| Authentication and limits | [Usage reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference) and [known issues](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) | The policies of the product, unchanged. A missing or unenforced policy blocks access. | The functional test in stage 11 | Pending |
+| Usage by subscription and model | [Metrics](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability) | `authorized_hits_total`. User names are off by default and stay off. | The functional test in stage 11 | Pending |
 
 ## Limitations
 
 - One instance without replication, like every database of this demo.
 - `sslmode=require` encrypts but does not check who answers. The network policy limits who can connect.
+- The counters name no user, and refused requests appear only as a total. The [backlog](../../../../BACKLOG.md#task-006-models-as-a-service) holds the open question of a usage page.

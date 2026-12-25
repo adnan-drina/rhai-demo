@@ -187,10 +187,12 @@ validate_platform_model_qwen3_8_27b() {
         report PENDING "The registry link could not be compared with demo-registry" "Run: ./deployment/deploy.sh validate --component platform-model-registry"
     elif [[ $linked == "demo-registry $entry" ]]; then report PASS "The model is linked to its version in demo-registry"
     else report FAIL "The model is linked to another entry than its artifact has in demo-registry" "Find out what changed. Then deploy its stage again."; fi
-    # Whoever may get this one resource can call the model through the gateway. OpenShift itself lists them, whatever role or binding allows it.
+    # On the inference gateway, whoever may get this one resource can call the model. OpenShift itself lists them, whatever role or binding allows it.
     # Who may do so in every project holds a cluster-wide role. The rest got access for this project or this model.
     who_can() { oc --request-timeout=30s adm policy who-can get llminferenceservices.serving.kserve.io "$NAME" "$@" -o json 2>"$work/error"; }
-    if who_can -n "$NS" >"$work/here" && who_can --all-namespaces >"$work/everywhere" && access=$(jq -n --slurpfile here "$work/here" --slurpfile everywhere "$work/everywhere" '
+    if [[ $(jq -r '.spec.router.gateway.refs[0].name // ""' <<<"$live") == "$MAAS_GATEWAY" ]]; then
+        report INFO "Models-as-a-Service decides who may call the model. The validation of platform-model-publication checks that"
+    elif who_can -n "$NS" >"$work/here" && who_can --all-namespaces >"$work/everywhere" && access=$(jq -n --slurpfile here "$work/here" --slurpfile everywhere "$work/everywhere" '
         def callers: [(.users // [])[] | "User \(.)"] + [(.groups // [])[] | "Group \(.)"];
         ($everywhere[0] | callers) as $cluster | ($here[0] | callers) as $all
         | (["system:authenticated", "system:authenticated:oauth", "system:unauthenticated", "system:serviceaccounts", "system:serviceaccounts:private-models", "ai-developers"]
@@ -226,5 +228,27 @@ validate_platform_model_qwen3_8_27b() {
         none) report PENDING "No pod of the model is Ready on a GPU" "Inspect: oc get pods -n $NS" ;;
         *) report PENDING "Kueue has not admitted the pods of the model" "Inspect: oc describe workloads.kueue.x-k8s.io -n $NS" ;;
     esac
+    finish
+}
+
+# Who may call the published models, and that the gateway enforces it. An administrator can also add a policy or a subscription in the dashboard.
+# Argo CD does not know about those, so anything outside Git is a finding here.
+validate_platform_model_publication() {
+    if ! read_list MaaSAuthPolicy.v1alpha1.maas.opendatahub.io,MaaSSubscription.v1alpha1.maas.opendatahub.io >"$work/access" ||
+        ! read_list AuthPolicy.v1.kuadrant.io,TokenRateLimitPolicy.v1alpha1.kuadrant.io >"$work/policies"; then
+        stop PENDING "The policies of Models-as-a-Service could not be read" "Resolve access, then rerun."
+    fi
+    others=$(desired platform-model-publication | jq -rs --slurpfile live "$work/access" 'def name: "\(.kind) \(.metadata.namespace)/\(.metadata.name)";
+        [$live[0].items[] | name] - map(name) | join(", ")') || stop PENDING "The policies could not be compared with Git" "Rerun."
+    if [[ -z $others ]]; then report PASS "Only the policies and subscriptions in Git give access to a model"; else
+        report FAIL "These give access and are not in Git: $others" "Ask who added them. Publication needs the approval of the owner."; fi
+    # One policy on the gateway decides who may call any model. The limits are set per model, on its route, and the gateway refuses everything else.
+    missing=$(desired platform-model-publication | jq -rs --slurpfile live "$work/policies" --arg gateway "openshift-ingress/$MAAS_GATEWAY" '
+        [$live[0].items[] | select(any(.status.conditions[]?; .type == "Enforced" and .status == "True")) | "\(.kind) \(.metadata.namespace)/\(.spec.targetRef.name)"] as $enforced
+        | ["AuthPolicy \($gateway)", "TokenRateLimitPolicy \($gateway)"]
+            + map(select(.kind == "MaaSModelRef") | "TokenRateLimitPolicy \(.metadata.namespace)/\(.spec.modelRef.name)-kserve-route") - $enforced | join(", ")') || missing=unreadable
+    if [[ -z $missing ]]; then report PASS "The gateway enforces authentication and the token limits of each published model"
+    elif [[ ${1:-} == --deployed ]] && gpu_paused; then report INFO "The limits of the models follow when GPU capacity resumes"
+    else report PENDING "Not enforced: $missing" "Allow a minute after a deployment. Inspect: oc get authpolicy,tokenratelimitpolicy -A"; fi
     finish
 }

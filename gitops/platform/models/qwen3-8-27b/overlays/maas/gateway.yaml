@@ -1,0 +1,103 @@
+# Moves the running model to the gateway of Models-as-a-Service. The model itself does not change.
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: qwen3-8-27b
+  namespace: private-models
+  labels:
+    # The model now appears through Models-as-a-Service. With this label it would be listed a second time, without a subscription.
+    opendatahub.io/genai-asset: null
+spec:
+  router:
+    gateway:
+      refs:
+        - name: maas-default-gateway
+          namespace: openshift-ingress
+    route:
+      http:
+        spec:
+          # These rules replace those of OpenShift AI, which also open endpoints whose tokens Models-as-a-Service does not count.
+          # Here a caller can only POST to /v1/chat/completions. The other two rules read the health and the name of the model.
+          # Keep the names of the rules and compare them with the product on every upgrade.
+          rules:
+            - name: v1-chat-completions-path
+              matches:
+                - method: POST
+                  path:
+                    type: Exact
+                    value: /private-models/qwen3-8-27b/v1/chat/completions
+              filters:
+                - type: URLRewrite
+                  urlRewrite:
+                    path:
+                      type: ReplaceFullPath
+                      replaceFullPath: /v1/chat/completions
+              backendRefs:
+                - group: inference.networking.k8s.io
+                  kind: InferencePool
+                  name: qwen3-8-27b-inference-pool
+                  port: 8000
+                  weight: 1
+              timeouts:
+                backendRequest: 0s
+                request: 0s
+            # The gateway sets this header from the model that the request names.
+            - name: v1-model-routing
+              matches:
+                - method: POST
+                  path:
+                    type: Exact
+                    value: /v1/chat/completions
+                  headers:
+                    - name: X-Gateway-Model-Name
+                      type: Exact
+                      value: publishers/private-models/models/qwen3-8-27b
+              backendRefs:
+                - group: inference.networking.k8s.io
+                  kind: InferencePool
+                  name: qwen3-8-27b-inference-pool
+                  port: 8000
+                  weight: 1
+              timeouts:
+                backendRequest: 0s
+                request: 0s
+            - name: v1-catch-all-path
+              matches:
+                - method: GET
+                  path:
+                    type: PathPrefix
+                    value: /private-models/qwen3-8-27b
+              filters:
+                - type: URLRewrite
+                  urlRewrite:
+                    path:
+                      type: ReplacePrefixMatch
+                      replacePrefixMatch: /
+              backendRefs:
+                - group: ""
+                  kind: Service
+                  name: qwen3-8-27b-kserve-workload-svc
+                  port: 8000
+                  weight: 1
+              timeouts:
+                backendRequest: 0s
+                request: 0s
+            - name: v1-catch-all-model-routing
+              matches:
+                - method: GET
+                  path:
+                    type: PathPrefix
+                    value: /
+                  headers:
+                    - name: X-Gateway-Model-Name
+                      type: Exact
+                      value: publishers/private-models/models/qwen3-8-27b
+              backendRefs:
+                - group: ""
+                  kind: Service
+                  name: qwen3-8-27b-kserve-workload-svc
+                  port: 8000
+                  weight: 1
+              timeouts:
+                backendRequest: 0s
+                request: 0s

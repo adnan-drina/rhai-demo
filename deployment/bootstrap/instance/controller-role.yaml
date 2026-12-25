@@ -71,3 +71,7 @@ rules:
   - apiGroups: [serving.kserve.io]
     resources: [llminferenceservices]
     verbs: [create, update, patch]
+  # platform-model-publication
+  - apiGroups: [maas.opendatahub.io]
+    resources: [maasauthpolicies, maasmodelrefs, maassubscriptions]
+    verbs: [create, update, patch]

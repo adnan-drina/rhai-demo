@@ -4,9 +4,9 @@ Each model has its own component here. It names the exact artifact, its runtime 
 
 | Model | Purpose | Access |
 | --- | --- | --- |
-| [Qwen3.8 27B](qwen3-8-27b/README.md) | First private model | Administrators and automated checks, until Task 006 publishes it |
+| [Qwen3.8 27B](qwen3-8-27b/README.md) | First private model | Administrators and automated checks, until the owner approves its promotion |
 
-Task 006 adds two components beside them. `platform-model-publication` publishes approved private models through Models-as-a-Service (MaaS). `platform-external-models` adds approved external providers, which need an explicit review of what leaves the cluster. Follow the [component contract](../../../docs/decisions/0012-modular-component-and-deployment-contract.md) for a new model.
+[Model publication](model-publication/README.md) offers private models through Models-as-a-Service (MaaS), to evaluators first. `platform-external-models` can add approved external providers later, which need an explicit review of what leaves the cluster. Follow the [component contract](../../../docs/decisions/0012-modular-component-and-deployment-contract.md) for a new model.
 
 ## Model lifecycle
 

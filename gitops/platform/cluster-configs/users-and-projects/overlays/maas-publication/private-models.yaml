@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: private-models
+  labels:
+    # Lets the models here attach their route to the gateway of Models-as-a-Service.
+    maas.opendatahub.io/gateway-access: "true"

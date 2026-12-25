@@ -16,7 +16,7 @@ Argo CD owns the projects, one group, one small role and the role bindings in [i
 
 `ai-admin` is also an OpenShift AI administrator through the group `rhods-admins`, which OpenShift AI creates. That group alone cannot read any monitoring data. Two bindings add the [documented access](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability): `view` in `redhat-ods-monitoring` for dashboards and metrics, and OpenShift’s own Role for cluster metrics, which covers less than the documented `cluster-monitoring-view`. Developers see the metrics of their own projects without a binding.
 
-Gen AI Studio follows the same permissions. The OGX Operator [adds its rights](../../components/openshift-ai/README.md#gen-ai-studio) to the project roles in the table. `ai-admin` can therefore create a Playground in all three projects and `ai-developer` in `demo-sandbox`, where there is no model to choose until Task 006. We add no permission for this.
+Gen AI Studio follows the same permissions. The OGX Operator [adds its rights](../../components/openshift-ai/README.md#gen-ai-studio) to the project roles in the table. `ai-admin` can therefore create a Playground in all three projects and `ai-developer` in `demo-sandbox`, where there is no model to choose until one is published to developers. We add no permission for this.
 
 `ai-admin` is no cluster administrator, but looks after OpenShift AI and what it runs on. The owner approved these rights on 2026-12-25:
 
@@ -37,6 +37,8 @@ Two things stay with the cluster administrator, as Red Hat documents: access to 
 | **Demo sandbox pipelines** | `demo-sandbox-pipelines` | Pipeline definitions and artifacts |
 
 The [claims](overlays/sandbox-storage/) are an overlay that stage 06 selects, because storage comes after the projects. The storage generates the credentials, so a [step of its own](../../../../deployment/lib/platform/identity.sh) copies them with the address into the connection. It uses the labels and annotations of the dashboard, which lists a Secret only with them. It never changes an existing connection. If one differs from the present credentials or address of its bucket, validation reports it as pending until a [person reviews it](#operations). Everyone who can edit the project can read the credentials, and each set opens only its own bucket.
+
+**Models through MaaS** — Stage 11 selects a second [overlay](overlays/maas-publication/), which keeps the buckets. It labels `private-models` so that its models can attach a route to the [gateway of MaaS](../../components/redhat-connectivity-link/README.md#architecture). The label grants no person access.
 
 The deployment [creates the users](../../../../deployment/lib/platform/identity.sh) in the Keycloak that RHDP provides. They are not manifests, because Git holds no passwords. It runs Keycloak’s own command line inside its pod, which already holds the administrator credentials, over HTTPS with the certificate of its service. It never changes an existing user, a password, the realm, the OAuth configuration or the RHDP administrator.
 

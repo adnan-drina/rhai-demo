@@ -35,7 +35,7 @@ State of the reference cluster on 2026-12-25:
 | State | Components |
 | --- | --- |
 | Deployed and verified | [Bootstrap](../../deployment/bootstrap/README.md) and all 17 components of `openshift-ai-foundation`, with all functional tests passed at commit `1498d2e` while a GPU ran |
-| Prepared, not deployed | [Gen AI Studio with the OGX Operator](components/openshift-ai/README.md#gen-ai-studio), and the private model as an AI asset endpoint |
+| Deployed, not yet used | [Gen AI Studio with the OGX Operator](components/openshift-ai/README.md#gen-ai-studio), and the private model as an AI asset endpoint |
 | Evidence pending | [The dashboard walkthrough and requests to the model by both users](../../BACKLOG.md#component-deployment), and the same deployment on a [fresh environment](../../BACKLOG.md#rhdp-validation) |
 | Planned | [Models-as-a-Service](#models-as-a-service-planned) |
 

@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and developers.
 
-**Status** — Walkthrough for the profile [`openshift-ai-foundation`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). Steps 1–6 are deployed, and the tests behind them pass. Step 7 is prepared and awaits rollout. The joint visit with both users is outstanding. Steps 4–7 need a running GPU. See [what is verified](#foundation-acceptance).
+**Status** — Walkthrough for the profile [`openshift-ai-foundation`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). All steps are deployed, and the tests behind steps 1–6 pass. Nobody has created the Playground of step 7 yet. The joint visit with both users is outstanding. Steps 4–7 need a running GPU. See [what is verified](#foundation-acceptance).
 
 ## Why this matters
 
@@ -129,7 +129,7 @@ This walkthrough explains the result and complements the tests. The [readiness g
 | 5 | Capacity and tracking | **Verified** — `platform-nvidia-gpu-operator`, `platform-observability` and `platform-mlflow` passed their functional tests |
 | 5 | Evaluation | **Ready** — EvalHub runs and offers its collections. No benchmark has run. |
 | 6 | Private inference and refused callers | **Partly verified** — `platform-model-qwen3-8-27b` passed its functional test. It uses service accounts, so the requests of the two actual users [need their own evidence](../../BACKLOG.md#component-deployment). |
-| 7, points 1–3 and 6 | An administrator finds the model and gets an answer in a Playground. A developer finds none. | **Pending** — Prepared in Git, not deployed. Needs one visit with both users. |
+| 7, points 1–3 and 6 | An administrator finds the model and gets an answer in a Playground. A developer finds none. | **Pending** — Gen AI Studio and the OGX Operator run, and the permissions match. Needs one visit with both users. |
 
 Points 4 and 5 of step 7 belong to the demonstration, not to the acceptance. Foundation is accepted when all 17 components pass at one revision with a running GPU and every step in this table is verified. The same acceptance on a [fresh environment](../../BACKLOG.md#rhdp-validation) will show that it can be reproduced.
 

@@ -98,7 +98,7 @@ The model runs and refuses strangers. Now use it as the team that provides it. A
    > Our orders API returns a stack trace with customer details when an order is missing. Suggest a safe HTTP response and explain it in three sentences.
 
 4. **Change one thing** — Lower the temperature, start a new chat and send the prompt again. Then add the system instruction “Answer with the JSON body only.” Compare the answers. Turn streaming off once to show what it changes.
-5. **Follow one request** — Under an answer, open **Show metrics** and read the response time and the tokens. Choose **View trace** and find in MLflow how long the model took. Then find the GPU use under **Observe & monitor** and compare it with the idle model.
+5. **Follow one request** — Under an answer, open **Response metrics** and read the response time, the tokens and the time to the first token. Choose **View trace**. A panel shows the request, the answer and the duration of each step, as MLflow stored them. Find the same trace under **Observe & monitor → Agent traces**. Then find the GPU use under **Observe & monitor** and compare it with the idle model.
 6. **Switch to `ai-developer`** — Open **Gen AI studio → AI asset endpoints**. **Private models** is not in the project list, and **Demo sandbox** shows no model. The page suggests deploying one. Explain that developers here get their model through MaaS instead.
 
 **What you should see** — The administrator finds Qwen and gets an answer from the deployment of step 4. The developer reaches Gen AI Studio and finds no model there. The Playground sends each request with the token of the signed-in user through the gateway of step 6, so it opens no second way in. Stop if the developer finds the private model.

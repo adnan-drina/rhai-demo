@@ -231,24 +231,35 @@ validate_platform_model_qwen3_8_27b() {
     finish
 }
 
+# OpenShift AI puts both policies on the gateway: one authenticates every caller, and one refuses every model without a limit.
+GATEWAY_POLICIES='["AuthPolicy openshift-ingress/'$MAAS_GATEWAY'", "TokenRateLimitPolicy openshift-ingress/'$MAAS_GATEWAY'"]'
+# unenforced <JSON list of "kind namespace/target">: which of these policies Connectivity Link does not report as enforced.
+unenforced() {
+    read_list AuthPolicy.v1.kuadrant.io,TokenRateLimitPolicy.v1alpha1.kuadrant.io | jq -r --argjson wanted "$1" '
+        $wanted - [.items[] | select(any(.status.conditions[]?; .type == "Enforced" and .status == "True")) | "\(.kind) \(.metadata.namespace)/\(.spec.targetRef.name)"] | join(", ")'
+}
+# Before Qwen moves, its new gateway already enforces them. Every deployment of the stage runs this before it writes anything.
+preflight_platform_model_publication() {
+    if [[ ${1:-} == --plan ]]; then report INFO "Before the model moves, the MaaS gateway must enforce authentication and token limits"; finish; fi
+    missing=$(unenforced "$GATEWAY_POLICIES") || stop PENDING "The policies of the gateway could not be read" "Resolve access, then rerun."
+    [[ -z $missing ]] || stop PENDING "Not enforced: $missing" "Finish stage 10 first. Inspect: oc get authpolicy,tokenratelimitpolicy -n openshift-ingress"
+    report PASS "The gateway enforces authentication and refuses models without a limit"
+    finish
+}
 # Who may call the published models, and that the gateway enforces it. An administrator can also add a policy or a subscription in the dashboard.
 # Argo CD does not know about those, so anything outside Git is a finding here.
 validate_platform_model_publication() {
-    if ! read_list MaaSAuthPolicy.v1alpha1.maas.opendatahub.io,MaaSSubscription.v1alpha1.maas.opendatahub.io >"$work/access" ||
-        ! read_list AuthPolicy.v1.kuadrant.io,TokenRateLimitPolicy.v1alpha1.kuadrant.io >"$work/policies"; then
+    read_list MaaSAuthPolicy.v1alpha1.maas.opendatahub.io,MaaSSubscription.v1alpha1.maas.opendatahub.io >"$work/access" ||
         stop PENDING "The policies of Models-as-a-Service could not be read" "Resolve access, then rerun."
-    fi
     others=$(desired platform-model-publication | jq -rs --slurpfile live "$work/access" 'def name: "\(.kind) \(.metadata.namespace)/\(.metadata.name)";
         [$live[0].items[] | name] - map(name) | join(", ")') || stop PENDING "The policies could not be compared with Git" "Rerun."
     if [[ -z $others ]]; then report PASS "Only the policies and subscriptions in Git give access to a model"; else
         report FAIL "These give access and are not in Git: $others" "Ask who added them. Publication needs the approval of the owner."; fi
-    # One policy on the gateway decides who may call any model. The limits are set per model, on its route, and the gateway refuses everything else.
-    missing=$(desired platform-model-publication | jq -rs --slurpfile live "$work/policies" --arg gateway "openshift-ingress/$MAAS_GATEWAY" '
-        [$live[0].items[] | select(any(.status.conditions[]?; .type == "Enforced" and .status == "True")) | "\(.kind) \(.metadata.namespace)/\(.spec.targetRef.name)"] as $enforced
-        | ["AuthPolicy \($gateway)", "TokenRateLimitPolicy \($gateway)"]
-            + map(select(.kind == "MaaSModelRef") | "TokenRateLimitPolicy \(.metadata.namespace)/\(.spec.modelRef.name)-kserve-route") - $enforced | join(", ")') || missing=unreadable
-    if [[ -z $missing ]]; then report PASS "The gateway enforces authentication and the token limits of each published model"
-    elif [[ ${1:-} == --deployed ]] && gpu_paused; then report INFO "The limits of the models follow when GPU capacity resumes"
-    else report PENDING "Not enforced: $missing" "Allow a minute after a deployment. Inspect: oc get authpolicy,tokenratelimitpolicy -A"; fi
+    # Besides the two policies of the gateway, each model has its own limits, on its route. Paused GPU capacity excuses none of them.
+    missing=$(desired platform-model-publication | jq -cs --argjson gateway "$GATEWAY_POLICIES" '
+        $gateway + map(select(.kind == "MaaSModelRef") | "TokenRateLimitPolicy \(.metadata.namespace)/\(.spec.modelRef.name)-kserve-route")') &&
+        missing=$(unenforced "$missing") || missing=unreadable
+    if [[ -z $missing ]]; then report PASS "The gateway enforces authentication and the token limits of each published model"; else
+        report PENDING "Not enforced: $missing" "Allow a minute after a deployment. Inspect: oc get authpolicy,tokenratelimitpolicy -A"; fi
     finish
 }

@@ -17,8 +17,8 @@ spec:
       http:
         spec:
           # These rules replace those of OpenShift AI, which also open endpoints whose tokens Models-as-a-Service does not count.
-          # Here a caller can only POST to /v1/chat/completions. The other two rules read the health and the name of the model.
-          # Keep the names of the rules and compare them with the product on every upgrade.
+          # Here a caller can only POST to /v1/chat/completions and read the health of the model. Every path is exact.
+          # Compare the rules with the product on every upgrade. See MAAS-1 in the README.
           rules:
             - name: v1-chat-completions-path
               matches:
@@ -61,37 +61,32 @@ spec:
               timeouts:
                 backendRequest: 0s
                 request: 0s
-            - name: v1-catch-all-path
+            # OpenShift AI publishes the shortest path of each kind as the address of the model. So the two base addresses must stay,
+            # and they answer with the health of the model.
+            - name: health
               matches:
                 - method: GET
                   path:
-                    type: PathPrefix
+                    type: Exact
                     value: /private-models/qwen3-8-27b
-              filters:
-                - type: URLRewrite
-                  urlRewrite:
-                    path:
-                      type: ReplacePrefixMatch
-                      replacePrefixMatch: /
-              backendRefs:
-                - group: ""
-                  kind: Service
-                  name: qwen3-8-27b-kserve-workload-svc
-                  port: 8000
-                  weight: 1
-              timeouts:
-                backendRequest: 0s
-                request: 0s
-            - name: v1-catch-all-model-routing
-              matches:
                 - method: GET
                   path:
-                    type: PathPrefix
+                    type: Exact
+                    value: /private-models/qwen3-8-27b/health
+                - method: GET
+                  path:
+                    type: Exact
                     value: /
                   headers:
                     - name: X-Gateway-Model-Name
                       type: Exact
                       value: publishers/private-models/models/qwen3-8-27b
+              filters:
+                - type: URLRewrite
+                  urlRewrite:
+                    path:
+                      type: ReplaceFullPath
+                      replaceFullPath: /health
               backendRefs:
                 - group: ""
                   kind: Service

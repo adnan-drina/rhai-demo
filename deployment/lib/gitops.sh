@@ -130,7 +130,7 @@ check_operators() {
 NO_STATUS='["", "apps", "batch", "policy", "autoscaling", "networking.k8s.io", "rbac.authorization.k8s.io", "storage.k8s.io", "operators.coreos.com", "user.openshift.io", "route.openshift.io",
     "ResourceFlavor", "HardwareProfile", "OdhDashboardConfig"]'
 # check_status <ID> [--deployed]: every custom resource reports that it is ready. Argo CD calls a resource healthy if it has no rule for its kind.
-# With --deployed, a model and its publication may wait for paused GPU capacity.
+# With --deployed, a model and its reference may wait for paused GPU capacity. Policies and subscriptions may not.
 check_status() {
     local waiting
     waiting=$(delivered "$1" | jq -r --argjson none "$NO_STATUS" '.[] | (.apiVersion | if contains("/") then split("/")[0] else "" end) as $group
@@ -143,7 +143,7 @@ check_status() {
            else $s.phase // $s.state // "no status yet" end) as $reason | "\(.kind) \(.metadata.name) \($reason)"') ||
         { report PENDING "The resources of $1 could not be read" "Resolve access, then rerun."; return; }
     if [[ -z $waiting ]]; then report PASS "Its custom resources report that they are ready"
-    elif ! grep -qvE '^(LLMInferenceService|MaaS)' <<<"$waiting" && gpu_paused; then
+    elif ! grep -qvE '^(LLMInferenceService|MaaSModelRef) ' <<<"$waiting" && gpu_paused; then
         if [[ ${2:-} == --deployed ]]; then report INFO "The model is deployed and waits, because GPU capacity is paused"; else
             report PENDING "The model is not ready, because GPU capacity is paused" "Start it with ./deployment/deploy.sh gpu resume, after approval of the cost."; fi
     else report PENDING "Not ready: $(paste -sd ',' - <<<"$waiting")" "Inspect: oc describe <kind> <name>"; fi

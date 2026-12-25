@@ -23,7 +23,10 @@ test_platform_model_publication() {
     code=$(send /private-models/qwen3-8-27b/v1/chat/completions "$work/default" qwen3-8-27b)
     [[ $code == 403 ]] || stop FAIL "An account outside the audience got $code instead of 403" "If it got an answer, run ./deployment/deploy.sh gpu pause first. Then compare the policies with Git."
     code=$(call_maas /v1/models "$work/default") || code=none
-    ! jq -e 'any(.data[]?; .id | test("qwen3-8-27b"))' "$work/answer" >/dev/null 2>&1 || stop FAIL "An account outside the audience sees the model" "Compare the policies with Git."
+    # Only a valid list without the model counts as proof. A failed request says nothing about access.
+    [[ $code == 200 ]] && jq -e '(.data | type) == "array" and all(.data[]; (.id | type) == "string")' "$work/answer" >/dev/null ||
+        stop FAIL "An account outside the audience got no valid list of models (status $code)" "Inspect: oc logs deployment/maas-api -n redhat-ai-gateway-infra"
+    jq -e 'all(.data[]; .id | test("qwen3-8-27b") | not)' "$work/answer" >/dev/null || stop FAIL "An account outside the audience sees the model" "Compare the policies with Git."
     report PASS "An account outside the audience neither sees the model nor gets an answer"
 
     # The model serves these as well, but nobody counts their tokens. No route leads there, so the gateway itself answers 404 without a text.
@@ -34,6 +37,11 @@ test_platform_model_publication() {
         done
     done
     report PASS "No other endpoint of the model can be reached, whichever way a caller addresses it"
+    code=$(call_maas /private-models/qwen3-8-27b/health "$work/key") || code=none
+    [[ $code == 200 ]] || stop FAIL "The health of the model got $code instead of 200" "Compare the rules of the route with gateway.yaml: oc get httproute -n private-models -o yaml"
+    code=$(rm -f "$work/answer"; call_maas /private-models/qwen3-8-27b/metrics "$work/key") || code=none
+    [[ $code == 404 && ! -s $work/answer ]] || stop FAIL "The metrics of the model got $code instead of 404" "Compare the rules of the route with gateway.yaml: oc get httproute -n private-models -o yaml"
+    report PASS "A caller can read the health of the model, but not its metrics"
 
     forward openshift-ingress service/openshift-ai-inference-openshift-ai-inference 443 || stop FAIL "The former gateway could not be reached" "Run: ./deployment/deploy.sh validate --component platform-maas-operators"
     code=$(call_service openshift-ingress openshift-ai-inference-openshift-ai-inference /private-models/qwen3-8-27b/v1/chat/completions "$work/model-checks" \

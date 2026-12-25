@@ -1,0 +1,29 @@
+# Argo CD may publish models of this project.
+# The namespace does not exist yet when bootstrap runs, so this Role comes with the component. Nobody may delete through it.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: rhai-demo-gitops-model-publication
+  namespace: private-models
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+rules:
+  - apiGroups: [maas.opendatahub.io]
+    resources: [maasmodelrefs]
+    verbs: [create, update, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rhai-demo-gitops-model-publication
+  namespace: private-models
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: rhai-demo-gitops-model-publication
+subjects:
+  - kind: ServiceAccount
+    name: openshift-gitops-argocd-application-controller
+    namespace: openshift-gitops

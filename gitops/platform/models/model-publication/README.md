@@ -2,7 +2,7 @@
 
 Decides which private models people reach through Models-as-a-Service (MaaS), who may call them and how much they may use. It deploys no model.
 
-> **Status, 2026-12-26** — Deployed on the reference cluster on 2026-12-26 in [stage 11](../../ARCHITECTURE.md#deployment-stages), at commit `d997623`. The functional test passes. Access is restricted to evaluators and the automated checks. Developers get access only after the owner [approves the promotion](../README.md#model-lifecycle).
+> **Status, 2026-12-26** — Deployed on the reference cluster on 2026-12-26 in [stage 11](../../ARCHITECTURE.md#deployment-stages), at commit `d997623`. The functional test passed at `198acb2`. Corrections after an architecture review are prepared in Git and wait for the approval of the owner: exact paths in the route, narrower rights for Argo CD and stricter checks. Access is restricted to evaluators and the automated checks. Developers get access only after the owner [approves the promotion](../README.md#model-lifecycle).
 
 ## Architecture
 
@@ -19,7 +19,7 @@ A caller needs both: a policy that allows the model and a subscription with a bu
 
 **The move of the model** — The same stage changes two other components. [Qwen](../qwen3-8-27b/README.md#access-through-models-as-a-service) moves to the gateway of MaaS, and its project gets the [label](../../cluster-configs/users-and-projects/overlays/maas-publication/private-models.yaml) that lets it attach a route there. They belong together, because without this component nobody could call the model after the move.
 
-**The order does not matter for security.** Argo CD deploys the three at the same time. If the model arrives first, the gateway refuses everyone. If the policies arrive first, they have no route yet.
+**The gateway comes first.** Before the stage writes anything, the deployment checks that the gateway already enforces authentication and refuses every model without a limit. After that the order does not matter. Argo CD deploys the three at the same time. If the model arrives first, the gateway refuses everyone. If the policies arrive first, they have no route yet.
 
 **Promotion** adds a policy and a subscription for `ai-developers`, in a change of its own. The restricted policy and the model stay as they are.
 
@@ -29,13 +29,9 @@ A caller needs both: a policy that allows the model and a subscription with a bu
 
 ## Deploy
 
-Argo CD needs the right to create these three kinds. [Bootstrap](../../../../deployment/bootstrap/README.md#rules-for-component-applications) grants it, so run it again from the reviewed commit **before** you publish that commit.
+Argo CD needs the right to create these three kinds. Two Roles grant it, for the [references](instance/argocd-model-references.yaml) in `private-models` and for the [policies and subscriptions](instance/argocd-access.yaml) in `models-as-a-service`. They allow no deletion. They come with this component and not with bootstrap, because OpenShift AI creates `models-as-a-service` only in stage 10.
 
-```bash
-./deployment/deploy.sh bootstrap
-```
-
-Then publish the commit, review the plan and deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
+Publish the commit, review the plan and deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
 
 ```bash
 ./deployment/deploy.sh plan models-as-a-service
@@ -55,7 +51,7 @@ Only the route of Qwen changes. On 2026-12-26 its pod kept running through three
 
 The [shared validation](../../../../deployment/README.md#validate) checks that the four resources are active. A [step of its own](../../../../deployment/lib/platform/models.sh) adds what they do not say: whether the gateway enforces the resulting policies, and whether anyone added a policy or subscription outside Git. An administrator can do that in the dashboard, and Argo CD would not notice.
 
-The [functional test](../../../../deployment/tests/functional/platform-model-publication.sh) calls the public address, as a client does. It proves that the check account finds the model and gets an answer, that an account outside the audience gets neither, that no endpoint without counted tokens can be reached, and that the former gateway serves nobody. The test of [MaaS](../../components/models-as-a-service/README.md#verify) covers keys, limits and usage.
+The [functional test](../../../../deployment/tests/functional/platform-model-publication.sh) calls the public address, as a client does. It proves that the check account finds the model and gets an answer, that an account outside the audience gets a valid list without the model and no answer, that no endpoint without counted tokens can be reached, and that the former gateway serves nobody. The test of [MaaS](../../components/models-as-a-service/README.md#verify) covers keys, limits and usage.
 
 ```bash
 ./deployment/deploy.sh test --component platform-model-publication
@@ -69,15 +65,82 @@ The [functional test](../../../../deployment/tests/functional/platform-model-pub
 
 ## Recovery and removal
 
-An interrupted deployment continues with the same command.
+An interrupted deployment continues with the same command. While the GPU is paused, only the model and its reference may be not ready. The policies must be enforced all the same.
 
-**Go back to the inference gateway** — Remove the entry `patches` from [overlays/maas](../qwen3-8-27b/overlays/maas/kustomization.yaml) of Qwen and publish the change. The model returns to the access of the Foundation, and MaaS no longer reaches it. This component then reports that its model is not ready. Restore the entry to come back. No stage changes, so the deployment still knows where the cluster stands.
+**Removing a file from Git revokes nothing.** Argo CD applies changes, but [never prunes](../../../../deployment/README.md). The resource stays on the cluster and keeps working. Publishing, going back and deleting each need the approval of the owner.
 
-Tested live on 2026-12-26, with `c112f27` back and `198acb2` forward again. Argo CD needed three to four minutes each time. After the move back, the Qwen test passed on the inference gateway and MaaS answered 404. After the return, all seven functional tests of the Platform passed at `198acb2`.
+**Take access from someone** — Remove the group or account from the policy and the subscription in Git and publish the change. Argo CD applies it.
 
-**Close access at once** — `./deployment/deploy.sh gpu pause` stops the model for everyone. Then remove the policy in Git.
+**In an emergency** — `./deployment/deploy.sh gpu pause` stops the model for everyone. The access itself stays, so close it before anyone resumes the GPU:
 
-Argo CD never prunes. Removal needs owner approval: move the model back first, then delete the subscriptions, the policy and the model reference. Deleting a subscription also revokes its API keys.
+1. Remove [the policy](instance/restricted-access.yaml) from Git and publish the change. Otherwise Argo CD creates it again.
+2. When the Application is at that commit, an administrator deletes the policy.
+
+   ```bash
+   oc delete maasauthpolicy qwen3-8-27b-restricted -n models-as-a-service
+   ```
+
+3. Confirm that no policy is left. *Expect* `No resources found`.
+
+   ```bash
+   oc get maasauthpolicies -A
+   ```
+
+4. Resume the GPU. *Expect* 403 for a request with a key that worked before. Only then restore access, with a corrected policy.
+
+**Go back to the inference gateway**
+
+1. Remove the entry `patches` from [overlays/maas](../qwen3-8-27b/overlays/maas/kustomization.yaml) of Qwen and publish the change. The model has one route, and it moves as a whole.
+2. Check that no way through MaaS is left. *Expect* only `openshift-ai-inference`, and `Failed` for the reference.
+
+   ```bash
+   oc get httproute -n private-models -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.spec.parentRefs[*].name}{"\n"}{end}'
+   ```
+
+   ```bash
+   oc get maasmodelref qwen3-8-27b -n private-models -o jsonpath='{.status.phase}{"\n"}'
+   ```
+
+3. Check that the access of the Foundation is back. The test follows the gateway of the model.
+
+   ```bash
+   ./deployment/deploy.sh test --component platform-model-qwen3-8-27b
+   ```
+
+4. As an evaluator, send one request with an existing key to the MaaS address. *Expect* 404.
+
+The policy, the subscriptions and the reference stay behind. They reach nothing without the route, but they work again as soon as it returns. If the model should not come back, remove them as well.
+
+**Return to MaaS** — First check the gateway, because Argo CD moves the model as soon as the commit arrives. *Expect* `True` for `maas-gateway-auth` and `gateway-default-deny`. Then restore the entry `patches`, publish it and run the test above.
+
+```bash
+oc get authpolicy,tokenratelimitpolicy -n openshift-ingress -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.conditions[?(@.type=="Enforced")].status}{"\n"}{end}'
+```
+
+Both moves were tested live on 2026-12-26, with `c112f27` back and `198acb2` forward again. Argo CD needed three to four minutes each time. After the move back, the Qwen test passed on the inference gateway and MaaS answered 404. After the return, all seven functional tests of the Platform passed at `198acb2`.
+
+**Remove the publication** — Not tested yet. Go back first, as above. Then:
+
+1. Remove the policy, the subscriptions and the reference from [instance/](instance/) and publish the change. Otherwise Argo CD creates them again.
+2. When the Application is at that commit, an administrator deletes them by name. Deleting a subscription also revokes its API keys.
+
+   ```bash
+   oc delete maassubscription evaluators platform-checks -n models-as-a-service
+   ```
+
+   ```bash
+   oc delete maasauthpolicy qwen3-8-27b-restricted -n models-as-a-service
+   ```
+
+   ```bash
+   oc delete maasmodelref qwen3-8-27b -n private-models
+   ```
+
+3. Confirm that access is closed. *Expect* `No resources found`, and 404 or 403 for a request with a former key.
+
+   ```bash
+   oc get maassubscriptions,maasauthpolicies,maasmodelrefs -A
+   ```
 
 ## Product alignment
 
@@ -90,7 +153,7 @@ Argo CD never prunes. Removal needs owner approval: move the model back first, t
 | Access | [Authorization policies](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_authorization_policies) | One policy per audience and model | Live, 2026-12-26. The check account gets an answer. An account outside the audience gets 403 and does not see the model. | Aligned |
 | Budgets | [Subscriptions](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_subscriptions_dashboard) | Set in Git instead of the dashboard, because the project [declares](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md) its configuration | Live, 2026-12-26. Both are active. The [test of MaaS](../../components/models-as-a-service/README.md#product-alignment) proves the limit. | Aligned |
 | Calls | [API calls to models](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-make_api_calls_to_maas_models) and [API keys](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys) | The tests use temporary keys of 10 minutes and revoke them | Live, 2026-12-26, through the public address | Aligned |
-| Endpoints | [Usage reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference) | Limits count on `/v1/chat/completions` only. [MAAS-1](../qwen3-8-27b/README.md#limitations) closes the rest. | Live, 2026-12-26. Seven other endpoints cannot be reached, each under three addresses. | Deviation |
+| Endpoints | [Usage reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference) | Limits count on `/v1/chat/completions` only. [MAAS-1](../qwen3-8-27b/README.md#limitations) closes the rest. | Live, 2026-12-26 at `198acb2`. Seven other endpoints cannot be reached, each under three addresses. The narrower rules for reading wait for their deployment. | Deviation |
 
 ## Limitations
 

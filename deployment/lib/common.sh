@@ -131,7 +131,7 @@ published() {
 changed_since() {
     local commit=$1
     shift
-    { git -C "$root" diff --name-only "$commit" -- "$@" ':(exclude)*.md' && git -C "$root" ls-files --others --exclude-standard -- "$@" ':(exclude)*.md'; } 2>/dev/null | head -3 | paste -sd ' ' -
+    { git -C "$root" diff --name-only "$commit" -- "$@" ':(exclude)*.md' && git -C "$root" ls-files --others --exclude-standard -- "$@" ':(exclude)*.md'; } 2>/dev/null | sed -n 1,3p | paste -sd ' ' -
 }
 # wait_for <command>...: retry until it succeeds or the time limit passes.
 wait_for() {

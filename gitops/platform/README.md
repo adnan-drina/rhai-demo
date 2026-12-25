@@ -7,6 +7,24 @@ Two profiles lead there, and their [stages](ARCHITECTURE.md#deployment-stages) d
 1. `openshift-ai-foundation` brings up the GPU infrastructure, storage, identity, monitoring, OpenShift AI with its model services and Gen AI Studio, and the first [private model](models/README.md). Its [walkthrough](../../demos/enterprise-ai-platform/README.md) shows the result.
 2. `models-as-a-service` adds [governed access](#models-as-a-service-planned), [qualification](models/README.md#model-lifecycle) and publication. Its [walkthrough](../../demos/models-as-a-service/README.md) follows the same model.
 
+## What the Foundation delivers
+
+The owner confirmed this scope on 2026-12-25. `apply openshift-ai-foundation` has to reproduce it, with the [steps that need a person](../../deployment/README.md#where-a-person-steps-in).
+
+| Area | Result |
+| --- | --- |
+| Access | `ai-admin` and `ai-developer` with [their rights](cluster-configs/users-and-projects/README.md#architecture), and the projects **Demo sandbox**, **Private models** and **Model evaluation** |
+| Working in projects | Workbenches and AI Pipelines, and a bucket with a ready connection in **Demo sandbox** |
+| Models | Catalog, `demo-registry` with the approved version, and [Qwen3.8 27B](models/qwen3-8-27b/README.md) on one GPU behind an authenticated gateway |
+| Gen AI Studio | Qwen as an AI asset endpoint for administrators, and Playgrounds with optional tracing. A person creates a Playground, so none is delivered. |
+| Shared services | MLflow, EvalHub, object storage, and GPU quotas with hardware profiles |
+| Observability | Metrics, alerts and traces for `ai-admin`, and the [GPU dashboard](components/gpu-operator-certified/README.md#architecture) and storage pages in the OpenShift console |
+| Not included | MaaS, external models, benchmarks, Trainer, and any access of developers to the model |
+
+The [walkthrough](../../demos/enterprise-ai-platform/README.md) shows it, and its [acceptance table](../../demos/enterprise-ai-platform/README.md#foundation-acceptance) holds the evidence.
+
+## Directories
+
 | Directory | What to find there |
 | --- | --- |
 | [components/](components/) | Products, such as [OpenShift AI](components/openshift-ai/README.md), [Kueue](components/redhat-build-of-kueue/README.md) and [MLflow](components/mlflow/README.md) |
@@ -34,7 +52,7 @@ State of the reference cluster on 2026-12-25:
 
 | State | Components |
 | --- | --- |
-| Deployed and verified | [Bootstrap](../../deployment/bootstrap/README.md) and all 17 components of `openshift-ai-foundation`, with all functional tests passed at commit `1498d2e` while a GPU ran |
+| Deployed and verified | [Bootstrap](../../deployment/bootstrap/README.md) and all 17 components of `openshift-ai-foundation`, with all functional tests passed at commit `da9a1d8` while a GPU ran |
 | Deployed, first Playground works | [Gen AI Studio with the OGX Operator](components/openshift-ai/README.md#gen-ai-studio), and the private model as an AI asset endpoint |
 | Evidence pending | [The dashboard walkthrough and requests to the model by both users](../../BACKLOG.md#component-deployment), and the same deployment on a [fresh environment](../../BACKLOG.md#rhdp-validation) |
 | Planned | [Models-as-a-Service](#models-as-a-service-planned) |

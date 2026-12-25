@@ -47,6 +47,36 @@ The [shared validation](../../../../deployment/README.md#validate) checks the pi
 ## Operations
 
 - **Restart** — Run the verification. Exit code 2 usually means that pods are still starting.
+- **First deployment on a new cluster** — Stage 07 stops, because [no route uses the gateway yet](#architecture). After approval, create this one. It has no service behind it, so it serves nothing. On 2026-12-25 the policy reported `Enforced=True` with it.
+
+  ```bash
+  oc create -f - <<'EOF'
+  apiVersion: gateway.networking.k8s.io/v1
+  kind: HTTPRoute
+  metadata:
+    name: authentication-check
+    namespace: private-models
+  spec:
+    parentRefs:
+      - name: openshift-ai-inference
+        namespace: openshift-ingress
+    rules:
+      - matches:
+          - path:
+              type: PathPrefix
+              value: /authentication-check
+        backendRefs:
+          - name: authentication-check
+            port: 80
+  EOF
+  ```
+
+  Rerun the deployment. Delete the route once the first model runs, because the model brings its own:
+
+  ```bash
+  oc delete httproutes.gateway.networking.k8s.io authentication-check -n private-models
+  ```
+
 - **Upgrade** — Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). Change `startingCSV` in [subscription.yaml](operator/subscription.yaml), publish it, then deploy with approval for the new build.
 - **Shared namespace** — OLM can combine updates for all Operators in `openshift-operators` into one InstallPlan. A deployment refuses such a plan. Do not add other Operators to this namespace.
 

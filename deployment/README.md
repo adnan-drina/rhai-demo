@@ -79,6 +79,22 @@ Prepare the [RHDP environment](environments/rhdp-aws/README.md) and its login fi
 
 `apply openshift-ai-foundation --test` combines the last three steps on a cluster with a running GPU.
 
+### Where a person steps in
+
+The result is what the [Foundation delivers](../gitops/platform/README.md#what-the-foundation-delivers). A new cluster needs these steps on the way, in this order. Each needs approval. Rerun `apply` after each stop.
+
+| When | What to do |
+| --- | --- |
+| Before the start | Fill in `.env` from [env.example](../env.example), with a password for each demo user |
+| At each Operator | [Approve its build](#deploy). The plan lists all of them. |
+| Stage 02 | [Take over](#deploy) the two resources that OpenShift AI creates |
+| Stage 02 stops, because `DSCInitialization` is not ready | [Restart the OpenTelemetry Operator](../gitops/platform/components/observability-operators/README.md#operations) once. OpenShift AI can need 17 minutes to try again. |
+| Stage 07 stops at `platform-inference-services` | [Create a temporary route](../gitops/platform/components/redhat-connectivity-link/README.md#operations) and delete it when the model runs |
+| Before stage 08 | [Start the GPU](#pause-and-resume-the-gpu). The first start of the model can outlast the wait. |
+| After stage 08 | [Restart Gen AI Studio](../gitops/platform/components/openshift-ai/README.md#operations) once, or no trace of a Playground arrives. Nothing stops without it. |
+
+The reference cluster grew over several days, so this order combines its records with what the checks require. The [first fresh environment](../BACKLOG.md#rhdp-validation) has to confirm it.
+
 ## Return after a shutdown
 
 Run `gpu pause` before the environment stops. After the restart:

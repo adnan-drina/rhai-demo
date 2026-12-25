@@ -82,7 +82,7 @@ Use separate administrator and developer personas. Route dashboard setting chang
 
 ## Limitations
 
-- No workbench or pipeline has used the bucket of the sandbox yet. Both [should trust](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configure_certificates_for_components) its certificate, because OpenShift AI 3.6 adds the CA of OpenShift’s services to them.
+- On 2026-12-25 the connection of the sandbox stored, returned and deleted an object. Its credentials were refused at the bucket of MLflow. No workbench or pipeline has used it yet. Both [should trust](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configure_certificates_for_components) its certificate, because OpenShift AI 3.6 adds the CA of OpenShift’s services to them.
 - `cluster-reader` shows logs and ConfigMaps of every project. Keep credentials out of both.
 - The console pages and the trace view have not been opened as `ai-admin` with these rights.
 - Creating users depends on the bootstrap administrator that RHDP leaves in Keycloak. If RHDP disables it, create both users in the Keycloak console.

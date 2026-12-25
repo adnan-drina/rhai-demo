@@ -10,7 +10,7 @@ Our order service leaks customer details in an error message. Before offering a 
 
 ## What you'll do
 
-Compare two users’ views of the same workspace. Follow Qwen from the catalog to a private GPU deployment and verify the access boundary. Then try the model in a Playground, before anyone publishes it.
+Compare two users’ views of the same workspace. Follow Qwen from the catalog to a private GPU deployment, choose a benchmark for its code and check who can call it. Then try the model in a Playground before anyone publishes it.
 
 ## Before you begin
 
@@ -89,21 +89,24 @@ As `ai-admin`, open **AI hub → Models**. Follow one artifact without registeri
 
 </details>
 
-## Step 5 — Show what supports inference
+## Step 5 — Choose a coding benchmark for Qwen
 
-1. **Capacity** — Open **Settings → Environment setup → Hardware profiles**. Compare the default CPU profile with **NVIDIA RTX PRO 6000**. Under **Observe & monitor**, show the running workload and its GPU use during the approved test.
-2. **Storage** — Revisit **Demo sandbox → Connections**. Separately show the storage test results for a write, a read and a refused request without credentials. That test used its own temporary bucket.
-3. **Tracking** — Open **Develop & train → Experiments** in **Model evaluation**. Show the MLflow test result for a stored metric and artifact. The test removes its experiment, so an empty list is expected after cleanup.
-4. **Evaluation** — Open **Develop & train → Evaluations**, select `model-evaluation` and stay on **Gallery**. Open the [curated collection](../../gitops/platform/components/evalhub/README.md#architecture) **Coding v1**. Under **Benchmarks**, expand **LiveCodeBench v6 — code generation**. Show how generated code is checked against hidden test cases. Leave **Run** and **Customize** untouched.
+We know which model is running. Before we ask Qwen to fix the order service, how could we check whether the code it writes actually works?
 
-**What you should see** — Alongside the capacity, storage and tracking results, the Gallery offers **Safety and Ethical Principles v1**, **Fairness and Bias v1** and **Coding v1**. LiveCodeBench lists the `pass@1` metric with a configured threshold of `0.3`. No benchmark ran during this visit. Qualification follows in [Models-as-a-Service](../models-as-a-service/README.md#step-3--explain-the-promotion-decision).
+1. As `ai-admin`, open **Develop & train → Evaluations** (Technology Preview). Select `model-evaluation` and open **Gallery**.
+2. Find **Coding v1** among the three [curated collections](../../gitops/platform/components/evalhub/README.md#architecture). Click its title. Leave **Run** and **Customize** untouched.
+3. Under **Benchmarks**, expand **LiveCodeBench v6 — code generation**. Read how it runs generated code against hidden test cases. Find **Primary scorer metric** and **Benchmark threshold**.
+
+**What you should see** — The metric ends in `pass@1`. It asks how often a single generated solution passes the tests. The configured threshold is `0.3`. We haven’t run the benchmark, so there’s no Qwen score yet.
 
 <details>
-<summary>Review capacity, storage and tracking, then inspect the benchmark · 18 seconds</summary>
+<summary>Follow Coding v1 from the Gallery to the LiveCodeBench scoring rule · 12 seconds</summary>
 
-![The administrator compares hardware profiles, locates the S3 connections, opens Experiments and inspects the LiveCodeBench metric in the Coding v1 collection.](media/inference-services.gif)
+![In model-evaluation, ai-admin opens Coding v1, expands LiveCodeBench v6 and finds the pass@1 metric and the configured threshold of 0.3.](media/coding-benchmark.gif)
 
 </details>
+
+**Ask the team** — Would passing these programming problems prove that our service keeps customer details out of error messages? We still need a test for that specific behavior. We’ll review the evidence for [model promotion](../models-as-a-service/README.md#step-3--explain-the-promotion-decision) in Models-as-a-Service.
 
 ## Step 6 — Prove private inference works
 
@@ -163,22 +166,22 @@ This walkthrough explains the result and complements the tests. The [readiness g
 
 The mandatory tests are `platform-object-storage`, `platform-nvidia-gpu-operator`, `platform-observability`, `platform-mlflow` and `platform-model-qwen3-8-27b`. All five passed on 2026-12-25 at commit `da9a1d8`. Passing them accepts nothing by itself. The owner decides.
 
-| Step | What it confirms | Evidence on 2026-12-25 |
+| Step or check | What it confirms | Evidence on 2026-12-25 |
 | --- | --- | --- |
 | 1–3 | Roles, projects and available tools | **Partly verified** — The [permission checks](../../gitops/platform/cluster-configs/users-and-projects/README.md) pass, the owner signed in as both users, and a first workbench started. **Waived by the owner:** the full visit with both users. |
 | 2 | Storage of the sandbox | **Partly verified** — The connection stored, returned and deleted an object from outside a workbench. **Waived by the owner:** the same from a real workbench. |
 | 4 | One traceable artifact | **Verified** — The running model, its registry version and Git name the same digest |
-| 5 | Storage | **Verified** — `platform-object-storage` passed its functional test |
-| 5 | Capacity and tracking | **Verified** — `platform-nvidia-gpu-operator`, `platform-observability` and `platform-mlflow` passed their functional tests |
-| 5 | Console pages | **Verified** — The owner opened **Storage → Data Foundation** and the **NVIDIA DCGM Exporter Dashboard** |
-| 5 | Evaluation | **Verified** — At `ed28a3b` EvalHub was ready, and the owner saw all three [curated collections](#step-5--show-what-supports-inference) in the gallery. The reviewer opened the LiveCodeBench details as `ai-admin`. No benchmark ran. |
+| 5 | Evaluation | **Verified** — At `ed28a3b` EvalHub was ready, and the owner saw all three [curated collections](#step-5--choose-a-coding-benchmark-for-qwen) in the gallery. The reviewer opened the LiveCodeBench details as `ai-admin`. No benchmark ran. |
 | 6 | Private inference and refused callers | **Partly verified** — All ten [live Qwen checks](#step-6--prove-private-inference-works) passed at `ed28a3b` using service accounts. The Playground answered `ai-admin`. **Waived by the owner:** direct requests as `ai-admin` and `ai-developer`. |
 | 7, point 5 | A traced Playground produces a trace | **Verified** — The owner turned tracing on and opened a trace with **View trace**. All recorded steps of the request were in MLflow. |
 | 7, points 1–3 and 6 | An administrator finds the model and gets an answer in a Playground. A developer finds none. | **Verified** — The owner got answers from Qwen in a Playground as `ai-admin`. As `ai-developer`, the owner found neither **Private models** nor a model in **Demo sandbox**. |
+| Functional tests | Object storage | **Verified** — `platform-object-storage` wrote and read an object in a temporary bucket and confirmed that requests without credentials were refused. |
+| Functional tests | Capacity and tracking | **Verified** — `platform-nvidia-gpu-operator`, `platform-observability` and `platform-mlflow` passed. MLflow stored a metric and an artifact before the test removed its experiment. |
+| Console | Storage and GPU monitoring | **Verified** — The owner opened **Storage → Data Foundation** and the **NVIDIA DCGM Exporter Dashboard**. |
 
 **Accepted by the owner on 2026-12-25**, for the reference cluster at `ed28a3b`. The owner waived the three checks marked in the table. They were not run, so they count as unproven, and the [backlog](../../BACKLOG.md#component-deployment) keeps them open. The acceptance neither publishes the model nor starts Models-as-a-Service.
 
-Point 4 of step 7 belongs to the demonstration, not to the acceptance. On a new environment the Foundation can be accepted when all 17 components pass at one revision with a running GPU and every step in this table is verified. Evaluation needs a ready EvalHub and a visit to the Evaluation Gallery, but no benchmark.
+Point 4 of step 7 belongs to the demonstration, not to the acceptance. On a new environment the Foundation can be accepted when all 17 components pass at one revision with a running GPU and every item in the table is verified. Evaluation needs a ready EvalHub and a visit to the Evaluation Gallery, but no benchmark.
 
 These limits are known and do not stand in the way: [no confirmed Red Hat support for two Operators](../../gitops/platform/components/observability-operators/README.md#support), and a [GPU that Red Hat has not validated for this model](../../gitops/platform/models/qwen3-8-27b/README.md#limitations). The dependencies of the storage Operator also have an [approved exception](../../gitops/platform/components/openshift-data-foundation/README.md#approval-of-dependencies). [Database restores, a pipeline with the sandbox bucket](../../BACKLOG.md#component-deployment) and the same acceptance on a [fresh environment](../../BACKLOG.md#rhdp-validation) follow later.
 
@@ -207,7 +210,7 @@ EOF
 
 *Expect* `Read back: synthetic test data`, then `Removed`. If the terminal closes before that, delete the object with the printed name.
 
-**3. Browse the Evaluation Gallery.** As `ai-admin`, open **Develop & train → Evaluations**, select `model-evaluation` and stay on the tab **Gallery**. *Expect* three tiles: **Coding v1**, **Fairness and Bias v1** and **Safety and Ethical Principles v1**. Select one and read what its benchmarks measure. Choose neither **Run** nor **Customize**. Benchmarks run in Models-as-a-Service.
+**3. Browse the Evaluation Gallery.** Follow [step 5](#step-5--choose-a-coding-benchmark-for-qwen) as `ai-admin`. Confirm that **Coding v1**, **Fairness and Bias v1** and **Safety and Ethical Principles v1** appear. Inspect the scoring rule without starting a run.
 
 **4. Ask the model as each user.** Use a terminal on your own trusted computer, never a workbench. Others can edit that project, and the token of an administrator does not belong there. The gateway has only an internal address, so the login of the platform administrator opens a way to it. Keep this running in one terminal:
 
@@ -254,6 +257,8 @@ unset TOKEN
 
 These scenes are optional and no part of the acceptance. Show one only when its service is available.
 
+- **GPU capacity** — Under **Settings → Environment setup → Hardware profiles**, compare the default CPU profile with **NVIDIA RTX PRO 6000**. During an approved request, use **Observe & monitor** to show the running workload and its GPU use.
+- **Experiment tracking** — Open **Develop & train → Experiments** in **Model evaluation**. Show the recorded MLflow test result for a metric and an artifact. The test removes its experiment, so the list can be empty.
 - **Saved prompt** — In the Playground of step 7, save the system instruction on the **Prompt** tab, change it and save a second version. Find both under **Gen AI studio → Prompts**. MLflow keeps them after the Playground is deleted. This is a Technology Preview.
 - **MCP servers** — On the **MCP** tab of **AI asset endpoints**, show where a server registered in MLflow would appear. The list is empty until someone registers an active server. This is a Technology Preview. Calling tools belongs to [Collaborative enterprise agents](../enterprise-agents/README.md).
 - **Workbench** — Start a small workbench on a volume and reopen a saved notebook after restarting it.

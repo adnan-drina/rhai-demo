@@ -5,10 +5,11 @@
 # What the monitoring settings produce: volumes, the telemetry that OpenShift AI creates and the GPU metrics path. ConfigMaps report no result themselves.
 validate_platform_observability() {
     check_ready "Cluster monitoring" ClusterOperator.v1.config.openshift.io monitoring "" Available
-    for item in openshift-monitoring:prometheus-k8s openshift-user-workload-monitoring:prometheus-user-workload; do
+    for item in openshift-monitoring:prometheus-k8s openshift-monitoring:alertmanager-main \
+        openshift-user-workload-monitoring:prometheus-user-workload openshift-user-workload-monitoring:thanos-ruler-user-workload; do
         namespace=${item%%:*} name=${item#*:}
         volumes=$(read_resource StatefulSet.v1.apps "$name" "$namespace" | jq '.spec.volumeClaimTemplates // [] | length') || volumes=0
-        if ((volumes)); then report PASS "$name keeps its metrics on a volume"; else
+        if ((volumes)); then report PASS "$name keeps its data on a volume"; else
             report PENDING "$name has no volume yet" "OpenShift replaces the pods one by one. Allow a few minutes. Inspect: oc describe clusteroperator monitoring"; fi
     done
     for type in MonitoringStackAvailable ThanosQuerierAvailable TempoAvailable OpenTelemetryCollectorAvailable PersesAvailable; do

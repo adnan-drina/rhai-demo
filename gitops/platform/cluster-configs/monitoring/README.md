@@ -6,7 +6,7 @@ Collects metrics and traces from the platform and its GPUs and shows them in the
 
 ## Architecture
 
-Argo CD owns the settings in [instance/](instance/): seven days of cluster and project metrics on volumes, and the console pages for dashboards and traces.
+Argo CD owns the settings in [instance/](instance/): seven days of cluster and project metrics, alert silences and rule results on volumes, and the console pages for dashboards and traces.
 
 OpenShift AI runs its own metrics and trace storage. [Core](../../components/openshift-ai/instance/features/telemetry/) turns it on, and OpenShift AI collects the GPU metrics itself. This component checks the result and adds no second collector. Usage per consumer and gateway metrics follow with Models-as-a-Service in Task 006.
 
@@ -34,7 +34,7 @@ The first deployment restarts the monitoring pods one by one, because they move 
 ./deployment/deploy.sh validate --component platform-observability
 ```
 
-The settings are ConfigMaps, which report no result, and OpenShift AI creates the telemetry itself. A [step of its own](../../../../deployment/lib/platform/services.sh) therefore checks the outcome: both Prometheus instances keep their data on volumes, the telemetry of OpenShift AI is available and GPU metrics have a target. It also ends the exception OBS-1 on its date. While a GPU runs, open the GPU dashboard and confirm that it shows values.
+The settings are ConfigMaps, which report no result, and OpenShift AI creates the telemetry itself. A [step of its own](../../../../deployment/lib/platform/services.sh) therefore checks the outcome: Prometheus, Alertmanager and Thanos Ruler keep their data on volumes, the telemetry of OpenShift AI is available and GPU metrics have a target. It also ends the exception OBS-1 on its date. While a GPU runs, open the GPU dashboard and confirm that it shows values.
 
 The [functional test](../../../../deployment/tests/functional/platform-observability.sh) sends a synthetic trace through the collector, reads it back from Tempo by its ID and queries current metrics. With a running GPU it also reads the GPU’s utilization.
 
@@ -44,7 +44,7 @@ The [functional test](../../../../deployment/tests/functional/platform-observabi
 
 ## Operations
 
-- **Storage** — 40 GiB for the cluster and 20 GiB for projects, for each of two replicas. Watch the volumes before extending the retention.
+- **Storage** — For each of two replicas: Prometheus has 40 GiB for the cluster and 20 GiB for projects, Alertmanager 2 GiB and Thanos Ruler 5 GiB. Red Hat [requires volumes](https://docs.redhat.com/en/documentation/monitoring_stack_for_red_hat_openshift/5.0/configure-monitoring_configuring_persistent_storage) for all three in clusters with several nodes. Volumes can grow but not shrink. Watch them before extending the retention or adding many rules.
 - **Traces** — Send only synthetic data while [exception OBS-1](../../components/observability-operators/README.md#support) is in force. The verification fails after 2027-01-24.
 
 ## Recovery and removal

@@ -2,7 +2,7 @@
 
 Labels each node with its hardware. The NVIDIA GPU Operator uses these labels to find the machines that need a driver.
 
-> **Status, 2026-12-24** — Written and checked offline. Not deployed. No live evidence yet.
+> **Status, 2026-12-25** — Deployed on the reference cluster, and validation passes. Its labels are unproven until a GPU worker runs.
 
 ## Architecture
 

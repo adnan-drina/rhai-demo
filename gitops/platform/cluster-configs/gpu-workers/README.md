@@ -2,7 +2,7 @@
 
 Prepares one GPU machine for private models: `g7e.2xlarge` with one NVIDIA RTX PRO 6000 (96 GB). Preparing it costs nothing. AWS bills it only while it runs.
 
-> **Status, 2026-12-24** — Written and checked offline. Not deployed. No live evidence yet.
+> **Status, 2026-12-25** — Deployed on the reference cluster with zero machines in each zone. No GPU worker has run yet.
 
 ## Architecture
 

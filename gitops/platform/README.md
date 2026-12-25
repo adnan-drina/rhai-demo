@@ -28,15 +28,16 @@ For a restart or replacement, follow the [RHDP lifecycle checks](../../deploymen
 
 ## Review status
 
-**Reviewed 2026-12-23.** [Red Hat’s support matrix](https://access.redhat.com/kb/rhoai-supported-configs) includes OpenShift 5.0 for OpenShift AI 3.6. Verify the actual builds, platform architecture, accelerator stack and [Operator support windows](https://access.redhat.com/support/policy/updates/openshift_operators) before rollout. The targets for OpenShift GitOps, Connectivity Link, Kueue and the three observability Operators also list OpenShift 5.0. Their component READMEs record available builds and support dates. OpenShift Data Foundation, Node Feature Discovery and the NVIDIA GPU Operator were selected in Task 005 and have not been installed.
+**Reviewed 2026-12-23.** [Red Hat’s support matrix](https://access.redhat.com/kb/rhoai-supported-configs) includes OpenShift 5.0 for OpenShift AI 3.6. Verify the actual builds, platform architecture, accelerator stack and [Operator support windows](https://access.redhat.com/support/policy/updates/openshift_operators) before rollout. The targets for OpenShift GitOps, Connectivity Link, Kueue and the three observability Operators also list OpenShift 5.0. Their component READMEs record available builds and support dates. OpenShift Data Foundation and Node Feature Discovery were installed on 2026-12-25. The NVIDIA GPU Operator was selected in Task 005 and has not been installed.
 
 State of the reference cluster on 2026-12-25:
 
 | State | Components |
 | --- | --- |
-| Deployed and verified | [Bootstrap](../../deployment/bootstrap/README.md), `platform-kueue`, `platform-observability-operators`, `platform-rhoai-operator`, `platform-rhoai-core` with its telemetry, and `platform-maas-operators` with Kuadrant, TLS for Authorino and the internal gateway |
-| Evidence pending | [Dashboard sign-in for each persona](../../BACKLOG.md#component-deployment) and [enforced authentication on the inference gateway](components/redhat-connectivity-link/README.md#architecture) |
-| Checked offline, not deployed | The other twelve components of `openshift-ai-foundation` |
+| Deployed and verified | [Bootstrap](../../deployment/bootstrap/README.md), `platform-kueue`, `platform-observability-operators`, `platform-rhoai-operator`, `platform-rhoai-core` with its telemetry, `platform-maas-operators` with Kuadrant, TLS for Authorino and the internal gateway, `platform-access`, and `platform-object-storage` with its functional test |
+| Deployed, function unproven | `platform-gpu-workers` with zero machines and `platform-node-feature-discovery`, until a GPU worker runs |
+| Evidence pending | [The dashboard walkthrough with both users](../../BACKLOG.md#component-deployment) and [enforced authentication on the inference gateway](components/redhat-connectivity-link/README.md#architecture) |
+| Checked offline, not deployed | The other eight components of `openshift-ai-foundation` |
 | Planned | [Models-as-a-Service](#models-as-a-service-planned) |
 
 A read-only [environment review](../../deployment/environments/rhdp-aws/README.md#observed-state) on 2026-12-23 recorded the starting point. **Pending** means evidence is incomplete. **—** means deviations have yet to be assessed. The [Platform architecture](ARCHITECTURE.md#readiness-gates) settles the order. The [installation and upgrade checks](../../BACKLOG.md#platform-ordering) remain open.

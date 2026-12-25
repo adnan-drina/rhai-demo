@@ -2,7 +2,7 @@
 
 Creates the two demo users, the projects they work in and what each of them may do.
 
-> **Status, 2026-12-25** — Deployed on the reference cluster. Both users and the three projects exist, and all permission checks pass. Nobody has signed in as either user yet.
+> **Status, 2026-12-25** — Deployed on the reference cluster. All permission checks pass. The owner signed in to the dashboard as both users. `ai-admin` saw all three projects and the **Settings** menu. `ai-developer` saw **Demo sandbox** and **Model evaluation** only, without **Settings**. Other pages, and the login of the supplied administrator after the change, are unconfirmed.
 
 ## Architecture
 

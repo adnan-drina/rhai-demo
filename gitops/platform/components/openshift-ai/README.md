@@ -2,7 +2,7 @@
 
 Installs the OpenShift AI Operator, turns on the parts that the platform uses and keeps their settings in one place.
 
-> **Status, 2026-12-25** — The Operator and Core run on the reference cluster, and Argo CD reports both `Synced` and `Healthy`. KServe became ready once the [permission for monitoring resources](#core) was published. The monitoring module got it on the same day and created its metrics store and monitors. After one [restart of the OpenTelemetry Operator](../observability-operators/README.md#operations), `DSCInitialization` is ready too. Traces and metrics [work](../../cluster-configs/monitoring/README.md#verify). The dashboard module lacked the same [permission](#core) and became ready within two minutes of getting it. Nobody has signed in to the dashboard yet.
+> **Status, 2026-12-25** — The Operator and Core run on the reference cluster, and Argo CD reports both `Synced` and `Healthy`. KServe became ready once the [permission for monitoring resources](#core) was published. The monitoring module got it on the same day and created its metrics store and monitors. After one [restart of the OpenTelemetry Operator](../observability-operators/README.md#operations), `DSCInitialization` is ready too. Traces and metrics [work](../../cluster-configs/monitoring/README.md#verify). The dashboard module lacked the same [permission](#core) and became ready within two minutes of getting it. The owner [signed in as both demo users](../../cluster-configs/users-and-projects/README.md).
 
 ## Architecture
 

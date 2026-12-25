@@ -1,12 +1,47 @@
 #!/usr/bin/env bash
-# The demo users ai-admin and ai-developer.
+# The demo users ai-admin and ai-developer, and the storage connection of demo-sandbox.
 # Source it. A step carries the ID of its component, and commands/step.sh runs it. The README of the component says why it is needed.
 
-# Create the demo users in the Keycloak that RHDP provides.
+# sandbox_has_bucket: in Git, from stage 06 on. Object storage comes after the projects.
+sandbox_has_bucket() { desired platform-access | jq -se 'any(.kind == "ObjectBucketClaim")' >/dev/null; }
+# sandbox_connection: the connection that OpenShift AI needs for the bucket of demo-sandbox, built from what the claim generated. Holds credentials.
+# Prints nothing while the claim is not bound. The labels and annotations are those that the dashboard gives its own connections.
+sandbox_connection() {
+    local claim settings keys
+    claim=$(read_resource ObjectBucketClaim.v1alpha1.objectbucket.io demo-sandbox demo-sandbox) &&
+        settings=$(read_resource ConfigMap demo-sandbox demo-sandbox) && keys=$(read_resource Secret demo-sandbox demo-sandbox) || return 1
+    printf '%s\n' "$claim" "$settings" "$keys" | jq -sc '. as [$claim, $settings, $keys] | select($claim.status.phase == "Bound" and $settings != null and $keys != null)
+        | {apiVersion: "v1", kind: "Secret", type: "Opaque", metadata: {name: "demo-sandbox-storage", namespace: "demo-sandbox",
+             labels: {"app.kubernetes.io/managed-by": "rhai-demo", "opendatahub.io/dashboard": "true", "opendatahub.io/managed": "true"},
+             annotations: {"openshift.io/display-name": "Demo sandbox storage", "openshift.io/description": "The bucket of this project",
+               "opendatahub.io/connection-type-ref": "s3", "opendatahub.io/connection-type": "s3", "opendatahub.io/connection-type-protocol": "s3"}},
+           data: ($keys.data + ({AWS_S3_ENDPOINT: "https://\($settings.data.BUCKET_HOST):\($settings.data.BUCKET_PORT)", AWS_S3_BUCKET: $settings.data.BUCKET_NAME,
+             AWS_DEFAULT_REGION: "us-east-1"} | map_values(@base64)))}'
+}
+# connection_state: absent, current, or different when somebody edited it or the claim has new keys.
+connection_state() {
+    local found
+    found=$(read_resource Secret demo-sandbox-storage demo-sandbox) || return 1
+    printf '%s\n' "$found" "$connection" | jq -sr 'if .[0] == null then "absent" elif .[0].data == .[1].data then "current" else "different" end'
+}
+# connect_sandbox: create that connection unless it exists. Never changes one that does, because its users may have edited it.
+connect_sandbox() {
+    local connection state
+    bound() { connection=$(sandbox_connection) && [[ -n $connection ]]; }
+    wait_for bound || stop PENDING "The bucket of demo-sandbox is not ready" "Inspect: oc describe objectbucketclaim demo-sandbox -n demo-sandbox"
+    state=$(connection_state) || stop FAIL "The connection of demo-sandbox could not be read" "Resolve access, then rerun."
+    if [[ $state != absent ]]; then report PASS "The connection of demo-sandbox exists and stays unchanged"; return; fi
+    guard
+    printf '%s' "$connection" | oc --request-timeout=15s create -f - >/dev/null 2>"$work/error" || stop FAIL "The connection of demo-sandbox could not be created" "Check permissions, then rerun."
+    report PASS "Created the connection of demo-sandbox"
+}
+
+# Create the demo users in the Keycloak that RHDP provides, and the connection to the bucket of demo-sandbox.
 # Reads RHOAI_ADMIN_PASSWORD and RHOAI_DEVELOPER_PASSWORD from .env, and only for a user that does not exist yet. Git fixes the names of the users,
 # because groups and permissions use them. RHOAI_ADMIN_USER and RHOAI_DEVELOPER_USER in .env must agree with it and cannot choose others.
 # Side effects: creates the missing users and adds ai-admin to the OpenShift group rhods-admins. Never changes an existing user, a password,
-#   the realm, the OAuth configuration or the RHDP administrator. Users are not manifests, because Git holds no credentials.
+#   the realm, the OAuth configuration or the RHDP administrator. Creates one Secret in demo-sandbox if it does not exist.
+#   Neither is a manifest, because Git holds no credentials.
 configure_platform_access() {
     REALM=sso
 
@@ -38,6 +73,7 @@ configure_platform_access() {
     fi
     if [[ ${1:-} == --plan ]]; then
         report INFO "Would create ai-admin and ai-developer in Keycloak if they do not exist, and add ai-admin to rhods-admins"
+        if sandbox_has_bucket; then report INFO "Would create the connection of demo-sandbox to its bucket if it does not exist"; fi
         finish
     fi
 
@@ -67,6 +103,7 @@ configure_platform_access() {
         oc --request-timeout=15s adm groups add-users rhods-admins ai-admin >/dev/null 2>"$work/error" || stop FAIL "ai-admin could not be added to rhods-admins" "Check permissions, then rerun."
         report PASS "Made ai-admin an OpenShift AI administrator"
     fi
+    if sandbox_has_bucket; then connect_sandbox; fi
     finish
 }
 
@@ -115,6 +152,16 @@ ai-developer|ai-developers system:authenticated:oauth|list|config.openshift.io/c
 ai-developer|ai-developers system:authenticated:oauth|list|argoproj.io/applications||openshift-gitops|no|cannot see the Applications
 ai-developer|ai-developers system:authenticated:oauth|patch|operators.coreos.com/installplans||redhat-ods-operator|no|cannot approve Operator builds
 LIST
+    if sandbox_has_bucket; then
+        local connection state
+        connection=$(sandbox_connection) && [[ -n $connection ]] && state=$(connection_state) || state=unknown
+        case "$state" in
+            current) report PASS "demo-sandbox has a bucket and a connection to it" ;;
+            different) report INFO "Somebody edited the connection of demo-sandbox, or its bucket has new credentials. See the README of platform-access" ;;
+            absent) report PENDING "demo-sandbox has no connection to its bucket" "Deploy its stage again." ;;
+            *) report PENDING "The bucket of demo-sandbox is not ready or could not be read" "Inspect: oc describe objectbucketclaim demo-sandbox -n demo-sandbox" ;;
+        esac
+    fi
     report INFO "Nobody signed in. The README of platform-access describes the sign-in of both users"
     finish
 }

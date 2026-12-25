@@ -211,7 +211,7 @@ Everything else is declared in Git by [one owner](../docs/decisions/0012-modular
 | The demo users, and `ai-admin` as a member of `rhods-admins` | Git holds no passwords, and OpenShift AI creates the group |
 | Entries in the model registry, and their IDs as labels on the private model | The registry keeps its entries in a database and assigns the IDs. The component labels its own model. |
 | GPU MachineSets, their size and the pause of a model | They depend on the cluster’s zones and image, and a person decides about the cost |
-| Database credentials, once | Secrets stay out of Git |
+| Database credentials and the storage connection of `demo-sandbox`, once | Secrets stay out of Git |
 
 The command applies the ApplicationSet itself. An App of Apps would have to manage objects in the Argo CD namespace, which the project’s [AppProject](bootstrap/instance/app-project.yaml) rules out on purpose.
 

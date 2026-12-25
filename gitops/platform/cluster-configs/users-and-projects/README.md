@@ -10,7 +10,7 @@ Argo CD owns the projects, one group, one small role and the role bindings in [i
 
 | Project | Purpose | `ai-admin` | `ai-developer` |
 | --- | --- | --- | --- |
-| `demo-sandbox` | Empty start for demonstrations | Administer | Edit |
+| `demo-sandbox` | Demonstrations, with a bucket for workbenches and pipelines | Administer | Edit |
 | `private-models` | Privately hosted models | Administer | No access |
 | `model-evaluation` | Benchmarks and evaluations | Administer | View, and run evaluations |
 
@@ -27,6 +27,8 @@ Gen AI Studio follows the same permissions. The OGX Operator [adds its rights](.
 | Read the traces of OpenShift AI | Our role `ai-administrators-traces` |
 
 Two things stay with the cluster administrator, as Red Hat documents: access to [Argo CD itself](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/plan-gitops_default_cluster_scoped_instance) and the [approval of Operator updates](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-installing_the_openshift_ai_operator).
+
+**Storage of the sandbox** — `demo-sandbox` has one bucket on the [shared object storage](../../components/openshift-data-foundation/README.md). The [claim](overlays/sandbox-storage/demo-sandbox-bucket.yaml) is an overlay that stage 06 selects, because storage comes after the projects. The storage generates the credentials, so a [step of its own](../../../../deployment/lib/platform/identity.sh) copies them with the address into the connection **Demo sandbox storage**. It uses the labels and annotations of the dashboard, which lists a Secret only with them. It never changes an existing connection. Everyone who can edit the project can read the credentials, and they open only this bucket.
 
 The deployment [creates the users](../../../../deployment/lib/platform/identity.sh) in the Keycloak that RHDP provides. They are not manifests, because Git holds no passwords. It runs Keycloak’s own command line inside its pod, which already holds the administrator credentials, over HTTPS with the certificate of its service. It never changes an existing user, a password, the realm, the OAuth configuration or the RHDP administrator.
 
@@ -58,11 +60,12 @@ Any other binding could give a user more than Git does, so a [step of its own](.
 
 - **Change a password** — Use the Keycloak console. The value in `.env` is not used again.
 - **Remove access** — Remove the group membership or the role binding. Active sessions can outlive it.
-- **Empty the sandbox** — Delete the demonstration’s resources in `demo-sandbox`, not the project.
+- **Empty the sandbox** — Delete the demonstration’s resources in `demo-sandbox` and the objects in its bucket. Keep the project, the claim `demo-sandbox` and the connection.
+- **Restore the connection** — If somebody edited it, or the claim was created again, delete the Secret `demo-sandbox-storage` and deploy again. Restart workbenches that use it.
 
 ## Recovery and removal
 
-An interrupted deployment continues with the same command. On a rebuilt cluster the users are created again from `.env`. Argo CD never prunes the projects, because they hold models and results. Removal needs owner approval.
+An interrupted deployment continues with the same command. On a rebuilt cluster the users are created again from `.env`. Argo CD never prunes the projects or the bucket claim, because they hold models and results. Deleting the claim deletes every object in the bucket. Removal needs owner approval.
 
 ## Product alignment
 
@@ -79,6 +82,7 @@ Use separate administrator and developer personas. Route dashboard setting chang
 
 ## Limitations
 
+- No workbench or pipeline has used the bucket of the sandbox yet. Both [should trust](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configure_certificates_for_components) its certificate, because OpenShift AI 3.6 adds the CA of OpenShift’s services to them.
 - `cluster-reader` shows logs and ConfigMaps of every project. Keep credentials out of both.
 - The console pages and the trace view have not been opened as `ai-admin` with these rights.
 - Creating users depends on the bootstrap administrator that RHDP leaves in Keycloak. If RHDP disables it, create both users in the Keycloak console.

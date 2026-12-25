@@ -1,3 +1,9 @@
+- op: test
+  path: /spec/generators/0/list/elements/5/name
+  value: platform-access
+- op: replace
+  path: /spec/generators/0/list/elements/5/path
+  value: gitops/platform/cluster-configs/users-and-projects/overlays/sandbox-storage
 - op: add
   path: /spec/generators/0/list/elements/-
   value:

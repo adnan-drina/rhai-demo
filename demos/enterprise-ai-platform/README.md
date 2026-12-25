@@ -40,13 +40,13 @@ As the developer, select **Projects → Demo sandbox → Overview**. Confirm the
 | --- | --- |
 | Workbenches | Open **Create workbench**. Inspect the notebook images, the default CPU profile and the storage choices, then cancel. |
 | Pipelines | Open **Configure pipeline server** and identify the required artifact storage. Cancel. |
-| Deployments | The sandbox starts empty. Shared inference runs in `private-models`. |
+| Deployments | The sandbox starts without models. Shared inference runs in `private-models`. |
 | Cluster storage | Show where a persistent claim would appear. The default `gp3-csi` class supplies volumes. |
-| Connections | Inspect the available types without entering credentials. Explain how a pipeline would use an S3 bucket from the [Multicloud Object Gateway](../../gitops/platform/components/openshift-data-foundation/README.md#architecture). |
+| Connections | Show **Demo sandbox storage**, the connection to the project’s own bucket on the [Multicloud Object Gateway](../../gitops/platform/components/openshift-data-foundation/README.md#architecture). Do not reveal its credentials. |
 | Permissions | The developer has no such tab, because it needs the right to manage access. Switch to the administrator and locate `ai-developers` with **Contributor** access. |
 | Settings | Look at the option for model bias monitoring. Leave it off, because it installs a service in the project. |
 
-**What you should see** — Both creation forms are available. An empty project is expected. A missing action needs investigation, so record it separately from an empty list. Opening a form proves neither workload execution nor storage access.
+**What you should see** — Both creation forms are available. Only the connection exists at the start. A missing action needs investigation, so record it separately from an empty list. Opening a form proves neither workload execution nor storage access.
 
 ## Step 3 — Check the project boundary
 
@@ -56,7 +56,7 @@ As the developer, select **Projects → Demo sandbox → Overview**. Confirm the
 
 **What you should see** — The developer can participate in evaluation without seeing private project content. Expect an empty deployment list before stage 08. Stop on any unexpected access and report it.
 
-> **The first visit ends here.** Compare observations, close both sessions and leave the sandbox empty. Repeat the same role checks at the acceptance, once Foundation is deployed.
+> **The first visit ends here.** Compare observations, close both sessions and leave the sandbox as you found it. Repeat the same role checks at the acceptance, once Foundation is deployed.
 
 ## Step 4 — Follow one model through AI hub
 

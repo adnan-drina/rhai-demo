@@ -6,5 +6,5 @@ metadata:
     opendatahub.io/dashboard: "true"
   annotations:
     openshift.io/display-name: Demo sandbox
-    openshift.io/description: Empty project for demonstrations
+    openshift.io/description: Project for demonstrations
     argocd.argoproj.io/sync-options: Prune=false,Delete=false

@@ -10,17 +10,22 @@ Task 006 adds two components beside them. `platform-model-publication` publishes
 
 ## Model lifecycle
 
-Enterprise AI Platform owns the process for private models and external providers under [ADR 0021](../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md). The `openshift-ai-foundation` profile covers onboarding and a restricted deployment. `models-as-a-service` adds qualification and publication. Verify the [readiness gates](../ARCHITECTURE.md#readiness-gates) for each step. These are project gates. [ADR 0021](../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) separates this qualification from the advanced evaluation of Enterprise Data. Implementation, tooling, release-specific support checks and live evidence are pending.
+Enterprise AI Platform owns the process for private models and external providers under [ADR 0021](../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md). The `openshift-ai-foundation` profile covers onboarding and a restricted deployment. `models-as-a-service` adds qualification and publication. Verify the [readiness gates](../ARCHITECTURE.md#readiness-gates) for each step. These are project gates. [ADR 0021](../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) makes qualification proportional to the intended use and leaves advanced security evaluation to later solution work.
+
+**Model Catalog → Model Registry → private deployment → restricted MaaS access → qualification → evidence in MLflow → human approval → governed publication**
 
 | Stage | Required evidence |
 | --- | --- |
-| Onboarding | Identify source, license, model revision, intended use and data destination. Record the serving configuration, hardware profile or external provider, acceptance criteria and rollback target. State whether the intended use needs advanced evidence. |
-| Evaluation | Restrict candidate access to evaluators through MaaS. Prove ordinary users cannot access it or bypass policy. Test task quality, safety and security with synthetic cases. |
-| Benchmarking | Measure latency, throughput, concurrency and resource usage on a fixed workload. Document cost assumptions and any missing price data. Use the shared [benchmark definitions](../components/evalhub/README.md#architecture). |
-| Optimization | Compare changes against the same workload. Recheck affected criteria after runtime, quantization, scaling or hardware changes. Record the final configuration and results. |
-| Promotion | Link the evidence and human decision to the exact candidate and intended use, including any advanced evidence that it requires. Missing required evidence blocks promotion. Verify policies, credential rejection, throttling and usage attribution before allowing the approved audience through MaaS. |
+| Onboarding | Identify source, license, model revision, intended use and data destination. Record the serving configuration, hardware profile or external provider, and rollback target. Name the evidence that this use needs. |
+| Restricted access | Restrict the candidate to evaluators through MaaS. Prove that ordinary users cannot reach it or bypass policy. |
+| Performance | Measure latency, throughput, concurrency and resource usage on a fixed workload. Use the shared [benchmark definitions](../components/evalhub/README.md#architecture). |
+| Capability | Measure the intended task with a standard benchmark. A person also reviews one practical example. |
+| Cost | Estimate the GPU cost from the measured throughput. State the price and every assumption. |
+| Promotion | Agree on the criteria before the decision. Link the evidence and the human decision to the exact model revision, serving configuration and intended use. Missing required evidence blocks promotion. Verify policies, credential rejection, throttling and usage attribution before allowing the approved audience through MaaS. |
 
-Use shared MLflow for run evidence. Keep real credentials and sensitive payloads outside Git. A successful deployment alone cannot authorize promotion. Neither a catalog listing nor a registry entry grants access. Keep a failed or unreviewed candidate restricted. When a provider or material configuration changes, repeat the affected tests and obtain renewed approval before switching traffic.
+[Qwen](qwen3-8-27b/README.md#qualification) is the first candidate. Optimization is separate work: compare each change with the baseline on the same workload.
+
+MLflow holds the evidence, including the decision. No result promotes a model by itself. Keep real credentials and sensitive payloads outside Git. A successful deployment alone cannot authorize promotion. Neither a catalog listing nor a registry entry grants access. Keep a failed or unreviewed candidate restricted. When a provider or material configuration changes, repeat the affected tests and obtain renewed approval before switching traffic.
 
 ## Operation and retirement
 

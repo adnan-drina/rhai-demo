@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-25. The owner placed Gen AI Studio and the OGX Operator in the Foundation. Models-as-a-Service extends both with governed consumption. On 2026-12-24 the owner approved two layers, Platform and Solutions, with governed model inference as an integrated part of the Platform. This replaces five peer modules. The complete, validated Platform is the prerequisite of every solution. ADR 0001 on the shared Platform is consolidated here.
+**Last amended** — 2026-12-25. The owner made model qualification proportional to the intended use and the demonstrated risks, and left advanced security evaluation to later solution work. On the same day the owner placed Gen AI Studio and the OGX Operator in the Foundation. Models-as-a-Service extends both with governed consumption. On 2026-12-24 the owner approved two layers, Platform and Solutions, with governed model inference as an integrated part of the Platform. This replaces five peer modules. The complete, validated Platform is the prerequisite of every solution. ADR 0001 on the shared Platform is consolidated here.
 
 ## Context
 
@@ -33,13 +33,13 @@ Governed model inference is the first solution, and the Platform delivers it. It
 - private model serving, starting with Qwen3.8, and the integration of approved external models
 - Gen AI Studio with AI asset endpoints and the Playground, and the OGX Operator behind it
 - shared evaluation and experiment tracking
-- model onboarding, baseline qualification and controlled promotion
+- model onboarding, qualification for the intended use and controlled promotion
 - Models-as-a-Service with governed consumption, usage monitoring and access enforcement
 
 Two deployment profiles deliver it. They share the same components and owners, and the [Platform architecture](../../gitops/platform/ARCHITECTURE.md#deployment-stages) names their stages.
 
 1. **`openshift-ai-foundation`** leads from infrastructure to a working private model that administrators can discover, operate and try in a Playground. It includes the first registered and privately hosted model, the shared evaluation infrastructure, Gen AI Studio and the OGX Operator. Only administrators and automated checks can call the model.
-2. **`models-as-a-service`** leads from private inference to governed consumption by authorized developers, applications and agents. It adds publication and authorization, subscriptions, API keys, token limits, inference priority, usage reporting, baseline qualification and optional external models. Developers then use the Playground through a subscription.
+2. **`models-as-a-service`** leads from private inference to governed consumption by authorized developers, applications and agents. It adds publication and authorization, subscriptions, API keys, token limits, inference priority, usage reporting, qualification for the intended use and optional external models. Developers then use the Playground through a subscription.
 
 MaaS extends the same OpenShift AI configuration, the same OGX Operator and the same model deployment. It adds no second copy and no other route. A Playground is created during a demonstration and never delivered by Git. Trying a model there is operational verification and qualifies nothing. Knowledge sources belong to Enterprise Data, and saved or deployed agents to Agentic AI.
 
@@ -72,13 +72,16 @@ A solution is a reusable capability. A demonstration tells a story with it. The 
 | --- | --- |
 | Shared evaluation infrastructure, including MLflow and EvalHub | Custom evaluation datasets |
 | Model onboarding and lifecycle management | Evaluation of enterprise knowledge |
-| Standard capability benchmarks | Evaluation and optimization of RAG |
-| Performance and cost evaluation | Advanced adversarial testing and red teaming |
-| Baseline security and safety qualification | Judge-model workflows |
-| Validation of access enforcement | Application-specific guardrails and advanced evaluation scenarios |
-| Promotion, publication and retirement | |
+| Baseline performance and capability for the intended use | Evaluation and optimization of RAG |
+| Cost assessment | Advanced security evaluation, adversarial testing and red teaming, for example with Garak |
+| Validation of access enforcement | Judge-model workflows |
+| Promotion, governed publication and retirement | Application guardrails and advanced evaluation scenarios |
 
-Enterprise Data reuses Platform’s evaluation services and hands its evidence to Platform. **Platform sets the minimum qualification and is responsible for the promotion decision.** An intended use can also require advanced evidence. The [promotion process](../../gitops/platform/models/README.md#model-lifecycle) records which evidence applies. If any of it is missing or failed, promotion is blocked. Its absence never waives a requirement.
+**Qualification is proportional to the intended use and the demonstrated risks.** It answers whether a model is good, fast and economical enough for one named purpose. A coding assistant is therefore measured on code, not on a general catalog of tests. Platform sets the evidence for each intended use and is responsible for the promotion decision. The [promotion process](../../gitops/platform/models/README.md#model-lifecycle) records it, and the owner agrees on the criteria before deciding. If required evidence is missing or failed, promotion is blocked.
+
+The right-hand column is later solution work. A first model does not wait for it. If an intended use or a demonstrated risk calls for such evidence, it becomes a requirement for that use. Enterprise Data then reuses Platform’s evaluation services and hands over the results.
+
+**Access controls are never proportional.** Authentication, authorization, usage attribution, quota enforcement and isolation through MaaS are mandatory for every model.
 
 The same process and agreed criteria apply to private and external models. Limit candidates to authorized evaluators through MaaS. Require explicit human approval of the exact model revision, serving configuration and intended use before consumers get access. Reassess changes before switching consumers and retain a recovery path. [ADR 0003](0003-governed-model-access.md) governs access, including the narrow exception before MaaS exists.
 

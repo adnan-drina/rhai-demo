@@ -20,6 +20,25 @@ The deployment [links the model](../../../../deployment/lib/platform/models.sh) 
 
 **Next step** — In Task 006 the model moves to the gateway of Models-as-a-Service by changing one reference in [model.yaml](instance/model.yaml). The deployment stays the same. The label goes at that point, because the model then appears through MaaS.
 
+## Qualification
+
+**Intended use** — AI-assisted software development. Is Qwen capable, responsive and economical enough to serve as our coding assistant? No evaluation has run yet. Task 006 runs all of them through restricted MaaS access, as an authorized evaluator.
+
+| Question | Evidence | Status |
+| --- | --- | --- |
+| Is it fast enough? | The three [performance runs](../../components/evalhub/README.md#architecture): time to first token, latency between tokens, throughput, request latency at P95, success rate, and the use of the GPU and its memory | Pending |
+| Does its code work? | 50 problems of LiveCodeBench v6 from **Coding v1**, `pass@1`. The threshold of 0.30 is a first reference, not the criterion for promotion. | Pending |
+| Is it useful in practice? | It corrects the fictional [order service](../../../../demos/models-as-a-service/README.md#step-4--let-qwen-fix-the-order-service), writes a regression test and explains the change. A person reviews the result. | Pending |
+| What does it cost? | Estimated GPU cost per million generated tokens | Pending |
+| Is access under control? | The [mandatory tests](../../ARCHITECTURE.md#deployment-stages) of Models-as-a-Service | Pending |
+
+- **Baseline** — The runs measure the deployment as it is, including the disabled [kernel tuning](#limitations). Tuning and other quantizations follow later as [optimization](../../../../BACKLOG.md#inference-optimization).
+- **Cost** — Hourly price of the GPU machine × 1,000,000 ÷ (generated tokens per second × 3,600). The [price](../../cluster-configs/gpu-workers/README.md#operations) covers the whole machine. Input tokens, idle time, storage and the rest of the cluster are left out. The result at maximum throughput is therefore a lower bound. Calculate it for eight users as well.
+- **Criteria** — Open. The owner agrees on them before the decision.
+- **Decision** — Open. It names the artifact digest, the serving commit and the intended use. MLflow keeps it with the evidence.
+
+Advanced security evaluation is [later solution work](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) and not part of this.
+
 ## Dependencies
 
 [Inference services](../../cluster-configs/hardware-profiles/README.md) and the [registry](../../components/model-registry/README.md).
@@ -80,7 +99,7 @@ Removal needs owner approval. Delete the Application and the model, then keep th
 ## Limitations
 
 - **QWEN-1, approved by the owner on 2026-12-24 in Task 005** — The GPU is not on Red Hat’s validated list for this model. It affects the Foundation profile. Speed and quality may differ, and support may ask for a validated GPU. Task 006 measures both. Review it when the model card adds this GPU, or if the model fails.
-- The context is limited to 65,536 tokens, a cautious start. The model supports more. Task 006 measures what this GPU can serve.
+- The context is limited to 65,536 tokens, a cautious start. The model supports more. The baseline uses requests of about 2,300 tokens, so it says nothing about longer contexts.
 - The cache and memory settings from the earlier project were left out. Each one returns only if a measurement shows a need.
 - **No kernel tuning, approved by the owner on 2026-12-25** — By default vLLM first tunes its FP4 kernels. On this GPU that outlasted the startup probe of ten minutes, and the log reported failed GPU memory allocations. vLLM saves the result only at the end, so every restart began again. Without tuning vLLM chooses kernels by fixed rules, which its source says may be significantly slower. Task 006 measures the speed. Check again when OpenShift AI brings a newer vLLM.
 - Registry labels link the model for people. OpenShift AI does not yet enforce the link for llm-d.

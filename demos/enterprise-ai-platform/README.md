@@ -96,7 +96,7 @@ As `ai-admin`, open **AI hub → Models**. Follow one artifact without registeri
 3. **Tracking** — Open **Develop & train → Experiments** in **Model evaluation**. Show the MLflow test result for a stored metric and artifact. The test removes its experiment, so an empty list is expected after cleanup.
 4. **Evaluation** — Open **Develop & train → Evaluations**, select `model-evaluation` and stay on **Gallery**. Open the [curated collection](../../gitops/platform/components/evalhub/README.md#architecture) **Coding v1**. Under **Benchmarks**, expand **LiveCodeBench v6 — code generation**. Show how generated code is checked against hidden test cases. Leave **Run** and **Customize** untouched.
 
-**What you should see** — Alongside the capacity, storage and tracking results, the Gallery offers **Safety and Ethical Principles v1**, **Fairness and Bias v1** and **Coding v1**. LiveCodeBench lists the `pass@1` metric with a configured threshold of `0.3`. No benchmark ran during this visit. Qualification follows in [Models-as-a-Service](../models-as-a-service/README.md#step-3--explain-the-promotion-decision).
+**What you should see** — Alongside the capacity, storage and tracking results, the Gallery offers **Safety and Ethical Principles v1**, **Fairness and Bias v1** and **Coding v1**. LiveCodeBench lists the `pass@1` metric with a configured threshold of `0.3`. No benchmark ran during this visit. We run it in [Models-as-a-Service](../models-as-a-service/README.md#step-3--test-its-code).
 
 <details>
 <summary>Review capacity, storage and tracking, then inspect the benchmark · 18 seconds</summary>
@@ -143,7 +143,7 @@ Use Qwen as the team that provides it. A Playground is a chat page of [Gen AI St
 
 </details>
 
-**Say this too** — A completed request demonstrates inference. Check factual claims independently. Qualification and approval follow in [Models-as-a-Service](../models-as-a-service/README.md#step-3--explain-the-promotion-decision). The Playground database and tracing are Technology Previews.
+**Say this too** — A completed request demonstrates inference. Check factual claims independently. Qualification and approval follow in [Models-as-a-Service](../models-as-a-service/README.md#step-5--explain-the-promotion-decision). The Playground database and tracing are Technology Previews.
 
 **Clean up** — Leave an existing Playground in place. If you created one for this session, get owner approval before choosing **Delete playground**. This removes its server, database and volume for everyone in the project.
 

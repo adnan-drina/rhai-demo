@@ -37,7 +37,7 @@ spec:
       # OpenShift AI supplies the vLLM image, the command, its default arguments and the probes.
       - name: main
         env:
-          # Merged with the default arguments. A list under args would replace them. The context length is a starting value, which Task 006 qualifies.
+          # Merged with the default arguments. A list under args would replace them. The context length is a cautious starting value.
           # Kernel tuning outlasts the startup probe on this GPU, and Red Hat says not to change the probe.
           - name: VLLM_ADDITIONAL_ARGS
             value: >-

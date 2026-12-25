@@ -15,11 +15,22 @@
         "profile": "concurrent",
         "rate": 1,
         "max_seconds": 120,
-        "data": "prompt_tokens=2000,output_tokens=256"
+        "data": "prompt_tokens=2000,output_tokens=256",
+        "processor": "RedHatAI/Qwen3.8-27B-NVFP4"
       }
     }
   ],
   "experiment": {
-    "name": "qwen3-8-27b-performance"
+    "name": "qwen3-8-27b-qualification",
+    "tags": [
+      {
+        "key": "model_digest",
+        "value": "MODEL_DIGEST"
+      },
+      {
+        "key": "serving_commit",
+        "value": "SERVING_COMMIT"
+      }
+    ]
   }
 }

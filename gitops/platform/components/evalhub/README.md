@@ -14,18 +14,22 @@ Argo CD owns the project `evalhub` with the EvalHub instance and its PostgreSQL 
 - **Collections for the API** — `leaderboard-v2`, `standard-llm-evals-v1`, `reasoning-v1` and `instruction-following-v1`. Red Hat ships them without curation, so EvalHub reports them as active and the gallery leaves them out.
 - **Access** — Both demo users may run evaluations in `model-evaluation`. That alone does not let them reach a model.
 
-**Benchmarks** — The same measurements for every model, so results can be compared. EvalHub runs them in `model-evaluation` and records the results in MLflow. All use synthetic prompts of 2,000 tokens and answers of 256.
+**Benchmarks** — The same measurements for every model, so results can be compared. EvalHub runs them in `model-evaluation` and records the results in MLflow. The three performance runs use synthetic prompts of 2,000 tokens and answers of 256.
 
-| File | Question |
-| --- | --- |
-| [latency.json](benchmarks/latency.json) | How fast does one user get an answer? |
-| [concurrency.json](benchmarks/concurrency.json) | How does that change with eight users at once? |
-| [throughput.json](benchmarks/throughput.json) | How much can this GPU serve in total? |
-| [capability.json](benchmarks/capability.json) | How well does the model follow instructions? |
+| File | Question | Load |
+| --- | --- | --- |
+| [latency.json](benchmarks/latency.json) | How fast does one user get an answer? | 1 request at a time, 120 seconds |
+| [concurrency.json](benchmarks/concurrency.json) | How does that change with eight users at once? | 8 requests at a time, 180 seconds |
+| [throughput.json](benchmarks/throughput.json) | How much can this GPU serve in total? | 128 requests, at most 180 seconds |
+| [coding.json](benchmarks/coding.json) | How often does its first solution pass the tests? | 50 problems of LiveCodeBench v6 from **Coding v1**, metric `pass@1` |
 
-Each performance run is limited to three minutes. The capability run uses the benchmark `leaderboard_ifeval`. The definitions match the published API of EvalHub 3.6 and have not run yet. Task 006 runs them through restricted Models-as-a-Service access.
+The definitions match the published API of EvalHub 3.6 and have not run yet. Task 006 runs them through restricted Models-as-a-Service access. Use the dashboard or the API. In the dashboard, choose **Customize** on **Coding v1** to set 50 samples.
 
-Replace `MODEL_URL` with the address of the model. Keep the credential in a Secret named `model-access` in `model-evaluation`. Never write either into these files.
+**What each run records** — EvalHub reports the throughput, the mean time to first token and the mean latency between tokens. Request latency at P95 and failed requests are only in the full GuideLLM report, which the [adapter for 3.6](https://github.com/red-hat-data-services/eval-hub-contrib/blob/rhoai-3.6/adapters/guidellm/main.py) attaches to the same MLflow run. GPU utilization and memory come from the [GPU dashboard](../../cluster-configs/monitoring/README.md) for the same minutes.
+
+**Before a run** — Replace `MODEL_URL` with the address of the model, `MODEL_DIGEST` with the digest of its artifact and `SERVING_COMMIT` with the deployed Git commit. One experiment covers one candidate, so give it a new name when either of them changes. `processor` names the public tokenizer of this model. Without it, GuideLLM counts the prompts with the tokenizer of GPT-2.
+
+**Credential** — Red Hat’s procedure keeps the key under `api-key` in a [Secret of the evaluation project](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-securing_the_evaluation_platform). Ours is named `model-access`. Never write the key or the address into these files. Everyone who may run evaluations here can name that Secret in a job. [Settle who that is](../../../../BACKLOG.md#task-006-models-as-a-service) before it holds the key of an evaluator, and delete it after the runs.
 
 ## Dependencies
 
@@ -80,6 +84,8 @@ An interrupted deployment continues with the same command. Without its database 
 
 - `collectionOverrides` in the EvalHub resource could also show the four collections without curation in the gallery. We leave them as Red Hat ships them.
 - The standard collections download their datasets from Hugging Face during a run, so the jobs need internet access.
-- The benchmark `ifeval` [cannot load its dataset in 3.6](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes), so `instruction-following-v1` fails and `standard-llm-evals-v1` ends partially failed. Use `leaderboard_ifeval` instead, as [capability.json](benchmarks/capability.json) does.
+- The benchmark `ifeval` [cannot load its dataset in 3.6](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes), so `instruction-following-v1` fails and `standard-llm-evals-v1` ends partially failed. We need neither to qualify a coding model.
+- **What Coding v1 can show** — Red Hat’s definition calls its threshold of 0.30 a diagnostic target and no qualification for deployment. The problems come from programming contests, and the model may have seen some of them in training. The score says little about repairing an application. 50 problems give a rough first figure.
+- LiveCodeBench runs the code that the model wrote, inside the container of the job. A solution that needs too much memory counts as failed.
 - Some tools use community images that OpenShift AI selects. Review them before evaluating anything confidential.
 - The connection to the database is not encrypted. It uses a password and a network policy that admits only EvalHub.

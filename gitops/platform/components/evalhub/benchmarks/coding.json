@@ -1,0 +1,44 @@
+{
+  "name": "Coding",
+  "model": {
+    "name": "qwen3-8-27b",
+    "url": "MODEL_URL",
+    "auth": {
+      "secret_ref": "model-access"
+    }
+  },
+  "collection": {
+    "id": "coding-v1",
+    "benchmarks": [
+      {
+        "id": "lcb:codegeneration_v6",
+        "provider_id": "lighteval",
+        "weight": 1,
+        "primary_score": {
+          "metric": "lcb:codegeneration_v6.codegen_pass@1",
+          "lower_is_better": false
+        },
+        "pass_criteria": {
+          "threshold": 0.3
+        },
+        "parameters": {
+          "num_few_shot": 0,
+          "num_examples": 50
+        }
+      }
+    ]
+  },
+  "experiment": {
+    "name": "qwen3-8-27b-qualification",
+    "tags": [
+      {
+        "key": "model_digest",
+        "value": "MODEL_DIGEST"
+      },
+      {
+        "key": "serving_commit",
+        "value": "SERVING_COMMIT"
+      }
+    ]
+  }
+}

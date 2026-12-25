@@ -3,7 +3,7 @@
 Start with the Platform. Each of its two [profiles](../gitops/platform/ARCHITECTURE.md#deployment-stages) has its own walkthrough, which shows and confirms that the profile was delivered. Everything after them is planned, and each solution walkthrough can stand alone.
 
 1. [Enterprise AI Platform](enterprise-ai-platform/README.md) shows `openshift-ai-foundation` from the side of the team that provides a model. Complete its first three steps together at the first dashboard visit. Return for the rest after stage 08, which ends with a Playground for the administrator.
-2. [Models-as-a-Service](models-as-a-service/README.md) shows `models-as-a-service` with the same Qwen model, from its approval to a developer who uses it in a Playground within a budget.
+2. [Models-as-a-Service](models-as-a-service/README.md) shows `models-as-a-service` with the same Qwen model, from its qualification as a coding assistant to a developer who uses it in a Playground within a budget.
 
 A walkthrough complements the [functional tests](../deployment/README.md#validate) of its profile and replaces none of them. Both profiles are finally confirmed in a [fresh environment](../BACKLOG.md#rhdp-validation).
 
@@ -12,7 +12,7 @@ A walkthrough complements the [functional tests](../deployment/README.md#validat
 | Walkthrough | What the audience will decide | Capability |
 | --- | --- | --- |
 | [Enterprise AI Platform](enterprise-ai-platform/README.md) | Which model is running, and who can call it? | [Platform](../gitops/platform/README.md), profile `openshift-ai-foundation` |
-| [Models-as-a-Service](models-as-a-service/README.md) | Can a developer use the approved model within a budget while the Platform team keeps control? | [Platform](../gitops/platform/README.md), profile `models-as-a-service` |
+| [Models-as-a-Service](models-as-a-service/README.md) | Is this model good enough for our developers, and can they use it within a budget? | [Platform](../gitops/platform/README.md), profile `models-as-a-service` |
 | [Enterprise AI Development](enterprise-development/README.md) | What does an accepted code change cost? | [AI Development Platform](../gitops/solutions/ai-appdev/README.md) |
 | [Enterprise RAG](enterprise-rag/README.md) | Which policy informed the answer and who could read it? | [Enterprise Data](../gitops/solutions/ai-data/README.md) |
 | [Enterprise Agents](enterprise-agents/README.md) | Who can propose, review and accept a change? | [Agentic AI](../gitops/solutions/ai-agents/README.md) |

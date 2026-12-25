@@ -2,7 +2,7 @@
 
 Records experiments and evaluation results: parameters, metrics and files. Every project gets its own workspace in one shared service.
 
-> **Status, 2026-12-24** — Written and checked offline. Not deployed. No live evidence yet.
+> **Status, 2026-12-25** — Deployed on the reference cluster. The functional test stored and read back a metric and an artifact, and access from outside the project was refused. Restoring the database is untested.
 
 ## Architecture
 
@@ -63,9 +63,9 @@ Core enables the MLflow Operator. This component configures the shared tracking 
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
-| Scope | [MLflow and MLflowConfig](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-install_and_configure_mlflow) | Use the cluster-scoped `MLflow` named `mlflow`. A project override uses a namespaced `MLflowConfig` named `mlflow`. | Check the singleton and verify access boundaries between projects. | Pending |
+| Scope | [MLflow and MLflowConfig](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-install_and_configure_mlflow) | Use the cluster-scoped `MLflow` named `mlflow`. A project override uses a namespaced `MLflowConfig` named `mlflow`. | Live, 2026-12-25. One instance is ready, and the test shows the boundary between projects. | Aligned |
 | Metadata | [Deploy MLflow](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-install_and_configure_mlflow) | PostgreSQL through `spec.backendStoreUriFrom`, in [mlflow.yaml](instance/mlflow.yaml). This component owns its recovery. | Verify the connection and restore a test run with its metric. | Pending |
-| Artifacts | [Workspace-aware artifact serving](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-install_and_configure_mlflow) | `artifactsServer` with `serveArtifacts: false` and no `defaultArtifactRoot`, in [mlflow.yaml](instance/mlflow.yaml). Red Hat leaves this separation off by default. | Write and retrieve a test artifact and verify denial from an unrelated project. | Pending |
+| Artifacts | [Workspace-aware artifact serving](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-install_and_configure_mlflow) | `artifactsServer` with `serveArtifacts: false` and no `defaultArtifactRoot`, in [mlflow.yaml](instance/mlflow.yaml). Red Hat leaves this separation off by default. | Live, 2026-12-25, with the functional test. | Aligned |
 
 ## Limitations
 

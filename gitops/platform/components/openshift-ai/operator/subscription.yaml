@@ -3,11 +3,6 @@ kind: Subscription
 metadata:
   name: rhods-operator
   namespace: redhat-ods-operator
-  annotations:
-    # The platform needs these APIs. Validation notices if a later build no longer brings one.
-    rhai-demo/required-apis: >-
-      datascienceclusters.datasciencecluster.opendatahub.io
-      dscinitializations.dscinitialization.opendatahub.io
 spec:
   name: rhods-operator
   source: redhat-operators

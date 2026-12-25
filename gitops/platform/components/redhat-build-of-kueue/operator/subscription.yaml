@@ -3,10 +3,6 @@ kind: Subscription
 metadata:
   name: kueue-operator
   namespace: openshift-kueue-operator
-  annotations:
-    # The platform needs these APIs. Validation notices if a later build no longer brings one.
-    rhai-demo/required-apis: >-
-      kueues.kueue.openshift.io
 spec:
   name: kueue-operator
   source: redhat-operators

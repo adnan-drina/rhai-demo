@@ -6,7 +6,7 @@
 | --- | --- |
 | [skills/](skills/) | Shared task instructions, including architecture and lifecycle review |
 | [hooks/](hooks/) | Shell command guard for supported agent clients |
-| [tools/](tools/) | Offline harness checks and the owner-reviewed governance baseline checker |
+| [tools/](tools/) | Light checks of the files in Git and the owner-reviewed governance baseline checker |
 
 ## Tool setup
 
@@ -16,9 +16,9 @@ The [project MCP configuration](../.mcp.json) and [Cursor configuration](../.cur
 
 ## Local checks and live access
 
-[check-harness.sh](tools/check-harness.sh) validates offline at three [levels](../CONTRIBUTING.md#validation-levels). Quick is the default and takes seconds. It covers governance and [the repository structure](tools/check-structure.rb). The `harness` suite tests the guard, the governance checker, the structure rules and the levels in disposable checkouts. Suites run one after another, because each already uses most of the processor. The [owner approval procedure](../PROJECT.md#changing-a-decision) applies even when the offline tests pass.
+[check-harness.sh](tools/check-harness.sh) runs all light checks in seconds and without a cluster: [the repository structure](tools/check-structure.rb) with its links, syntax, the [component check](../deployment/commands/check-components.sh), which renders every component, and governance. Products are validated by [deploying them](../CONTRIBUTING.md#validation). The [owner approval procedure](../PROJECT.md#changing-a-decision) applies even when these checks pass.
 
-Before live work, the operator configures this checkout’s ignored `.env` from [env.example](../env.example) and selects the intended login outside the agent. Set the complete API server URL in `OPENSHIFT_API_URL` and the exact username in `OPENSHIFT_ADMIN_USER`. Every clone needs its own file. Keep the existing login unchanged between checks and commands. From the root, run the following in the same shell as the intended operation.
+Before live work, the operator configures this checkout’s ignored `.env` from [env.example](../env.example) and selects the intended login outside the agent. Set the complete API server URL in `OPENSHIFT_API_URL` and the exact username in `OPENSHIFT_ADMIN_USER`. Every checkout needs its own file. Keep the existing login unchanged between checks and commands. From the root, run the following in the same shell as the intended operation.
 
 ```bash
 source deployment/lib/guard.sh && load_env && check_oc_logged_in

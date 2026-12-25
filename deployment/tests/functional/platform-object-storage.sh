@@ -37,5 +37,5 @@ test_platform_object_storage() {
     expect 204 "The object is deleted" --config "$work/s3" --request DELETE
     remove
     report PASS "Removed the test bucket"
-    finish
+    completed
 }

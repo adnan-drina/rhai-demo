@@ -8,13 +8,6 @@ metadata:
     # After DSCInitialization. Argo CD waits until every component is ready before it continues.
     argocd.argoproj.io/sync-wave: "1"
     argocd.argoproj.io/sync-options: Prune=false,Delete=false
-    # Its components bring these APIs, and later stages use them.
-    rhai-demo/required-apis: >-
-      llminferenceservices.serving.kserve.io
-      mlflows.mlflow.opendatahub.io
-      modelregistries.modelregistry.opendatahub.io
-      evalhubs.trustyai.opendatahub.io
-      odhdashboardconfigs.opendatahub.io
 spec:
   components:
     dashboard:

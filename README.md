@@ -109,13 +109,13 @@ The mandatory baseline, generative AI scope, MaaS-only model access and single-o
 
 Choose the solutions you need on top of [Enterprise AI Platform](gitops/platform/README.md). The options are [AI Development Platform](gitops/solutions/ai-appdev/README.md), [Enterprise Data](gitops/solutions/ai-data/README.md), [Agentic AI](gitops/solutions/ai-agents/README.md) and [AI Ops](gitops/solutions/ai-ops/README.md).
 
-Each GitOps component is declarative and keeps everything it needs in one directory: its guide, the installation of its Operator and the configuration of the product. No scripts are mixed with the manifests. An Argo CD ApplicationSet creates the Applications, and Kustomize overlays select the components of each deployment stage. Dependencies between components determine the stages.
+Each GitOps component is declarative and keeps everything it needs in one directory: its guide, the installation of its Operator and the configuration of the product. No scripts are mixed with the manifests. An Argo CD ApplicationSet creates the Applications, and Kustomize overlays select the components of each deployment stage. The stages express the order that the components need.
 
 See the [project charter](PROJECT.md) for decision authority and [agent instructions](AGENTS.md) for working in this repository.
 
 ## Contributing
 
-Start with the [engineering and lifecycle guide](CONTRIBUTING.md), including the offline checks and Red Hat support references. See [the agent harness](.agents/README.md) for tool setup and [the backlog](BACKLOG.md) for known gaps.
+Start with the [engineering and lifecycle guide](CONTRIBUTING.md), including the validation steps and Red Hat support references. See [the agent harness](.agents/README.md) for tool setup and [the backlog](BACKLOG.md) for known gaps.
 
 ## Red Hat perspectives
 

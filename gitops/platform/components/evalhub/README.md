@@ -2,7 +2,7 @@
 
 EvalHub runs benchmarks and standard evaluations as jobs and records the results in MLflow.
 
-> **Status, 2026-12-24** — Written and checked offline. Not deployed. No live evidence yet.
+> **Status, 2026-12-25** — Deployed on the reference cluster. EvalHub is ready with its tools and collections and prepared the evaluation project. No benchmark has run yet.
 
 ## Architecture
 
@@ -70,7 +70,7 @@ An interrupted deployment continues with the same command. Without its database 
 
 | Setting | Red Hat source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
-| Service | [TrustyAI Operator, 3.6](https://github.com/red-hat-data-services/trustyai-service-operator/tree/rhoai-3.6) | `trustyai.opendatahub.io/v1` with PostgreSQL and separate projects in [evalhub.yaml](instance/evalhub.yaml). | Compare with the installed API before the first sync. | Pending |
+| Service | [TrustyAI Operator, 3.6](https://github.com/red-hat-data-services/trustyai-service-operator/tree/rhoai-3.6) | `trustyai.opendatahub.io/v1` with PostgreSQL and separate projects in [evalhub.yaml](instance/evalhub.yaml). | Live, 2026-12-25. The service is ready with its database. | Aligned |
 | Jobs | [EvalHub API, 3.6](https://github.com/red-hat-data-services/eval-hub/blob/rhoai-3.6/docs/openapi.yaml) | The label `evalhub.trustyai.opendatahub.io/tenant` prepares a project. Each request names it in the `X-Tenant` header. | Run a benchmark as `ai-developer` and see a refusal in another project. | Pending |
 | Tracking | [MLflow](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-install_and_configure_mlflow) | Results go to the workspace of the evaluation project. | Find a run with its metrics. | Pending |
 

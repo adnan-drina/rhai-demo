@@ -80,7 +80,9 @@ Each active ADR describes the current owner-approved decision on one subject. Gi
 
 **[Prefer supported native capabilities](docs/decisions/0024-prefer-supported-native-capabilities.md).** An experienced OpenShift administrator should recognize how this project works. Start with Red Hat recommendations, then native product capabilities, then established community practices. Build something of our own only for a requirement that these cannot meet, and reconsider it at every upgrade.
 
-**[Governance serves delivery](docs/decisions/0018-pragmatic-engineering-and-lightweight-governance.md).** Choose the simplest approach that meets the requirement. Keep decisions separate from implementation. Add rules, tools or abstractions only for demonstrated needs or material risks. Avoid duplication and propose retiring controls that no longer earn their upkeep. Validate in proportion to risk and reuse evidence that still applies. Preserve owner authority, security and Red Hat alignment.
+**[Governance serves delivery](docs/decisions/0018-pragmatic-engineering-and-lightweight-governance.md).** Choose the simplest approach that meets the requirement. Keep decisions separate from implementation. Add rules, tools or abstractions only for demonstrated needs or material risks. Avoid duplication and propose retiring controls that no longer earn their upkeep. Preserve owner authority, security and Red Hat alignment.
+
+**[Validate on the real products](docs/decisions/0018-pragmatic-engineering-and-lightweight-governance.md).** Validate Red Hat products using official product documentation and actual product deployments. Do not build or maintain project-specific simulations of product behavior. Keep verification proportional to the needs of a demonstration environment.
 
 Before adding complexity, ask “Does this improve the demo, make it more reliable to operate or reduce future maintenance?”
 
@@ -99,7 +101,7 @@ The **project owner** is the human responsible for this repository. Only the own
 | Create temporary branches and commit validated local changes within scope | Merge into `main`, push to GitHub, create or publish release tags |
 | Implement an approved capability, fix a bug or refactor within its boundary | Change scope, a principle, the boundary of the Platform or a solution, or resource ownership |
 | Use an existing dependency or compose already approved capabilities | Add a solution, a dependency between solutions, a platform component or a technology |
-| Improve walkthroughs, tests and validation without changing requirements | Change a trust boundary, weaken a control or introduce an exception |
+| Improve walkthroughs, live checks and functional tests without changing requirements | Change a trust boundary, weaken a control or introduce an exception |
 | Assess an upgrade and report compatibility and recovery options | Change the release catalog, product versions, channels or automatic update behavior |
 | Review a design and propose alternatives in conversation | Change this charter, Platform architecture, decision records, agent rules, skills or enforcement mechanisms |
 
@@ -116,7 +118,7 @@ See [AGENTS.md](AGENTS.md) for the local check. The local Git hook compares stag
 
 Run `python3 .agents/tools/check-governance.py` at the repository root before acceptance.
 
-- **Full review** for the founding baseline, a fresh clone or a missing, invalid or untrusted baseline. Review every protected file, including the checker and untracked files. Use `--full-review` if you doubt the baseline. Verify removals against trusted history where available.
+- **Full review** for the founding baseline, a new checkout or a missing, invalid or untrusted baseline. Review every protected file, including the checker and untracked files. Use `--full-review` if you doubt the baseline. Verify removals against trusted history where available.
 - **Incremental review** for later updates with a trusted baseline. Review the content and impact of every added, modified and removed protected file listed by the checker. Inspect staged and unstaged changes and read new files directly. The baseline stores hashes. Use the last accepted Git contents for comparison. If you cannot establish what changed, repeat the full review.
 
 Only the owner runs the following command after reviewing the exact working copy. It records the entire protected set and installs the local hook.

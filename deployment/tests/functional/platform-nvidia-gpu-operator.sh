@@ -19,5 +19,5 @@ test_platform_nvidia_gpu_operator() {
         stop FAIL "The metrics exporter of this node did not answer" "Inspect: oc get pods -n $NS -o wide"
     grep -qE '^DCGM_FI_DEV_GPU_UTIL[A-Z_]*\{.*modelName="NVIDIA ' "$work/metrics" || stop FAIL "The exporter reports no utilization for an NVIDIA GPU" "Inspect the log of $exporter in $NS."
     report PASS "The exporter reports the utilization of this GPU"
-    finish
+    completed
 }

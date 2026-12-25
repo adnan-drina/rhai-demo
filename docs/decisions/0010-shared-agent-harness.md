@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-24. The owner approved a single `AGENTS.md` for the repository, and leaving validation levels and commands to CONTRIBUTING.md.
+**Last amended** — 2026-12-25. The owner approved a single `AGENTS.md` for the repository, and reducing the checks to light ones without test suites.
 
 ## Context
 
@@ -30,12 +30,10 @@ Another instruction file for agents in this project needs explicit owner approva
 
 Check objective rules automatically. Leave architecture to human review.
 
-Validate offline in proportion to the scope and risk of a change. [CONTRIBUTING.md](../../CONTRIBUTING.md#validation-levels) defines the levels. Live validation is separate. No level replaces release validation, the cluster guard, ownership checks, the lifecycle review or owner approval.
+One command runs the light checks of the files in Git: structure, links, syntax, rendering and governance. They say nothing about how a product behaves. [ADR 0018](0018-pragmatic-engineering-and-lightweight-governance.md) says how that is validated. No check replaces the cluster guard, the lifecycle review or owner approval.
 
 ## Consequences
 
-Every regression scenario stays reachable from the most complete level. Extend the existing suites instead of adding a framework.
-
-New rules, skills, hooks and tool wiring require the project owner’s approval under [0007](0007-architectural-authority.md). Test the shared implementation and its wiring. A tool without hook support still follows the same review and cluster safety procedures.
+New rules, skills, hooks and tool wiring require the project owner’s approval under [0007](0007-architectural-authority.md). Try a changed hook or check once with an accepted and a refused example. A tool without hook support still follows the same review and cluster safety procedures.
 
 [Current decisions and approval process](../../PROJECT.md)

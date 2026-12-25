@@ -9,6 +9,3 @@ MARKER=rhai-demo-bootstrap
 PACKAGE=openshift-gitops-operator
 OPERATOR_NS=openshift-gitops-operator
 PLUGIN=gitops-plugin
-
-instance_phase() { read_resource ArgoCD.v1beta1.argoproj.io "$INSTANCE_NS" "$INSTANCE_NS" | jq -r '.status.phase // "absent"'; }
-instance_available() { [[ $(instance_phase) == Available ]]; }

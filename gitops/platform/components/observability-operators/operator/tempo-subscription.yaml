@@ -3,10 +3,6 @@ kind: Subscription
 metadata:
   name: tempo-product
   namespace: openshift-tempo-operator
-  annotations:
-    # The platform needs these APIs. Validation notices if a later build no longer brings one.
-    rhai-demo/required-apis: >-
-      tempomonolithics.tempo.grafana.com
 spec:
   name: tempo-product
   source: redhat-operators

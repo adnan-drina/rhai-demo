@@ -32,7 +32,7 @@ test_bootstrap() {
         gone() { [[ $(application) == null && $(read_resource Namespace "$APP") == null ]]; }
         wait_for gone || stop PENDING "The test resources are still being removed" "Inspect: oc get applications.argoproj.io $APP -n $INSTANCE_NS"
         report PASS "The test Application, namespace and ConfigMap are gone"
-        finish
+        completed
     fi
 
     # A namespace of this name without the test Application belongs to someone else.
@@ -81,5 +81,5 @@ test_bootstrap() {
     else
         report FAIL "Argo CD did not revert a manual change" "Check the Application’s sync policy and events."
     fi
-    finish
+    completed
 }

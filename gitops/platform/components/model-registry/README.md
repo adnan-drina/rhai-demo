@@ -2,7 +2,7 @@
 
 The Model Catalog shows which models Red Hat offers. `demo-registry` records which of them we approved, in which exact version.
 
-> **Status, 2026-12-24** — Written and checked offline. Not deployed. No live evidence yet.
+> **Status, 2026-12-25** — Deployed on the reference cluster. The Model Catalog offers the approved artifact, and `demo-registry` records it by digest. Access of both users in the dashboard is unproven.
 
 ## Architecture
 
@@ -59,9 +59,9 @@ If the registry assigns new numbers after a rebuild, deploy the stage of each mo
 
 | Setting | Red Hat source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
-| Registry | [Model registry API, 3.6](https://github.com/red-hat-data-services/model-registry-operator/tree/rhoai-3.6) | `v1beta1` with an external PostgreSQL database in [registry.yaml](instance/registry.yaml). | Compare with the installed API before the first sync. | Pending |
+| Registry | [Model registry API, 3.6](https://github.com/red-hat-data-services/model-registry-operator/tree/rhoai-3.6) | `v1beta1` with an external PostgreSQL database in [registry.yaml](instance/registry.yaml). | Live, 2026-12-25. The registry is available and answers. | Aligned |
 | Access | [Model registry Operator, 3.6](https://github.com/red-hat-data-services/model-registry-operator/tree/rhoai-3.6) | The Operator creates the role `registry-user-demo-registry`. We bind it to `rhods-admins` only. | Test both demo users in the dashboard. | Pending |
-| Catalog | [Model Catalog API, 3.6](https://github.com/red-hat-data-services/model-registry/blob/rhoai-3.6/api/openapi/catalog.yaml) | Red Hat’s default sources. | Find the approved artifact before registration. | Pending |
+| Catalog | [Model Catalog API, 3.6](https://github.com/red-hat-data-services/model-registry/blob/rhoai-3.6/api/openapi/catalog.yaml) | Red Hat’s default sources. | Live, 2026-12-25. The catalog offers exactly the approved digest. | Aligned |
 
 ## Limitations
 

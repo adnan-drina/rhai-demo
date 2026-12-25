@@ -20,6 +20,6 @@ An active architecture decision record (ADR) describes the current approved deci
 
 ## Consequences
 
-Routine work within the approved design can proceed independently. Git preserves earlier wording and rationale. The [harness](0010-shared-agent-harness.md) compares the records with the index. Follow the [owner review process](../../PROJECT.md#changing-a-decision) for every creation, amendment or retirement. Approval of a decision and acceptance of the protected baseline are separate actions. If approval is missing or concurrent work conflicts, stop the affected work and present the decision to the owner.
+Routine work within the approved design can proceed independently. Git preserves earlier wording and rationale. The [harness](0010-shared-agent-harness.md) checks that the index lists every record. Follow the [owner review process](../../PROJECT.md#changing-a-decision) for every creation, amendment or retirement. Approval of a decision and acceptance of the protected baseline are separate actions. If approval is missing or concurrent work conflicts, stop the affected work and present the decision to the owner.
 
 [Current decisions and approval process](../../PROJECT.md)

@@ -1,88 +1,75 @@
 #!/usr/bin/env bash
 # Check deployed components. deploy.sh calls it for the commands validate and test. See deployment/README.md.
-# Arguments: <validate|test> <stage directory> | --component <ID>... [--deployed] [--revision <release or commit SHA>] [--continued [--tested <subject>]]
-#   validate           Read-only. Is everything ready?
-#   test               When everything is ready, also run the functional tests. They write and remove their own test data.
-#                      Only a complete profile, solution or demo can be validated. For any other target it says what passed.
-#                      A solution or demo includes the complete Platform, which it builds on.
-#   <stage directory>  Its ApplicationSet and every component of this stage and the earlier ones. --component checks only the named ones.
-#   --deployed         Accept paused GPU capacity. This shows that the configuration is applied, not that the stage is ready.
-#   --revision         Expect this release or this temporary pin instead of main.
-#   --continued        Only for apply-stages.sh: the same command has already checked the files in Git, and for test it has just shown with validate that
-#                      everything is ready. Neither is repeated.
-#   --tested           Only for apply-stages.sh: the functional tests of this subject passed earlier in the same command, and nothing of it changed since.
+# Arguments: <validate|test> <stage directory> | --component <ID>... [--deployed] [--revision <release or commit SHA>]
+#   validate    Read-only. Is everything ready?
+#   test        When everything is ready, also run the functional tests and list which ones ran. They write and remove their own test data.
+#   --deployed  Accept paused GPU capacity. This shows that the configuration is applied, not that anyone can use it.
+#   --revision  Expect this release or this temporary pin instead of main.
 # Exit codes: 0 passed, 1 failed, 2 pending.
 set -euo pipefail
 # shellcheck source=../lib/gitops.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/gitops.sh"
 begin
 
-selection="" directory="" mode="" functional="" wanted="" continued="" tested=""
+stage="" ids="" mode="" functional="" wanted=""
 case "${1:-}" in validate) ;; test) functional=true ;; *) bad_usage ;; esac
 shift
 while (($#)); do
     case "$1" in
-        --deployed) mode=$1; shift ;;
-        --continued) continued=true; shift ;;
-        --tested) tested=${2:-}; shift 2 || bad_usage ;;
-        --component) [[ ${2:-} =~ ^[a-z0-9-]+$ ]] || bad_usage; selection="$selection $2"; shift 2 ;;
-        --revision) valid_revision "${2:-}" || bad_usage; wanted=$2; shift 2 ;;
+        --deployed) mode=$1 ;;
+        --component) ids="$ids ${2:?}"; shift ;;
+        --revision) wanted=${2:-}; valid_revision "$wanted" || bad_usage; shift ;;
         -*) bad_usage ;;
-        *) [[ -z $directory ]] || bad_usage; directory=$1; shift ;;
+        *) [[ -z $stage ]] || bad_usage; stage=$(stage_directory "$1") || bad_usage ;;
     esac
+    shift
 done
-if [[ (-z $selection && -z $directory) || (-n $selection && -n $directory) || (-n $mode && -n $functional) || (-n $continued && -z $directory) || (-n $tested && -z $continued) ]]; then bad_usage; fi
-stage="" whole="" subject="the named components"
-if [[ -n $directory ]]; then stage=$(stage_directory "$directory") || stop FAIL "$directory is not a stage" "See: ./deployment/deploy.sh help"; subject=${stage##*/}; fi
+if [[ (-z $ids && -z $stage) || (-n $ids && -n $stage) || (-n $mode && -n $functional) ]]; then bad_usage; fi
 
-echo "Validate ·${stage:+ ${stage##*/}}$selection${functional:+ · with functional tests}${mode:+ · deployment only}"
-[[ -n $continued ]] || check_git
-for id in $selection; do component "$id" >/dev/null || stop FAIL "$id does not exist" "Name a component that a stage in Git deploys."; done
+echo "Validate ·${stage:+ ${stage##*/}}$ids${functional:+ · with functional tests}${mode:+ · deployment only}"
 guard
-intend "$wanted"
+follow "$wanted"
+check_published INFO
+# Components are judged as the cluster is configured, because a later stage can have given one another configuration.
+if [[ -z $stage ]]; then
+    stages=("$root"/gitops/platform/argocd/overlays/*)
+    STAGE=${stages[${#stages[@]} - 1]#"$root"/}
+else STAGE=$stage; fi
+present=$(deployed_stage "$STAGE") || stop PENDING "The ApplicationSet could not be read" "Resolve access, then rerun."
+if [[ $present == unknown ]]; then report FAIL "The cluster has components that no stage in Git deploys" "Compare: ./deployment/deploy.sh status"
+elif [[ -n $present && (-z $stage || $present > $stage) ]]; then STAGE=$present; fi
+export STAGE
+[[ -n $ids ]] || ids=$(components "$stage" | jq -r .name)
+for id in $ids; do component_path "$id" >/dev/null || stop FAIL "$id is not deployed by ${STAGE##*/}" "Name a component of a deployed stage. See: ./deployment/deploy.sh status"; done
+
 if [[ -n $stage ]]; then
-    use_stage "$stage"
-    selection=$(generated "$stage" | jq -r .name)
-    whole=$(validates "$stage")
-else
-    deployed=$(deployed_stages) || stop PENDING "The ApplicationSets could not be read" "Resolve access, then rerun."
-    # shellcheck disable=SC2086
-    use_stage $deployed
+    name=$(set_name "$stage")
+    if live_set "$name" | jq -e --arg revision "$revision" '.spec.template.spec.source.targetRevision == $revision and all(.status.conditions[]?; .type != "ErrorOccurred" or .status != "True")' >/dev/null; then
+        report PASS "The ApplicationSet $name follows ${revision#refs/heads/} without an error"
+    else report FAIL "The ApplicationSet $name does not follow ${revision#refs/heads/} or reports an error" "Inspect: oc describe applicationset $name -n $INSTANCE_NS"; fi
 fi
-# shellcheck disable=SC2086
-[[ -z $functional || -n $(with_test $selection) ]] || stop FAIL "No functional test covers this target, so nothing was tested" "Check whether it is ready with the command validate."
-# A result says something about the published commit only if this checkout judges with the same files. While someone works on one component, a note is enough.
-# shellcheck disable=SC2086
-if [[ -z $expected ]]; then :
-elif [[ -z $stage ]]; then check_inputs INFO "" $selection
-elif has_commit "$expected"; then check_inputs FAIL "$stage" $selection
-else report PENDING "This checkout does not have commit ${expected:0:12}" "Run: git fetch origin. Then review what changed."; fi
-# shellcheck disable=SC2086
-outside=$(outside_platform $selection)
-if [[ -z $continued || -z $functional ]]; then
+for id in $ids; do
+    echo "$id"
     # shellcheck disable=SC2086
-    [[ -z $outside ]] || check_platform $mode
-    [[ -z $stage ]] || check_set "$stage"
-    for id in $selection; do
-        echo "$id"
-        # shellcheck disable=SC2086
-        check_component "$id" $mode
-    done
-fi
-((failed + pending == 0)) || finish
+    check_component "$id" $mode
+done
+((failed + pending == 0)) || { [[ -z $functional ]] || report INFO "No functional test ran, because not everything is ready"; finish; }
 if [[ -n $functional ]]; then
-    # shellcheck disable=SC2046
-    [[ -z $outside || $tested == "$WHOLE_PLATFORM" ]] || functional_tests "the Platform" $(platform_components)
-    # shellcheck disable=SC2086
-    functional_tests "${whole:-$subject}" $selection
-    ((failed + pending == 0)) || finish
-    if [[ -n $whole ]]; then report PASS "Validated: the functional tests of $whole pass"; else
-        report PASS "The functional tests of $subject pass"
-        report INFO "This validates no profile or solution, because it covers only a part"
-    fi
-elif [[ -n $mode ]]; then report PASS "Deployed. This does not show that $subject can be used, because paused GPU capacity is accepted"
-else
-    report PASS "Ready: every check of $subject passes"
-    report INFO "No functional test ran, so this does not show that users get what they need" "Run: ./deployment/deploy.sh test <target>"
-fi
+    succeeded="" unsuccessful="" unfinished="" without=""
+    for id in $ids; do
+        if ! has_step test "$id"; then without="$without $id"; continue; fi
+        echo "$id · functional test"
+        before="$failed $pending"
+        count_step test "$id"
+        case "$failed $pending" in "$before") succeeded="$succeeded $id" ;; "${before% *} "*) unfinished="$unfinished $id" ;; *) unsuccessful="$unsuccessful $id" ;; esac
+    done
+    echo "Functional tests"
+    [[ -z $succeeded ]] || report PASS "Ran and passed:$succeeded"
+    [[ -z $unsuccessful ]] || report FAIL "Ran and failed:$unsuccessful"
+    [[ -z $unfinished ]] || report PENDING "Started but not completed:$unfinished"
+    [[ -z $without ]] || report INFO "Nothing ran, because there is no test:$without"
+    [[ -n $succeeded$unsuccessful$unfinished ]] || stop FAIL "No functional test covers this target, so nothing was tested" "See deployment/tests/functional/."
+    report INFO "This accepts no profile. A person compares these results with its mandatory tests in gitops/platform/ARCHITECTURE.md"
+elif [[ -n $mode ]]; then report PASS "Deployed. Paused GPU capacity is accepted, so this does not show that it can be used"
+else report PASS "Ready. No functional test ran, so this does not show that users get what they need"; fi
 finish

@@ -34,8 +34,6 @@ def git(*args):
 
 
 PLATFORM_ARCH = "gitops/platform/ARCHITECTURE.md"
-# Where the last accepted baseline has it (ADR 0021).
-PREVIOUS_ARCH = "gitops/01-enterprise-ai-platform/ARCHITECTURE.md"
 
 
 def snapshot(staged):
@@ -87,10 +85,8 @@ def review(current, baseline, full):
         require_review("Missing or invalid local governance baseline. Full owner review required.\n"
                        + "\n".join(sorted(current)))
 
-    # Recognize the location right before this one, and only in the accepted snapshot, so the
-    # owner can review the move incrementally. A baseline without either gets a full review.
-    full = full or "versions.yaml" not in approved or not (
-        {PLATFORM_ARCH, PREVIOUS_ARCH} & approved.keys())
+    # A baseline without these files gets a full review.
+    full = full or not {"versions.yaml", PLATFORM_ARCH} <= approved.keys()
     if current == approved and not full:
         print(f"Governance check passed for {len(current)} protected files.")
         return

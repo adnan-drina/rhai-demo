@@ -2,7 +2,7 @@
 
 Prepares one GPU machine for private models: `g7e.2xlarge` with one NVIDIA RTX PRO 6000 (96 GB). Preparing it costs nothing. AWS bills it only while it runs.
 
-> **Status, 2026-12-25** — Deployed on the reference cluster with zero machines in each zone. No GPU worker has run yet.
+> **Status, 2026-12-25** — Deployed on the reference cluster. The first GPU machine was ready within two minutes and offered its GPU after six. Pausing it is described [below](#operations).
 
 ## Architecture
 
@@ -71,9 +71,9 @@ GPU capacity is mandatory. AWS is the initial example. Platform manages model ha
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
-| Machine selection | [AWS GPU nodes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/optimize-nvidia_gpu_aws_adding_a_gpu_node) | Use a cluster-specific compute MachineSet as the reference. Check accelerator support, availability zone and cloud quota. | Compare the intended instance type and placement with provisioned machines. | Pending |
+| Machine selection | [AWS GPU nodes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/optimize-nvidia_gpu_aws_adding_a_gpu_node) | Use a cluster-specific compute MachineSet as the reference. Check accelerator support, availability zone and cloud quota. | Live, 2026-12-25. One `g7e.2xlarge` runs in the zone that was named. | Aligned |
 | Instance type | [NVIDIA on AWS](https://docs.nvidia.com/datacenter/cloud-native/openshift/latest/index.html) | **Deviation GPU-1.** NVIDIA’s page on OpenShift on AWS does not name `g7e` or the RTX PRO 6000. | Detect the GPU, then run the model. | Deviation |
-| Capacity | [Create a compute MachineSet](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/deploy-shared_machineset_creating_aws) | Keep cluster-specific infrastructure values in the environment configuration. | Compare desired, current, ready and available counts. Confirm worker nodes are Ready before checking the GPU driver. | Pending |
+| Capacity | [Create a compute MachineSet](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/deploy-shared_machineset_creating_aws) | Keep cluster-specific infrastructure values in the environment configuration. | Live, 2026-12-25. The MachineSet reached one ready machine, and its node became Ready. | Aligned |
 
 ## Limitations
 

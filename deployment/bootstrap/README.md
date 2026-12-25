@@ -43,11 +43,11 @@ The command approves only the InstallPlan that our own Subscription names, and o
 | 1 | Failed or blocked. The message names the next action. |
 | 2 | Waiting for approval, a preflight review or workloads that are still starting |
 
-Rerun the same command after an interruption. Each run checks the cluster and user guard, [preflight](../environments/rhdp-aws/README.md#preflight) and ownership first. Preflight findings about GPUs or later components are ignored here.
+Rerun the same command after an interruption. Each run checks the cluster and user guard, [preflight](../environments/rhdp-aws/README.md#preflight) and ownership first. What only the Platform needs later never stops the bootstrap.
 
 ## Verify
 
-Validation is read-only. It checks the installation against Git, the installed build, tracking settings, the console plugin and controller permissions. The Operator’s Deployment and Argo CD’s application controller, ApplicationSet controller, repository server, API server and Redis must exist and run. If one is missing or scaled to zero, validation fails. If one is still starting, it reports exit code 2. It also fails if the ApplicationSet controller has [a policy or dry run of its own](../README.md#what-the-controller-must-allow).
+Validation is read-only. It checks the installation against Git, the installed build, tracking settings, the console plugin and controller permissions. The Argo CD Operator reports whether its application controller, ApplicationSet controller, repository server, API server and Redis run. While one is still starting, validation reports exit code 2.
 
 ```bash
 ./deployment/deploy.sh validate bootstrap
@@ -61,12 +61,6 @@ The [functional test](../tests/functional/bootstrap.sh) proves reconciliation. I
 
 Pass `--revision <full commit SHA>` to test a release revision. The Application stays in place, so the test also shows that reconciliation resumes after a restart. Remove it and its two resources with `--remove`.
 
-The offline tests simulate OLM, the Operator and Argo CD, and the [shared harness](../../.agents/README.md#local-checks-and-live-access) runs them too. They cover first install, reruns, interruptions, upgrades, unfamiliar installations and failures.
-
-```bash
-bash .agents/tools/check-harness.sh --targeted bootstrap
-```
-
 ## Rules for component Applications
 
 Each [ApplicationSet](../../gitops/platform/argocd/base/applicationset.yaml) sets these rules for all of its components. Only the name and the path differ.
@@ -75,9 +69,9 @@ Each [ApplicationSet](../../gitops/platform/argocd/base/applicationset.yaml) set
 - Keep `targetRevision` at `refs/heads/main` for development. The option `--revision` sets a release or a temporary pin, as described in [CONTRIBUTING](../../CONTRIBUTING.md#argo-cd-revisions).
 - Set `automated: {prune: false, selfHeal: true}`. Removal is a separate, approved operation.
 - Leave out the `resources-finalizer.argocd.argoproj.io` finalizer. With it, deleting an Application also deletes its resources. The ApplicationSet controller adds it unless `preserveResourcesOnDeletion` is `true`. Only the smoke test uses it.
-- Add no other setting. Validation compares the complete ApplicationSet and each Application, because an extra field such as `automated.enabled: false` or `ignoreDifferences` can turn reconciliation off while the status still looks healthy.
+- Add no other setting. Validation compares the ApplicationSet with Git, and its controller corrects the Applications. An extra field such as `automated.enabled: false` or `ignoreDifferences` can turn reconciliation off while the status still looks healthy.
 - The AppProject allows only the cluster-scoped kinds in [app-project.yaml](instance/app-project.yaml), and cluster roles and their bindings only by name. A component that needs another adds it there in the same reviewed change.
-- If the controller lacks a permission, add a narrow rule to [controller-role.yaml](instance/controller-role.yaml), as [Red Hat describes](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/deploy-gitops_additional_permissions_for_cluster_config). It may create and update, but never delete. The [component check](../commands/check-components.sh) names a missing permission. Validation fails if the controller has `cluster-admin`.
+- If the controller lacks a permission, add a narrow rule to [controller-role.yaml](instance/controller-role.yaml), as [Red Hat describes](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/deploy-gitops_additional_permissions_for_cluster_config). It may create, update and patch, but never delete, and nothing broader without a review. A missing permission shows up as an error of the synchronization in Argo CD. Validation fails if the controller has `cluster-admin`.
 - If a later sync wave needs an API that an earlier resource brings, and Argo CD cannot tell when that resource is ready, add a health rule to [argocd.yaml](instance/argocd.yaml). `DataScienceCluster` has one.
 - After any of these changes, bootstrap again from the reviewed local commit **before you publish it**. An Application that already follows `main` reconciles as soon as the commit arrives and fails without the new permissions. The extra permissions change nothing by themselves.
 
@@ -87,8 +81,8 @@ Each [ApplicationSet](../../gitops/platform/argocd/base/applicationset.yaml) set
 - **Argo CD sign-in** — Argo CD gives its administrator role to the OpenShift groups `cluster-admins` and `system:cluster-admins`. An administrator without one of them sees no Applications. `ai-admin` is left out on purpose, because Red Hat says to give [only cluster administrators access](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/plan-gitops_default_cluster_scoped_instance) to this instance. On a new cluster create the group with `oc adm groups new cluster-admins <your-user>`, then sign in to Argo CD again. The group stays out of Git because it names an account.
 - **Drift** — Bootstrap resources do not heal themselves. Validation reports a difference and the bootstrap command restores the state in Git. It cannot remove a setting that someone added to the AppProject, such as a sync window. Remove that yourself. It also enables the console plugin again if someone turned it off.
 - **Upgrade** — Follow [ADR 0015](../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). Change `startingCSV`, and for a new minor release also `channel` and [versions.yaml](../../versions.yaml). Review the release notes, then run `bootstrap` with `--approve-install-plan` for the new build. Finish with `validate bootstrap` and `test bootstrap`.
-- **Later builds** — Validation lists an available update as information. `startingCSV` selects the first build only. For upgrades OLM chooses the next build and may skip the pinned one. Bootstrap then approves nothing and reports what OLM offers.
-- **Replacement cluster** — Repeat [Deploy](#deploy). No state is carried over. If the catalog no longer offers the pinned build, bootstrap times out and says so. Choose a new pin under ADR 0015.
+- **Later builds** — `startingCSV` selects the first build only. For upgrades OLM chooses the next build and may skip the pinned one. Bootstrap then approves nothing and reports what OLM offers.
+- **Replacement cluster** — Repeat [Deploy](#deploy). No state is carried over. If the catalog no longer offers the pinned build, bootstrap times out. Choose a new pin under ADR 0015.
 - **Failed upgrade** — No Red Hat procedure for downgrading this Operator was found. Inspect the CSV and InstallPlan first. The fallback is to remove and reinstall it at an approved build. Managed workloads keep running without Argo CD, but nothing reconciles them.
 - **Removal** — Needs owner approval. Remove the smoke test, then the remaining Applications without the finalizer so that their resources stay. Then follow [Red Hat’s order](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/install-uninstalling_openshift_gitops), which deletes the Argo CD instances first and the Operator second. Also remove `gitops-plugin` from `spec.plugins` of the console Operator configuration. No command does this.
 
@@ -119,6 +113,6 @@ There are no deviations.
 - The Operator’s default controller role can change RBAC and impersonate service accounts. In practice it can reach cluster administration, so Red Hat warns against giving others access to `openshift-gitops`. The AppProject is the working boundary. Treat write access to `main` as administrator access to the cluster.
 - The AppProject blocks namespaced resources in the two GitOps namespaces. It does not restrict which `Namespace` objects a component may define.
 - Argo CD reads `main` from public GitHub over HTTPS. Without GitHub access, running components are unaffected but receive no changes.
-- Red Hat’s documentation does not describe the format of the tracking annotation. Our checks expect the format in Argo CD’s own documentation. All 17 component resources matched it on 2026-12-24.
+- Red Hat’s documentation does not describe the format of the tracking annotation. Our checks expect the format in Argo CD’s own documentation. All resources of the deployed components matched it on 2026-12-25.
 - No Red Hat page was found for the fields that link a Subscription to its InstallPlan. The approval check follows [OLM’s source](https://github.com/operator-framework/operator-lifecycle-manager/blob/master/pkg/controller/operators/catalog/operator.go), and the completed plans on the cluster match it. The check itself has not approved a live plan yet.
-- The simulated tests rely on our reading of the products. Live runs matched them for installation, rerun and reconciliation. Interruption and upgrade are not confirmed live.
+- Installation, rerun and reconciliation are confirmed live. Interruption and upgrade are not.

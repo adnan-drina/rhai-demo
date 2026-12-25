@@ -2,7 +2,7 @@
 
 Everything a private model needs before it can run: a serving runtime, a GPU hardware profile and an authenticated way in.
 
-> **Status, 2026-12-24** — Written and checked offline. Not deployed. No live evidence yet.
+> **Status, 2026-12-25** — Deployed on the reference cluster. The gateway enforces authentication, and the first private model uses the GPU profile’s queue.
 
 ## Architecture
 
@@ -59,7 +59,7 @@ An interrupted deployment continues with the same command. Nothing here stores d
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
 | Serving | [Distributed inference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-deploying_models_using_distributed_inference) | llm-d from the start, so the same deployment continues into Task 006. | Run the first model. | Pending |
-| Authentication | [Authentication for llm-d](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configuring_authentication_for_llmd) | OpenShift AI manages the policy on the gateway. | Live, 2026-12-24. The policy exists and is accepted, but not enforced without a route. Check that calls without a token or permission are refused. | Pending |
+| Authentication | [Authentication for llm-d](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configuring_authentication_for_llmd) | OpenShift AI manages the policy on the gateway. | Live, 2026-12-25. The policy is enforced. The [test of the model](../../models/qwen3-8-27b/README.md#verify) shows that calls without a token or permission are refused. | Aligned |
 | Hardware profile | [Hardware profiles](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-header_set_up_hardware_profiles_and_accelerators) | A profile that names a queue cannot also set a node selector or toleration. The queue’s flavor does that. | Deploy through the queue. | Pending |
 | Leader Worker Set | [Component requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-component_requirements_for_openshift_ai_self_managed) | Not needed for one GPU. See [Core](../../components/openshift-ai/README.md#product-alignment). | None until a model spans several nodes. | Pending |
 

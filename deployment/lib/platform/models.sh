@@ -143,6 +143,17 @@ validate_platform_model_registry() {
     finish
 }
 
+# Before the first model, the inference gateway enforces its authentication over TLS. A stage deployed alone does not check the earlier ones again.
+# A model that exists already is judged by the validation, because its route can be gone while the GPU is paused.
+preflight_platform_model_qwen3_8_27b() {
+    if [[ ${1:-} == --plan ]]; then report INFO "Before the first model, the inference gateway must enforce its authentication over TLS"; finish; fi
+    live=$(read_resource LLMInferenceService.v1alpha2.serving.kserve.io qwen3-8-27b private-models) || stop PENDING "The model could not be read" "Resolve access, then rerun."
+    if [[ $live != null ]]; then report INFO "The model exists already, so this is not its first deployment"; finish; fi
+    count_step validate platform-maas-operators
+    count_step validate platform-inference-services
+    finish
+}
+
 # Link the deployed model to its entry in demo-registry.
 # Side effects: sets three labels on the model. The dashboard uses them to show the deployment with its registered version.
 # They are not in Git, because the registry assigns the numbers. Changes nothing if they are right.
@@ -164,7 +175,7 @@ configure_platform_model_qwen3_8_27b() {
     finish
 }
 
-# The model’s registry link, who has access and that Kueue admitted it to the GPU quota. Its status reports none of these. Sends no request.
+# The model’s registry link, who may call it and that Kueue admitted its own pods to the GPU quota. Its status reports none of these. Sends no request.
 validate_platform_model_qwen3_8_27b() {
     NAME=qwen3-8-27b NS=private-models
     live=$(read_resource LLMInferenceService.v1alpha2.serving.kserve.io "$NAME" "$NS") || stop PENDING "The model could not be read" "Resolve access, then rerun."
@@ -176,15 +187,44 @@ validate_platform_model_qwen3_8_27b() {
         report PENDING "The registry link could not be compared with demo-registry" "Run: ./deployment/deploy.sh validate --component platform-model-registry"
     elif [[ $linked == "demo-registry $entry" ]]; then report PASS "The model is linked to its version in demo-registry"
     else report FAIL "The model is linked to another entry than its artifact has in demo-registry" "Find out what changed. Then deploy its stage again."; fi
-    # Nobody else may get this resource by name, because that permission opens the gateway.
-    others=$(read_list RoleBinding.v1.rbac.authorization.k8s.io "$NS" | jq -r '[.items[] | select(.roleRef.name | IN("qwen3-8-27b-access", "admin", "edit", "view"))
-        | .subjects[]? | "\(.kind) \(.name)" | select(IN("Group rhods-admins", "ServiceAccount model-checks") | not)] | unique | join(", ")') || others=unreadable
-    if [[ -z $others ]]; then report PASS "Only administrators and automated checks have access"; else
-        report FAIL "Others have access to the model: $others" "Remove the RoleBinding. Consumers use Models-as-a-Service."; fi
+    # Whoever may get this one resource can call the model through the gateway. OpenShift itself lists them, whatever role or binding allows it.
+    # Who may do so in every project holds a cluster-wide role. The rest got access for this project or this model.
+    who_can() { oc --request-timeout=30s adm policy who-can get llminferenceservices.serving.kserve.io "$NAME" "$@" -o json 2>"$work/error"; }
+    if who_can -n "$NS" >"$work/here" && who_can --all-namespaces >"$work/everywhere" && access=$(jq -n --slurpfile here "$work/here" --slurpfile everywhere "$work/everywhere" '
+        def callers: [(.users // [])[] | "User \(.)"] + [(.groups // [])[] | "Group \(.)"];
+        ($everywhere[0] | callers) as $cluster | ($here[0] | callers) as $all
+        | (["system:authenticated", "system:authenticated:oauth", "system:unauthenticated", "system:serviceaccounts", "system:serviceaccounts:private-models", "ai-developers"]
+            | map("Group \(.)") + ["User ai-developer"]) as $never
+        | ["Group rhods-admins", "User system:serviceaccount:private-models:model-checks"] as $ours
+        | {complete: ([$here[0], $everywhere[0]] | all(.[]; ((.users | type) == "array") and ((.groups | type) == "array") and (.evalutionError // .evaluationError // "") == "")),
+           missing: ($ours - $all | join(", ")), others: ($all - $cluster - $ours + ($never - ($never - $cluster)) | unique | join(", ")),
+           users: ($cluster | map(select(startswith("User "))) | length), groups: ($cluster | map(select(startswith("Group ")) | ltrimstr("Group ")) | join(", "))}') &&
+        [[ $(jq .complete <<<"$access") == true ]]; then
+        others=$(jq -r .others <<<"$access") missing=$(jq -r .missing <<<"$access")
+        if [[ -z $missing ]]; then report PASS "Administrators and the check account may call the model"; else report FAIL "The model does not accept: $missing" "Deploy its stage again."; fi
+        if [[ -z $others ]]; then report PASS "Nobody but administrators and the check account got access for this model or its project"; else
+            report FAIL "Others may call the model: $others" "Inspect: oc adm policy who-can get llminferenceservices.serving.kserve.io $NAME -n $NS. Remove what allows it. Consumers use Models-as-a-Service."; fi
+        report INFO "Cluster-wide roles also let $(jq -r .users <<<"$access") users and service accounts call it, and these groups: $(jq -r '.groups | if . == "" then "none" else . end' <<<"$access")"
+    else report PENDING "OpenShift could not say completely who may call the model" "Inspect: oc adm policy who-can get llminferenceservices.serving.kserve.io $NAME -n $NS"; fi
+    # The status of the model says Ready while its only pod still loads, because the Deployment may have one unavailable pod. So look at the pod too.
     # A model that waits for a GPU has no workload yet. The shared validation reports that.
     [[ $(jq -r '[.status.conditions[]? | select(.type == "Ready") | .status][0]' <<<"$live") == True ]] || finish
-    admitted=$(read_list Workload.v1beta2.kueue.x-k8s.io "$NS" | jq '[.items[] | select(.spec.queueName == "gpu" and any(.status.conditions[]?; .type == "Admitted" and .status == "True")
-        and any(.status.admission.podSetAssignments[]?; .flavors["nvidia.com/gpu"] == "nvidia-rtxpro6000"))] | length') || admitted=0
-    if ((admitted)); then report PASS "Kueue admitted the model to the GPU queue with the approved flavor"; else report PENDING "Kueue has not admitted the model" "Inspect: oc describe workloads.kueue.x-k8s.io -n $NS"; fi
+    # Kueue admits pods, and each workload names the pods that it stands for. The owners of a pod lead to the model, so no other workload counts.
+    if ! read_list Deployment.v1.apps,ReplicaSet.v1.apps,Pod "$NS" >"$work/owned" || ! read_list Workload.v1beta2.kueue.x-k8s.io "$NS" >"$work/workloads"; then
+        report PENDING "The pods of the model or their workloads could not be read" "Resolve access, then rerun."
+        finish
+    fi
+    admitted=$(jq -r --arg model "$(jq -r .metadata.uid <<<"$live")" --slurpfile workloads "$work/workloads" '
+        def of($owners): any(.metadata.ownerReferences[]?; .uid as $uid | any($owners[]; . == $uid));
+        def children($kind; $owners): [.items[] | select(.kind == $kind and of($owners))];
+        children("Pod"; [children("ReplicaSet"; [children("Deployment"; [$model])[].metadata.uid])[].metadata.uid])
+        | map(select(any(.status.conditions[]?; .type == "Ready" and .status == "True") and any(.spec.containers[]; .resources.requests["nvidia.com/gpu"] != null)) | .metadata.uid) as $pods
+        | if $pods == [] then "none" else all($pods[]; . as $pod | any($workloads[0].items[]; of([$pod]) and .spec.queueName == "gpu"
+            and any(.status.conditions[]?; .type == "Admitted" and .status == "True") and any(.status.admission.podSetAssignments[]?; .flavors["nvidia.com/gpu"] == "nvidia-rtxpro6000"))) end' "$work/owned") || admitted=none
+    case $admitted in
+        true) report PASS "Kueue admitted the pods of the model to the GPU queue with the approved flavor" ;;
+        none) report PENDING "No pod of the model is Ready on a GPU" "Inspect: oc get pods -n $NS" ;;
+        *) report PENDING "Kueue has not admitted the pods of the model" "Inspect: oc describe workloads.kueue.x-k8s.io -n $NS" ;;
+    esac
     finish
 }

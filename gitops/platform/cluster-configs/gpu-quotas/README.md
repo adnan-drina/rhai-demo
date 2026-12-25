@@ -2,7 +2,7 @@
 
 Decides which work may use the GPU and how much CPU evaluations may take, so that models and evaluations do not compete.
 
-> **Status, 2026-12-24** — Written and checked offline. Not deployed. No live evidence yet.
+> **Status, 2026-12-25** — Deployed on the reference cluster. Kueue admitted the first private model to the GPU queue. The refusal of excess work is unproven.
 
 ## Architecture
 
@@ -64,5 +64,5 @@ The [readiness gates](../../ARCHITECTURE.md#readiness-gates) require Core integr
 
 ## Limitations
 
-- Admission and the refusal of excess work need a running GPU and are unproven.
+- The refusal of work beyond the GPU quota is unproven.
 - OpenShift AI labels Kueue support for evaluation jobs a Technology Preview.

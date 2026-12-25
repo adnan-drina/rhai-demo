@@ -35,9 +35,9 @@ test_platform_observability() {
     metric "$NS" 'up == 1 and time() - timestamp(up) < 120' || stop FAIL "No current metric was returned (status $code)" "Inspect: oc get servicemonitors.monitoring.rhobs -n $NS"
     report PASS "Prometheus returned metrics from the last two minutes"
     gpus=$(read_list Node | jq '[.items[] | select(((.status.allocatable["nvidia.com/gpu"] // "0") | tonumber) > 0)] | length') || stop PENDING "Nodes could not be read" "Resolve access, then rerun."
-    if ((gpus == 0)); then report INFO "No GPU is running, so its metrics are not tested"
+    if ((gpus == 0)); then report PENDING "No GPU is running, so its metrics are not tested" "Start it with ./deployment/deploy.sh gpu resume, after approval of the cost."
     # OpenShift AI collects these itself and stores them under its own project.
     elif metric "$NS" 'DCGM_FI_DEV_GPU_UTIL'; then report PASS "Prometheus returned the utilization of the GPU"
     else report FAIL "Prometheus has no GPU utilization (status $code)" "Compare gitops/platform/components/gpu-operator-certified/instance/gpu-metrics.yaml with the metric names in the collector: oc get opentelemetrycollectors data-science-collector -n $NS -o yaml"; fi
-    finish
+    completed
 }

@@ -42,8 +42,8 @@ configure_platform_evaluation() {
 
 # EvalHub activated each selected provider and collection and prepared the evaluation project. Its own status does not say so.
 validate_platform_evaluation() {
-    missing=$(desired platform-evaluation | jq -c 'select(.kind == "EvalHub")' | compare |
-        jq -r '((.want.spec.providers - (.live.status.activeProviders // [])) + (.want.spec.collections - (.live.status.activeCollections // []))) | join(", ")') || missing=unreadable
+    missing=$(read_resource EvalHub.v1.trustyai.opendatahub.io evalhub evalhub |
+        jq -r '((.spec.providers - (.status.activeProviders // [])) + (.spec.collections - (.status.activeCollections // []))) | join(", ")') || missing=unreadable
     if [[ -z $missing ]]; then report PASS "Every selected provider and collection is active"; else
         report PENDING "Providers or collections are not active: $missing" "Inspect: oc describe evalhub evalhub -n evalhub"; fi
     # EvalHub binds its service account in every project with the tenant label.

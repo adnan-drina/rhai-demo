@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-24. The owner approved refocusing this record on the enduring contract, consolidating ADR 0005 on GitOps profiles into it, and the refinements of Task 005.1 on composition, readiness, revisions, the unified deployment interface and independently selected solutions. After the independent review it also requires the complete Platform below every solution, mandatory functional tests and published inputs.
+**Last amended** — 2026-12-25. The owner approved expressing deployment order only through the stages in Git, leaving permissions, reconciliation and API checks to the products, and requiring functional tests of a profile as a gate that a person passes.
 
 ## Context
 
@@ -14,9 +14,9 @@ Compose every deployment from independent components. This contract applies to t
 
 ### Components
 
-- **Declarative and self-contained.** Manifests, a registration and a README make a complete component. It renders on its own, every manifest in it is reachable, and it contains nothing that runs.
+- **Declarative and self-contained.** Manifests, a registration and a README make a complete component. It renders on its own and contains nothing that runs.
 - **Clear boundary.** One component has one operational responsibility and one Argo CD Application. Installing an Operator and configuring its product are separate parts, so each can have its own gate where the product needs that.
-- **Stable identity.** A globally unique ID names the Application, the entry in the dependency graph and the validation result. It never depends on a directory, sequence number, release or environment.
+- **Stable identity.** A globally unique ID names the Application and the validation result. It never depends on a directory, sequence number, release or environment.
 - **No custom script by default.** Add a step only for a requirement that native capabilities and the shared checks cannot meet. It lives [under `deployment/`](0020-repository-layout-and-component-ownership.md), and the component README justifies it. [ADR 0024](0024-prefer-supported-native-capabilities.md) applies.
 
 ### Ownership
@@ -40,7 +40,7 @@ Each module has one ApplicationSet. Kustomize overlays select its components in 
 
 ### Dependencies and readiness
 
-A protected graph is the only place that lists dependencies between components. Each prerequisite is in an earlier stage. A dependency between solutions needs [owner approval](0007-architectural-authority.md).
+The stages in Git express the order: each prerequisite of a component is in an earlier stage. The [Platform architecture](../../gitops/platform/ARCHITECTURE.md#dependency-graph) explains the dependencies to people and governs the review of a stage. Nothing executes it. A dependency between solutions needs [owner approval](0007-architectural-authority.md).
 
 | Term | Means |
 | --- | --- |
@@ -48,22 +48,22 @@ A protected graph is the only place that lists dependencies between components. 
 | **Ready** | Infrastructure, capacity and services are operational |
 | **Validated** | The intended user outcome was demonstrated |
 
-A stage starts only when the earlier ones are deployed. Paused GPU capacity does not prevent that, but it never counts as ready. Nothing of a next profile starts until the one before is ready and validated, and nothing of a solution or demo until the complete Platform is. This also holds when an existing Application is adopted and when an interrupted deployment continues. The order in which Applications are created proves none of this, and progressive syncs of ApplicationSets are a Technology Preview and not used.
+A stage starts only when the earlier ones are deployed. Paused GPU capacity does not prevent that, but it never counts as ready. The deployment command enforces this order. Nothing of a next profile starts until the one before is ready and validated, and nothing of a solution or demo until the complete Platform is. That is a gate for people: whoever starts the next profile first runs the functional tests of the one below. Progressive syncs of ApplicationSets are a Technology Preview and not used.
 
 ### Deployment and lifecycle
 
-- **Use one interface for every module.** People name the Platform, a solution, profile, stage or component, never a path. `platform` stands for the complete Platform. As long as Git cannot deploy a part of it, the command names that part and does not report completion. The commands separate reading from writing: preflight, plan, status and validation change nothing. Deployment includes configuration and readiness checks. Functional tests write test data, so they run only on request.
-- **Validated needs evidence.** The Platform architecture names the mandatory functional tests of each profile. A profile, solution or demo counts as validated only if every one of them ran and showed its result. A missing, skipped or incomplete test is never a pass, and a stage or component alone validates nothing.
-- **Plan and check before the first write.** Verify the cluster and user, prerequisites, permissions and existing owners. A person approves each Operator build, takeover, removal and GPU expenditure by name. Starting a deployment approves none of them.
+- **Use one interface for every module.** People name the Platform, a solution, profile, stage or component, never a path. `platform` stands for every stage of the Platform that Git has. The commands separate reading from writing: preflight, plan, status and validation change nothing. Deployment includes configuration and readiness checks. Functional tests write test data, so they run only on request.
+- **Validated needs evidence.** The Platform architecture names the mandatory functional tests of each profile. A profile, solution or demo counts as validated only if every one of them ran and showed its result. A missing, skipped or incomplete test is never a pass.
+- **Plan and check before the first write.** Verify the cluster and user, prerequisites and existing owners. A person approves each Operator build, takeover, removal and GPU expenditure by name. Starting a deployment approves none of them.
 - **Deploy idempotently.** An interrupted deployment continues with the same command.
-- **Follow one intended revision.** The ApplicationSet and every selected Application must target it and must have reconciled its commit. Mixed revisions never pass. Everything that decides about a deployment, including new files and the automation, must match that commit. Only a read-only plan accepts unpublished work. A solution follows the same revision as the Platform below it. [ADR 0017](0017-git-workflow-and-demo-releases.md) distinguishes a release from a temporary pin.
-- **Validation is mandatory. Automation for one component is exceptional.** Checks are read-only, and a state that they do not know is never a pass. They verify the APIs that the platform requires, independently of what an installed build declares. Functional tests demonstrate user outcomes separately.
+- **Follow one intended revision.** The ApplicationSet and every selected Application must target it and must have reconciled its commit. Only a checkout that matches that commit deploys. A solution follows the same revision as the Platform below it. [ADR 0017](0017-git-workflow-and-demo-releases.md) distinguishes a release from a temporary pin.
+- **Validation is mandatory. Automation for one component is exceptional.** Checks are read-only, read what Argo CD, OLM and the products report, and never count an unknown state as a pass. Functional tests demonstrate user outcomes separately.
 - **Every component records its [product alignment](0011-red-hat-product-alignment-and-lifecycle-management.md)** in its README and follows the [lifecycle review](../../CONTRIBUTING.md#platform-lifecycle) from selection to retirement. A deviation needs owner approval first.
 
 ## Consequences
 
-- An [offline check](../../CONTRIBUTING.md#component-check) enforces the contract. It cannot judge whether a configuration is right, so people review that. A successful render or a healthy Application does not establish product alignment.
+- A [light check](../../CONTRIBUTING.md#component-check) renders every stage and component and enforces the rules that Kustomize and Argo CD do not. People review whether a configuration is right. A successful render or a healthy Application does not establish product alignment.
 - Adding a profile reuses the Applications and owners that exist. Before an approved removal, check all consumers and protect retained state.
-- Changes to ownership, dependencies or lifecycle update the inventory, graph, stages and evidence together.
+- Changes to ownership, dependencies or lifecycle update the stages, the Platform architecture and the evidence together.
 
 [Current decisions and approval process](../../PROJECT.md)

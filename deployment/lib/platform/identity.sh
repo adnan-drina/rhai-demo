@@ -70,47 +70,51 @@ configure_platform_access() {
     finish
 }
 
+# check_access: for each line "<user>|<groups>|<verb>|<API group>/<resource>|<name or nothing>|<namespace>|<yes or no>|<finding>", ask OpenShift with a
+# SubjectAccessReview. It judges by every role and binding and stores nothing. This is no sign-in, and it does not show who really is in a group.
+check_access() {
+    local user groups verb resource name namespace want text answer
+    while IFS='|' read -r user groups verb resource name namespace want text; do
+        answer=$(jq -nc --arg user "$user" --arg groups "$groups" --arg verb "$verb" --arg resource "$resource" --arg name "$name" --arg namespace "$namespace" '
+            {apiVersion: "authorization.k8s.io/v1", kind: "SubjectAccessReview", spec: {user: $user, groups: ($groups + " system:authenticated" | split(" ")),
+                resourceAttributes: {verb: $verb, group: ($resource | split("/")[0]), resource: ($resource | split("/")[1:] | join("/")), name: $name, namespace: $namespace}}}' |
+            oc --request-timeout=15s create -f - -o json 2>"$work/error" |
+            jq -r '.status | if (.evaluationError // "") != "" then "" elif .allowed then "yes" else "no" end') || answer=""
+        if [[ -z $answer ]]; then report PENDING "The permissions of $user could not be read" "Resolve access, then rerun."
+        elif [[ $answer == "$want" ]]; then report PASS "OpenShift confirms: $user $text"
+        else report FAIL "Expected, but not true: $user $text" "Inspect: oc adm policy who-can $verb ${resource#*/} ${name:+$name }${namespace:+-n $namespace}"; fi
+    done
+}
+
 # What each demo user may do and may not do. Roles in Git cannot prove it, because other bindings count too. Does not sign in.
 validate_platform_access() {
     members=$(read_resource Group.v1.user.openshift.io rhods-admins | jq -r '.users // [] | join(" ")') || members=""
     if [[ " $members " == *" ai-admin "* ]]; then report PASS "ai-admin is an OpenShift AI administrator"; else
         report PENDING "ai-admin is not in the group rhods-admins" "Deploy its stage again."; fi
-    # may <user> <groups> <verb> <group/resource[ name]> <namespace>: yes, no or unreadable. A review asks the API server and changes nothing. A Role can allow
-    # only one resource by its name, and then a question without that name gets a no.
-    may() {
-        jq -nc --arg user "$1" --arg groups "$2" --arg verb "$3" --arg resource "$4" --arg ns "$5" '{apiVersion: "authorization.k8s.io/v1", kind: "SubjectAccessReview",
-            spec: {user: $user, groups: ($groups | split(" ") + ["system:authenticated", "system:authenticated:oauth"]),
-                   resourceAttributes: ($resource | split(" ") as [$path, $name] | {namespace: $ns, verb: $verb, group: ($path | split("/")[0]), resource: ($path | split("/")[1:] | join("/")), name: ($name // "")})}}' |
-            oc --request-timeout=15s create -f - -o json 2>"$work/error" | jq -r 'if .status.allowed then "yes" else "no" end' || echo unreadable
-    }
-    while IFS='|' read -r user groups verb resource namespace want text <&3; do
-        answer=$(may "$user" "$groups" "$verb" "$resource" "$namespace")
-        if [[ $answer == "$want" ]]; then report PASS "$user $text"
-        elif [[ $answer == unreadable ]]; then report PENDING "The permissions of $user could not be read" "Resolve access, then rerun."
-        else report FAIL "Expected, but not true: $user $text" "Inspect the role bindings ${namespace:+in $namespace and }of the whole cluster."; fi
-    done 3<<'LIST'
-ai-admin|rhods-admins|create|apps/deployments|private-models|yes|can manage private models
-ai-admin|rhods-admins|get|metrics.k8s.io/pods|redhat-ods-monitoring|yes|can read the metrics of OpenShift AI
-ai-admin|rhods-admins|get|perses.dev/persesdashboards|redhat-ods-monitoring|yes|can open the dashboards of OpenShift AI
-ai-admin|rhods-admins|get|monitoring.coreos.com/prometheuses/api k8s|openshift-monitoring|yes|can read the metrics of the cluster
-ai-admin|rhods-admins|get|monitoring.coreos.com/alertmanagers/api main|openshift-monitoring|yes|can read the alerts of the cluster
-ai-admin|rhods-admins|get|tempo.grafana.com/redhat-ods-monitoring traces||yes|can read the traces of OpenShift AI
-ai-admin|rhods-admins|list|config.openshift.io/clusteroperators||yes|can see the cluster Operators
-ai-admin|rhods-admins|list|argoproj.io/applications|openshift-gitops|yes|can see the Applications
-ai-admin|rhods-admins|list|operators.coreos.com/installplans|redhat-ods-operator|yes|can see waiting builds of the OpenShift AI Operator
-ai-admin|rhods-admins|patch|operators.coreos.com/installplans|redhat-ods-operator|no|cannot approve Operator builds
-ai-admin|rhods-admins|patch|operators.coreos.com/subscriptions|redhat-ods-operator|no|cannot change which builds Git selects
-ai-admin|rhods-admins|patch|argoproj.io/applications|openshift-gitops|no|cannot change the Applications
-ai-admin|rhods-admins|get|/secrets||no|cannot read secrets across the cluster
-ai-admin|rhods-admins|get|/secrets|redhat-ods-monitoring|no|cannot read secrets of the monitoring stack
-ai-developer|ai-developers|create|apps/deployments|demo-sandbox|yes|can work in demo-sandbox
-ai-developer|ai-developers|get|monitoring.coreos.com/prometheuses/api k8s|openshift-monitoring|no|cannot read the metrics of the cluster
-ai-developer|ai-developers|get|serving.kserve.io/llminferenceservices|private-models|no|cannot read or call private models
-ai-developer|ai-developers|create|apps/deployments|model-evaluation|no|cannot change workloads in model-evaluation
-ai-developer|ai-developers|get|/secrets|private-models|no|cannot read secrets of private models
-ai-developer|ai-developers|list|config.openshift.io/clusteroperators||no|cannot see the cluster Operators
-ai-developer|ai-developers|list|argoproj.io/applications|openshift-gitops|no|cannot see the Applications
-ai-developer|ai-developers|patch|operators.coreos.com/installplans|redhat-ods-operator|no|cannot approve Operator builds
+    check_access <<'LIST'
+ai-admin|rhods-admins system:authenticated:oauth|create|apps/deployments||private-models|yes|can manage private models
+ai-admin|rhods-admins system:authenticated:oauth|get|metrics.k8s.io/pods||redhat-ods-monitoring|yes|can read the metrics of OpenShift AI
+ai-admin|rhods-admins system:authenticated:oauth|get|perses.dev/persesdashboards||redhat-ods-monitoring|yes|can open the dashboards of OpenShift AI
+ai-admin|rhods-admins system:authenticated:oauth|get|monitoring.coreos.com/prometheuses/api|k8s|openshift-monitoring|yes|can read the metrics of the cluster
+ai-admin|rhods-admins system:authenticated:oauth|get|monitoring.coreos.com/alertmanagers/api|main|openshift-monitoring|yes|can read the alerts of the cluster
+ai-admin|rhods-admins system:authenticated:oauth|get|tempo.grafana.com/redhat-ods-monitoring|traces||yes|can read the traces of OpenShift AI
+ai-admin|rhods-admins system:authenticated:oauth|list|config.openshift.io/clusteroperators|||yes|can see the cluster Operators
+ai-admin|rhods-admins system:authenticated:oauth|list|argoproj.io/applications||openshift-gitops|yes|can see the Applications
+ai-admin|rhods-admins system:authenticated:oauth|list|operators.coreos.com/installplans||redhat-ods-operator|yes|can see waiting builds of the OpenShift AI Operator
+ai-admin|rhods-admins system:authenticated:oauth|patch|operators.coreos.com/installplans||redhat-ods-operator|no|cannot approve Operator builds
+ai-admin|rhods-admins system:authenticated:oauth|patch|operators.coreos.com/subscriptions||redhat-ods-operator|no|cannot change which builds Git selects
+ai-admin|rhods-admins system:authenticated:oauth|patch|argoproj.io/applications||openshift-gitops|no|cannot change the Applications
+ai-admin|rhods-admins system:authenticated:oauth|get|/secrets|||no|cannot read secrets across the cluster
+ai-admin|rhods-admins system:authenticated:oauth|get|/secrets||redhat-ods-monitoring|no|cannot read secrets of the monitoring stack
+ai-developer|ai-developers system:authenticated:oauth|create|apps/deployments||demo-sandbox|yes|can work in demo-sandbox
+ai-developer|ai-developers system:authenticated:oauth|get|monitoring.coreos.com/prometheuses/api|k8s|openshift-monitoring|no|cannot read the metrics of the cluster
+ai-developer|ai-developers system:authenticated:oauth|get|serving.kserve.io/llminferenceservices|qwen3-8-27b|private-models|no|cannot read or call the model qwen3-8-27b
+ai-developer|ai-developers system:authenticated:oauth|create|apps/deployments||model-evaluation|no|cannot change workloads in model-evaluation
+ai-developer|ai-developers system:authenticated:oauth|get|/secrets||private-models|no|cannot read secrets of private models
+ai-developer|ai-developers system:authenticated:oauth|list|config.openshift.io/clusteroperators|||no|cannot see the cluster Operators
+ai-developer|ai-developers system:authenticated:oauth|list|argoproj.io/applications||openshift-gitops|no|cannot see the Applications
+ai-developer|ai-developers system:authenticated:oauth|patch|operators.coreos.com/installplans||redhat-ods-operator|no|cannot approve Operator builds
 LIST
+    report INFO "Nobody signed in. The README of platform-access describes the sign-in of both users"
     finish
 }

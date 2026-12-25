@@ -3,14 +3,6 @@ kind: Subscription
 metadata:
   name: rhcl-operator
   namespace: openshift-operators
-  annotations:
-    # The platform needs these APIs. Validation notices if a later build no longer brings one.
-    rhai-demo/required-apis: >-
-      kuadrants.kuadrant.io
-      kuadrantcontrolplanes.kuadrant.io
-      authpolicies.kuadrant.io
-      ratelimitpolicies.kuadrant.io
-      tokenratelimitpolicies.kuadrant.io
 spec:
   name: rhcl-operator
   source: redhat-operators

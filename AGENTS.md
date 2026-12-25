@@ -26,15 +26,16 @@ Use the matching skill, even if your tool does not list it: [module boundaries](
 
 ## How we build
 
-- **Use supported native capabilities first.** Before you add a script, format or abstraction, name the requirement that they cannot meet, under [ADR 0024](docs/decisions/0024-prefer-supported-native-capabilities.md).
+- **Justify additions before implementing them.** Identify the agreed requirement or material risk, what existing capabilities cannot provide and the smallest sufficient change. If no gap exists, add nothing. Apply ADRs [0018](docs/decisions/0018-pragmatic-engineering-and-lightweight-governance.md), [0024](docs/decisions/0024-prefer-supported-native-capabilities.md) and [0009](docs/decisions/0009-bash-first-automation.md).
 - **Declare it.** Kustomize composes, an ApplicationSet registers and Argo CD delivers. A component is manifests, one entry in a stage and a README. Nothing in a GitOps directory runs.
 - **Automate only the rest**, in Bash under `deployment/`. People operate everything through `deployment/deploy.sh`.
+- **Follow the documentation.** Find the documented configuration for the selected release with the Red Hat documentation MCP, declare it, deploy it through GitOps and verify it on RHDP. Validate Red Hat products using official product documentation and actual product deployments. Do not build or maintain project-specific simulations of product behavior. Keep verification proportional to the needs of a demonstration environment.
 - **Say it once.** Change a subject in its [authoritative source](PROJECT.md#authoritative-sources) and link to it elsewhere. Update the README with the implementation.
 - Keep changes small and within the request. Consult the evidence in component READMEs before researching a product again.
 
 ## Clusters and evidence
 
-- Work offline by default. Before any live command, including a read, source `deployment/lib/guard.sh`, then run `load_env` and `check_oc_logged_in`. They need this checkout’s own `.env`. Stop on a missing setting or mismatch, and never borrow another checkout’s configuration.
+- Before any live command, including a read, source `deployment/lib/guard.sh`, then run `load_env` and `check_oc_logged_in`. They need this checkout’s own `.env`. Stop on a missing setting or mismatch, and never borrow another checkout’s configuration.
 - Deploy only with `deploy.sh`. Never apply a component or stage directly, because that skips its checks.
 - Get explicit approval for cluster-wide changes outside Git, InstallPlans, takeovers, GPU cost, storage changes and anything destructive. Check Argo CD ownership and plan the way back before moving a resource.
 - Keep credentials, kubeconfigs, private endpoints, customer data and private source out of Git, output and logs. Never print a Secret or trace a command that handles one.
@@ -47,6 +48,6 @@ Check branch, status and upstream before and after work. You may create branches
 
 ## Finish
 
-- Run the [validation that the change needs](CONTRIBUTING.md#validation-levels), once, against the finished change. Reuse evidence whose relevant inputs are unchanged. A handover, a review or a local commit alone is no reason to repeat it.
-- Report decisions, results, risks, recovery, local commits, open approvals and AI assistance. One line is enough for a passing suite. Name what was not tested. Never claim a cluster result from static checks.
+- Run the [light checks](CONTRIBUTING.md#validation) once, against the finished change. After a deployment, verify the affected functions live and record the evidence and limitations in the README of the component.
+- Report decisions, results, risks, recovery, local commits, open approvals and AI assistance. Name what was not verified live. Never claim a cluster result from static checks.
 - Keep temporary files outside Git.

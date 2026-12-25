@@ -13,7 +13,7 @@ The Platform and every solution are laid out alike. `argocd/` holds an Applicati
 
 ## Platform
 
-The Platform delivers the first solution itself: an approved model that authorized users call through Models-as-a-Service (MaaS). The [stages](platform/ARCHITECTURE.md#deployment-stages) of its two profiles lead there, and its [dependency graph](platform/ARCHITECTURE.md#dependency-graph) decides their order. The [review status](platform/README.md#review-status) shows what exists today. The matching walkthrough is [Enterprise AI Platform](../demos/enterprise-ai-platform/README.md).
+The Platform delivers the first solution itself: an approved model that authorized users call through Models-as-a-Service (MaaS). The [stages](platform/ARCHITECTURE.md#deployment-stages) of its two profiles lead there, and its [dependency graph](platform/ARCHITECTURE.md#dependency-graph) explains their order. The [review status](platform/README.md#review-status) shows what exists today. The matching walkthrough is [Enterprise AI Platform](../demos/enterprise-ai-platform/README.md).
 
 ## Solutions
 
@@ -26,7 +26,7 @@ All four are planned. Git has nothing to deploy for them yet.
 | [Agentic AI](solutions/ai-agents/README.md) | Isolated agent execution, tool access, collaboration and AgentOps | Agent actions are traceable and unauthorized ones are denied | [Collaborative enterprise agents](../demos/enterprise-agents/README.md) |
 | [AI Ops](solutions/ai-ops/README.md) | AI-assisted cluster operations, including OpenShift Lightspeed | An authorized operator gets an answer, MaaS attributes the request, and a user without access is denied | [AI Ops with OCP5](../demos/ai-ops/README.md) |
 
-- **Every solution needs the complete and validated Platform**, because it reaches approved models through MaaS. The [deployment command](../deployment/README.md#commands) starts nothing of a solution before that. It reuses an approved publication when the intended use and permissions match.
+- **Every solution needs the complete and validated Platform**, because it reaches approved models through MaaS. [Run its functional tests](../deployment/README.md#commands) before you start one. It reuses an approved publication when the intended use and permissions match.
 - **No solution needs another one.** The directory `solutions/` only groups them. It adds no order and no shared ApplicationSet. [ADR 0021](../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#solutions) says who owns what.
 - **Each solution gets its own ApplicationSet with its first component** and is then a target of the deployment command.
 - **Selecting a solution approves nothing**, and leaving one out never uninstalls it.
@@ -35,7 +35,7 @@ A component that serves one scenario belongs [with its demo](../demos/README.md#
 
 ## Place a component
 
-The [component contract](../docs/decisions/0012-modular-component-and-deployment-contract.md) says what a component must fulfil. The rest of this guide shows how. The [component check](../CONTRIBUTING.md#component-check) enforces most of it.
+The [component contract](../docs/decisions/0012-modular-component-and-deployment-contract.md) says what a component must fulfil. The rest of this guide shows how. A light [component check](../CONTRIBUTING.md#component-check) enforces part of it.
 
 | Component | Directory |
 | --- | --- |
@@ -61,7 +61,7 @@ The Platform and each solution have the same groups. Create one only with its fi
     overlays/<name>/      another configuration for a later stage
 ```
 
-Create only what the component needs, and at least one source. Add no placeholder. A setting or optional feature belongs to the source that owns the resource. If the Operator and its product need separate gates, each source is a component of its own with its own ID and Application. OpenShift AI is the only such case. A resource outside these directories is rejected, and so is a script anywhere.
+Create only what the component needs, and at least one source. Add no placeholder. A setting or optional feature belongs to the source that owns the resource. If the Operator and its product need separate gates, each source is a component of its own with its own ID and Application. OpenShift AI is the only such case. A script does not belong here.
 
 Register the component with one entry in a stage. This is the only registration. Never write an Application yourself, not even as an App of Apps.
 
@@ -98,15 +98,14 @@ patches:
 ```
 
 - The overlay may change and add. A resource that it no longer renders is a removal, which is a lifecycle operation of its own.
-- Every value that differs from its file needs a patch that sets it. The component check lists the changes, and `deploy.sh plan` compares them with the live resource.
-- Choose a stage after everything that the new configuration needs. The graph has no entry for a configuration, so the owner reviews that order.
+- `deploy.sh plan` names the live resources that the overlay would change.
+- Choose a stage after everything that the new configuration needs. The owner reviews that order.
 
 ## Write the manifests
 
 - Use one resource per YAML file, with an explicit namespace where it has one. Keep the files flat beside `kustomization.yaml` and reach every one from there. Use Kustomize components for optional features.
 - Install an Operator through its documented installation resources, and configure the product through its custom resources. Keep what a controller generates out of Git.
-- Name the APIs that the platform requires in `rhai-demo/required-apis` on the Subscription, and on a resource whose controller installs further APIs, such as `DataScienceCluster`.
-- An Operator can install others with it. Its Subscription then lists every accompanying build in `rhai-demo/installs-with`. A deployment shows the whole InstallPlan and refuses it if any build differs.
+- An Operator can install others with it. Only then its Subscription lists the accompanying builds in `rhai-demo/installs-with`, because OLM asks for one approval of all of them. A deployment refuses an InstallPlan with any other build.
 - Keep Git cluster-neutral. Supply environment values through documented, scoped patches. Pin reviewed images and record their sources.
 - Render a necessary Helm chart offline under [ADR 0008](../docs/decisions/0008-kustomize-first-gitops.md). Record its source, version, digest, tool version, values, patches and the steps to reproduce it. Review the generated resources and hooks.
 - Choose a stable ID such as `platform-mlflow` that never depends on a directory, profile or stage. Put everything that the component depends on in an earlier stage.
@@ -118,4 +117,4 @@ patches:
 - Keep model changes independent of OpenShift AI Core, and follow the [model lifecycle](platform/models/README.md#model-lifecycle).
 - Preserve tracking metadata. Avoid blanket sync overrides and destructive replacements.
 - Before a rename, move, split or removal, compare the rendered identities and plan a reviewed handoff with a way back. Account for pruning, finalizers, cluster-specific patches and dependent profiles. Afterwards verify tracking and that the resources continued.
-- Argo CD applies the objects, and [the command](../deployment/README.md) applies the stages. `oc apply -k` on a component or stage would skip the guard, the ownership checks and the check of earlier stages.
+- Argo CD applies the objects, and [the command](../deployment/README.md) applies the stages. `oc apply -k` on a component or stage would skip the guard, the ownership checks and the order of the stages.

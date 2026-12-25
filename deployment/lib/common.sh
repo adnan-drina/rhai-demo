@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Reporting, guarded cluster access and Operator checks for bootstrap and components. Source it, then call begin. Sourcing changes nothing.
-# The caller sets MARKER, our managed-by label. Operator functions use PACKAGE, OPERATOR_NS, pin and approve, and bundle if Git lists
+# Reporting, guarded cluster access and the approval of Operator builds. Source it, then call begin. Sourcing changes nothing.
+# The caller sets MARKER, our managed-by label. operator_ready uses PACKAGE, OPERATOR_NS, pin and approve, and bundle if Git lists
 # the builds that OLM installs together with the pinned one. Plugin functions use PLUGIN.
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." >/dev/null && pwd -P)
@@ -8,10 +8,8 @@ root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." >/dev/null && pwd -P)
 source "$root/deployment/lib/guard.sh"
 
 INSTANCE_NS=openshift-gitops
-# Tests shorten these.
-POLL_SECONDS=${BOOTSTRAP_POLL_SECONDS:-5}
-WAIT_SECONDS=${BOOTSTRAP_WAIT_SECONDS:-600}
-failed=0 pending=0 finished=
+WAIT_SECONDS=${WAIT_SECONDS:-600}
+failed=0 pending=0 passed=0 finished="" incomplete=""
 work="" forward_pid=""
 # begin: open the private temporary directory $work and remove it at the end, also after an interruption.
 begin() {
@@ -40,6 +38,7 @@ report() {
     printf '  %-8s %s\n' "$1" "$2"
     [[ -z ${3:-} ]] || printf '  %-8s Action: %s\n' '' "$3"
     case "$1" in
+        PASS) passed=$((passed + 1)) ;;
         PENDING) pending=$((pending + 1)) ;;
         FAIL) failed=$((failed + 1)) ;;
     esac
@@ -47,6 +46,7 @@ report() {
 
 # Exit codes: 0 passed, 1 failed, 2 pending.
 finish() {
+    [[ -z $incomplete ]] || ((failed + pending)) || report PENDING "$incomplete" "Correct the test, then rerun."
     finished=true
     ((failed == 0)) || exit 1
     ((pending == 0)) || exit 2
@@ -54,21 +54,13 @@ finish() {
 }
 
 stop() { report "$@"; finish; }
+# completed: the last line of every functional test. Only a test that gets here and has shown something can pass. Until then it counts as skipped.
+completed() { ((passed == 0)) || incomplete=""; finish; }
 bad_usage() { echo "These options do not fit together. See: ./deployment/deploy.sh help" >&2; finished=true; exit 1; }
 
-# Some components need a step beside their manifests. It is a function that carries the ID of the component, such as configure_platform_mlflow.
 step_name() { echo "$1_${2//-/_}"; }
-# step_file <preflight|configure|validate|test> <ID>: the file that defines this step, or 1 if the component needs none.
-step_file() {
-    local at
-    for at in "$root/deployment/tests/functional/$2.sh" "$root"/deployment/lib/*/*.sh; do
-        [[ -f $at ]] && grep -q "^$(step_name "$1" "$2")() {" "$at" || continue
-        echo "$at"
-        return
-    done
-    return 1
-}
-run_step() { "$BASH" "$root/deployment/commands/step.sh" "$@"; }
+# has_step <preflight|configure|validate|test> <ID>: a functional test has a file with the ID of its component. Any other step is a function under lib/platform.
+has_step() { if [[ $1 == test ]]; then [[ -f $root/deployment/tests/functional/$2.sh ]]; else declare -F "$(step_name "$1" "$2")" >/dev/null; fi; }
 
 guard() {
     load_env && check_oc_logged_in 2>/dev/null ||
@@ -128,67 +120,25 @@ call_service() {
 }
 
 # render <directory>: one JSON object per resource and line.
-render() {
-    oc kustomize "$1" | ruby -ryaml -rjson -e 'YAML.load_stream(STDIN.read) { |r| puts JSON.generate(r) if r }'
-}
-
-# Read each rendered resource from the cluster as {want, live}.
-compare() {
-    local want kind name namespace live
-    while IFS= read -r want; do
-        IFS=$'\t' read -r kind name namespace < <(jq -r '(.apiVersion | split("/")) as $v
-            | [(if ($v | length) == 1 then .kind else "\(.kind).\($v[1]).\($v[0])" end), .metadata.name, .metadata.namespace // ""] | @tsv' <<<"$want")
-        live=$(read_resource "$kind" "$name" "$namespace") || return 1
-        jq -cn --argjson want "$want" --argjson live "$live" '{want: $want, live: $live}'
-    done
-}
+render() { oc kustomize "$1" | ruby -ryaml -rjson -e 'YAML.load_stream(STDIN.read) { |r| puts JSON.generate(r) if r }'; }
 
 approved_repository() { render "$root/deployment/bootstrap/instance" | jq -r 'select(.kind == "AppProject") | .spec.sourceRepos[0]'; }
 # published <targetRevision>: the commit that Argo CD should report, or nothing if GitHub cannot be read.
 published() {
     if [[ $1 =~ ^[0-9a-f]{40}$ ]]; then echo "$1"; else git ls-remote "$(approved_repository)" "$1" 2>/dev/null | cut -f1 || true; fi
 }
-has_commit() { git -C "$root" cat-file -e "$1^{commit}" 2>/dev/null; }
-# unpublished <commit> <path>...: the files below these paths that differ from this commit, up to three by name. git diff knows only tracked files, so
-# ls-files adds every other one, also those that .gitignore hides, because Kustomize and Bash would read them.
-unpublished() {
-    local commit=$1 files
+# changed_since <commit> <path>...: up to three files below these paths that differ from it. Guides do not count, because nothing runs them.
+changed_since() {
+    local commit=$1
     shift
-    files=$(git -C "$root" diff --name-only --no-renames "$commit" -- "$@" 2>/dev/null && git -C "$root" ls-files --others --exclude=.DS_Store -- "$@" 2>/dev/null) ||
-        files="Git could not compare them"
-    [[ -z $files ]] || jq -Rrs 'split("\n") | map(select(. != "")) | (.[:3] | join(", ")) + (if length > 3 then " and \(length - 3) more" else "" end)' <<<"$files"
+    { git -C "$root" diff --name-only "$commit" -- "$@" ':(exclude)*.md' && git -C "$root" ls-files --others --exclude-standard -- "$@" ':(exclude)*.md'; } 2>/dev/null | head -3 | paste -sd ' ' -
 }
-
-# Judge each comparison: <state> <kind> <name>. Only the fields in Git count, because the cluster adds its own.
-#   absent   not on the cluster          foreign  without our label, or managed by an Argo CD Application
-#   current  matches Git                 drifted  ours, but different
-# The AppProject must match completely. The cluster adds nothing to it, and an extra sync window would stop reconciliation.
-judge() {
-    jq -r --arg marker "$MARKER" '
-        def covers($want): if ($want | type) == "object" and type == "object"
-            then . as $live | all($want | keys[]; . as $key | $live[$key] | covers($want[$key])) else . == $want end;
-        (if .live == null then "absent"
-         elif .live.metadata.labels["app.kubernetes.io/managed-by"] != $marker
-            or .live.metadata.annotations["argocd.argoproj.io/tracking-id"] != null then "foreign"
-         elif (.want as $want | .live | covers($want)) and (.want.kind != "AppProject" or .live.spec == .want.spec) then "current" else "drifted" end)
-        + " \(.want.kind) \(.want.metadata.name)"'
-}
-
-# CHANGES: jq functions for one {want, live}. changed_fields gives each setting that applying Git changes, as {field, old, new}.
-# Every value counts, also false and an empty one. A missing field equals null, as in Kubernetes. A list counts as one value, because it is replaced as a whole.
-# shellcheck disable=SC2034 # The callers read it.
-CHANGES='def changes($live; $path):
-        if type == "object" and length > 0 and ($live | type | . == "object" or . == "null") then to_entries[] | .key as $key | .value | changes($live[$key]; $path + [$key])
-        elif . == $live or (. == {} and ($live | type) == "object") then empty
-        else {field: ($path | join(".")), old: $live, new: .} end;
-    def changed_fields: .live as $live | .want | del(.apiVersion, .kind, .metadata, .status) | changes($live; []);'
-
 # wait_for <command>...: retry until it succeeds or the time limit passes.
 wait_for() {
     local deadline=$((SECONDS + WAIT_SECONDS))
     until "$@"; do
         ((SECONDS < deadline)) || return 1
-        sleep "$POLL_SECONDS"
+        sleep 5
     done
 }
 
@@ -200,6 +150,15 @@ apply() {
         stop FAIL "Another manager owns a field that Git sets" "Find that writer with: oc get <resource> -o yaml --show-managed-fields. A deployment never forces a change."
     fi
     stop FAIL "The cluster rejected the ${2} resources" "Check permissions and the API, then rerun."
+}
+
+# differences <file>: the resources that applying this file would create or change. The API server compares and changes nothing.
+# Only names are shown, because values can be private. Exit codes of oc diff: 0 none, 1 some, 2 or more if it could not compare.
+differences() {
+    local code=0
+    KUBECTL_EXTERNAL_DIFF="diff -rqN" oc --request-timeout=60s diff --server-side --force-conflicts --field-manager="$MARKER" -f - <"$1" >"$work/diff" 2>"$work/error" || code=$?
+    sed -nE 's#^Files .*/LIVE-[^/]*/([^ ]*) and .*#\1#p' "$work/diff"
+    return "$code"
 }
 
 # plan_decision <Subscription> <InstallPlan>: "approve", or "wait" or "stop" with the reason.
@@ -224,10 +183,9 @@ plan_decision() {
 
 # operator_ready: succeed when the build $pin runs for the Subscription $PACKAGE in $OPERATOR_NS.
 # Until then, approve its InstallPlan if $approve names that build, and describe the current state in $last.
-# A caller can define may_approve for its own last checks. It runs right before the approval, returns 1 to wait and explains why in $last.
 last=""
 operator_ready() {
-    local subscription installed phase name plan=null decision reason change with
+    local subscription installed phase name plan=null decision reason change latest with
     subscription=$(read_resource Subscription.v1alpha1.operators.coreos.com "$PACKAGE" "$OPERATOR_NS") || return 1
     installed=$(jq -r '.status.installedCSV // ""' <<<"$subscription")
     phase=$(read_resource ClusterServiceVersion.v1alpha1.operators.coreos.com "$pin" "$OPERATOR_NS" | jq -r '.status.phase // ""') || return 1
@@ -247,35 +205,17 @@ operator_ready() {
         stop PENDING "InstallPlan $name waits for approval to install $pin$with" \
             "Review it, then rerun with: --approve-install-plan $pin"
     fi
-    if declare -F may_approve >/dev/null; then may_approve || return 1; fi
     guard
     # The API rejects this write if the plan changed after the checks above. The next attempt then checks it again.
     change=$(jq -c '{metadata: {resourceVersion: .metadata.resourceVersion}, spec: {approved: true}}' <<<"$plan")
     if oc --request-timeout=15s patch installplan "$name" -n "$OPERATOR_NS" --type merge -p "$change" >/dev/null 2>"$work/error"; then
         report PASS "Approved InstallPlan $name for $pin$with"
-    elif ! grep -q 'the object has been modified' "$work/error"; then
-        stop FAIL "InstallPlan $name could not be approved" "Check permissions, then rerun."
+    else
+        latest=$(read_resource InstallPlan.v1alpha1.operators.coreos.com "$name" "$OPERATOR_NS") || return 1
+        jq -e --argjson plan "$plan" '.metadata.resourceVersion != $plan.metadata.resourceVersion' <<<"$latest" >/dev/null ||
+            stop FAIL "InstallPlan $name could not be approved" "Check permissions, then rerun."
     fi
     return 1
-}
-
-# check_workloads <subject> <required names> <workloads> <namespace> [starting]: for validation. Names and workloads are JSON.
-# A required workload that is missing or scaled to zero does not recover by waiting, so it fails, unless the subject is still starting.
-check_workloads() {
-    local missing stopped unready
-    IFS='|' read -r missing stopped unready < <(jq -r --argjson required "$2" 'def names: map(.metadata.name) | join(", ");
-        [($required - [.items[].metadata.name] | join(", ")),
-         ([.items[] | select(.spec.replicas == 0 and (.metadata.name | IN($required[])))] | names),
-         ([.items[] | select(.spec.replicas != 0) | select(([.status.availableReplicas // 0, .status.updatedReplicas // 0] | min) < (.spec.replicas // 1)
-            or (.status.observedGeneration // 0) < (.metadata.generation // 0))] | names)] | join("|")' <<<"$3")
-    if [[ -n $missing && -n ${5:-} ]]; then
-        report PENDING "$1 is still creating $missing" "Allow a few minutes, then rerun."
-    elif [[ -n $missing ]]; then
-        report FAIL "$1 has no $missing" "Inspect: oc get deployments,statefulsets -n $4"
-    fi
-    [[ -z $stopped ]] || report FAIL "$1 is scaled to zero: $stopped" "Find out who stopped it, then restore its replicas."
-    [[ -z $unready ]] || report PENDING "$1 is installed, but not available: $unready" "Inspect: oc get pods -n $4"
-    [[ -n $missing$stopped$unready ]] || report PASS "$1 is installed and available"
 }
 
 # ensure_database <namespace> <name> <database> [--plan]: create the credentials of one PostgreSQL instance, unless they exist.
@@ -308,28 +248,6 @@ check_ready() {
     if [[ $state == True ]]; then report PASS "$1 is ${5:-Ready}"; else
         report PENDING "$1 is not ${5:-Ready} ($state)" "Inspect: oc describe ${2%%.*} $3${4:+ -n $4}"
     fi
-}
-
-# check_apis <subject> <API>...: for validation. The cluster serves each of these CustomResourceDefinitions, which one call reads.
-check_apis() {
-    local subject=$1 missing
-    shift
-    missing=$(oc --request-timeout=30s get customresourcedefinitions.apiextensions.k8s.io "$@" -o json --ignore-not-found 2>"$work/error" |
-        jq -rs '[.[] | (.items // [.])[] | select(any(.status.conditions[]?; .type == "Established" and .status == "True")) | .metadata.name] as $served
-            | $ARGS.positional - $served | join(", ")' --args "$@") || { report PENDING "The APIs of $subject could not be read" "Resolve access, then rerun."; return; }
-    if [[ -z $missing ]]; then report PASS "The cluster serves the $# API(s) of $subject"; else
-        report PENDING "The cluster does not serve these APIs of $subject: $missing" "Inspect the Operator, then rerun."
-    fi
-}
-
-# check_build <ClusterServiceVersion> <namespace>: every Deployment that an installed build defines. OLM labels each with its build.
-check_build() {
-    local name required workloads
-    IFS=$'\t' read -r name required < <(jq -r '[.metadata.name, ([.spec.install.spec.deployments[]?.name] | tojson)] | join("\t")' <<<"$1")
-    if [[ $required == "[]" ]]; then report FAIL "$name does not define a Deployment" "Inspect: oc describe csv $name -n $2"; return; fi
-    workloads=$(read_list Deployment.v1.apps "$2" | jq -c --arg csv "$name" '.items |= map(select(.metadata.labels["olm.owner"] == $csv))') ||
-        { report PENDING "The Deployments of $name could not be read" "Resolve access, then rerun."; return; }
-    check_workloads "$name" "$required" "$workloads" "$2"
 }
 
 # plugin_state: enabled, disabled, or absent until the Operator provides the plugin.

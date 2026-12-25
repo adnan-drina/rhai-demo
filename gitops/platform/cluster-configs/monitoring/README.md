@@ -2,7 +2,7 @@
 
 Collects metrics and traces from the platform and its GPUs and shows them in the web console and the OpenShift AI dashboard.
 
-> **Status, 2026-12-24** — Written and checked offline. Not deployed. No live evidence yet.
+> **Status, 2026-12-25** — Deployed on the reference cluster. Metrics, alerts and rule results are on volumes, OpenShift AI collects the GPU metrics, and the functional test passed. Seven days of retention still need time to show.
 
 ## Architecture
 
@@ -59,7 +59,7 @@ Core owns `DSCInitialization`. Check the reconciled monitoring resource without 
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
-| Monitoring | [Monitoring resource](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/observe-enabling_the_observability_stack_and_metrics) | Review `spec.monitoring` and the controller-managed singleton `default-monitoring`. Confirm metrics storage and retention. | Verify current platform and GPU metrics and appropriate dashboard access. | Pending |
+| Monitoring | [Monitoring resource](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/observe-enabling_the_observability_stack_and_metrics) | Review `spec.monitoring` and the controller-managed singleton `default-monitoring`. Confirm metrics storage and retention. | Live, 2026-12-25. Platform and GPU metrics arrive. Dashboard access of both users is still open. | Pending |
 | Migration | [User workload monitoring migration](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/observe-enabling_the_observability_stack_and_metrics) | Map existing queries and alerts before changing collectors. Enabling the stack does not automatically replace user workload monitoring. | Compare coverage and duplicate collection before retiring any existing path. | Pending |
 | MaaS | [Platform prerequisites](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | Confirm the metrics path before accepting MaaS. Separate platform metrics from usage evidence for a published model. | Verify collection first, then compare usage with a known authenticated request. | Pending |
 

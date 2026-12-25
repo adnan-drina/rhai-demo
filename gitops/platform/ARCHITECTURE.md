@@ -31,7 +31,7 @@ The [solutions](../README.md#solutions) build on the complete Platform and reach
 | [07-inference-and-evaluation](argocd/overlays/07-inference-and-evaluation/applications.yaml) | EvalHub, inference services |
 | [08-openshift-ai-foundation](argocd/overlays/08-openshift-ai-foundation/applications.yaml) | First private model |
 
-[ADR 0021](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) defines two profiles, which share this inventory. Together they are the complete Platform. `openshift-ai-foundation` is complete with stage 08. The stages of `models-as-a-service` will follow it, once Foundation is ready and its functional tests pass with a running GPU.
+[ADR 0021](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) defines two profiles, which share this inventory. Together they are the complete Platform. `openshift-ai-foundation` is complete with stage 08. The stages of `models-as-a-service` will follow it. Whoever starts them first runs the functional tests of Foundation with a running GPU.
 
 | Profile | Prerequisites | Scope and handoff | Mandatory functional tests |
 | --- | --- | --- | --- |
@@ -118,7 +118,7 @@ All consumers use MaaS. The first gateway is never a consumer route.
 
 ## Dependency graph
 
-Arrows run from prerequisite to consumer. Each solid arrow is a direct dependency. This graph is the only place that lists them, and the component check requires each prerequisite in an earlier stage. Seven components need only the bootstrap. Dotted arrows show environment checks, profile milestones and release gates. Independent branches may share a stage. Consumer modules independently select the approved models they need.
+Arrows run from prerequisite to consumer. Each solid arrow is a direct dependency. This graph explains to people why the [stages](#deployment-stages) have their order. Whoever changes a stage or a dependency compares the two, because no command reads this graph. Seven components need only the bootstrap. Dotted arrows show environment checks, profile milestones and release gates. Independent branches may share a stage. Consumer modules independently select the approved models they need.
 
 ```mermaid
 flowchart TD
@@ -202,7 +202,7 @@ Here **Core** refers to the `platform-rhoai-core` component.
 2. **Core.** Reconcile the shared resources, including `spec.components.kueue.managementState: Unmanaged` and `autoCreateQueues: false` on the DSC. Verify integration, dashboard and serving controllers. GPU quotas need this integration. Do not wait here for downstream policies, a published model or a test request.
 3. **GPU quotas.** Verify the Kueue instance, webhook and admission APIs. Combine them with allocatable NVIDIA capacity before relying on resource flavors and queues. Verify usable quota and single queue ownership.
 4. **Inference access.** Before the first model, require the gateway’s authentication policy to report `Enforced=True` over TLS. Connectivity Link accepts every request if it started without its dependencies, so a missing policy or failed check blocks the model.
-5. **Foundation ready.** A GPU is running. All 17 components pass their read-only checks, with every Application on the one intended revision. An authorized administrator and the automated check receive an answer from the private model. Requests without a token, with an invalid token and from a developer are denied. The [mandatory functional tests](#deployment-stages) show this. Neither a check of single components, a missing or skipped test nor a deployment with paused capacity can certify the profile. No component of the MaaS profile starts before this gate.
+5. **Foundation ready.** A GPU is running. All 17 components pass their read-only checks. An authorized administrator and the automated check receive an answer from the private model. Requests without a token, with an invalid token and from a developer are denied. The [mandatory functional tests](#deployment-stages) show this. Neither a missing or skipped test nor a deployment with paused capacity can certify the profile. The owner starts the MaaS profile only after this gate.
 6. **MaaS.** Verify the MaaS gateway, observability, access and PostgreSQL before configuring MaaS. Require its policies to exist and report `Enforced=True`. A missing dependency, missing policy or failed check blocks access.
 7. **Candidate ready for evaluation.** Restrict MaaS access to evaluators. Verify permitted evaluator requests, denial of ordinary users and missing or invalid credentials, throttling and usage attribution. Block direct access outside the governed route.
 8. **Approved for consumption.** Follow the [model lifecycle](models/README.md#model-lifecycle). Require passing evidence and explicit human approval for the tested revision, configuration and audience. Verify access for the intended consumers and denial for others. If any check fails, keep access closed. Model rejection does not invalidate a healthy Foundation.

@@ -3,10 +3,6 @@ kind: Subscription
 metadata:
   name: nfd
   namespace: openshift-nfd
-  annotations:
-    # The platform needs these APIs. Validation notices if a later build no longer brings one.
-    rhai-demo/required-apis: >-
-      nodefeaturediscoveries.nfd.openshift.io
 spec:
   name: nfd
   source: redhat-operators

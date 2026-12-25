@@ -46,5 +46,5 @@ test_platform_model_qwen3_8_27b() {
         | select(.metadata.labels["app.kubernetes.io/name"] == "qwen3-8-27b") | .spec.nodeName] | if length == 1 then .[0] else "" end') || node=""
     [[ -n $node ]] && read_resource Node "$node" | jq -e '.metadata.labels["cluster-api/accelerator"] == "nvidia-rtxpro6000"' >/dev/null || stop FAIL "The model does not run in one pod on the approved GPU worker" "Inspect: oc get pods -n private-models -o wide"
     report PASS "The model runs on the approved GPU worker"
-    finish
+    completed
 }

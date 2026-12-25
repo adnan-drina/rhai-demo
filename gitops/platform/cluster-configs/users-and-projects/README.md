@@ -50,7 +50,7 @@ Review the plan, then deploy. [Deployment](../../../../deployment/README.md#depl
 ./deployment/deploy.sh validate --component platform-access
 ```
 
-Any other binding could give a user more than Git does, so a [step of its own](../../../../deployment/lib/platform/identity.sh) asks OpenShift what each user may do in each project. It does not sign in. After the first deployment, sign in once as each user and confirm that the RHDP administrator still works.
+Any other binding could give a user more than Git does, so a [step of its own](../../../../deployment/lib/platform/identity.sh) asks OpenShift what each user may do in each project and with the private model. It answers for the name and the group of each user and does not sign in. After the first deployment, sign in once as each user, confirm that only `ai-admin` can call the private model directly, and confirm that the RHDP administrator still works.
 
 ## Operations
 

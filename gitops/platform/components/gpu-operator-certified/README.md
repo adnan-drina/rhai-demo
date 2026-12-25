@@ -2,7 +2,7 @@
 
 Installs the driver on GPU workers, offers their GPUs to OpenShift and publishes GPU metrics.
 
-> **Status, 2026-12-24** — Written and checked offline. Not deployed. No live evidence yet.
+> **Status, 2026-12-25** — Deployed on the reference cluster. The driver loads on the GPU worker, the node offers one GPU, and the functional test passed. A restart and an upgrade still need live evidence.
 
 ## Architecture
 
@@ -59,8 +59,8 @@ Platform provides allocatable GPUs. Platform manages model-specific placement un
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
-| Driver stack | [Enable NVIDIA GPUs](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-header_set_up_hardware_profiles_and_accelerators) | Verify the discovery instance and the NVIDIA `ClusterPolicy`. Check the documented Kernel Module Management prerequisite against the chosen driver stack. | Verify the policy, drivers and device plugin on each intended GPU node. | Pending |
-| GPU availability | [Accelerator checks](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-enabling_accelerators) | Recheck compatibility when the worker OS, driver or Operator changes. | Compare GPU capacity and allocatable `nvidia.com/gpu` with the worker inventory. Check telemetry separately. | Pending |
+| Driver stack | [Enable NVIDIA GPUs](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-header_set_up_hardware_profiles_and_accelerators) | Verify the discovery instance and the NVIDIA `ClusterPolicy`. Check the documented Kernel Module Management prerequisite against the chosen driver stack. | Live, 2026-12-25. The `ClusterPolicy` is ready and the driver and device plugin run on the GPU worker. | Aligned |
+| GPU availability | [Accelerator checks](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-enabling_accelerators) | Recheck compatibility when the worker OS, driver or Operator changes. | Live, 2026-12-25. The one worker offers one `nvidia.com/gpu`. OpenShift AI collects its metrics. | Aligned |
 
 ## Limitations
 

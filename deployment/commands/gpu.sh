@@ -6,11 +6,9 @@
 # Exit codes: 0 done, 1 failed, 2 pending.
 set -euo pipefail
 # Machines and drivers need longer than Operators.
-BOOTSTRAP_WAIT_SECONDS=${BOOTSTRAP_WAIT_SECONDS:-1800}
+WAIT_SECONDS=${WAIT_SECONDS:-1800}
 # shellcheck source=../lib/gitops.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/gitops.sh"
-# shellcheck source=../lib/platform/gpu.sh
-source "$root/deployment/lib/platform/gpu.sh"
 begin
 STOP=serving.kserve.io/stop
 

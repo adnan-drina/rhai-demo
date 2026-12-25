@@ -44,5 +44,5 @@ test_platform_mlflow() {
     report PASS "Removed the test experiment"
     [[ $code == 403 ]] || stop FAIL "An account without permission got $code instead of 403 for the artifact" "Inspect: oc logs deployment/mlflow-artifacts -c mlflow-artifacts -n $NAMESPACE"
     report PASS "The artifact server refuses an account without permission in the project"
-    finish
+    completed
 }

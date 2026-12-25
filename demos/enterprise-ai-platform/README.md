@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and developers.
 
-**Status** — Walkthrough for the profile [`openshift-ai-foundation`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). Steps 1–3 are ready for the first joint visit. Steps 4–6 are planned until stage 08 is deployed and accepted. See [what is verified](#foundation-acceptance).
+**Status** — Walkthrough for the profile [`openshift-ai-foundation`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). All steps are deployed, and the tests behind them pass. The joint visit with both users is outstanding. Steps 4–6 need a running GPU. See [what is verified](#foundation-acceptance).
 
 ## Why this matters
 
@@ -104,10 +104,11 @@ This walkthrough explains the result and complements the tests. The [readiness g
 | Step | What it confirms | Evidence on 2026-12-25 |
 | --- | --- | --- |
 | 1–3 | Roles, projects and available tools | **Partly verified** — The [permission checks](../../gitops/platform/cluster-configs/users-and-projects/README.md) pass, the owner signed in as both users, and Workbenches and AI Pipelines are ready. The joint visit is outstanding. |
-| 4 | One traceable artifact | **Planned** — Stages 06 and 08 |
+| 4 | One traceable artifact | **Verified** — The running model, its registry version and Git name the same digest |
 | 5 | Storage | **Verified** — `platform-object-storage` passed its functional test |
-| 5 | Capacity, tracking and evaluation | **Planned** — Stages 05 to 07, with the test `platform-mlflow` |
-| 6 | Private inference and refused callers | **Planned** — Stage 08, with the test `platform-model-qwen3-8-27b`. It uses service accounts, so the requests of the two actual users [need their own evidence](../../BACKLOG.md#component-deployment). |
+| 5 | Capacity and tracking | **Verified** — `platform-nvidia-gpu-operator`, `platform-observability` and `platform-mlflow` passed their functional tests |
+| 5 | Evaluation | **Ready** — EvalHub runs and offers its collections. No benchmark has run. |
+| 6 | Private inference and refused callers | **Partly verified** — `platform-model-qwen3-8-27b` passed its functional test. It uses service accounts, so the requests of the two actual users [need their own evidence](../../BACKLOG.md#component-deployment). |
 
 Foundation is accepted when all 17 components pass at one revision with a running GPU. The same acceptance on a [fresh environment](../../BACKLOG.md#rhdp-validation) will show that it can be reproduced.
 

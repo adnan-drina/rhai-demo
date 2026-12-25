@@ -4,12 +4,6 @@ metadata:
   name: odf-operator
   namespace: openshift-storage
   annotations:
-    # The platform needs these APIs. Validation notices if a later build no longer brings one.
-    rhai-demo/required-apis: >-
-      storageclusters.ocs.openshift.io
-      noobaas.noobaa.io
-      backingstores.noobaa.io
-      objectbucketclaims.objectbucket.io
     # OLM adds these Operators to the same InstallPlan. A deployment rejects a plan with any other build.
     rhai-demo/installs-with: >-
       cephcsi-operator.v5.0.4-rhodf

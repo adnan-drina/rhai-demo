@@ -21,7 +21,9 @@ Task 006 adds Models-as-a-Service as another feature. Other components configure
 
 **Permission for monitoring resources** — Since [1.5.7](https://docs.redhat.com/en/documentation/red_hat_openshift_cluster_observability_operator/1-latest/whats_new-coo_rel_notes_157) the Cluster Observability Operator accepts writes only from accounts with an additional permission. OpenShift AI 3.6.0 does not bring it, so KServe and telemetry stay blocked. One Role in `redhat-ods-monitoring` gives it to two service accounts of OpenShift AI, without the right to delete.
 
-**Handoff** — The OpenShift AI Operator already created `default-dsci` with its defaults, and only one may exist. Argo CD takes over that resource in place. The plan lists every field that changes, also one that Git sets to `false`, and `deploy.sh` does nothing until you name the resource with `--take-over`. The script permits this for `default-dsci` and `odh-dashboard-config` only, and only while nothing else owns them.
+**Handoff** — The OpenShift AI Operator already created `default-dsci` with its defaults, and only one may exist. Argo CD takes over that resource in place. The plan names every field that changes, also one that Git sets to `false`, but not its current value. `deploy.sh` does nothing until you name the resource with `--take-over`. The script permits this for `default-dsci` and `odh-dashboard-config` only, and only while nothing else owns them.
+
+**`--take-over` does not hold back Argo CD.** Once the Application exists, it synchronizes `main` by itself. As soon as `DataScienceCluster` is ready, it applies the values in Git to `odh-dashboard-config` without asking. The owner therefore approves the dashboard values before the Application is registered or a change is published.
 
 ## Dependencies
 
@@ -39,7 +41,7 @@ Review the plan, then deploy. [Deployment](../../../../../deployment/README.md#d
 ./deployment/scripts/deploy.sh --component platform-rhoai-core --take-over default-dsci
 ```
 
-If a first run stops after OpenShift AI has created `odh-dashboard-config`, the next plan offers the same handoff for it.
+OpenShift AI creates `odh-dashboard-config` during the first run, and Argo CD usually takes it over in that run. If the run stops in between, the next plan offers the handoff. [Compare the values](#before-a-takeover) before you continue.
 
 ## Verify
 
@@ -57,7 +59,40 @@ If a first run stops after OpenShift AI has created `odh-dashboard-config`, the 
 
 ## Recovery and removal
 
-An interrupted deployment continues with the same command. To return `default-dsci` to its earlier state, restore the values that the plan listed.
+An interrupted deployment continues with the same command.
+
+### Before a takeover
+
+Save both resources outside Git, because neither the plan nor Argo CD records the previous values. Each run creates its own directory, so earlier copies stay.
+
+```bash
+source deployment/scripts/lib.sh && load_env && check_oc_logged_in && (umask 077 && copy="$HOME/rhai-demo-private/$(date -u +%Y%m%dT%H%M%SZ)" && mkdir -p "$copy" && oc get odhdashboardconfig odh-dashboard-config -n redhat-ods-applications -o json >"$copy/dashboard.json" && oc get dscinitialization default-dsci -o json >"$copy/dsci.json" && jq .spec "$copy/dashboard.json" "$copy/dsci.json")
+```
+
+Compare the dashboard settings with [dashboard-config.yaml](manifests/dashboard-config.yaml) and the [features](manifests/features/). Note which ones are missing on the cluster. They have the [default of the product](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference). Settings that Git does not name stay as they are.
+
+### When a synchronization waits for `DataScienceCluster`
+
+The running synchronization stays bound to its commit, so a published correction does not reach it. If `DataScienceCluster` becomes ready in the meantime, it continues and takes over the dashboard configuration.
+
+1. Save and compare the values. The owner approves them, the publication and the end of the running synchronization. **Stop** if the copy is incomplete, the cluster differs from what was approved, or the Argo CD controller lacks a permission. For a permission, follow the [bootstrap rules](../../../../bootstrap/README.md#rules-for-component-applications) first.
+2. Publish the correction. Refresh `platform-rhoai-core` in Argo CD. **Stop** if it does not compare with the new commit.
+3. Select **Terminate** for the running synchronization. Argo CD is expected to start one for the new commit by itself, wait for `DataScienceCluster` and take over the dashboard configuration without asking again. Verify the commit of the new synchronization.
+4. **Stop** if none is running after five minutes, if it fails, or if `DataScienceCluster` is not ready after 20 minutes. Do not terminate again. Read the conditions of the Application and of `DataScienceCluster` to find the cause.
+5. Run `deploy.sh` with `--plan`, then without it, and [verify](#verify). Add `--take-over odh-dashboard-config` only if the plan still offers it.
+
+**Manual recovery** — If the cause is resolved and Argo CD still starts nothing, the owner can approve a manual **Sync** of the new commit. Select all resources and leave Prune, Force and Replace off. It takes over the dashboard configuration like the automatic one.
+
+### Undo a takeover
+
+Argo CD reverts a value that is changed only on the cluster, so undo it in Git, publish and let Argo CD synchronize. An earlier commit does not help if it holds the same values.
+
+- **Setting in the copy** — Put the saved value into Git.
+- **Setting missing in the copy** — Delete its line from Git, also in a feature. Argo CD then removes a setting that it applied itself, and the product default returns.
+
+Compare the cluster with the copy afterwards. If a removed setting is still there, stop and find out what sets it.
+
+### Removal
 
 Argo CD never prunes or deletes the three resources. Removing them uninstalls OpenShift AI’s components, so it needs owner approval and a decision about every consumer’s data.
 

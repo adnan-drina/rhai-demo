@@ -16,5 +16,6 @@ spec:
     automl: false
     autorag: false
     trainingJobs: false
-    disablePipelines: true
     disableFeatureStore: true
+    # true would hide the whole Develop and train menu. The pipeline pages stay hidden while the component is off.
+    disablePipelines: false

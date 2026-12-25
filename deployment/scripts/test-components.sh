@@ -512,9 +512,9 @@ take_over() { # Only the two approved resources of Core, only when someone names
     state "$BOARD.spec = {dashboardConfig: {disableModelCatalog: false}}"
     expect 0 "$deploy --plan" "!disableModelCatalog" "$field.automl" "$field.autorag" "$field.disableFeatureStore" "$field.disableLMEval" "$field.disablePipelines" "$field.genAiStudio" "$field.modelAsService" "$field.trainingJobs"
     # It leaves out what already matches. An opposite value, null and text instead of a boolean do not match.
-    state "$BOARD.spec.dashboardConfig = {automl: false, autorag: true, disableFeatureStore: true, disableLMEval: null, disablePipelines: \"true\", genAiStudio: false, modelAsService: false, trainingJobs: false}"
+    state "$BOARD.spec.dashboardConfig = {automl: false, autorag: true, disableFeatureStore: true, disableLMEval: null, disablePipelines: \"false\", genAiStudio: false, modelAsService: false, trainingJobs: false}"
     expect 0 "$deploy --plan" "would set $field.autorag, $field.disablePipelines, $field.disableLMEval" "!automl" "!disableFeatureStore" "!genAiStudio" "!modelAsService" "!trainingJobs"
-    state "$BOARD.spec.dashboardConfig |= (.autorag = false | .disableLMEval = false | .disablePipelines = true)"
+    state "$BOARD.spec.dashboardConfig |= (.autorag = false | .disableLMEval = false | .disablePipelines = false)"
     expect 0 "$deploy --plan" "Argo CD would set nothing new"; state "$BOARD.spec = {}"; mark
     expect 2 "$approve --take-over default-dsci" "takes over DSCInitialization default-dsci" "deploy with: --take-over odh-dashboard-config"; unchanged
     expect 1 "$deploy --plan --take-over default-dsci" "Usage:"

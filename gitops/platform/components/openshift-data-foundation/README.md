@@ -12,7 +12,7 @@ S3-compatible storage for MLflow artifacts, evaluation results and other shared 
 - **Ordinary volumes** stay on `gp3-csi`. This component does not replace it.
 - **Buckets** belong to their consumers. Each declares its own ObjectBucketClaim with the class `openshift-storage.noobaa.io`.
 - **Access** is limited to the cluster and to HTTPS. Routes and the AWS load balancer are off.
-- **Web console** — A [step of its own](../../../../deployment/lib/platform/services.sh) adds `odf-console` to the console’s list of plugins, because OpenShift owns that list. [Red Hat’s command](https://docs.redhat.com/en/documentation/red_hat_openshift_data_foundation/5.0/html/troubleshooting_openshift_data_foundation/enabling-the-red-hat-openshift-data-foundation-console-plugin-option-cli_rhodf) would replace the whole list and turn off the plugins of other Operators.
+- **Web console** — A [step of its own](../../../../deployment/lib/platform/services.sh) adds `odf-console` to the console’s list of plugins, because OpenShift owns that list. [Red Hat’s command](https://docs.redhat.com/en/documentation/red_hat_openshift_data_foundation/5.0/html/troubleshooting_openshift_data_foundation/enabling-the-red-hat-openshift-data-foundation-console-plugin-option-cli_rhodf) would replace the whole list and turn off the plugins of other Operators. On 2026-12-25 the step added the plugin, the six others stayed and the console restarted without errors.
 
 ## Dependencies
 

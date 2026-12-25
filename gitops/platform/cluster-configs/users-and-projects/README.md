@@ -10,7 +10,7 @@ Argo CD owns the projects, one group, one small role and the role bindings in [i
 
 | Project | Purpose | `ai-admin` | `ai-developer` |
 | --- | --- | --- | --- |
-| `demo-sandbox` | Demonstrations, with a bucket for workbenches and pipelines | Administer | Edit |
+| `demo-sandbox` | Demonstrations, with buckets for files, models and pipelines | Administer | Edit |
 | `private-models` | Privately hosted models | Administer | No access |
 | `model-evaluation` | Benchmarks and evaluations | Administer | View, and run evaluations |
 
@@ -33,8 +33,8 @@ Two things stay with the cluster administrator, as Red Hat documents: access to 
 | Connection | Bucket | For |
 | --- | --- | --- |
 | **Demo sandbox storage** | `demo-sandbox` | Files of workbenches |
-| **Demo sandbox models** | `demo-sandbox-models` | Model files. In Git, not deployed yet. |
-| **Demo sandbox pipelines** | `demo-sandbox-pipelines` | Pipeline definitions and artifacts. In Git, not deployed yet. |
+| **Demo sandbox models** | `demo-sandbox-models` | Model files |
+| **Demo sandbox pipelines** | `demo-sandbox-pipelines` | Pipeline definitions and artifacts |
 
 The [claims](overlays/sandbox-storage/) are an overlay that stage 06 selects, because storage comes after the projects. The storage generates the credentials, so a [step of its own](../../../../deployment/lib/platform/identity.sh) copies them with the address into the connection. It uses the labels and annotations of the dashboard, which lists a Secret only with them. It never changes an existing connection. If one differs from the present credentials or address of its bucket, validation reports it as pending until a [person reviews it](#operations). Everyone who can edit the project can read the credentials, and each set opens only its own bucket.
 
@@ -90,8 +90,8 @@ Use separate administrator and developer personas. Route dashboard setting chang
 
 ## Limitations
 
-- On 2026-12-25 the connection of the sandbox stored, returned and deleted an object. Its credentials were refused at the bucket of MLflow. The first workbench started with the connection, but was stopped after 90 seconds, before anybody stored an object. Workbenches and pipelines [should trust](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configure_certificates_for_components) its certificate, because OpenShift AI 3.6 adds the CA of OpenShift’s services to them.
-- **The pipeline server of 2026-12-25 references a bucket that does not exist**, `demo-sandbox-pipelines`. The intended bucket is `demo-sandbox`, to which its credentials belong. OpenShift AI still reports the server ready, and no run has tested it. Red Hat [does not allow a change of these settings](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configuring_pipeline_servers). The server has to be deleted and configured again, which deletes its pipelines, versions and runs. Check first for anything to keep. Both steps need a separate approval of the owner. Until then nobody touches it. If the pipelines bucket of this name is deployed first, the server still cannot use it, because its credentials open only `demo-sandbox`.
+- On 2026-12-25 **Demo sandbox storage** stored, returned and deleted an object. The buckets for models and pipelines came later that day, at commit `5aaf749`. Both are bound and their connections match them, but nothing has stored an object in them yet. Its credentials were refused at the bucket of MLflow. The first workbench started with the connection, but was stopped after 90 seconds, before anybody stored an object. Workbenches and pipelines [should trust](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configure_certificates_for_components) its certificate, because OpenShift AI 3.6 adds the CA of OpenShift’s services to them.
+- **The pipeline server of 2026-12-25 names a bucket that its credentials do not open.** It was configured with `demo-sandbox-pipelines` before that bucket existed, and with the credentials of `demo-sandbox`, the intended bucket. OpenShift AI still reports the server ready, and no run has tested it. Red Hat [does not allow a change of these settings](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configuring_pipeline_servers). The server has to be deleted and configured again, which deletes its pipelines, versions and runs. Check first for anything to keep. Both steps need a separate approval of the owner. Until then nobody touches it. The bucket of that name exists now, but that does not repair the server, because each set of credentials opens only its own bucket.
 - `cluster-reader` shows logs and ConfigMaps of every project. Keep credentials out of both.
 - The console pages and the trace view have not been opened as `ai-admin` with these rights.
 - Creating users depends on the bootstrap administrator that RHDP leaves in Keycloak. If RHDP disables it, create both users in the Keycloak console.

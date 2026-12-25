@@ -14,7 +14,7 @@ The owner confirmed this scope on 2026-12-25. `apply openshift-ai-foundation` ha
 | Area | Result |
 | --- | --- |
 | Access | `ai-admin` and `ai-developer` with [their rights](cluster-configs/users-and-projects/README.md#architecture), and the projects **Demo sandbox**, **Private models** and **Model evaluation** |
-| Working in projects | Workbenches and AI Pipelines, and buckets for files, models and pipelines with ready connections in **Demo sandbox**. The buckets for models and pipelines are [not deployed yet](cluster-configs/users-and-projects/README.md). |
+| Working in projects | Workbenches and AI Pipelines, and buckets for files, models and pipelines with ready connections in **Demo sandbox**. [Users and projects](cluster-configs/users-and-projects/README.md) lists them. |
 | Models | Catalog, `demo-registry` with the approved version, and [Qwen3.8 27B](models/qwen3-8-27b/README.md) on one GPU behind an authenticated gateway |
 | Gen AI Studio | Qwen as an AI asset endpoint for administrators, and Playgrounds with optional tracing. A person creates a Playground, so none is delivered. |
 | Shared services | MLflow, EvalHub, object storage, and GPU quotas with hardware profiles |

@@ -6,7 +6,7 @@ A developer asks for a code change. An agent reads the project standards, edits 
 
 **rhai-demo** explores how an enterprise can answer those questions on Red Hat OpenShift AI. A platform team can serve private models on shared infrastructure and offer governed access to other teams. Developers get a common way to use models, connect authorized knowledge and delegate work while retaining human control.
 
-> **Project status** — See [approved versions](versions.yaml) and the [Platform review](gitops/platform/README.md#review-status). Dashboard access is ready for a joint sign-in check. The full model lifecycle and solution walkthroughs still need live evidence.
+> **Project status** — See [approved versions](versions.yaml) and the [Platform review](gitops/platform/README.md#review-status). The dashboard, Workbenches and AI Pipelines run and are ready for the first joint walkthrough. The full model lifecycle and solution walkthroughs still need live evidence.
 
 ## Demo walkthroughs
 

@@ -30,7 +30,7 @@ test_bootstrap() {
                 stop FAIL "The test Application could not be deleted" "Check permissions, then rerun."
         fi
         gone() { [[ $(application) == null && $(read_resource Namespace "$APP") == null ]]; }
-        wait_for gone || stop PENDING "The test resources are still being removed" "Inspect: oc get application $APP -n $INSTANCE_NS"
+        wait_for gone || stop PENDING "The test resources are still being removed" "Inspect: oc get applications.argoproj.io $APP -n $INSTANCE_NS"
         report PASS "The test Application, namespace and ConfigMap are gone"
         finish
     fi

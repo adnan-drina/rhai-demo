@@ -27,7 +27,7 @@ verify_revision() {
 register() { verify_revision && load_env && check_oc_logged_in && sed "s|refs/heads/main|$sha|" deployment/tests/rehearsal/application.yaml | oc apply --server-side --field-manager=rhai-demo -f -; }
 observe() {
   load_env && check_oc_logged_in || return
-  oc get application "$app" -n openshift-gitops -o json | jq -c '{uid: .metadata.uid, owner: [.metadata.ownerReferences[]?.name], finalizers: (.metadata.finalizers // []),
+  oc get applications.argoproj.io "$app" -n openshift-gitops -o json | jq -c '{uid: .metadata.uid, owner: [.metadata.ownerReferences[]?.name], finalizers: (.metadata.finalizers // []),
     follows: .spec.source.targetRevision, at: .status.sync.revision, sync: .status.sync.status, health: .status.health.status}'
   oc get "namespace/$app" configmap/bootstrap-smoke-test -n "$app" -o json |
     jq -c '.items[] | {kind, uid: .metadata.uid, created: .metadata.creationTimestamp, tracked: .metadata.annotations["argocd.argoproj.io/tracking-id"], message: .data.message}'
@@ -80,7 +80,7 @@ Run `observe` after each step and wait until it shows the expected result, for u
 5. **Restore the earlier management.** Patch the revision, then register again. Expected: `register` reports no conflict, `follows` is the SHA, `owner` is empty, `Synced` and `Healthy`. Repeat step 3. The ConfigMap must return again.
 
    ```bash
-   verify_revision && load_env && check_oc_logged_in && oc patch application applicationset-rehearsal -n openshift-gitops --type=merge -p "{\"spec\":{\"source\":{\"targetRevision\":\"$sha\"}}}"
+   verify_revision && load_env && check_oc_logged_in && oc patch applications.argoproj.io applicationset-rehearsal -n openshift-gitops --type=merge -p "{\"spec\":{\"source\":{\"targetRevision\":\"$sha\"}}}"
    ```
 
    ```bash
@@ -90,7 +90,7 @@ Run `observe` after each step and wait until it shows the expected result, for u
 6. **Remove the disposable resources.** The Application has no finalizer, so its namespace goes separately.
 
    ```bash
-   load_env && check_oc_logged_in && oc delete application applicationset-rehearsal -n openshift-gitops && oc delete namespace applicationset-rehearsal
+   load_env && check_oc_logged_in && oc delete applications.argoproj.io applicationset-rehearsal -n openshift-gitops && oc delete namespace applicationset-rehearsal
    ```
 
 ## Decide

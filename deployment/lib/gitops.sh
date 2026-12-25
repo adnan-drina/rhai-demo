@@ -340,13 +340,13 @@ check_component() {
     elif [[ $target != "$revision" ]]; then
         report FAIL "Application $id follows $(short "$target"), and this run expects $(short "$revision")" "Name the approved release or pin with --revision, or deploy the present stage again."
     elif [[ $health == Degraded ]]; then
-        report FAIL "Application $id is Degraded" "Inspect: oc describe application $id -n $INSTANCE_NS"
+        report FAIL "Application $id is Degraded" "Inspect: oc describe applications.argoproj.io $id -n $INSTANCE_NS"
     elif [[ -n $errors && $errors != ComparisonError ]]; then
-        report FAIL "Application $id reports $errors" "Inspect: oc describe application $id -n $INSTANCE_NS"
+        report FAIL "Application $id reports $errors" "Inspect: oc describe applications.argoproj.io $id -n $INSTANCE_NS"
     elif [[ $sync != Synced || $health != Healthy ]]; then
-        report PENDING "Application $id is $sync and $health${errors:+ ($errors)}" "Inspect: oc describe application $id -n $INSTANCE_NS"
+        report PENDING "Application $id is $sync and $health${errors:+ ($errors)}" "Inspect: oc describe applications.argoproj.io $id -n $INSTANCE_NS"
     elif [[ -n $errors ]]; then # Argo CD could not compare with Git just now, for example because GitHub is unavailable.
-        report PENDING "Application $id reports $errors" "Inspect: oc describe application $id -n $INSTANCE_NS"
+        report PENDING "Application $id reports $errors" "Inspect: oc describe applications.argoproj.io $id -n $INSTANCE_NS"
     elif [[ -z $expected ]]; then
         report PENDING "The published revision of main could not be read" "Check access to GitHub, then rerun."
     elif [[ $at != "$expected" ]]; then

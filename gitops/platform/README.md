@@ -34,7 +34,7 @@ State of the reference cluster on 2026-12-25:
 
 | State | Components |
 | --- | --- |
-| Deployed and verified | [Bootstrap](../../deployment/bootstrap/README.md), `platform-kueue`, `platform-observability-operators`, `platform-rhoai-operator`, `platform-rhoai-core` with its telemetry, `platform-maas-operators` with Kuadrant, TLS for Authorino and the internal gateway, `platform-access`, and `platform-object-storage` with its functional test |
+| Deployed and verified | [Bootstrap](../../deployment/bootstrap/README.md), `platform-kueue`, `platform-observability-operators`, `platform-rhoai-operator`, `platform-rhoai-core` with its telemetry, Workbenches and AI Pipelines, `platform-maas-operators` with Kuadrant, TLS for Authorino and the internal gateway, `platform-access`, and `platform-object-storage` with its functional test |
 | Deployed, function unproven | `platform-gpu-workers` with zero machines and `platform-node-feature-discovery`, until a GPU worker runs |
 | Evidence pending | [The dashboard walkthrough with both users](../../BACKLOG.md#component-deployment) and [enforced authentication on the inference gateway](components/redhat-connectivity-link/README.md#architecture) |
 | Checked offline, not deployed | The other eight components of `openshift-ai-foundation` |

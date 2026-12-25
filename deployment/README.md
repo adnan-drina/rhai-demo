@@ -404,7 +404,7 @@ This is step 9. The pin is a [temporary pin](../docs/decisions/0017-git-workflow
 
    ```bash
    sha=<pinned commit SHA>
-   verify_revision && load_env && check_oc_logged_in && oc patch application <name> -n openshift-gitops --type=merge -p "{\"spec\":{\"source\":{\"path\":\"<earlier directory>\",\"targetRevision\":\"$sha\"}}}"
+   verify_revision && load_env && check_oc_logged_in && oc patch applications.argoproj.io <name> -n openshift-gitops --type=merge -p "{\"spec\":{\"source\":{\"path\":\"<earlier directory>\",\"targetRevision\":\"$sha\"}}}"
    ```
 
 4. From the Core checkout, repeat the first two commands of the pin. The plan must report `Unchanged` five times. Pin the test Application again with the third.

@@ -341,7 +341,7 @@ while read -r id <&4; do
         oc --request-timeout=15s annotate application.argoproj.io "$id" -n "$INSTANCE_NS" argocd.argoproj.io/refresh=normal --overwrite >/dev/null 2>"$work/error" ||
             stop FAIL "Argo CD could not be asked to refresh $id" "Check permissions, then rerun."
     fi
-    not_synced() { stop FAIL "Application $id did not sync commit ${expected:0:12}: $status" "Inspect: oc describe application $id -n $INSTANCE_NS"; }
+    not_synced() { stop FAIL "Application $id did not sync commit ${expected:0:12}: $status" "Inspect: oc describe applications.argoproj.io $id -n $INSTANCE_NS"; }
     wait_for started || not_synced
     own_resources
     # shellcheck disable=SC2034 # operator_ready reads bundle.

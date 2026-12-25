@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and application developers.
 
-**Status** — First login awaits joint review. The full tour needs the remaining [Platform capabilities](../../gitops/platform/README.md#review-status).
+**Status** — Steps 1–3 are ready for the first joint walkthrough. The full tour needs the remaining [Platform capabilities](../../gitops/platform/README.md#review-status).
 
 ## Why this matters
 
@@ -14,7 +14,7 @@ Start on the Red Hat OpenShift AI dashboard with two users and one empty project
 
 ## Before you begin
 
-- **First login, stage 03** — Use separate browser sessions for `ai-admin` and `ai-developer`. Complete steps 1–3 together. Inspect forms and cancel without saving. Leave the sandbox empty.
+- **First login, from stage 03 on** — Core must be ready with Workbenches and AI Pipelines. Use separate browser sessions for `ai-admin` and `ai-developer`. Complete steps 1–3 together. Inspect forms and cancel without saving. Leave the sandbox empty.
 - **Full tour** — Repeat once the [project tools and AI hub settings](../../gitops/platform/components/openshift-ai/README.md#dashboard-features), model and services are available. Confirm each prerequisite before using it. Use existing results where possible.
 - **Data and access** — Use [synthetic order data](../README.md#start-with-the-decision) only. Send prompts through Models-as-a-Service (MaaS) to an approved on-cluster model. Keep credentials, raw traces and private addresses off screen. Do not invoke external tools.
 
@@ -28,19 +28,19 @@ Start on the Red Hat OpenShift AI dashboard with two users and one empty project
 
 ## Step 2 — Explore Demo sandbox
 
-As the developer, select **Projects → Demo sandbox → Overview**. Confirm that the project identifier is `demo-sandbox`. Explain how the team shares workbenches, pipelines, deployments and storage in a project. Visit the tabs in order.
+As the developer, select **Projects → Demo sandbox → Overview**. Confirm that the project identifier is `demo-sandbox`. Explain how the team shares workbenches, pipelines, deployments and storage in a project. Visit the tabs in order. For **Permissions**, change to the administrator’s session.
 
 | Tab | During the first visit | After the Platform is delivered |
 | --- | --- | --- |
-| Workbenches | Open **Create workbench**. Inspect the JupyterLab image, CPU profile and storage choices. Cancel. | For an approved test, start a small workbench and reopen a saved notebook after restarting it. |
+| Workbenches | Open **Create workbench**. Inspect the Jupyter images, the default CPU profile and the storage choices. Cancel. | For an approved test, start a small workbench and reopen a saved notebook after restarting it. |
 | Pipelines | Look for **Configure pipeline server**. Leave it unconfigured. | Select the writable `pipelines` connection, verify server readiness and find the artifact from a successful example run. |
 | Deployments | Check for an empty list. | Qwen belongs in **Private models**. Expect no model in the sandbox or evaluation project. |
 | Cluster storage | Look for existing claims and inspect the storage options. | Inspect the example claim `aiworkbench-storage`, its size and attachment. The default `gp3-csi` class supplies a persistent volume. |
 | Connections | Inspect available types without entering credentials. | Check `my-storage` for data, `pipelines` for artifacts and `models` for a permitted S3 location or model URI, if provisioned. Verify reachability without displaying keys. |
-| Permissions | Compare the developer's access with the administrator's view. | Confirm the developer cannot grant themselves administrative access. |
-| Settings | Inspect the project identity and available settings. | Verify that changes would affect the intended project. Leave Git-managed settings alone. |
+| Permissions | The developer has no such tab, because it needs the right to manage access. As the administrator, find `ai-developers` with **Contributor** rights. | Confirm the developer cannot grant themselves administrative access. |
+| Settings | Look at the option for model bias monitoring. Leave it off, because it installs a service in the project. | Verify that changes would affect the intended project. Leave Git-managed settings alone. |
 
-**What you should see** — Workbench and pipeline setup are available after the stage 03 tools reconcile. No workspace, pipeline server, connection or volume is pre-created. Record a missing action separately from an empty list. The storage and connection names are examples.
+**What you should see** — The developer can open both setup forms. No workspace, pipeline server, connection or volume is pre-created. Record a missing action separately from an empty list. The storage and connection names are examples.
 
 **Why it matters** — The workbench saves files on a volume. [OpenShift Data Foundation](../../gitops/platform/components/openshift-data-foundation/README.md#architecture) provides S3 buckets through standalone Multicloud Object Gateway. A pipeline server needs a writable bucket before it can store artifacts.
 

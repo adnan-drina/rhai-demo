@@ -1,0 +1,13 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: observability-writer-pipelines
+  namespace: redhat-ods-monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: observability-writer-pipelines
+subjects:
+  - kind: ServiceAccount
+    name: data-science-pipelines-operator-controller-manager
+    namespace: redhat-ods-applications

@@ -1,0 +1,10 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  # AI Pipelines needs the same additional permission as the other modules, plus one to read metrics in another namespace.
+  name: observability-writer-pipelines
+  namespace: redhat-ods-monitoring
+rules:
+  - apiGroups: [authorization.observability.openshift.io]
+    resources: [servicemonitors, servicemonitors/crossnamespace, servicemonitors/bearertokenfile]
+    verbs: [create, update]

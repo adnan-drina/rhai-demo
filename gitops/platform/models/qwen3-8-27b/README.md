@@ -2,7 +2,7 @@
 
 Our first private model. It runs on our own GPU, and prompts never leave the cluster. Until Models-as-a-Service is ready, only administrators and automated checks may use it.
 
-> **Status, 2026-12-25** — Deployed on the reference cluster, linked to its registered version and admitted by Kueue. The functional test passes: the model answers, streams and calls a tool, and the gateway refuses callers without permission. Requests of the two actual users are outstanding.
+> **Status, 2026-12-25** — Deployed on the reference cluster, linked to its registered version and admitted by Kueue. The functional test passes: the model answers, streams and calls a tool, and the gateway refuses callers without permission. Direct requests of the two actual users are unproven. The owner [waived them](../../../../demos/enterprise-ai-platform/README.md#foundation-acceptance) for the acceptance.
 
 ## Architecture
 

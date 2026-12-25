@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and developers.
 
-**Status** — Walkthrough for the profile [`openshift-ai-foundation`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). All steps are deployed, and the five mandatory tests pass. The [acceptance session](#acceptance-session) with both users is outstanding. Steps 4–7 need a running GPU. See [what is verified](#foundation-acceptance).
+**Status** — Walkthrough for the profile [`openshift-ai-foundation`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). All steps are deployed, and the five mandatory tests pass. The owner [accepted the Foundation](#foundation-acceptance) on 2026-12-25 and waived three checks. Steps 4–7 need a running GPU. See [what is verified](#foundation-acceptance).
 
 ## Why this matters
 
@@ -165,24 +165,26 @@ The mandatory tests are `platform-object-storage`, `platform-nvidia-gpu-operator
 
 | Step | What it confirms | Evidence on 2026-12-25 |
 | --- | --- | --- |
-| 1–3 | Roles, projects and available tools | **Partly verified** — The [permission checks](../../gitops/platform/cluster-configs/users-and-projects/README.md) pass, the owner signed in as both users, and a first workbench started. The joint visit is outstanding. |
-| 2 | Storage of the sandbox | **Partly verified** — The connection stored, returned and deleted an object from outside a workbench. The same from a real workbench is outstanding. |
+| 1–3 | Roles, projects and available tools | **Partly verified** — The [permission checks](../../gitops/platform/cluster-configs/users-and-projects/README.md) pass, the owner signed in as both users, and a first workbench started. **Waived by the owner:** the full visit with both users. |
+| 2 | Storage of the sandbox | **Partly verified** — The connection stored, returned and deleted an object from outside a workbench. **Waived by the owner:** the same from a real workbench. |
 | 4 | One traceable artifact | **Verified** — The running model, its registry version and Git name the same digest |
 | 5 | Storage | **Verified** — `platform-object-storage` passed its functional test |
 | 5 | Capacity and tracking | **Verified** — `platform-nvidia-gpu-operator`, `platform-observability` and `platform-mlflow` passed their functional tests |
 | 5 | Console pages | **Verified** — The owner opened **Storage → Data Foundation** and the **NVIDIA DCGM Exporter Dashboard** |
-| 5 | Evaluation | **Reviewer verified** — At `ed28a3b` EvalHub was ready. In Chrome, `ai-admin` saw all three [curated collections](#step-5--show-what-supports-inference) and opened the LiveCodeBench details. The owner’s visit is pending. No benchmark ran. |
-| 6 | Private inference and refused callers | **Partly verified** — All ten [live Qwen checks](#step-6--prove-private-inference-works) passed at `ed28a3b` using service accounts. The Playground answered `ai-admin`. Direct requests as `ai-admin` and `ai-developer` are outstanding. |
+| 5 | Evaluation | **Verified** — At `ed28a3b` EvalHub was ready, and the owner saw all three [curated collections](#step-5--show-what-supports-inference) in the gallery. The reviewer opened the LiveCodeBench details as `ai-admin`. No benchmark ran. |
+| 6 | Private inference and refused callers | **Partly verified** — All ten [live Qwen checks](#step-6--prove-private-inference-works) passed at `ed28a3b` using service accounts. The Playground answered `ai-admin`. **Waived by the owner:** direct requests as `ai-admin` and `ai-developer`. |
 | 7, point 5 | A traced Playground produces a trace | **Verified** — The owner turned tracing on and opened a trace with **View trace**. All recorded steps of the request were in MLflow. |
 | 7, points 1–3 and 6 | An administrator finds the model and gets an answer in a Playground. A developer finds none. | **Verified** — The owner got answers from Qwen in a Playground as `ai-admin`. As `ai-developer`, the owner found neither **Private models** nor a model in **Demo sandbox**. |
 
-Point 4 of step 7 belongs to the demonstration, not to the acceptance. The Foundation can be accepted when all 17 components pass at one revision with a running GPU and every step in this table is verified. Evaluation needs a ready EvalHub and a visit to the Evaluation Gallery, but no benchmark.
+**Accepted by the owner on 2026-12-25**, for the reference cluster at `ed28a3b`. The owner waived the three checks marked in the table. They were not run, so they count as unproven, and the [backlog](../../BACKLOG.md#component-deployment) keeps them open. The acceptance neither publishes the model nor starts Models-as-a-Service.
+
+Point 4 of step 7 belongs to the demonstration, not to the acceptance. On a new environment the Foundation can be accepted when all 17 components pass at one revision with a running GPU and every step in this table is verified. Evaluation needs a ready EvalHub and a visit to the Evaluation Gallery, but no benchmark.
 
 These limits are known and do not stand in the way: [no confirmed Red Hat support for two Operators](../../gitops/platform/components/observability-operators/README.md#support), and a [GPU that Red Hat has not validated for this model](../../gitops/platform/models/qwen3-8-27b/README.md#limitations). The dependencies of the storage Operator also have an [approved exception](../../gitops/platform/components/openshift-data-foundation/README.md#approval-of-dependencies). [Database restores, a pipeline with the sandbox bucket](../../BACKLOG.md#component-deployment) and the same acceptance on a [fresh environment](../../BACKLOG.md#rhdp-validation) follow later.
 
 ### Acceptance session
 
-The owner and the reviewer collect the outstanding evidence together. Everything else above stays valid while its inputs do not change. The storage check has not run in a workbench yet, and the two requests have not been sent with the tokens of the actual users.
+On the reference cluster, points 1, 2 and 4 are the checks that the owner waived. Use them to close the gaps later, and run the whole session on a new environment. The other evidence above stays valid while its inputs do not change.
 
 **1. Compare both users.** Follow steps 1–3 in two separate browser sessions. The sandbox holds the stopped workbench `test-wb` and three [storage connections](../../gitops/platform/cluster-configs/users-and-projects/README.md#architecture). It has no pipeline server, and the acceptance needs none.
 

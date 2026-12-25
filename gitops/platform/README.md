@@ -55,7 +55,8 @@ State of the reference cluster on 2026-12-25:
 | Deployed and verified | [Bootstrap](../../deployment/bootstrap/README.md) and all 17 components of `openshift-ai-foundation`, with all functional tests passed at commit `da9a1d8` while a GPU ran |
 | Deployed and confirmed by the owner in the browser | [Gen AI Studio with the OGX Operator](components/openshift-ai/README.md#gen-ai-studio): Qwen as an AI asset endpoint, a Playground that answers `ai-admin` and a trace of it. Also the pages for [storage](components/openshift-data-foundation/README.md) and [GPU metrics](components/gpu-operator-certified/README.md). |
 | Known limitations | [OBS-1](components/observability-operators/README.md#support) until 2027-01-24, GPU-1, GPU-2, ODF-1, OGX-1 and QWEN-1 in the [index](#component-index) |
-| Outstanding for the acceptance | The [joint session](../../demos/enterprise-ai-platform/README.md#acceptance-session): steps 1–3 with both users, a direct request to the model by each of them, storage from a workbench, and the Evaluation Gallery |
+| Accepted | The owner [accepted the Foundation](../../demos/enterprise-ai-platform/README.md#foundation-acceptance) on 2026-12-25 |
+| Waived at the acceptance, not verified | Steps 1–3 with both users, storage from a workbench, and a direct request to the model by each user. The [acceptance session](../../demos/enterprise-ai-platform/README.md#acceptance-session) describes them. |
 | Follow-up after the acceptance | [Database restores and a pipeline with the sandbox bucket](../../BACKLOG.md#component-deployment), and the same deployment on a [fresh environment](../../BACKLOG.md#rhdp-validation) |
 | Planned | [Models-as-a-Service](#models-as-a-service-planned) |
 

@@ -39,7 +39,7 @@ As the developer, select **Projects → Demo sandbox → Overview**. Confirm the
 | Tab | What to show |
 | --- | --- |
 | Workbenches | Open **Create workbench**. Inspect the notebook images, the default CPU profile and the storage choices, then cancel. |
-| Pipelines | Open **Configure pipeline server** and identify the required artifact storage. Cancel. A wrong bucket name cannot be corrected later, only by creating the server again. |
+| Pipelines | Open **Configure pipeline server** and identify the required artifact storage. **Demo sandbox pipelines** is the connection for it. Cancel. A wrong bucket name cannot be corrected later, only by creating the server again. |
 | Deployments | The sandbox starts without models. Shared inference runs in `private-models`. |
 | Cluster storage | Show where a persistent claim would appear. The default `gp3-csi` class supplies volumes. |
 | Connections | Show **Demo sandbox storage**, the connection to a bucket of the project on the [Multicloud Object Gateway](../../gitops/platform/components/openshift-data-foundation/README.md#architecture). Do not reveal its credentials. |
@@ -73,7 +73,7 @@ As `ai-admin`, open **AI hub → Models**. Follow one artifact without registeri
 1. **Capacity** — In **Settings**, inspect the serving runtimes and compare the CPU and GPU hardware profiles. Under **Observe & monitor**, show the running workload and its GPU use during the approved test.
 2. **Storage** — Show the result of the storage test: write, read back and the refusal of a request without credentials.
 3. **Tracking** — Show the result of the MLflow test, which stored and returned a metric and an artifact. Both tests remove what they created, so expect no run of theirs under **Experiments**.
-4. **Evaluation** — In `model-evaluation`, open **Evaluations → Evaluation gallery**. Identify a benchmark from an enabled [EvalHub collection](../../gitops/platform/components/evalhub/README.md#architecture) and explain what it measures.
+4. **Evaluation** — Open **Develop & train → Evaluations**, select the project `model-evaluation` and stay on the tab **Gallery**. Select the tile of a [collection](../../gitops/platform/components/evalhub/README.md#architecture), such as **Coding v1**, and explain what its benchmark measures.
 
 **What you should see** — Evidence connects real capacity, working storage and experiment tracking to this deployment. A gallery listing shows that evaluation is possible. This model is qualified later, in [Models-as-a-Service](../models-as-a-service/README.md#step-3--explain-the-promotion-decision).
 
@@ -131,7 +131,7 @@ The mandatory tests are `platform-object-storage`, `platform-nvidia-gpu-operator
 | 5 | Storage | **Verified** — `platform-object-storage` passed its functional test |
 | 5 | Capacity and tracking | **Verified** — `platform-nvidia-gpu-operator`, `platform-observability` and `platform-mlflow` passed their functional tests |
 | 5 | Console pages | **Verified** — The owner opened **Storage → Data Foundation** and the **NVIDIA DCGM Exporter Dashboard** |
-| 5 | Evaluation | **Partly verified** — EvalHub is ready and offers its collections. Browsing the Evaluation Gallery is outstanding. Running a benchmark belongs to Models-as-a-Service. |
+| 5 | Evaluation | **Partly verified** — EvalHub is ready. The gallery was empty, because it shows only [collections that Red Hat curated](../../gitops/platform/components/evalhub/README.md#architecture) and none was selected. Browsing it with the three curated ones is outstanding. Running a benchmark belongs to Models-as-a-Service. |
 | 6 | Private inference and refused callers | **Partly verified** — `platform-model-qwen3-8-27b` passed its functional test. It uses service accounts. The Playground of step 7 used the token of `ai-admin` on the same gateway and got answers. A direct request as `ai-admin` and a refused one as `ai-developer` are outstanding. |
 | 7, point 5 | A traced Playground produces a trace | **Verified** — The owner turned tracing on and opened a trace with **View trace**. All recorded steps of the request were in MLflow. |
 | 7, points 1–3 and 6 | An administrator finds the model and gets an answer in a Playground. A developer finds none. | **Verified** — The owner got answers from Qwen in a Playground as `ai-admin`. As `ai-developer`, the owner found neither **Private models** nor a model in **Demo sandbox**. |
@@ -144,9 +144,9 @@ These limits are known and do not stand in the way: [no confirmed Red Hat suppor
 
 The owner and the reviewer collect the outstanding evidence together. Everything else above stays valid while its inputs do not change. The storage check has not run in a workbench yet, and the two requests have not been sent with the tokens of the actual users.
 
-**1. Compare both users.** Follow steps 1–3 in two separate browser sessions. The sandbox also holds the workbench and the pipeline server of 2026-12-25, which is expected. Leave the [pipeline server](../../gitops/platform/cluster-configs/users-and-projects/README.md#limitations) alone.
+**1. Compare both users.** Follow steps 1–3 in two separate browser sessions. The sandbox holds the stopped workbench `test-wb` and three [storage connections](../../gitops/platform/cluster-configs/users-and-projects/README.md#architecture). It has no pipeline server, and the acceptance needs none.
 
-**2. Store an object from a workbench.** As `ai-admin`, start `test-wb` in **Demo sandbox**, which uses the connection **Demo sandbox storage**. Open a terminal in it and run this. It checks the certificate, uses an object name of its own and removes that object even if a step fails:
+**2. Store an object from a workbench.** As `ai-admin`, start `test-wb` in **Demo sandbox**, which uses the connection **Demo sandbox storage**. It opens code-server, where **Terminal → New Terminal** is in the menu. Run this there. It checks the certificate, uses an object name of its own and removes that object even if a step fails:
 
 ```bash
 pip install --quiet boto3 && python3 - <<'EOF'
@@ -165,7 +165,7 @@ EOF
 
 *Expect* `Read back: synthetic test data`, then `Removed`. If the terminal closes before that, delete the object with the printed name.
 
-**3. Browse the Evaluation Gallery.** As `ai-admin`, open **Evaluations → Evaluation gallery** in `model-evaluation` and open one benchmark. *Expect* the enabled collections and a description of the benchmark. Start nothing. Benchmarks run in Models-as-a-Service.
+**3. Browse the Evaluation Gallery.** As `ai-admin`, open **Develop & train → Evaluations**, select `model-evaluation` and stay on the tab **Gallery**. *Expect* three tiles: **Coding v1**, **Fairness and Bias v1** and **Safety and Ethical Principles v1**. Select one and read what its benchmarks measure. Choose neither **Run** nor **Customize**. Benchmarks run in Models-as-a-Service.
 
 **4. Ask the model as each user.** Use a terminal on your own trusted computer, never a workbench. Others can edit that project, and the token of an administrator does not belong there. The gateway has only an internal address, so the login of the platform administrator opens a way to it. Keep this running in one terminal:
 

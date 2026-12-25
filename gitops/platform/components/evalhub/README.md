@@ -10,7 +10,8 @@ Argo CD owns the project `evalhub` with the EvalHub instance and its PostgreSQL 
 
 - **Jobs** run in `model-evaluation`, not beside the service. They share its [CPU quota](../../cluster-configs/gpu-quotas/README.md) and never request a GPU. The model they call uses the GPU.
 - **Tools** — GuideLLM measures speed. LM Evaluation Harness and LightEval measure capability.
-- **Collections** — `leaderboard-v2`, `standard-llm-evals-v1`, `reasoning-v1` and `instruction-following-v1`.
+- **Collections in the gallery** — `coding-v1`, `fairness-bias-v1` and `safety-ethical-principles-v1`. The [gallery](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_evaluate_using_collections_gallery_ui) shows only collections that Red Hat curated. These three are the ones that need nothing beyond the tools above.
+- **Collections for the API** — `leaderboard-v2`, `standard-llm-evals-v1`, `reasoning-v1` and `instruction-following-v1`. Red Hat ships them without curation, so EvalHub reports them as active and the gallery leaves them out.
 - **Access** — Both demo users may run evaluations in `model-evaluation`. That alone does not let them reach a model.
 
 **Benchmarks** — The same measurements for every model, so results can be compared. EvalHub runs them in `model-evaluation` and records the results in MLflow. All use synthetic prompts of 2,000 tokens and answers of 256.
@@ -55,7 +56,7 @@ The deployment also [creates the database credentials](../../../../deployment/li
 ## Operations
 
 - **Database** — PostgreSQL 16 with 10 GiB on `gp3-csi`, only reachable from this service. Its password was generated once, lives only in the Secret and stays the same on every rerun.
-- **Add a tool or collection** — Change [evalhub.yaml](instance/evalhub.yaml). Adversarial tests, judge models and tests with private data belong to [Enterprise Data](../../../solutions/ai-data/README.md).
+- **Add a tool or collection** — Change [evalhub.yaml](instance/evalhub.yaml). For the gallery, choose a collection whose `curation_order` is above zero and add every tool that it needs. The other curated ones need more tools, and some need a judge model or a model that reads images. Adversarial tests, judge models and tests with private data belong to [Enterprise Data](../../../solutions/ai-data/README.md).
 - **Backup** — Results are in MLflow. The database holds the jobs and their state. Snapshot `data-evalhub-database-0` if you need them.
 
 ## Recovery and removal
@@ -72,10 +73,12 @@ An interrupted deployment continues with the same command. Without its database 
 | --- | --- | --- | --- | --- |
 | Service | [TrustyAI Operator, 3.6](https://github.com/red-hat-data-services/trustyai-service-operator/tree/rhoai-3.6) | `trustyai.opendatahub.io/v1` with PostgreSQL and separate projects in [evalhub.yaml](instance/evalhub.yaml). | Live, 2026-12-25. The service is ready with its database. | Aligned |
 | Jobs | [EvalHub API, 3.6](https://github.com/red-hat-data-services/eval-hub/blob/rhoai-3.6/docs/openapi.yaml) | The label `evalhub.trustyai.opendatahub.io/tenant` prepares a project. Each request names it in the `X-Tenant` header. | Run a benchmark as `ai-developer` and see a refusal in another project. | Pending |
+| Gallery | [Collections gallery](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_evaluate_using_collections_gallery_ui) | It shows collections with a `curation_order` above zero, as the [dashboard source](https://github.com/red-hat-data-services/odh-dashboard/blob/rhoai-3.6/packages/eval-hub/frontend/src/app/components/BenchmarkSuitesGallery.tsx) of 3.6 confirms. The field description of the resource says that zero disables curation. | On 2026-12-25 the gallery was empty although EvalHub returned four collections, all with zero. Open it again with the three curated ones. | Pending |
 | Tracking | [MLflow](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-install_and_configure_mlflow) | Results go to the workspace of the evaluation project. | Find a run with its metrics. | Pending |
 
 ## Limitations
 
+- `collectionOverrides` in the EvalHub resource could also show the four collections without curation in the gallery. We leave them as Red Hat ships them.
 - The standard collections download their datasets from Hugging Face during a run, so the jobs need internet access.
 - The benchmark `ifeval` [cannot load its dataset in 3.6](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes), so `instruction-following-v1` fails and `standard-llm-evals-v1` ends partially failed. Use `leaderboard_ifeval` instead, as [capability.json](benchmarks/capability.json) does.
 - Some tools use community images that OpenShift AI selects. Review them before evaluating anything confidential.

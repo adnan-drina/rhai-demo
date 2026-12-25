@@ -17,6 +17,11 @@ spec:
     - lm-evaluation-harness
     - lighteval
   collections:
+    # Curated by Red Hat. Only these appear in the gallery of the dashboard.
+    - coding-v1
+    - fairness-bias-v1
+    - safety-ethical-principles-v1
+    # Available through the API.
     - leaderboard-v2
     - standard-llm-evals-v1
     - reasoning-v1

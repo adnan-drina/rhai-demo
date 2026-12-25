@@ -7,9 +7,12 @@
       "secret_ref": "model-access"
     }
   },
-  "collection": {
-    "id": "instruction-following-v1"
-  },
+  "benchmarks": [
+    {
+      "provider_id": "lm_evaluation_harness",
+      "id": "leaderboard_ifeval"
+    }
+  ],
   "experiment": {
     "name": "qwen3-8-27b-capability"
   }

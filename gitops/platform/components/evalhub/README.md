@@ -22,7 +22,7 @@ Argo CD owns the project `evalhub` with the EvalHub instance and its PostgreSQL 
 | [throughput.json](benchmarks/throughput.json) | How much can this GPU serve in total? |
 | [capability.json](benchmarks/capability.json) | How well does the model follow instructions? |
 
-Each performance run is limited to three minutes. The capability run uses the standard collection `instruction-following-v1`. The definitions match the published API of EvalHub 3.6 and have not run yet. Task 006 runs them through restricted Models-as-a-Service access.
+Each performance run is limited to three minutes. The capability run uses the benchmark `leaderboard_ifeval`. The definitions match the published API of EvalHub 3.6 and have not run yet. Task 006 runs them through restricted Models-as-a-Service access.
 
 Replace `MODEL_URL` with the address of the model. Keep the credential in a Secret named `model-access` in `model-evaluation`. Never write either into these files.
 
@@ -77,5 +77,6 @@ An interrupted deployment continues with the same command. Without its database 
 ## Limitations
 
 - The standard collections download their datasets from Hugging Face during a run, so the jobs need internet access.
+- The benchmark `ifeval` [cannot load its dataset in 3.6](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes), so `instruction-following-v1` fails and `standard-llm-evals-v1` ends partially failed. Use `leaderboard_ifeval` instead, as [capability.json](benchmarks/capability.json) does.
 - Some tools use community images that OpenShift AI selects. Review them before evaluating anything confidential.
 - The connection to the database is not encrypted. It uses a password and a network policy that admits only EvalHub.

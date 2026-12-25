@@ -51,7 +51,7 @@ test_platform_maas() {
     WAIT_SECONDS=90 wait_for refused || stop FAIL "A revoked key still works" "Inspect: oc logs deployment/maas-api -n redhat-ai-gateway-infra"
     report PASS "A revoked key is refused"
     counted() { after=$(tokens) && jq -ne --argjson before "$before" --argjson after "$after" --argjson used "$used" '$after - $before >= $used' >/dev/null; }
-    WAIT_SECONDS=120 wait_for counted || stop FAIL "Prometheus did not count the $used tokens for the subscription $CHECKS" "Query authorized_hits_total under Observe, Metrics."
+    WAIT_SECONDS=120 wait_for counted || stop FAIL "Prometheus did not count the $used tokens for the subscription $CHECKS" "Query authorized_hits under Observe, Metrics."
     report PASS "Prometheus attributes the tokens to the subscription and the model"
     revoke_key "$key_id"
     completed

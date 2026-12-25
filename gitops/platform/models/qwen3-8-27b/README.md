@@ -1,8 +1,10 @@
 # Qwen3.8 27B
 
-Our first private model. It runs on our own GPU, and prompts never leave the cluster. Until Models-as-a-Service is ready, only administrators and automated checks may use it.
+Our first private model. It runs on our own GPU, and prompts never leave the cluster. Until the owner approves its promotion, only administrators and automated checks may use it, through Models-as-a-Service.
 
-> **Status, 2026-12-25** — Deployed on the reference cluster, linked to its registered version and admitted by Kueue. The functional test passes: the model answers, streams and calls a tool, and the gateway refuses callers without permission. `ai-admin` got answers in a Playground through the same gateway. `ai-developer` holds none of the permissions that the gateway accepts. That follows from the live rule and permissions, not from a request: the owner [waived](../../../../demos/enterprise-ai-platform/README.md#foundation-acceptance) direct requests of both users.
+> **Status, 2026-12-26** — Deployed on the reference cluster, linked to its registered version and admitted by Kueue. Since stage 11 it answers [through Models-as-a-Service](#access-through-models-as-a-service). The functional test passes on both gateways: the model answers, streams and calls a tool, and callers without permission are refused.
+>
+> In the Foundation, `ai-admin` got answers in a Playground through the inference gateway. `ai-developer` holds none of the permissions that the gateway accepts. That follows from the live rule and permissions, not from a request: the owner [waived](../../../../demos/enterprise-ai-platform/README.md#foundation-acceptance) direct requests of both users.
 
 ## Architecture
 
@@ -20,13 +22,13 @@ The deployment [links the model](../../../../deployment/lib/platform/models.sh) 
 
 ## Access through Models-as-a-Service
 
-[Stage 11](../../ARCHITECTURE.md#deployment-stages) selects [overlays/maas/](overlays/maas/), prepared in Git and not deployed yet. It changes how callers reach the model, not the model itself:
+[Stage 11](../../ARCHITECTURE.md#deployment-stages) selects [overlays/maas/](overlays/maas/), deployed on 2026-12-26. It changes how callers reach the model, not the model itself:
 
 - **Gateway** — The reference changes from `openshift-ai-inference` to `maas-default-gateway`. The former gateway then serves nobody, and the role above no longer opens anything. It stays for a [return](../model-publication/README.md#recovery-and-removal).
 - **Endpoints** — OpenShift AI’s own route also opens `/v1/responses`, `/v1/messages`, `/v1/completions` and every other path of vLLM. MaaS [counts tokens only for](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference) `/v1/chat/completions`. The overlay therefore replaces the rules of that route: callers can send requests to this one endpoint and otherwise only read the health and the name of the model. See [MAAS-1](#limitations).
 - **AI asset label** — It goes, because the model now appears through MaaS. Otherwise it would be listed twice, once without a subscription.
 
-[Model publication](../model-publication/README.md) says who may call it then.
+[Model publication](../model-publication/README.md) says who may call it.
 
 ## Qualification
 
@@ -106,7 +108,7 @@ Removal needs owner approval. Delete the Application and the model, then keep th
 
 ## Limitations
 
-- **MAAS-1, waits for the approval of the owner** — In stage 11 our rules replace those of OpenShift AI in the route of the model. Red Hat documents the uncounted endpoints but no setting that closes them. The API of `LLMInferenceService` has a field for own rules, which we use, and Red Hat’s guides do not describe it. It affects `models-as-a-service` only. The risk is that a new release changes its own rules and ours miss that. Compare them on every upgrade. The functional test shows that the model answers and that the other endpoints stay closed. To go back, remove `route` from [gateway.yaml](overlays/maas/gateway.yaml). Remove it for good once MaaS counts every endpoint or can close them itself.
+- **MAAS-1, approved by the owner on 2026-12-25** — In stage 11 our rules replace those of OpenShift AI in the route of the model. Red Hat documents the uncounted endpoints but no setting that closes them. The API of `LLMInferenceService` has a field for own rules, which we use, and Red Hat’s guides do not describe it. It affects `models-as-a-service` only. The risk is that a new release changes its own rules and ours miss that. Compare them on every upgrade. The functional test shows that the model answers and that the other endpoints stay closed. To go back, remove `route` from [gateway.yaml](overlays/maas/gateway.yaml). Remove it for good once MaaS counts every endpoint or can close them itself.
 - **QWEN-1, approved by the owner on 2026-12-24 in Task 005** — The GPU is not on Red Hat’s validated list for this model. It affects the Foundation profile. Speed and quality may differ, and support may ask for a validated GPU. Task 006 measures both. Review it when the model card adds this GPU, or if the model fails.
 - The context is limited to 65,536 tokens, a cautious start. The model supports more. The baseline uses requests of about 2,300 tokens, so it says nothing about longer contexts.
 - The cache and memory settings from the earlier project were left out. Each one returns only if a measurement shows a need.

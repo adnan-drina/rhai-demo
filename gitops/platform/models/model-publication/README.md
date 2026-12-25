@@ -2,7 +2,7 @@
 
 Decides which private models people reach through Models-as-a-Service (MaaS), who may call them and how much they may use. It deploys no model.
 
-> **Status, 2026-12-25** — Prepared in Git for [stage 11](../../ARCHITECTURE.md#deployment-stages). Not deployed. Access is restricted to evaluators and the automated checks. Developers get access only after the owner [approves the promotion](../README.md#model-lifecycle).
+> **Status, 2026-12-26** — Deployed on the reference cluster on 2026-12-26 in [stage 11](../../ARCHITECTURE.md#deployment-stages), at commit `d997623`. The functional test passes. Access is restricted to evaluators and the automated checks. Developers get access only after the owner [approves the promotion](../README.md#model-lifecycle).
 
 ## Architecture
 
@@ -45,7 +45,7 @@ Then publish the commit, review the plan and deploy. [Deployment](../../../../de
 ./deployment/deploy.sh apply models-as-a-service
 ```
 
-Only the route of Qwen changes, so the model should keep running. Expect requests to fail for a short time while the route moves. A Playground that someone made with the former address stops working. Create it again and choose a subscription.
+Only the route of Qwen changes. On 2026-12-26 its pod kept running through three moves. Expect requests to fail for a short time while the route moves. A Playground that someone made with the former address stops working. Create it again and choose a subscription.
 
 ## Verify
 
@@ -71,7 +71,9 @@ The [functional test](../../../../deployment/tests/functional/platform-model-pub
 
 An interrupted deployment continues with the same command.
 
-**Go back to the inference gateway** — Remove the entry `patches` from [overlays/maas](../qwen3-8-27b/overlays/maas/kustomization.yaml) of Qwen and publish the change. The model returns to the access of the Foundation, and MaaS no longer reaches it. This component then reports that its model is not ready. Restore the entry to come back. No stage changes, so the deployment still knows where the cluster stands. Not yet tested live.
+**Go back to the inference gateway** — Remove the entry `patches` from [overlays/maas](../qwen3-8-27b/overlays/maas/kustomization.yaml) of Qwen and publish the change. The model returns to the access of the Foundation, and MaaS no longer reaches it. This component then reports that its model is not ready. Restore the entry to come back. No stage changes, so the deployment still knows where the cluster stands.
+
+Tested live on 2026-12-26, with `c112f27` back and `198acb2` forward again. Argo CD needed three to four minutes each time. After the move back, the Qwen test passed on the inference gateway and MaaS answered 404. After the return, all seven functional tests of the Platform passed at `198acb2`.
 
 **Close access at once** — `./deployment/deploy.sh gpu pause` stops the model for everyone. Then remove the policy in Git.
 
@@ -85,10 +87,10 @@ Argo CD never prunes. Removal needs owner approval: move the model back first, t
 
 | Setting | Red Hat source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
-| Access | [Authorization policies](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_authorization_policies) | One policy per audience and model | The functional test after the deployment | Pending |
-| Budgets | [Subscriptions](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_subscriptions_dashboard) | Set in Git instead of the dashboard, because the project [declares](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md) its configuration | The functional test of MaaS after the deployment | Pending |
-| Calls | [API calls to models](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-make_api_calls_to_maas_models) and [API keys](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys) | The tests use temporary keys of 10 minutes and revoke them | The functional test after the deployment | Pending |
-| Endpoints | [Usage reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference) | Limits count on `/v1/chat/completions` only. [MAAS-1](../qwen3-8-27b/README.md#limitations) closes the rest. | The functional test after the deployment | Pending |
+| Access | [Authorization policies](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_authorization_policies) | One policy per audience and model | Live, 2026-12-26. The check account gets an answer. An account outside the audience gets 403 and does not see the model. | Aligned |
+| Budgets | [Subscriptions](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_subscriptions_dashboard) | Set in Git instead of the dashboard, because the project [declares](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md) its configuration | Live, 2026-12-26. Both are active. The [test of MaaS](../../components/models-as-a-service/README.md#product-alignment) proves the limit. | Aligned |
+| Calls | [API calls to models](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-make_api_calls_to_maas_models) and [API keys](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys) | The tests use temporary keys of 10 minutes and revoke them | Live, 2026-12-26, through the public address | Aligned |
+| Endpoints | [Usage reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference) | Limits count on `/v1/chat/completions` only. [MAAS-1](../qwen3-8-27b/README.md#limitations) closes the rest. | Live, 2026-12-26. Seven other endpoints cannot be reached, each under three addresses. | Deviation |
 
 ## Limitations
 

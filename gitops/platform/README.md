@@ -48,7 +48,7 @@ For a restart or replacement, follow the [RHDP lifecycle checks](../../deploymen
 
 **Reviewed 2026-12-23.** [Red Hat’s support matrix](https://access.redhat.com/kb/rhoai-supported-configs) includes OpenShift 5.0 for OpenShift AI 3.6. Verify the actual builds, platform architecture, accelerator stack and [Operator support windows](https://access.redhat.com/support/policy/updates/openshift_operators) before rollout. The targets for OpenShift GitOps, Connectivity Link, Kueue and the three observability Operators also list OpenShift 5.0. Their component READMEs record available builds and support dates. OpenShift Data Foundation, Node Feature Discovery and the NVIDIA GPU Operator were installed on 2026-12-25.
 
-State of the reference cluster on 2026-12-25:
+State of the reference cluster on 2026-12-26:
 
 | State | Components |
 | --- | --- |
@@ -60,7 +60,7 @@ State of the reference cluster on 2026-12-25:
 | Follow-up after the acceptance | [Database restores and a pipeline with the sandbox bucket](../../BACKLOG.md#component-deployment), and the same deployment on a [fresh environment](../../BACKLOG.md#rhdp-validation) |
 | Deployed and accepted by the owner on 2026-12-25 | Stage 09 at commit `68fe640`, with the [MaaS gateway](components/redhat-connectivity-link/README.md#architecture) and the [MaaS database](components/models-as-a-service/README.md) |
 | Deployed and accepted by the owner on 2026-12-25 | [Stage 10](components/openshift-ai/README.md#models-as-a-service) at commit `48776b1`, which turns on Models-as-a-Service without giving anyone access |
-| Prepared in Git, waiting for the review of the owner | Stage 11 with the [restricted publication](models/model-publication/README.md) of Qwen through MaaS |
+| Deployed and verified, waiting for the review of the owner | Stage 11 with the [restricted publication](models/model-publication/README.md) of Qwen through MaaS, deployed at commit `d997623`. The way back is [tested](models/model-publication/README.md#recovery-and-removal). |
 | Planned | [Qualification](models/qwen3-8-27b/README.md#qualification), approval of the promotion and access for developers |
 
 A read-only [environment review](../../deployment/environments/rhdp-aws/README.md#observed-state) on 2026-12-23 recorded the starting point. **Pending** means evidence is incomplete. **—** means deviations have yet to be assessed. The [Platform architecture](ARCHITECTURE.md#readiness-gates) settles the order. The [installation and upgrade checks](../../BACKLOG.md#platform-ordering) remain open.

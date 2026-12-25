@@ -19,7 +19,12 @@ Turns on the parts of OpenShift AI that the platform uses and keeps their settin
 
 Task 006 adds Models-as-a-Service as another feature. Other components configure the services themselves.
 
-**Permission for monitoring resources** — Since [1.5.7](https://docs.redhat.com/en/documentation/red_hat_openshift_cluster_observability_operator/1-latest/whats_new-coo_rel_notes_157) the Cluster Observability Operator accepts writes only from accounts with an additional permission. OpenShift AI 3.6.0 does not bring it, so KServe and telemetry stayed blocked. One Role in `redhat-ods-monitoring` gives it to the service accounts of KServe and of the monitoring module, `odh-observability`, without the right to delete. It follows the [correction that Red Hat merged for 3.6](https://github.com/red-hat-data-services/odh-observability/pull/127) after this build. KServe became ready with it on 2026-12-25. Telemetry was still refused then, because the first version named the account of the main Operator.
+**Permission for monitoring resources** — Since [1.5.7](https://docs.redhat.com/en/documentation/red_hat_openshift_cluster_observability_operator/1-latest/whats_new-coo_rel_notes_157) the Cluster Observability Operator accepts writes only from accounts with an additional permission. OpenShift AI 3.6.0 does not bring it, so KServe and telemetry stayed blocked. One Role in `redhat-ods-monitoring` gives it to the service accounts of KServe and of the monitoring module, `odh-observability`, without the right to delete. It follows the [correction that Red Hat merged for 3.6](https://github.com/red-hat-data-services/odh-observability/pull/127) after this build. Ours differs from it in two ways:
+
+- It leaves out the right to delete. If OpenShift AI must remove a monitor, for example when telemetry is turned off, an administrator has to do it.
+- KServe and the monitoring module share the Role, so KServe also gets the permission for monitors that read a token file, which it may not need.
+
+KServe became ready with our Role on 2026-12-25. Telemetry was still refused then, because the first version named the account of the main Operator.
 
 **Handoff** — The OpenShift AI Operator already created `default-dsci` with its defaults, and only one may exist. Argo CD takes over that resource in place. The plan names every field that changes, also one that Git sets to `false`, but not its current value. `deploy.sh` does nothing until you name the resource with `--take-over`. The script permits this for `default-dsci` and `odh-dashboard-config` only, and only while nothing else owns them.
 
@@ -55,7 +60,7 @@ OpenShift AI creates `odh-dashboard-config` during the first run, and Argo CD us
 
 - **Restart** — Run the verification. Several controllers can need ten minutes.
 - **Change a feature** — Edit its directory. Setting a component to `Removed` can delete its workloads, so review the data first.
-- **Upgrade** — Follow [ADR 0015](../../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). OpenShift AI keeps the previous selection, so compare new and removed fields. Check whether it brings its own permission for monitoring resources, then remove ours.
+- **Upgrade** — Follow [ADR 0015](../../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). OpenShift AI keeps the previous selection, so compare new and removed fields. Check whether it brings its own permission for monitoring resources, for the monitoring module and for KServe. Remove ours only for the accounts that it covers.
 
 ## Recovery and removal
 

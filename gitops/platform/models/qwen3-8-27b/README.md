@@ -28,10 +28,10 @@ The deployment [links the model](../../../../deployment/lib/platform/models.sh) 
 | --- | --- | --- |
 | Is it fast enough? | The three [performance runs](../../components/evalhub/README.md#architecture): time to first token, latency between tokens, throughput, request latency at P95, success rate, and the use of the GPU and its memory | Pending |
 | Does its code work? | 50 problems of LiveCodeBench v6 from **Coding v1**, `pass@1`. The threshold of 0.30 is a first reference, not the criterion for promotion. | Pending |
-| Is it useful in practice? | It corrects the fictional [order service](../../../../demos/models-as-a-service/README.md#step-4--let-qwen-fix-the-order-service), writes a regression test and explains the change. A person reviews the result. | Pending |
 | What does it cost? | Estimated GPU cost per million generated tokens | Pending |
 | Is access under control? | The [mandatory tests](../../ARCHITECTURE.md#deployment-stages) of Models-as-a-Service | Pending |
 
+- **Scope** — Use the benchmark for the [MaaS coding assessment](../../../../demos/models-as-a-service/README.md#step-3--evaluate-coding-capabilities). The team will review a practical code change in [Enterprise AI Development](../../../../demos/enterprise-development/README.md). Human approval of the model is still required.
 - **Baseline** — The runs measure the deployment as it is, including the disabled [kernel tuning](#limitations). Tuning and other quantizations follow later as [optimization](../../../../BACKLOG.md#inference-optimization).
 - **Cost** — Hourly price of the GPU machine × 1,000,000 ÷ (generated tokens per second × 3,600). The [price](../../cluster-configs/gpu-workers/README.md#operations) covers the whole machine. Input tokens, idle time, storage and the rest of the cluster are left out. The result at maximum throughput is therefore a lower bound. Calculate it for eight users as well.
 - **Criteria** — Open. The owner agrees on them before the decision.

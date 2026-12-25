@@ -19,7 +19,7 @@ Enterprise AI Platform owns the process for private models and external provider
 | Onboarding | Identify source, license, model revision, intended use and data destination. Record the serving configuration, hardware profile or external provider, and rollback target. Name the evidence that this use needs. |
 | Restricted access | Restrict the candidate to evaluators through MaaS. Prove that ordinary users cannot reach it or bypass policy. |
 | Performance | Measure latency, throughput, concurrency and resource usage on a fixed workload. Use the shared [benchmark definitions](../components/evalhub/README.md#architecture). |
-| Capability | Measure the intended task with a standard benchmark. A person also reviews one practical example. |
+| Capability | Measure the intended task with a standard benchmark. A person also reviews one practical example, except for the first [Qwen qualification](qwen3-8-27b/README.md#qualification). |
 | Cost | Estimate the GPU cost from the measured throughput. State the price and every assumption. |
 | Promotion | Agree on the criteria before the decision. Link the evidence and the human decision to the exact model revision, serving configuration and intended use. Missing required evidence blocks promotion. Verify policies, credential rejection, throttling and usage attribution before allowing the approved audience through MaaS. |
 

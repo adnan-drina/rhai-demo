@@ -1079,6 +1079,26 @@ extended() { # The same Application and the same owner, with other settings. Clu
     expect 0 "$SHOW 03-maas" "!Would"; expect 0 "$RUN validate 03-maas"; expect 0 "$RUN validate --component platform-rhoai-core"; mark
     expect 1 "$D 02-core" "The cluster is at a later stage, which also deploys or changes platform-rhoai-core"; unchanged; expect 1 "$RUN validate 02-core" "differs from 02-core"
 }
+reported() { # Core reports the state of a component that the same stage adds, and that one waits for its configuration. So the added one comes first.
+    local core=$P/components/openshift-ai at
+    maas; mv "$dir/repo/$core/overlays" "$dir/overlays"
+    stages "01-ai platform-rhoai-operator" "02-core platform-rhoai-core" "03-kueue platform-kueue"
+    mv "$dir/overlays" "$dir/repo/$core/overlays"; cp "$dir/repo/$ST/03-kueue/applications.yaml" "$dir/kueue"
+    { printf -- '- op: test\n  path: /spec/generators/0/list/elements/1/name\n  value: platform-rhoai-core\n- op: replace\n  path: /spec/generators/0/list/elements/1/path\n  value: %s\n' "$core/overlays/maas"; cat "$dir/kueue"; } >"$dir/repo/$ST/03-kueue/applications.yaml"
+    cat >"$dir/repo/deployment/lib/platform/extra.sh" <<'EOF'
+configure_platform_kueue() {
+    [[ ${1:-} == --plan ]] || : >"$FIXTURE/configured"
+    finish
+}
+validate_platform_rhoai_core() {
+    [[ $(live_application platform-kueue) == null || -e $FIXTURE/configured ]] || report PENDING "Core waits for Kueue"
+    finish
+}
+EOF
+    for at in "$core" "$K"; do printf '\n[step](../../../../deployment/lib/platform/extra.sh)\n' >>"$dir/repo/$at/README.md"; done
+    expect 0 "$D 01-ai --approve-install-plan $RHOAI"; expect 0 "$D 02-core"
+    limit=5 expect 0 "$D 03-kueue --approve-install-plan $KUEUE" "The ApplicationSet enterprise-ai-platform matches 03-kueue" "!Core waits for Kueue"
+}
 inherited() { # Git changed Core at an earlier stage after this one was deployed. Core is judged as it runs, and then it gets the change.
     local core=$P/components/openshift-ai DSC='.resources["DataScienceCluster//default-dsc"]' CORE='.resources["Application/openshift-gitops/platform-rhoai-core"]' next="$D 04-link" ids
     local all="--approve-install-plan $RHOAI --approve-install-plan $KUEUE --approve-install-plan $RHCL"
@@ -1302,7 +1322,8 @@ walk_changed() { # What an earlier stage has shown counts only while Argo CD sti
     restore; state '.server = "https://other.invalid:6443"'; mark; expect 1 "$next" "guard did not pass"; unchanged
     restore; echo "$K/operator/namespace.yaml" >"$dir/unpublished"; expect 1 "$next" "differs from commit"; rm "$dir/unpublished"
     state '.resources["GatewayClass//openshift-default"] = {kind: "GatewayClass", metadata: {name: "openshift-default"}}'; expect 1 "$next" "did not create it"; unchanged
-    restore; expect 2 "$next" "Checked in this run, unchanged, Synced and Healthy" "waits for approval to install $RHCL"
+    restore; expect 0 "$next --approve-install-plan $RHCL" "Checked in this run, unchanged, Synced and Healthy"
+    restore; expect 2 "$next" "waits for approval to install $RHCL"
     for command in "apply link" "apply --stage link" "plan link" "validate link" "test link" "validate --component platform-kueue"; do
         for at in --continued "--tested x" "--through $ST/02-link"; do mark; expect 1 "$RUN $command $at" "is not an option"; [[ ! -s $dir/calls ]] || unchanged; done
     done
@@ -2131,7 +2152,7 @@ contract_untargeted() { edit "$K/operator/subscription.yaml" "  name: kueue-oper
 contract_readme() { edit "$K/README.md" "## Limitations" "## Notes"; expect 1 "$CHECK" "has no section Limitations"; }
 contract_script() { echo 'if' >>"$dir/repo/deployment/lib/platform/operators.sh"; expect 1 "$CHECK" "operators.sh has a syntax error"; }
 
-all="rehearsal rehearsal_commands cleanup demo_users local_settings complete_platform solutions solution_early profile_tests contract_solutions contract_bootstrap walk walk_once walk_changed walk_gate walk_again names guarded walk_grown walk_unready shown sourcing adopted extended inherited mixed_revisions contract_overlay release profile_acceptance profile_crossing moved dependency settings_set contract_set contract_stages take_over compared_values take_over_refused registry_link registry_build contract_graph contract_scripts gateway gateway_authentication no_authorino database lost_credentials gpu_capacity gpu_machine gpu_changed contract_permission fresh rerun all_four no_istio foreign_class console_plugin console_forbidden console_missing contract_build_name observability one_approval dependency_fails interrupted pinned upgrade update_available bootstrap_failed bootstrap_pending
+all="rehearsal rehearsal_commands cleanup demo_users local_settings complete_platform solutions solution_early profile_tests contract_solutions contract_bootstrap walk walk_once walk_changed walk_gate walk_again names guarded walk_grown walk_unready shown sourcing adopted extended reported inherited mixed_revisions contract_overlay release profile_acceptance profile_crossing moved dependency settings_set contract_set contract_stages take_over compared_values take_over_refused registry_link registry_build contract_graph contract_scripts gateway gateway_authentication no_authorino database lost_credentials gpu_capacity gpu_machine gpu_changed contract_permission fresh rerun all_four no_istio foreign_class console_plugin console_forbidden console_missing contract_build_name observability one_approval dependency_fails interrupted pinned upgrade update_available bootstrap_failed bootstrap_pending
     no_cert_manager no_storage open_data_hub unpublished publication not_fetched no_github foreign_application foreign_namespace foreign_tracking installed_elsewhere
     wrong_server unreadable conflict sync_error old_revision operand approval_errors approval_errors_synced mixed_plan listed_plan csv_failed no_plan no_api required_apis required_apis_of_three arguments validate_absent validate_waiting
     plan_evidence settings_application set_errors tracking_identity tracking_missing plan_unrelated plan_shared plan_changed plan_tracking plan_synced_error controller_missing controller_stopped controller_updating one_controller_missing observability_updates partly_installed leftover_build dependency_stopped

@@ -332,6 +332,8 @@ ready() {
 # checked_already: this run has checked the component completely, this stage does not change it, and it needs nothing.
 checked_already() { grep -qxF -- "$id" "$work/checked" && ! grep -qxF -- "$id" "$work/moving" "$work/starting" && settled; }
 apply "$work/set" ApplicationSet
+# What this stage adds comes first, because an earlier component can report its state: OpenShift AI is not ready while EvalHub waits for its credentials.
+{ grep -vxFf "$work/earlier" "$work/plan" || true; grep -xFf "$work/earlier" "$work/plan" || true; } >"$work/order"
 while read -r id <&4; do
     echo "$id"
     wait_for current || stop FAIL "The ApplicationSet $set_name did not generate Application $id" "Inspect: oc describe applicationset $set_name -n $INSTANCE_NS"
@@ -355,7 +357,7 @@ while read -r id <&4; do
     wait_for ready check_component "$id" --deployed || true
     cat "$work/readiness"
     ((failed + pending == 0)) || stop INFO "Stopped at $id. Rerun this stage before the next one"
-done 4<"$work/plan"
+done 4<"$work/order"
 wait_for ready check_set "$stage" || true
 cat "$work/readiness"
 ((failed + pending == 0)) || finish

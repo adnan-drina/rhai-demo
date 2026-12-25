@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and application developers.
 
-**Status** — Planned 20–25 minute walkthrough for [`models-as-a-service`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). On 2026-12-25, [stage 10 checks 1–9](../../gitops/platform/components/openshift-ai/README.md#after-stage-10) passed at `48776b1`. The owner saw **MaaS governance** as `ai-admin`. Follow the [activation record](../../BACKLOG.md#task-006-models-as-a-service) for the developer view. Since 2026-12-26 stage 11 [restricts Qwen to evaluators](../../gitops/platform/models/model-publication/README.md) through MaaS. The qualification, the approval and the [walkthrough evidence](#profile-acceptance) are pending.
+**Status** — Planned 20–25 minute walkthrough for [`models-as-a-service`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). On 2026-12-25, [stage 10 checks 1–9](../../gitops/platform/components/openshift-ai/README.md#after-stage-10) passed at `48776b1`. The owner saw **MaaS governance** as `ai-admin`. Follow the [activation record](../../BACKLOG.md#task-006-models-as-a-service) for the developer view. Since 2026-12-26 stage 11 [restricts Qwen to evaluators](../../gitops/platform/models/model-publication/README.md) through MaaS. [Steps 1 and 5](#profile-acceptance) show the live administrator views. Qualification, promotion approval and the full walkthrough are pending.
 
 ## Why this matters
 
@@ -14,7 +14,7 @@ Follow one Qwen deployment from private inference to a shared service. First dec
 
 ## Before you begin
 
-- **Today** you can show step 1. Stop there until the qualification has evidence. Follow the [deployment guide](../../deployment/README.md) for setup and recovery.
+- **Today** you can show step 1 and the restricted budgets in step 5. Resume at step 2 once qualification results are available. Follow the [deployment guide](../../deployment/README.md) for setup and recovery.
 - **For the full session**, use separate browser sessions for `ai-admin` and `ai-developer`. The administrator acts as evaluator under the restricted policy. Only administrators can [start evaluations](../../gitops/platform/components/evalhub/README.md#architecture) in `model-evaluation`. Bring a denied request from outside the approved audience.
 - **Prepare the evidence** from the [model lifecycle](../../gitops/platform/models/README.md#model-lifecycle). Use the existing runs, decision and bounded quota test for the same candidate. Agree on the evaluation budget in advance. A presentation needs no new load test, gateway change or access grant.
 - **Keep the session private.** Use only approved synthetic prompts and public benchmark problems. Qwen processes them on the cluster. Tracing can retain prompts and answers in MLflow. Keep keys, addresses, raw traces and private data off screen. Send live requests only with approval.
@@ -24,13 +24,28 @@ Follow one Qwen deployment from private inference to a shared service. First dec
 
 As `ai-admin`, open **Settings → MaaS governance**. At stage 10, expect no subscriptions. In the developer session, open **Gen AI studio → AI asset endpoints**. There should be no MaaS model yet. Activating the service grants nobody access to Qwen.
 
-Once stage 11 has restricted the candidate, return to `ai-admin` and show the transition evidence.
+Before promotion, you can show the restricted budgets in [step 5](#step-5--govern-access-and-consumption) alongside this step. Follow the stage 11 candidate across three views as `ai-admin`.
+
+1. In **AI hub → Models → Deployments**, select **Private models**. Find the single running **Qwen3.8 27B** deployment.
+2. In **Settings → MaaS governance → Overview**, expand Qwen. Point out the **Evaluators** and **Platform checks** subscriptions and the **Qwen3.8 27B, restricted** policy.
+3. In **Gen AI studio → AI asset endpoints**, select **Demo sandbox**. Find Qwen once, marked **Ready**. The administrator can see the shared endpoint here without deploying another model.
+
+**What you should see** — One deployment in **Private models** and one entry for the same model in the administrator’s **Demo sandbox** view. Access depends on the signed-in user.
+
+<details>
+<summary>Watch Qwen move from the deployment list to MaaS governance and AI asset endpoints (12 seconds)</summary>
+
+![As ai-admin, follow Qwen3.8 27B from Private models to two subscriptions and one restricted policy, then find it listed once in Demo sandbox.](media/qwen-restricted.gif)
+
+</details>
+
+**Verify access separately.** A visible endpoint alone cannot prove who can call it. Review the [access, metering and rollback evidence](../../gitops/platform/ARCHITECTURE.md#readiness-gates) before qualification.
 
 1. Match the registry version, artifact digest and deployment identity to Foundation. Show the [gateway change](../../gitops/platform/ARCHITECTURE.md#private-model-serving) from `openshift-ai-inference` to `maas-default-gateway`.
 2. Verify `ModelsAsAServiceReady=True` and `Enforced=True` on the required authentication and token policies. Show the evaluator subscription and its matching authorization policy.
 3. Compare the evaluator’s successful request with refusals for `ai-developer` and missing or invalid credentials. Show that the former route no longer answers even for a previously authorized caller.
 
-**What you should see** — One deployment, one governed way in. The evaluator can call Qwen and ordinary developers cannot. Stop if the [access, metering or rollback checks](../../gitops/platform/ARCHITECTURE.md#readiness-gates) are incomplete.
+Stop before qualification if these checks are incomplete.
 
 ## Step 2 — Measure inference performance
 
@@ -72,13 +87,22 @@ After approval and verified enforcement, show the separate Git change that opene
 
 ## Step 5 — Govern access and consumption
 
-As `ai-admin`, return to **Settings → MaaS governance**. Follow the developer group across the two views.
+As `ai-admin`, return to **Settings → MaaS governance**. Ask the team why the same model needs two different budgets.
 
-1. Under **Authorization policies**, find the group and Qwen. Who may call the model?
-2. Open the developer subscription. Which model does it cover? Read the token allowance and time window. Compare them with the evaluator subscription used for benchmarks.
-3. If visible, point out **Inference priority** for scheduling requests. Subscription priority separately helps select a subscription when a key is created without an explicit choice. Leave both unchanged.
+1. Under **Authorization policies**, open **Qwen3.8 27B, restricted**. Find `rhods-admins` under **Groups** and Qwen under **Models**.
+2. Under **Subscriptions**, open **Evaluators**, then **Platform checks**. Compare **Token limits** for Qwen. Point out **Inference priority** for scheduling requests. Leave both settings unchanged.
+3. Under **Overview**, expand Qwen and choose **Expand all** under **Subscriptions**. Compare both allowances side by side. **Platform checks** shows no group because it belongs to the [check service account](../../gitops/platform/models/model-publication/instance/platform-checks-subscription.yaml).
 
-**What you should see** — The developer group has permission to call Qwen and a subscription that bounds its use. Neither grants access to the private project.
+**What you should see** — Evaluators have 1,000,000 tokens per minute for the benchmarks. The automated checks have a separate 3,000 tokens per minute so they can demonstrate throttling without exhausting the evaluator budget.
+
+<details>
+<summary>Compare the restricted policy and both Qwen subscriptions (16 seconds)</summary>
+
+![The administrator opens the restricted policy, reviews each subscription’s token limit and compares both budgets in the MaaS governance overview.](media/qwen-budgets.gif)
+
+</details>
+
+**After promotion** — Find the developer group in its authorization policy and open its subscription. Compare the model, token limit and time window with **Evaluators**. Subscription priority helps select a subscription when a key is created without an explicit choice. Confirm the developer still has no access to **Private models** before continuing.
 
 ## Step 6 — Discover and try Qwen in the Playground
 
@@ -133,15 +157,17 @@ Return to the cost estimate from step 4. Compare the output tokens generated by 
 
 ## Profile acceptance
 
-The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITECTURE.md#deployment-stages). Require `platform-maas` and `platform-model-publication` to pass. Reuse valid evidence and record the date, deployed revision and observed result for each step. All nine visuals are pending. [Capture and review one step at a time](../README.md#visuals-and-live-evidence) in Chrome, with private details out of frame.
+The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITECTURE.md#deployment-stages). Require `platform-maas` and `platform-model-publication` to pass. Reuse valid evidence and record the date, deployed revision and observed result for each step. [Capture and review one step at a time](../README.md#visuals-and-live-evidence) in Chrome, with private details out of frame.
+
+**Gateway transition, 2026-12-26 (CET)** — During the rollback at `c112f27`, Qwen was ready on the Foundation gateway while the MaaS model reference and both subscriptions reported **Failed**. The rollout team reported restored Foundation access, an empty HTTP 404 through MaaS and no model restart. After Qwen returned to MaaS at `198acb2`, the model reference was **Ready**, both subscriptions were **Active** and the gateway and model token policies reported `Enforced=True`. The GIFs in steps 1 and 5 show the restricted candidate before and after that check.
 
 | Step | Evidence still needed | One live visual |
 | --- | --- | --- |
-| 1 | Developer view at stage 10, then gates 6–7, restricted candidate, old route closed and recovery proven | Screenshot of sanitized allowed and denied requests |
+| 1 | Developer view and real-user access checks. Keep the results for service accounts separate. | [Captured as ai-admin](#step-1--follow-qwen-from-private-inference-to-maas) on 2026-12-26 at `d997623`. One ready deployment, two subscriptions, one restricted policy and one listing in Demo sandbox. |
 | 2 | Three valid runs and matching GPU metrics | Screenshot comparing one and eight concurrent requests |
 | 3 | Completed 50-problem run and measured `pass@1` | GIF from **Coding v1** to the result |
 | 4 | Agreed criteria, human approval and separate publication for the same candidate, gate 8 | Screenshot of the decision and supporting MLflow results |
-| 5 | Matching group, model, authorization, token limit and time window | GIF from policy to subscription |
+| 5 | Developer policy and subscription after approval. Show enforcement separately in step 8. | [Captured as ai-admin](#step-5--govern-access-and-consumption) on 2026-12-26 after Qwen returned at `198acb2`. The restricted policy and both one-minute budgets were visible. |
 | 6 | Developer access without private project access, Playground creation and isolated token debit | GIF from Qwen discovery to its answer |
 | 7 | External client response and separately metered API use | Screenshot of the sanitized answer and token counts |
 | 8 | Bounded test with refusal and recovery | Screenshot of success, 429 and retry |

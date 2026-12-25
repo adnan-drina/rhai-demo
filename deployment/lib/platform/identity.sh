@@ -75,11 +75,12 @@ validate_platform_access() {
     members=$(read_resource Group.v1.user.openshift.io rhods-admins | jq -r '.users // [] | join(" ")') || members=""
     if [[ " $members " == *" ai-admin "* ]]; then report PASS "ai-admin is an OpenShift AI administrator"; else
         report PENDING "ai-admin is not in the group rhods-admins" "Deploy its stage again."; fi
-    # may <user> <groups> <verb> <group/resource> <namespace>: yes, no or unreadable. A review asks the API server and changes nothing.
+    # may <user> <groups> <verb> <group/resource[ name]> <namespace>: yes, no or unreadable. A review asks the API server and changes nothing. A Role can allow
+    # only one resource by its name, and then a question without that name gets a no.
     may() {
         jq -nc --arg user "$1" --arg groups "$2" --arg verb "$3" --arg resource "$4" --arg ns "$5" '{apiVersion: "authorization.k8s.io/v1", kind: "SubjectAccessReview",
             spec: {user: $user, groups: ($groups | split(" ") + ["system:authenticated", "system:authenticated:oauth"]),
-                   resourceAttributes: {namespace: $ns, verb: $verb, group: ($resource | split("/")[0]), resource: ($resource | split("/")[1:] | join("/"))}}}' |
+                   resourceAttributes: ($resource | split(" ") as [$path, $name] | {namespace: $ns, verb: $verb, group: ($path | split("/")[0]), resource: ($path | split("/")[1:] | join("/")), name: ($name // "")})}}' |
             oc --request-timeout=15s create -f - -o json 2>"$work/error" | jq -r 'if .status.allowed then "yes" else "no" end' || echo unreadable
     }
     while IFS='|' read -r user groups verb resource namespace want text <&3; do
@@ -91,10 +92,10 @@ validate_platform_access() {
 ai-admin|rhods-admins|create|apps/deployments|private-models|yes|can manage private models
 ai-admin|rhods-admins|get|metrics.k8s.io/pods|redhat-ods-monitoring|yes|can read the metrics of OpenShift AI
 ai-admin|rhods-admins|get|perses.dev/persesdashboards|redhat-ods-monitoring|yes|can open the dashboards of OpenShift AI
-ai-admin|rhods-admins|get|monitoring.coreos.com/prometheuses/api|openshift-monitoring|yes|can read the metrics of the cluster
+ai-admin|rhods-admins|get|monitoring.coreos.com/prometheuses/api k8s|openshift-monitoring|yes|can read the metrics of the cluster
 ai-admin|rhods-admins|get|/secrets|redhat-ods-monitoring|no|cannot read secrets of the monitoring stack
 ai-developer|ai-developers|create|apps/deployments|demo-sandbox|yes|can work in demo-sandbox
-ai-developer|ai-developers|get|monitoring.coreos.com/prometheuses/api|openshift-monitoring|no|cannot read the metrics of the cluster
+ai-developer|ai-developers|get|monitoring.coreos.com/prometheuses/api k8s|openshift-monitoring|no|cannot read the metrics of the cluster
 ai-developer|ai-developers|get|serving.kserve.io/llminferenceservices|private-models|no|cannot read or call private models
 ai-developer|ai-developers|create|apps/deployments|model-evaluation|no|cannot change workloads in model-evaluation
 ai-developer|ai-developers|get|/secrets|private-models|no|cannot read secrets of private models

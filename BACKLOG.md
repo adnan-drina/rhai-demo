@@ -11,13 +11,12 @@ The milestones organize delivery and owner reviews of the Platform. They are no 
 
 | Task | Milestone | GitOps stages | Review checkpoint |
 | --- | --- | --- | --- |
-| 005.1 | GitOps restructuring and Core recovery | 01–02 | Healthy, migrated Core |
+| 005.1 | GitOps restructuring and Core recovery | 01–02 | Healthy, migrated Core. Reached on 2026-12-25 |
 | 005.2 | Platform Access | 03 | First dashboard walkthrough |
 | 005.3 | AI Infrastructure | 04–05 | Storage and GPU infrastructure |
 | 005.4 | Shared Platform Services | 06 | Registry, MLflow, observability and quotas |
 | 005.5 | Inference and Evaluation | 07–08 | First private model and Foundation acceptance |
 
-- **005.1** follows the [detailed migration sequence](deployment/README.md#sequence).
 - **005.2** has a mandatory checkpoint: the owner explores the OpenShift AI dashboard together with the agent. Task 005.3 does not start before that.
 - The items below name the evidence that each milestone still needs.
 
@@ -37,12 +36,8 @@ The [Platform review](gitops/platform/README.md#review-status) shows what runs o
 - **Functional tests of the Foundation** — `platform-observability` and `platform-nvidia-gpu-operator` have tests, but the [list of mandatory ones](gitops/platform/ARCHITECTURE.md#deployment-stages) does not name them. The owner decides.
 - **Observability separation** — `platform-observability-operators` installs three Operators with one Application. The owner decided on 2026-12-24 to keep it that way for now. Consider one component for each Operator once the Foundation is operational, preferably with a fresh RHDP environment, because no ownership has to move there.
 - **Observability support** — Red Hat’s listed full support for OpenTelemetry 0.158 and Tempo 0.22 ended on 2026-12-18 without a newer release. The owner approved a [temporary exception](gitops/platform/components/observability-operators/README.md#support) for synthetic data until 2027-01-24 or a supported release, whichever comes first. Close with a newer release or a confirmation from Red Hat.
-- **Foundation rollout** — Twelve components are written and checked offline, but not deployed. Core runs since 2026-12-25, so the move to the ApplicationSet comes next. Keep this order, with approval for each step:
-  1. Accept the governance baseline of the new structure and commit it locally.
-  2. [Rehearse adoption and rollback](deployment/tests/rehearsal/README.md) with disposable resources.
-  3. [Pin, publish and move](deployment/README.md#sequence) the five and the test Application. The [temporary pin](docs/decisions/0017-git-workflow-and-demo-releases.md#temporary-pins) needs its own approval.
-- **One-time adoption** — A deployment can hand an Application that was registered directly to the ApplicationSet. Remove that branch, its tests, the rehearsal, the guide section and the previous architecture location in the governance check once the five Applications have moved.
-- **ApplicationSet controller** — Argo CD documents how the controller releases Applications, but not that it adopts existing ones. No [policy of its own](deployment/README.md#what-the-controller-must-allow) was set on the reference cluster on 2026-12-24. The [rehearsal](deployment/tests/rehearsal/README.md) passed on 2026-12-25 with OpenShift GitOps 1.23.1: adoption, release, a five-minute wait and the return kept every resource and its ID. Close when the move has worked live.
+- **Foundation rollout** — The five Applications moved to the ApplicationSet on 2026-12-25 and Platform Access runs. Eleven components are written and checked offline, but not deployed. Deploy them by [stage](gitops/platform/ARCHITECTURE.md#deployment-stages), with a review after each milestone.
+- **One-time adoption** — A deployment can hand an Application that was registered directly to the ApplicationSet. Remove that branch, its tests, the rehearsal, the guide section and the previous architecture location in the governance check The five Applications have moved, so this waits only for the owner to end the recovery point of the migration.
 - **Progressive syncs** — They could replace the readiness checks between stages, but are a [Technology Preview](deployment/README.md#what-the-scripts-add). Check their status at each OpenShift GitOps upgrade.
 - **Dashboard sign-in** — The dashboard redirects to the OpenShift login. Nobody has signed in yet. Close when an administrator and a developer each see what their role allows.
 - **Gateway authentication** — [The policy exists](gitops/platform/components/redhat-connectivity-link/README.md#architecture), but is not enforced without a route. Attach a temporary route without a model, then confirm `Enforced=True` and a refusal without a token. Remove it only after the first model has its own route, because `platform-inference-services` stays pending without one and holds the model back.

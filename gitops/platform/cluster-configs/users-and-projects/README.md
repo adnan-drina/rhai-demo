@@ -2,7 +2,7 @@
 
 Creates the two demo users, the projects they work in and what each of them may do.
 
-> **Status, 2026-12-24** — Written and checked offline. Not deployed. No live evidence yet.
+> **Status, 2026-12-25** — Deployed on the reference cluster. Both users and the three projects exist, and all permission checks pass. Nobody has signed in as either user yet.
 
 ## Architecture
 

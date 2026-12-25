@@ -6,7 +6,7 @@ Installs the driver on GPU workers, offers their GPUs to OpenShift and publishes
 
 ## Architecture
 
-[operator/](operator/) holds the `nvidia-gpu-operator` namespace, an OperatorGroup and the Subscription. [instance/](instance/) holds one `ClusterPolicy`. Argo CD owns all four and creates the policy after the Operator runs.
+[operator/](operator/) holds the `nvidia-gpu-operator` namespace, an OperatorGroup and the Subscription. [instance/](instance/) holds one `ClusterPolicy` and its list of GPU metrics. Argo CD owns all five and creates the policy after the Operator runs.
 
 The policy pins the driver to 595.112.07 instead of the Operator’s default. Our nodes run RHCOS 10.2 with kernel 6.12, and [NVIDIA’s known issues](https://docs.nvidia.com/datacenter/cloud-native/openshift/latest/known-issues.html) list the default and other drivers as failing there.
 
@@ -64,5 +64,6 @@ Platform provides allocatable GPUs. Platform manages model-specific placement un
 
 ## Limitations
 
+- **GPU metrics** — This Operator [renamed the metrics](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/release-notes.html) of its exporter, but OpenShift AI 3.6 still collects nine of them under their older names. [gpu-metrics.yaml](instance/gpu-metrics.yaml) publishes those as well. Compare the list with the exporter’s default at each upgrade, and remove it once OpenShift AI collects the new names.
 - **GPU-2, approved by the owner on 2026-12-24 in Task 005** — The driver differs from the Operator’s default because of the known issue above. It affects the Foundation profile. The risk is a combination that NVIDIA tests less. Return to the default once NVIDIA fixes it for kernel 6.12.
 - See also [GPU-1](../../cluster-configs/gpu-workers/README.md#limitations) about the instance type.

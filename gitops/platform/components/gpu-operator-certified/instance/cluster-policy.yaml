@@ -43,6 +43,8 @@ spec:
     enabled: true
   dcgmExporter:
     enabled: true
+    config:
+      name: gpu-metrics
     serviceMonitor:
       enabled: true
   nodeStatusExporter:

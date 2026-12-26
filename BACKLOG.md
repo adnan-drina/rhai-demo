@@ -4,10 +4,22 @@ Outstanding work, open decisions and known limitations. Each item names the prob
 
 ## Current priorities
 
-1. **Qualify and promote Qwen.** Review the [evidence](gitops/platform/models/qwen3-8-27b/README.md#qualification), agree on the criteria and [decide](#decisions-required). Then open developer access with a separate change. Verifying it needs a running GPU, which the owner approves.
-2. **Deploy the MaaS Portal and check the new pages in the browser.** The Portal is only in Git. The usage dashboards, the MCP pages and the external model were tested through their APIs only. See [Task 006](#task-006-models-as-a-service).
-3. **Ask Red Hat Support about OBS-1** before the exception ends on 2027-01-24. See [known limitations](#known-limitations).
-4. **Reproduce both profiles** on a [fresh environment](#rhdp-validation). Until then no release can be tagged.
+The owner set this order on 2026-12-26 to finish the Platform. Reuse existing evidence and repeat only what a change made uncertain.
+
+1. **Walk through the dashboard and the Portal together.** The GPU stays off.
+   - Sign in as `ai-developer`, then compare both users in the [Portal](gitops/platform/components/openshift-ai/README.md#after-stage-13): subscriptions, usage and what stays closed.
+   - Look at the newly enabled [capabilities](gitops/platform/components/openshift-ai/README.md#capability-maturity-and-defaults), the [usage dashboards](gitops/platform/components/openshift-ai/README.md#usage-dashboards) and the [GPU showback](gitops/platform/cluster-configs/gpu-quotas/README.md#gpu-showback).
+   - Inspect the [MCP servers](gitops/platform/components/openshift-mcp-servers/README.md#verify), their registry and their access limits, and decide MCP-3.
+   - List the visuals that the [walkthrough](demos/models-as-a-service/README.md#profile-acceptance) still misses.
+2. **Complete the qualification of Qwen.** Needs approval for the GPU.
+   - Check that the scheduler starts, that flow control works, and that requests are [classified by priority](gitops/platform/models/model-publication/README.md#operations). The [measurements](gitops/platform/models/qwen3-8-27b/README.md#qualification) are older than flow control.
+   - Repeat one benchmark with eight requests and compare it. Review the coding result with its limits, without a new run.
+   - Run the functional tests that waited for Qwen, then try [documents](demos/enterprise-ai-platform/README.md#ground-the-answer-in-a-document) and images in a Playground.
+3. **Decide on the promotion.** Needs separate approval. Look at performance, coding, uncounted output, simultaneous requests and the limits of the developer subscription together. The recommendation names the exact configuration that was tested. See [decisions](#decisions-required).
+4. **Finish the MaaS walkthrough**, after the promotion. Go through [steps 6–9](demos/models-as-a-service/README.md#step-6--explore-the-approved-model) as `ai-developer`, from finding the model to the revoked key, and capture one visual for each step.
+5. **Accept both profiles.** Compare them with their [criteria](gitops/platform/ARCHITECTURE.md#acceptance), and separate what blocks from what is optional or deferred. The next milestone is a deployment on a [fresh environment](#rhdp-validation). Until then no release can be tagged.
+
+Apart from this order, [OBS-1](#known-limitations) needs an answer of Red Hat Support before its exception ends on 2027-01-24.
 
 ## Decisions required
 
@@ -21,6 +33,7 @@ Only the [owner](PROJECT.md#who-decides) decides these.
 | **EXT-1** · Accounting gaps of the external model | `/v1/responses` [answers without counting tokens](gitops/platform/models/external-models/README.md#limitations), and one kind of streaming counts only its input. A restricted key at OpenAI might not close the endpoint, because the gateway translates requests. Verify that, then resolve both or accept them explicitly. | Before anyone but evaluators gets access |
 | Hard limit and restricted key at OpenAI | The token budget [does not limit the bill](gitops/platform/models/external-models/README.md#limit-the-spending-at-openai). Only the owner of the account can set and confirm both. | Now, before the next request |
 | Entry of the read-write MCP server in `demo-sandbox` | Developers can [change its address](gitops/platform/components/openshift-mcp-servers/README.md#recovery-and-removal). Deleting it needs approval. | After the deployment of the restriction |
+| **MCP-3** · Stateless mode of both MCP servers | Gen AI Studio [shows an error](gitops/platform/components/openshift-mcp-servers/README.md#further-limitations) for the read-only server. Recommended: turn the mode off. | Before the first session of the Ops Assistant |
 | **MCP-2** · Selection of write tools | The read-write server [offers only reads](gitops/platform/components/openshift-mcp-servers/README.md#limitations) today | With the first remediation scene |
 | **MCP-1** · A model that uses the MCP servers without a gateway | Reviewed with a [recommendation](gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1) to extend the exception under conditions | Before the first session of the Ops Assistant |
 | Project for the shared prompt library | Selecting one [lets every dashboard user read it](gitops/platform/components/openshift-ai/README.md#gen-ai-studio). Recommendation: a project of its own, `shared-prompts`, on the MLflow server that we have. | Before the library can be shown |
@@ -67,7 +80,6 @@ Follow-up of Task 005. Close each item with live evidence.
 - **Registry** — Confirm in the dashboard that Qwen links to its registered version.
 - **Gen AI Studio** — Confirm that deleting the last traced Playground [removes the trace collector](gitops/platform/components/openshift-ai/README.md#gen-ai-studio).
 - **Pipelines** — `demo-sandbox` [has no pipeline server](gitops/platform/cluster-configs/users-and-projects/README.md#limitations). When a demonstration needs one, create it with approval and let a run store an artifact.
-- **Dashboard settings of 2026-12-26** — Deployed at `d0dfa34`, but not checked in the browser: [two turn something off and six show a preview](gitops/platform/components/openshift-ai/README.md#capability-maturity-and-defaults). Close when the dashboard shows neither project-scoped resources nor NIM, still offers both hardware profiles, and shows the tags, the tool calling information, the YAML preview and the topology fields.
 - **Inline RAG and document attachments** — Show the [scene](demos/enterprise-ai-platform/README.md#ground-the-answer-in-a-document) with a running Qwen and capture it.
 - **Images** — Find out with a running Qwen whether our artifact reads an image. Only then add the tag **Vision**.
 - **GPU showback** — The [queries](gitops/platform/cluster-configs/gpu-quotas/README.md#gpu-showback) return real use. Open **Infrastructure → Cluster queue utilization** as `ai-admin`.
@@ -75,10 +87,10 @@ Follow-up of Task 005. Close each item with live evidence.
 
 ### Task 006: Models-as-a-Service
 
-- **MaaS Portal** — In Git, but not deployed. Close when [both accounts](gitops/platform/components/openshift-ai/README.md#after-stage-13) sign in with the existing login, see only their own models, subscriptions and usage, and a key works and can be revoked. The key of `ai-developer` needs a running Qwen and the promotion. Red Hat and the source disagree on whether `ai-admin` sees the tab **Usage**.
+- **MaaS Portal** — Live and [checked as `ai-admin`](gitops/platform/components/openshift-ai/README.md#after-stage-13). Close when `ai-developer` signs in and sees only their own models, subscriptions and usage, and a key works and can be revoked. That key needs a running Qwen and the promotion.
 - **Later for MaaS** — Consumers without an OpenShift account through an external identity provider, several tenants, and AI Grid. Each needs a decision about [trust boundaries](PROJECT.md#who-decides) first.
-- **Usage dashboards** — Close when a cluster administrator sees all users in the browser and `ai-developer` sees only their own requests. The [records](gitops/platform/components/openshift-ai/README.md#usage-dashboards) are proven through the API.
-- **MCP pages** — Open the catalog, the registry and the servers in Gen AI Studio, and use them with Qwen. As `ai-developer`, confirm that no server appears in `demo-sandbox`, and that `private-models` cannot be opened.
+- **Usage dashboards** — [Work for `ai-admin`](gitops/platform/components/openshift-ai/README.md#usage-dashboards) with all users. Close when `ai-developer` sees only their own requests in the browser.
+- **MCP pages** — The catalog and the registry work as `ai-admin`. Use the servers with Qwen after the decision about MCP-3. As `ai-developer`, confirm that no server appears in `demo-sandbox`, and that `private-models` cannot be opened.
 - **Inference priority** — Deployed at `d0dfa34`, but not in effect while Qwen is stopped. With a running Qwen, answer the [first two questions](gitops/platform/models/model-publication/README.md#operations): is it configured, and does the scheduler classify requests? Then run the functional tests and repeat one benchmark with eight requests. The order under load stays unproven until the [owner](PROJECT.md#who-decides) approves a demonstration with a temporary lower threshold.
 - **Key of another subscription** — Show that the external model refuses it. The [test](gitops/platform/models/external-models/README.md#verify) reports it as pending until Qwen runs.
 - **HTTPS for the read-write MCP server** — [Recommended](gitops/platform/components/openshift-mcp-servers/README.md#limitations) before anyone else gets token-bearing access. Two questions about certificates are open.

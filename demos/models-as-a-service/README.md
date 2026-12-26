@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and application developers.
 
-**Status** — Planned 20–25 minute walkthrough for [`models-as-a-service`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). Qwen is [restricted to evaluators](../../gitops/platform/models/model-publication/README.md) through MaaS, and its [qualification](../../gitops/platform/models/qwen3-8-27b/README.md#qualification) finished on 2026-12-26. The [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal), the center of step 7, is prepared but not deployed. The approval of the promotion, the developer steps and the usage pages are pending. The [readiness table](#profile-acceptance) shows each step.
+**Status** — Planned 20–25 minute walkthrough for [`models-as-a-service`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). Qwen is [restricted to evaluators](../../gitops/platform/models/model-publication/README.md) through MaaS, and its [qualification](../../gitops/platform/models/qwen3-8-27b/README.md#qualification) finished on 2026-12-26. The [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal), the center of step 7, is live since the same day. The approval of the promotion and the developer steps are pending. The [readiness table](#profile-acceptance) shows each step.
 
 ## Why this matters
 
@@ -135,8 +135,8 @@ Switch to `ai-developer`. Open **Projects** and confirm **Private models** is st
 Most consumers never open OpenShift AI. They want a model, a key and an address. Stay `ai-developer` and open the [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal), at `/maas-portal/` behind the address of the dashboard. The login is the same.
 
 1. **Discover** — Open [**Model endpoints**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-find_maas_models). Find Qwen with its address and model ID. There is no project, no GPU and no deployment on this page.
-2. **Know the budget** — Open [**My Subscriptions**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-maas_subscription_access_level). Find the developer subscription and its models. If the page leaves out the token limit, take it from step 5. Red Hat says that the Portal may not show every limit.
-3. **Get a key** — Pause sharing and recording. Under [**API keys**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys), create a key for this subscription with the shortest expiry. The Portal shows it once. Put it straight into the terminal of the application, then resume:
+2. **Know the budget** — Open **API keys** and its tab [**My subscriptions**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-maas_subscription_access_level). Find the developer subscription, its models and its token limit. Red Hat says that the Portal may not show every limit. If it is missing, take it from step 5.
+3. **Get a key** — Pause sharing and recording. Under [**API keys**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys), create a key for this subscription that expires tomorrow, the shortest time on offer. The Portal shows it once. Put it straight into the terminal of the application, then resume:
 
    ```bash
    read -rs MAAS_API_KEY && export MAAS_API_KEY
@@ -191,12 +191,12 @@ Four people ask about the same requests, and each one has a view of their own. G
 | Who asks | Question | Where |
 | --- | --- | --- |
 | The developer | What did I use? | MaaS Portal, **Observability → My Usage** |
-| The provider | Who used what? | OpenShift AI, **Observe & monitor → Metrics → Usage**, as a cluster administrator |
+| The provider | Who used what? | OpenShift AI, **Observe & monitor → Metrics → Usage**, as `ai-admin` |
 | The owner of a budget | What did a subscription consume, and was anyone refused? | OpenShift console, **Observe → Metrics**, with the counters below |
 | Who pays for the GPU | How long was it held, and was it busy? | [Showback queries](../../gitops/platform/cluster-configs/gpu-quotas/README.md#gpu-showback) |
 
 1. **Personal use** — As `ai-developer`, open [**My Usage**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-review_your_maas_usage) in the Portal and view it by API key. Find the request of step 7. Records can arrive late. An account that never sent a request may find an empty page, or none at all.
-2. **Everyone’s use** — As a cluster administrator, open **Usage**. *Expect* several accounts, by subscription and model. Then show that `ai-admin` and `ai-developer` find only their own records under **My Usage**. Stop and report it if a record of another person appears.
+2. **Everyone’s use** — As `ai-admin`, open **Usage** in the dashboard. *Expect* the use of all accounts, by subscription and model. [Administrators of OpenShift AI](../../gitops/platform/components/openshift-ai/README.md#usage-dashboards) see who used what, but no prompt and no answer. Then show that both accounts find only their own records under **My Usage**, and that `ai-developer` has no tab **Usage**. Stop and report it if `ai-developer` sees a record of another person.
 3. **Subscription accounting** — Compare the counters below for the developer subscription.
 4. **GPU showback** — Compare two numbers for the same day: the hours that the project held the GPU, and how busy it was. On 2026-12-26 it had been held for 10.4 hours and was busy for a tenth of them. Ask who should pay for the rest. This works with the GPU paused, as long as the last use is within seven days.
 
@@ -234,9 +234,9 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 | 4 | Now, up to the decision | Agreed criteria, human approval and separate publication for the same candidate, gate 8 | **Missing** — Screenshot of the decision and supporting MLflow results |
 | 5 | With Qwen, restricted part | The inference priority with a running Qwen. Developer policy and subscription after approval. Show enforcement separately in step 8. | [Captured as ai-admin](#step-5--govern-access-and-consumption) on 2026-12-26 after Qwen returned at `198acb2`. The restricted policy and both one-minute budgets were visible. |
 | 6 | After promotion, with Qwen | Developer access without private project access, Playground creation and isolated token debit | **Missing** — GIF from the endpoint in Gen AI Studio to the answer of Qwen |
-| 7 | The comparison of both accounts after the deployment of the Portal, without a GPU. The rest after promotion, with Qwen. | [First sign-in and isolation](../../gitops/platform/components/openshift-ai/README.md#after-stage-13) of both accounts. Key, application request and separately metered use of the developer. | **Missing** — GIF through the Portal from the model to the subscription, with neither key nor address in view |
+| 7 | Now, the Portal as `ai-admin`, without a GPU. The rest after promotion, with Qwen. | [First sign-in and isolation](../../gitops/platform/components/openshift-ai/README.md#after-stage-13) of `ai-developer`. Key, application request and separately metered use of the developer. | **Missing** — GIF through the Portal from the model to the subscription, with neither key nor address in view |
 | 8 | With Qwen | None. The test passed on 2026-12-26 at `cdaf2d3`: 429 after 3,578 tokens, then an answer with the same key | **Missing** — Screenshot of success, 429 and retry |
-| 9 | Now, with the counters of the evaluators and checks, and the GPU showback. The Portal part after its deployment. | Matching usage intervals of the developer subscription, and the revoked key. The usage logs hold requests of the external model, but no dashboard is checked in the browser yet. | **Missing** — Screenshot of **My Usage** beside the usage of all accounts, with fictional identities only |
+| 9 | Now, with the counters of the evaluators and checks, **Usage** as `ai-admin`, and the GPU showback. The developer’s part after promotion. | Matching usage intervals of the developer subscription, and the revoked key. **Usage** showed the requests of the external model on 2026-12-26. | **Missing** — Screenshot of **My Usage** beside the usage of all accounts, with fictional identities only |
 
 ## Explore more
 

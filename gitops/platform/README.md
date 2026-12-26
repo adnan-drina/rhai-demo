@@ -31,8 +31,8 @@ A further stage adds shared tools for assistants and models of external provider
 | Part | Reference cluster, 2026-12-26 |
 | --- | --- |
 | Foundation | [Accepted by the owner](../../demos/enterprise-ai-platform/README.md#foundation-acceptance) on 2026-12-25, with three waived checks |
-| Models-as-a-Service | Deployed, and both mandatory tests passed. Access is restricted to evaluators. The [MaaS Portal](components/openshift-ai/README.md#maas-portal) is in Git and not deployed yet. [Promotion and developer access](../../BACKLOG.md#decisions-required) need a decision. |
-| Extensions | Deployed. The functional test of the MCP servers passed. External inference is operational for evaluators, with authentication and usage verified. [Isolation between subscriptions and the spending restrictions at the provider](models/external-models/README.md#verify) are pending. |
+| Models-as-a-Service | Deployed, and both mandatory tests passed. Access is restricted to evaluators. The [MaaS Portal](components/openshift-ai/README.md#maas-portal) is live, and its check as `ai-developer` is pending. [Promotion and developer access](../../BACKLOG.md#decisions-required) need a decision. |
+| Extensions | Deployed. The functional test of the MCP servers passed. Gen AI Studio [shows an error](components/openshift-mcp-servers/README.md#further-limitations) for one of them. External inference is operational for evaluators, with authentication and usage verified. [Isolation between subscriptions and the spending restrictions at the provider](models/external-models/README.md#verify) are pending. |
 | Fresh environment | [Not validated yet](../../BACKLOG.md#rhdp-validation) |
 
 The README of each component holds its evidence.
@@ -72,7 +72,7 @@ Check the [environment](../../deployment/environments/rhdp-aws/README.md#preflig
 | Models and evidence | [Model registry](components/model-registry/README.md), [MLflow](components/mlflow/README.md) and [EvalHub](components/evalhub/README.md) | |
 | Private model | [Qwen3.8 27B](models/qwen3-8-27b/README.md) | [QWEN-1, MAAS-1](models/qwen3-8-27b/README.md#limitations) |
 | Governed access | [Connectivity Link](components/redhat-connectivity-link/README.md) with the gateways, [Models-as-a-Service](components/models-as-a-service/README.md) and [model publication](models/model-publication/README.md) | |
-| Extensions | [Shared MCP servers](components/openshift-mcp-servers/README.md) | [MCP-1, MCP-2](components/openshift-mcp-servers/README.md#limitations) |
+| Extensions | [Shared MCP servers](components/openshift-mcp-servers/README.md) | [MCP-1, MCP-2, MCP-3](components/openshift-mcp-servers/README.md#limitations) |
 | | [External models](models/external-models/README.md) | [EXT-1](models/external-models/README.md#limitations) |
 
 ## Learn more

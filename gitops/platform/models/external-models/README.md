@@ -2,7 +2,7 @@
 
 Offers approved models of external providers through the same gateway, keys and budgets as private ones. The first one is GPT-6 Luna from OpenAI.
 
-> **Status, 2026-12-26** — Prepared in Git, not deployed. It needs a key for OpenAI and approval of the usage cost. After that it is open to evaluators only.
+> **Status, 2026-12-26** — Deployed on the reference cluster and open to evaluators only. The [functional test](#verify) passed, and MaaS recorded each chat request correctly. It is not qualified, so nobody else gets access.
 
 **Every request leaves the cluster.** OpenAI processes the prompt and the answer. Send harmless demonstration text only. Never send information about this cluster, credentials, source code or customer data, and never connect the [tools that inspect the cluster](../../components/openshift-mcp-servers/README.md) to an external model.
 
@@ -56,9 +56,22 @@ The [functional test](../../../../deployment/tests/functional/platform-external-
 ./deployment/deploy.sh test --component platform-external-models
 ```
 
+**Evidence, 2026-12-26** — Requests from the account `model-checks`, compared with the usage that OpenAI reported in each answer:
+
+| Request | Result | Usage record |
+| --- | --- | --- |
+| Without a key, with an invalid key | 401 | No user, no tokens |
+| Account outside the audience | 403 | No user, no tokens |
+| Three plain chats | 23 tokens each | 23 tokens each, with the account and the subscription |
+| Streamed chat, with and without `include_usage` | Answered | 23 tokens each |
+| `/v1/responses` | Answered, 15 tokens | **None**, see [EXT-1](#limitations) |
+| `/v1/messages`, `/v1/completions`, an unknown path | 404 | No tokens |
+
+Through the proxy of the [personal usage dashboard](../../components/openshift-ai/README.md#usage-dashboards), `model-checks` found its own records only, and three other accounts found none. A key of another subscription was not tested, because MaaS issues none while Qwen is paused.
+
 ## Operations
 
-- **Call it** — Create a key for the subscription **External model evaluators** and use `/v1/chat/completions`. GPT-6 Luna refused `max_tokens` and a temperature of its own in an earlier project, so send `max_completion_tokens` and no temperature. OpenAI supports tools on this endpoint only with `reasoning_effort` set to `none`.
+- **Call it** — Create a key for the subscription **External model evaluators** and use `/v1/chat/completions`. GPT-6 Luna refuses `max_tokens`, so send `max_completion_tokens`. It refused a temperature of its own in an earlier project, which was not tested again. OpenAI supports tools on this endpoint only with `reasoning_effort` set to `none`.
 - **Replace the key** — Set the new one in `.env`, delete the Secret `openai-api-key` in `external-models` and deploy the stage again. Then revoke the old key at OpenAI.
 - **Add a provider or a model** — Review what leaves the cluster and what it costs, then add an `ExternalProvider`, an `ExternalModel` with its reference, a restricted policy and a budget. It needs approval of the owner.
 
@@ -76,13 +89,13 @@ The [functional test](../../../../deployment/tests/functional/platform-external-
 
 | Setting | Red Hat source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
-| Provider and model | [Route traffic to external providers](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-route_inference_traffic_to_external_model_providers) | API `inference.opendatahub.io/v1alpha1`. Calls through the gateway are [generally available](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes), managing them in the dashboard is a Technology Preview that we do not use. | Functional test | Pending |
+| Provider and model | [Route traffic to external providers](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-route_inference_traffic_to_external_model_providers) | API `inference.opendatahub.io/v1alpha1`. Calls through the gateway are [generally available](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes), managing them in the dashboard is a Technology Preview that we do not use. | Functional test | Passed on 2026-12-26 |
 | Dashboard | [Dashboard options](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) | `externalModels` is deprecated and cannot be set on a new installation, so it stays unset | The model appears under AI asset endpoints for `ai-admin` | Pending |
-| Limits | [Usage reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference) | Tokens count on `/v1/chat/completions` only | Compare the usage of OpenAI’s answer with the usage record | Pending |
+| Limits | [Usage reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference) | Tokens count on `/v1/chat/completions` only | Compare the usage of OpenAI’s answer with the usage record | Equal for chats on 2026-12-26. See [EXT-1](#limitations). |
 
 ## Limitations
 
-- **Other endpoints** — For Qwen we [closed](../qwen3-8-27b/README.md#limitations) the endpoints whose tokens nobody counts. OpenShift AI creates the route of an external model, so those rules do not cover it. Check them live before anyone but evaluators gets access.
+- **EXT-1 · Responses are not counted** — `/v1/responses` answers, but MaaS counts no token and writes no usage record. An evaluator could spend more than the budget there, without a trace in the dashboards. Setting `path` on the model does not prevent it. For Qwen we [closed](../qwen3-8-27b/README.md#architecture) such endpoints in its route, but OpenShift AI creates the route of an external model. *Mitigation* — Evaluators only, and a spending limit at OpenAI. *Before any promotion* the endpoint has to be closed or counted.
 - **Shared limits of the provider** — All callers use one key, so OpenAI’s own limits apply to all of them together.
 - **Guardrails** — An `AIGuardrail` on the tenant breaks external models in 3.6, as Red Hat’s [release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) say. We use none.
 - One kind of streaming request [counts only its input](../../components/models-as-a-service/README.md#limitations). OpenAI still charges for the output.

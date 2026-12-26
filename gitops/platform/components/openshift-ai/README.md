@@ -116,7 +116,7 @@ The owner approved these three previews on 2026-12-26. Saving agents (`agentConf
 
 ### Usage dashboards
 
-> **Status, 2026-12-26** — Stages 12 and 13 are deployed with a paused GPU. Loki, the collector and both dashboards are available. No record of a request was verified yet, because that needs the model.
+> **Status, 2026-12-26** — Stages 12 and 13 are deployed with a paused GPU. Loki, the collector and both dashboards are available. Requests to the [external model](../../models/external-models/README.md#verify) proved the records: account, subscription, model and tokens matched the answers. The proxy behind **My Usage** showed each account only its own records. Nobody has opened the dashboards in the browser with this data yet, and Qwen has made no record.
 
 [Stage 13](overlays/maas-usage/) turns on the [log-based usage dashboards](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability), which are [generally available in 3.6](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes). The gateway sends one record for each request to a collector, and Loki keeps it in a bucket of its own. OpenShift AI creates the collector, the store and both dashboards.
 

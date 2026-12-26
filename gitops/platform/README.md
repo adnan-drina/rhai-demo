@@ -62,7 +62,7 @@ State of the reference cluster on 2026-12-26:
 | Deployed and accepted by the owner on 2026-12-25 | [Stage 10](components/openshift-ai/README.md#models-as-a-service) at commit `48776b1`, which turns on Models-as-a-Service without giving anyone access |
 | Deployed, verified and accepted by the owner on 2026-12-26 | Stage 11 with the [restricted publication](models/model-publication/README.md) of Qwen through MaaS, deployed at commit `d997623`. The way back is [tested](models/model-publication/README.md#recovery-and-removal). The approved corrections after an architecture review run since `cdaf2d3`. Both functional tests pass with them. |
 | Measured on 2026-12-26 | [Speed, coding and cost of Qwen](models/qwen3-8-27b/README.md#qualification) |
-| Prepared in Git, not deployed | [Stage 14](ARCHITECTURE.md#deployment-stages) with the [shared MCP servers](components/openshift-mcp-servers/README.md) and [external models](models/external-models/README.md) |
+| Deployed, functional tests passed on 2026-12-26 | [Stage 14](ARCHITECTURE.md#deployment-stages) with the [shared MCP servers](components/openshift-mcp-servers/README.md) and [GPT-6 Luna](models/external-models/README.md) for evaluators. The pages in the browser are not checked. |
 | Open | Approval of the promotion, access for developers, and the [usage view](../../BACKLOG.md#task-006-models-as-a-service) |
 
 A read-only [environment review](../../deployment/environments/rhdp-aws/README.md#observed-state) on 2026-12-23 recorded the starting point. **Pending** means evidence is incomplete. **—** means deviations have yet to be assessed. The [Platform architecture](ARCHITECTURE.md#readiness-gates) settles the order. The [installation and upgrade checks](../../BACKLOG.md#platform-ordering) remain open.
@@ -93,8 +93,8 @@ Open a component to see the Red Hat sections, design choices, version constraint
 | [platform-model-qwen3-8-27b](models/qwen3-8-27b/README.md#product-alignment) | Approved artifact admitted, healthy and refused to callers without permission | Pending | [QWEN-1](models/qwen3-8-27b/README.md#limitations) |
 | [platform-maas](components/models-as-a-service/README.md#product-alignment) | Persistent database ready and reachable by its service identity, Kuadrant ready, gateway programmed, TLS and database binding verified, expected policies enforced | Pending | — |
 | [platform-model-publication](models/model-publication/README.md#product-alignment) | Restricted access works through MaaS, everyone else is refused and the former route is closed | Pending | [MAAS-1](models/qwen3-8-27b/README.md#limitations) |
-| [platform-mcp-servers](components/openshift-mcp-servers/README.md#product-alignment) | Permitted tools work, and Secrets, other projects and callers without permission are refused | Pending | [MCP-1](components/openshift-mcp-servers/README.md#limitations) |
-| [platform-external-models](models/external-models/README.md#product-alignment) | An evaluator gets an answer through MaaS, everyone else is refused | Pending | — |
+| [platform-mcp-servers](components/openshift-mcp-servers/README.md#product-alignment) | Permitted tools work, and Secrets, other projects and callers without permission are refused | Passed on 2026-12-26 | [MCP-1, MCP-2](components/openshift-mcp-servers/README.md#limitations) |
+| [platform-external-models](models/external-models/README.md#product-alignment) | An evaluator gets an answer through MaaS, everyone else is refused | Passed on 2026-12-26 | [EXT-1](models/external-models/README.md#limitations) |
 
 ## Models-as-a-Service, planned
 

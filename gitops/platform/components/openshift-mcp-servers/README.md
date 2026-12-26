@@ -2,7 +2,7 @@
 
 Gives assistants tools to inspect the cluster through the Model Context Protocol (MCP). It runs Red Hat’s MCP server for OpenShift twice, once with a restricted account of its own and once with the permissions of the caller, and registers both for Gen AI Studio.
 
-> **Status, 2026-12-26** — Prepared in Git, not deployed. The owner approved the deployment without an [MCP Gateway](#limitations).
+> **Status, 2026-12-26** — Deployed on the reference cluster, and the [functional test](#verify) passed. The owner approved it without an [MCP Gateway](#limitations). No assistant has used it yet, and nobody has checked the pages in the browser.
 
 ## Architecture
 
@@ -62,7 +62,9 @@ The [functional test](../../../../deployment/tests/functional/platform-mcp-serve
 ./deployment/deploy.sh test --component platform-mcp-servers
 ```
 
-The test uses a forwarded port, which passes the network policies. Check those once from a pod in `demo-sandbox`. *Expect* a timeout for `openshift-mcp` and 401 for `openshift-mcp-readwrite`.
+The test uses a forwarded port, which passes the network policies. Check those once from a pod in `demo-sandbox` with the label `app: ogx`, which Playgrounds carry. *Expect* a timeout for `openshift-mcp` and 401 for `openshift-mcp-readwrite`.
+
+**Evidence, 2026-12-26** — The functional test passed. A temporary pod in `demo-sandbox` got a timeout from `openshift-mcp` and 401 from `openshift-mcp-readwrite`. OpenShift confirmed that `ai-developer` cannot read the registry of `private-models`, but can read and change the one of `demo-sandbox`. The assistant’s kinds of requests for models, access and events returned results.
 
 ## Operations
 
@@ -87,9 +89,9 @@ The test uses a forwarded port, which passes the network policies. Check those o
 
 | Setting | Red Hat source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
-| Lifecycle | [Deploy and manage MCP servers](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers) | `mcp.x-k8s.io/v1beta1`, declared in Git instead of the dashboard. The operator is generally available for this. | `Accepted`, `Available` and `Verified` are true | Pending |
+| Lifecycle | [Deploy and manage MCP servers](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers) | `mcp.x-k8s.io/v1beta1`, declared in Git instead of the dashboard. The operator is generally available for this. | `Accepted`, `Available` and `Verified` are true | Observed on 2026-12-26 |
 | Gateway for this server | The same page | Red Hat asks for a ready MCP Gateway. See [MCP-1](#limitations). | Approved by the owner on 2026-12-26 | Deviation MCP-1 |
-| Configuration | [Upstream reference of release 1.1](https://github.com/openshift/openshift-mcp-server/blob/release-1.1/docs/configuration.md) | Keys as documented for that release | Functional test | Pending |
+| Configuration | [Upstream reference of release 1.1](https://github.com/openshift/openshift-mcp-server/blob/release-1.1/docs/configuration.md) | Keys as documented for that release | Functional test | Passed on 2026-12-26 |
 | Registry and discovery | [Dashboard options](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) | Technology Previews, approved by the owner for the Catalog, the Registry and discovery on 2026-12-26 | `ai-admin` finds both servers in `private-models`, and `ai-developer` only the second in `demo-sandbox` | Pending |
 
 ## Limitations
@@ -97,4 +99,5 @@ The test uses a forwarded port, which passes the network policies. Check those o
 - **MCP-1 · No MCP Gateway** — Red Hat’s procedure names a ready [MCP Gateway](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers) as a prerequisite for this one server, and the [release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) ask for guardrails on it, so that tool calls are filtered. The dashboard blocks the deployment without it. A declared `MCPServer` works without a gateway, but departs from that guidance. *Risk* — Nothing filters what a tool returns before a model reads it. *Mitigation* — No destructive tools, no Secrets, narrow permissions, internal addresses only and no connection to an external model. *Approval* — The owner accepted this on 2026-12-26 for the demo. *Remove when* a gateway is approved, or Red Hat drops the requirement.
 - **Plain HTTP inside the cluster** — The servers speak HTTP on port 8080, as the catalog entry sets them up. The token for the read-write server therefore crosses the internal network unencrypted. Accepted under the [demo security posture](../../../../docs/decisions/0019-lightweight-demo-security.md) for restricted demo accounts. Never use the token of a cluster administrator.
 - **MCP-2 · The read-write server changes nothing yet** — With destructive tools off, version 1.1.0 offers no write at all, as observed on 2026-12-26. It marks creating, updating, scaling and running a pod as destructive too. The server is therefore useful today for reading with the caller’s own permissions. A change needs a short list of named tools instead of `disable_destructive`, which the owner has to approve.
+- **DNS** — The operator opens port 53 for DNS, but the DNS pods of OpenShift listen on 5353. Both servers therefore open that port themselves. Without it they start, pass the check of the operator and then fail every request.
 - **Only the first address counts** — Gen AI Studio uses the first endpoint of an entry.

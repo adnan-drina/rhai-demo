@@ -179,7 +179,7 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 | 6 | After promotion, with Qwen | Developer access without private project access, Playground creation and isolated token debit | **Missing** — GIF from Qwen discovery to its answer |
 | 7 | After promotion, with Qwen | External client response and separately metered API use | **Missing** — Screenshot of the sanitized answer and token counts |
 | 8 | With Qwen | None. The test passed on 2026-12-26 at `cdaf2d3`: 429 after 3,578 tokens, then an answer with the same key | **Missing** — Screenshot of success, 429 and retry |
-| 9 | Now, with the counters of the evaluators and checks | Matching usage intervals of the developer subscription. The usage dashboards exist, but show no request yet. | **Missing** — Screenshot of subscription and model token usage |
+| 9 | Now, with the counters of the evaluators and checks | Matching usage intervals of the developer subscription. The usage logs hold requests of the external model, but the dashboards are not checked in the browser yet. | **Missing** — Screenshot of subscription and model token usage |
 
 ## Explore more
 

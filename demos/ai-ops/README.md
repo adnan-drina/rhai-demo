@@ -2,7 +2,7 @@
 
 **Audience** — Cluster operators, platform owners and security teams.
 
-**Status** — Step 1 is prepared, but not demonstrated. It waits for the [shared MCP servers](../../gitops/platform/components/openshift-mcp-servers/README.md) and a running Qwen. Steps 2–4 are planned and need architecture review and release-specific verification. Check the [planned capabilities](../../gitops/solutions/ai-ops/README.md#planned-capabilities) before presenting.
+**Status** — Step 1 is prepared, but not demonstrated. The [shared MCP servers](../../gitops/platform/components/openshift-mcp-servers/README.md) are deployed, and version 1 of the prompt is in MLflow. It waits for a running Qwen. Steps 2–4 are planned and need architecture review and release-specific verification. Check the [planned capabilities](../../gitops/solutions/ai-ops/README.md#planned-capabilities) before presenting.
 
 ## Why this matters
 

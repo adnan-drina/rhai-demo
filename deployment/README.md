@@ -116,7 +116,9 @@ Start after the owner accepted the Foundation, with the model running. Review `p
 | `apply maas-enablement` | Follow [Red Hat’s verification](../gitops/platform/components/openshift-ai/README.md#after-stage-10). An unenforced policy blocks the next stage. |
 | `apply maas-publication` | Run `test maas-publication`. Only evaluators and automated checks reach the model. |
 | `qualify` | [Measure the model](#qualify-a-model). A person decides about the [promotion](../gitops/platform/models/README.md#model-lifecycle). |
-| `apply models-as-a-service` | [Approve the Loki Operator](#deploy) in stage 12, then check the [usage dashboards](../gitops/platform/components/openshift-ai/README.md#usage-dashboards). This needs no GPU. |
+| `apply models-as-a-service` | [Approve the Loki Operator](#deploy) in stage 12, then set the [certificate of the bucket](../gitops/platform/components/openshift-ai/README.md#usage-dashboards) once and check the usage dashboards. |
+
+With a paused GPU the last command stops at stage 11, because its subscriptions wait for the model. Deploy `--stage maas-usage-storage` and then `--stage models-as-a-service` instead. Both need no GPU, but a usage record needs a request to the model.
 
 ## Return after a shutdown
 

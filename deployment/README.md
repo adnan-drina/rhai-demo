@@ -122,7 +122,7 @@ With a paused GPU the last command stops at stage 11, because its subscriptions 
 
 ### Add the Platform extensions
 
-Stage 14 adds the [shared MCP servers](../gitops/platform/components/openshift-mcp-servers/README.md) and [external models](../gitops/platform/models/external-models/README.md). It needs no GPU and belongs to no profile. Set `OPENAI_API_KEY` in `.env` first, because every request to an external model costs money and leaves the cluster.
+Stage 14 adds the [shared MCP servers](../gitops/platform/components/openshift-mcp-servers/README.md) and [external models](../gitops/platform/models/external-models/README.md). It needs no GPU and belongs to no profile. Set `OPENAI_API_KEY` in `.env` first, because every request to an external model costs money and leaves the cluster. [Limit the spending at OpenAI](../gitops/platform/models/external-models/README.md#limit-the-spending-at-openai) before you do. The test reports pending while Qwen is paused, because one refusal needs it.
 
 ```bash
 ./deployment/deploy.sh apply --stage platform-extensions

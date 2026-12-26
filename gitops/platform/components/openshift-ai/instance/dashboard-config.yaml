@@ -21,5 +21,9 @@ spec:
     disableFeatureStore: true
     # The Workload metrics page is deprecated. Observe & monitor > Infrastructure replaces it.
     disableDistributedWorkloads: true
+    # A Developer Preview that the product turns on by default: images, hardware profiles and runtimes of a single project.
+    disableProjectScoped: true
+    # NVIDIA NIM is deferred. This also hides its fields in the deployment wizard.
+    disableNIMModelServing: true
     # true would hide the whole Develop and train menu. The pipeline pages stay hidden while the component is off.
     disablePipelines: false

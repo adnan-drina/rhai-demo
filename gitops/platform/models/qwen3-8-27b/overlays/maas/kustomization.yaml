@@ -4,3 +4,4 @@ resources:
   - ../../instance
 patches:
   - path: gateway.yaml
+  - path: flow-control.yaml

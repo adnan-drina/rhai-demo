@@ -9,7 +9,10 @@ metadata:
     openshift.io/description: Qualification of candidate models by administrators and the automated runs.
     argocd.argoproj.io/sync-wave: "1"
 spec:
+  # Which subscription a new key gets when its owner names none. It does not affect requests.
   priority: 10
+  # Which waiting requests the scheduler of the model sends first. Without this field a subscription has 0, as platform-checks does.
+  inferencePriority: 50
   owner:
     groups:
       - name: rhods-admins

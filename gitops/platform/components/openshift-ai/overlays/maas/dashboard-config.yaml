@@ -7,7 +7,7 @@ spec:
   dashboardConfig:
     # The MaaS pages, a Technology Preview flag that Red Hat's procedure requires.
     modelAsService: true
-    # The priority of a subscription.
+    # The field Inference priority of a subscription, spec.inferencePriority. The field spec.priority is another one: it selects a subscription.
     inferencePriorityField: true
     # Already on by default. Red Hat's procedure for MaaS sets it.
     observabilityDashboard: true

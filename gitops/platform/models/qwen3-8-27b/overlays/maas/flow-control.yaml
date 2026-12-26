@@ -1,0 +1,35 @@
+# Lets the scheduler of the model hold requests back when the model is full, and send the ones with the higher inferencePriority first.
+# An inline configuration replaces the default of OpenShift AI. So this repeats v3-6-0-kserve-config-llm-scheduler-eppconfig-default
+# and adds the feature gate and its detector. Compare it with the product on every upgrade.
+apiVersion: serving.kserve.io/v1alpha2
+kind: LLMInferenceService
+metadata:
+  name: qwen3-8-27b
+  namespace: private-models
+spec:
+  router:
+    scheduler:
+      config:
+        inline:
+          apiVersion: llm-d.ai/v1
+          kind: EndpointPickerConfig
+          featureGates:
+            - flowControl
+          plugins:
+            - type: approx-prefix-cache-producer
+            - type: inflight-load-producer
+            - type: prefix-cache-affinity-filter
+            - type: token-load-scorer
+            # Red Hat's default thresholds: the model is full with five waiting requests or 80% of its cache in use.
+            - type: utilization-detector
+              parameters:
+                queueDepthThreshold: 5
+                kvCacheUtilThreshold: 0.8
+          schedulingProfiles:
+            - name: default
+              plugins:
+                - pluginRef: prefix-cache-affinity-filter
+                - pluginRef: token-load-scorer
+          flowControl:
+            saturationDetector:
+              pluginRef: utilization-detector

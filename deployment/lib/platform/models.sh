@@ -260,7 +260,7 @@ validate_platform_model_publication() {
     missing=$(desired platform-model-publication | jq -cs --argjson gateway "$GATEWAY_POLICIES" '
         $gateway + map(select(.kind == "MaaSModelRef") | "TokenRateLimitPolicy \(.metadata.namespace)/\(.spec.modelRef.name)-kserve-route")') &&
         missing=$(unenforced "$missing") || missing=unreadable
-    if [[ -z $missing ]]; then report PASS "The gateway enforces authentication and the token limits of each published model"; else
+    if [[ -z $missing ]]; then report PASS "The policies for authentication and token limits are enforced for each published model. This does not show that every token is counted"; else
         report PENDING "Not enforced: $missing" "Allow a minute after a deployment. Inspect: oc get authpolicy,tokenratelimitpolicy -A"; fi
     finish
 }
@@ -296,7 +296,7 @@ validate_platform_external_models() {
             | first($routes[0].items[] | select(any(.metadata.ownerReferences[]?; .kind == "ExternalModel" and .name == $m.name)) | .metadata.name) // "no route of \($m.name)"
             | "TokenRateLimitPolicy \($m.namespace)/\(.)")') &&
         missing=$(unenforced "$missing") || missing=unreadable
-    if [[ -z $missing ]]; then report PASS "The gateway enforces authentication and the token limits of each external model"; else
+    if [[ -z $missing ]]; then report PASS "The policies for authentication and token limits are enforced for each external model. This does not show that every token is counted"; else
         report PENDING "Not enforced: $missing" "Allow a minute after a deployment. Inspect: oc get authpolicy,tokenratelimitpolicy -A"; fi
     finish
 }

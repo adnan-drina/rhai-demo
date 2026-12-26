@@ -16,5 +16,16 @@ spec:
     mcpRegistry: true
     # Offers tracing in the Playground dialog. Each Playground opts in, and MLflow then stores its prompts and answers.
     genAiTracing: true
+    # Technology Previews that the owner approved by name on 2026-12-26. Each one shows a page or a field and deploys nothing.
+    # Capability tags of a model, and the validated tool calling settings in the Model Catalog.
+    modelCapabilities: true
+    toolCalling: true
+    # The YAML preview and the llm-d topology fields of the deployment wizard.
+    deploymentWizardYAMLViewer: true
+    llmdTemplates: true
+    # Images in a Playground. Only a model with the capability Vision accepts one.
+    genAiImageUpload: true
+    # The setting for a prompt library that all projects read. No project is selected yet, because that also grants access. See the README.
+    globalProjectPrompts: true
     # Keep the existing queued GPU profile. This flag allocates no devices.
     hardwareProfileDRA: true

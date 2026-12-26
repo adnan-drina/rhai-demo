@@ -4,7 +4,7 @@ Help cluster operators investigate problems with an approved private model and k
 
 It builds on [Enterprise AI Platform](../../platform/README.md) and uses an [approved model](../../platform/models/README.md) through MaaS. It needs no other solution. Keep scenario tasks and fixtures in [AI Ops with OCP5](../../../demos/ai-ops/README.md).
 
-**Status** — Planned, with no component or manifest of its own. The first scene, the [OpenShift Ops Assistant](../../../demos/ai-ops/README.md#step-1--inspect-the-model-service), is prepared. It consists of a [reviewed prompt](../../../demos/ai-ops/prompts/openshift-ops-assistant.md), a Playground and the [shared MCP servers](../../platform/components/openshift-mcp-servers/README.md) of the Platform, so it needs no deployment here. It waits for a running Qwen.
+**Status** — Planned, with no component or manifest of its own. The first scene, the [OpenShift Ops Assistant](../../../demos/ai-ops/README.md#step-1--inspect-the-model-service), is prepared. It consists of a [reviewed prompt](../../../demos/ai-ops/prompts/openshift-ops-assistant.md), a Playground and the [shared MCP servers](../../platform/components/openshift-mcp-servers/README.md) of the Platform, so it needs no deployment here. It waits for a running Qwen and the owner’s decision about [MCP-1](../../platform/components/openshift-mcp-servers/README.md#review-of-mcp-1).
 
 ## Planned capabilities
 

@@ -15,6 +15,25 @@ Argo CD owns the Kueue queues in [instance/](instance/).
 
 The GPU flavor adds the node selector and the toleration, so a model names only its queue. The GPU queue is deliberately not called `default`. Kueue would then send every pod in the project there, including helpers that need no GPU.
 
+### GPU showback
+
+Showback tells how much of the GPU each project held and how much of that it used. [Red Hat’s approach](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) is a Technology Preview: Kueue measures the allocation, and the DCGM exporter of NVIDIA the utilization. Both already arrive in the metrics of the cluster, so this adds no component and no collector.
+
+- **In the dashboard** — **Observe & monitor → Infrastructure → Cluster queue utilization** shows the quota and its use now. `ai-admin` may read the queues. The page has not been opened yet.
+- **Over time** — Run these queries in the OpenShift console under **Observe → Metrics** as a cluster administrator. They cover the seven days that the cluster [keeps](../monitoring/README.md#architecture).
+
+| Question | Query | Result on 2026-12-26 |
+| --- | --- | --- |
+| How many GPU hours were allocated? | `sum by (cluster_queue) (sum_over_time(kueue_cluster_queue_resource_usage{resource="nvidia.com/gpu", replica_role="leader"}[7d:1m])) / 60` | 10.4 for `nvidia-rtxpro6000` |
+| How busy was the GPU, in percent? | `sum by (exported_namespace) (sum_over_time(DCGM_FI_DEV_GPU_UTIL{exported_namespace!=""}[7d])) / sum by (exported_namespace) (count_over_time(DCGM_FI_DEV_GPU_UTIL{exported_namespace!=""}[7d]))` | 10 for `private-models` |
+| How much of its memory was used at most, in GiB? | `max by (exported_namespace) (max_over_time(DCGM_FI_DEV_FB_USED{exported_namespace!=""}[7d])) / 1024` | 94 for `private-models` |
+
+**Reading it** — The project held the GPU for 10.4 hours and kept it busy for a tenth of that. The samples of DCGM gave the same 10.4 hours. Hours times the [price of the machine](../gpu-workers/README.md#operations) estimate the cost. The time in which the machine starts or waits without a model is missing, and the numbers are not for billing.
+
+**Why no tenant labels** — [Red Hat’s example](https://access.redhat.com/articles/7150978) adds `customLabels` to the `Kueue` resource, so that metrics carry the name of a team. Here each queue serves exactly one project, so its name already says who used the GPU. The example is also written for partitions of a GPU through DRA, which we do not use. The labels become necessary once several teams share a queue. OpenShift AI created the `Kueue` resource, so changing it from Git then needs approval.
+
+**Usage of the model** — Kueue knows only the project that runs a model. Which team used its tokens is the subject of the [usage dashboards](../../components/openshift-ai/README.md#usage-dashboards).
+
 ## Dependencies
 
 [OpenShift AI Core](../../components/openshift-ai/README.md) creates the Kueue instance, [platform access](../users-and-projects/README.md) the projects and the [NVIDIA GPU Operator](../../components/gpu-operator-certified/README.md) the GPU resource.
@@ -60,6 +79,7 @@ The [readiness gates](../../ARCHITECTURE.md#readiness-gates) require Core integr
 | --- | --- | --- | --- | --- |
 | Queue creation | [Self-managed queues](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_workloads_with_kueue) | With GitOps ownership keep `autoCreateQueues` false through Core. This is the 3.6 default. Switching off automatic creation leaves existing queues behind. | Inventory existing queues and owners before reconciliation. | Pending |
 | Dashboard | [Dashboard queue creation](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_workloads_with_kueue) | Off, because [`disableKueue`](../../components/openshift-ai/README.md#dashboard-features) stays unset. If it is ever turned on, the dashboard puts each new project under Kueue and creates a LocalQueue there. Such a project then offers only hardware profiles with a queue. It would need a CPU queue and profile first, because our queues accept only their own projects. | None while it is off. | Not used |
+| Showback | [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) and [example](https://access.redhat.com/articles/7150978) | Native metrics of Kueue and DCGM, without the tenant labels of the example | Live, 2026-12-26. The [queries](#gpu-showback) returned the use of the previous day. Open the dashboard page as `ai-admin`. | Pending in the browser |
 | Admission | [Workload management](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_workloads_with_kueue) | Match resource flavors to GPU nodes and link each LocalQueue to the intended ClusterQueue. | Check admitted GPU work, queue labels and the expected outcome when quota is exhausted. | Pending |
 
 ## Limitations

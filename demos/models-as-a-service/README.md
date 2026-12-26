@@ -90,7 +90,7 @@ After approval and verified enforcement, show the separate Git change that opene
 As `ai-admin`, return to **Settings → MaaS governance**. Ask the team why the same model needs two different budgets.
 
 1. Under **Authorization policies**, open **Qwen3.8 27B, restricted**. Find `rhods-admins` under **Groups** and Qwen under **Models**.
-2. Under **Subscriptions**, open **Evaluators**, then **Platform checks**. Compare **Token limits** for Qwen. Point out **Inference priority** for scheduling requests. Leave both settings unchanged.
+2. Under **Subscriptions**, open **Evaluators**, then **Platform checks**. Compare **Token limits** for Qwen. Then compare **Inference priority**: 50 for the evaluators, none for the checks. When the model is full, requests of the evaluators go first. Keep it apart from the [priority of the subscription](../../gitops/platform/models/model-publication/README.md#two-kinds-of-priority), which only chooses a budget for a new key. Leave all settings unchanged.
 3. Under **Overview**, expand Qwen and choose **Expand all** under **Subscriptions**. Compare both allowances side by side. **Platform checks** shows no group because it belongs to the [check service account](../../gitops/platform/models/model-publication/instance/platform-checks-subscription.yaml).
 
 **What you should see** — Evaluators have 1,000,000 tokens per minute for the benchmarks. The automated checks have a separate 3,000 tokens per minute so they can demonstrate throttling without exhausting the evaluator budget.
@@ -101,6 +101,8 @@ As `ai-admin`, return to **Settings → MaaS governance**. Ask the team why the 
 ![The administrator opens the restricted policy, reviews each subscription’s token limit and compares both budgets in the MaaS governance overview.](media/qwen-budgets.gif)
 
 </details>
+
+**Say what the priority does not do** — It keeps no part of the GPU free and promises no speed. With room on the model, nobody waits and it changes nothing. It is a Technology Preview.
 
 **After promotion** — Find the developer group in its authorization policy and open its subscription. Compare the model, token limit and time window with **Evaluators**. Subscription priority helps select a subscription when a key is created without an explicit choice. Confirm the developer still has no access to **Private models** before continuing.
 
@@ -149,6 +151,14 @@ Return to the provider’s view. A cluster administrator opens **Observe → Met
 
 The [usage dashboards](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability) of OpenShift AI are deployed since 2026-12-26 and still wait for their first request. Open **Observe & monitor → Metrics** in the OpenShift AI dashboard. **Usage** shows all users to cluster administrators only. `ai-admin` and `ai-developer` see their own requests under **My Usage**. Both start with the requests made after their deployment.
 
+**Compare the two views** — Use two browser sessions and the same time range.
+
+1. As a cluster administrator, open **Usage**. *Expect* the requests of several accounts, by subscription and model.
+2. As `ai-admin`, open **Metrics**. *Expect* **My Usage** with the requests of `ai-admin` alone, and no page **Usage**.
+3. As `ai-developer`, open **Metrics**. *Expect* no record before their first own request, and never one of another person. Stop and report it if one appears.
+
+**From tokens to the GPU** — The dashboards count tokens. What the GPU costs depends on the hours it was held. Run the [showback queries](../../gitops/platform/cluster-configs/gpu-quotas/README.md#gpu-showback) and compare the two numbers for the same day: GPU hours allocated to the project, and how busy the GPU was. On 2026-12-26 it had been held for 10.4 hours and was busy for a tenth of them. Ask who should pay for the rest. Both numbers work with the GPU paused, as long as the last use is within seven days.
+
 | What to compare | [MaaS counter](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability) | What it can show |
 | --- | --- | --- |
 | Playground and API consumption in separate intervals | `authorized_hits` | Tokens by subscription and model |
@@ -175,11 +185,11 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 | 2 | Now, from MLflow | None. Three runs on 2026-12-26 with matching GPU metrics | **Missing** — Screenshot comparing one and eight concurrent requests |
 | 3 | Now, from MLflow | None. The run on 2026-12-26 scored 50 problems, 0.42 as a lower bound | **Missing** — GIF from **Coding v1** to the result |
 | 4 | Now, up to the decision | Agreed criteria, human approval and separate publication for the same candidate, gate 8 | **Missing** — Screenshot of the decision and supporting MLflow results |
-| 5 | With Qwen, restricted part | Developer policy and subscription after approval. Show enforcement separately in step 8. | [Captured as ai-admin](#step-5--govern-access-and-consumption) on 2026-12-26 after Qwen returned at `198acb2`. The restricted policy and both one-minute budgets were visible. |
+| 5 | With Qwen, restricted part | The inference priority after its deployment. Developer policy and subscription after approval. Show enforcement separately in step 8. | [Captured as ai-admin](#step-5--govern-access-and-consumption) on 2026-12-26 after Qwen returned at `198acb2`. The restricted policy and both one-minute budgets were visible. |
 | 6 | After promotion, with Qwen | Developer access without private project access, Playground creation and isolated token debit | **Missing** — GIF from Qwen discovery to its answer |
 | 7 | After promotion, with Qwen | External client response and separately metered API use | **Missing** — Screenshot of the sanitized answer and token counts |
 | 8 | With Qwen | None. The test passed on 2026-12-26 at `cdaf2d3`: 429 after 3,578 tokens, then an answer with the same key | **Missing** — Screenshot of success, 429 and retry |
-| 9 | Now, with the counters of the evaluators and checks | Matching usage intervals of the developer subscription. The usage logs hold requests of the external model, but the dashboards are not checked in the browser yet. | **Missing** — Screenshot of subscription and model token usage |
+| 9 | Now, with the counters of the evaluators and checks, and the GPU showback | Matching usage intervals of the developer subscription. The usage logs hold requests of the external model, but the dashboards are not checked in the browser yet. | **Missing** — Screenshot of subscription and model token usage |
 
 ## Explore more
 
@@ -190,9 +200,9 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 
    > Explain in one sentence why a team would share one model service.
 
-3. Repeat it with a key of another subscription. The gateway refuses it, and nothing leaves the cluster.
+3. With a running Qwen, repeat it with a key of another subscription. The gateway should refuse it, and nothing leaves the cluster. This part has not been shown live yet.
 
-**What you should see** — One address, one kind of key and one place for budgets, wherever the model runs. The private model keeps its data on the cluster, and the external one does not. Never use information about the cluster, credentials, source code or customer data here. The [status](../../gitops/platform/models/external-models/README.md) says whether this ran live. A visual is still to be captured.
+**What you should see** — One address, one kind of key and one place for token budgets, wherever the model runs. A token budget is no limit on the bill of the provider, which needs [limits of its own](../../gitops/platform/models/external-models/README.md#limit-the-spending-at-openai). The private model keeps its data on the cluster, and the external one does not. Never use information about the cluster, credentials, source code or customer data here. The [status](../../gitops/platform/models/external-models/README.md) says whether this ran live. A visual is still to be captured.
 
 ## Wrap-up
 

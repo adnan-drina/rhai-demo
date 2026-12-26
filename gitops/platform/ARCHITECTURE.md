@@ -50,7 +50,7 @@ The first gateway is never a consumer route. The change between the two is contr
 | `openshift-ai-foundation`, stages 01–08 | Environment preflight and GitOps bootstrap | 17 components from GPU infrastructure to the first private model, including storage, identity, scheduling, MLflow, observability, the model registry, evaluation and Gen AI Studio. Administrators find the model as an AI asset endpoint and can create a Playground for it. Only they and automated checks can call it. |
 | `models-as-a-service`, stages 09–13 | `openshift-ai-foundation`, accepted, with its functional tests passed on a running GPU | MaaS including its database, the publication of private models, and usage dashboards. It extends Core and reuses the OGX Operator and the model deployment of the Foundation. Developers use the Playground with a subscription. [Qualification for the intended use](models/README.md#model-lifecycle) and human approval come before any consumer gets access. |
 
-Stage 14 extends the Platform with shared tools for assistants and models of external providers. It belongs to no profile, needs no GPU, and the acceptance of a profile never waits for it.
+Stage 14 extends the Platform with shared tools for assistants and models of external providers. It is optional, belongs to no profile, needs no GPU, and the acceptance of a profile never waits for it. The Platform owns the shared MCP servers and the external providers. An assistant that uses them belongs to a solution, such as the OpenShift Ops Assistant to [AI Ops](../solutions/ai-ops/README.md).
 
 ### Deployment stages
 
@@ -120,8 +120,8 @@ A complete deployment includes every component of the selected profile. The key 
 | `platform-model-qwen3-8-27b` | Its `LLMInferenceService`, including the gateway that it uses. Each further private model gets its own component. |
 | `platform-maas` | PostgreSQL for MaaS, its credentials and connection binding, the namespace `redhat-ai-gateway-infra`, tenant access configuration and shared policies on the MaaS gateway |
 | `platform-model-publication` | MaaS references, access policies and subscriptions for private models |
-| `platform-external-models` | External providers and models, with their MaaS references, access policies and subscriptions |
-| `platform-mcp-servers` | The `MCPServer` resources in `mcp-servers`, the Role `rhai-demo-model-inspector` and the registry entries of both servers. MLflow itself stays with `platform-mlflow`. |
+| `platform-external-models` | External providers and models, with their MaaS references, access policies and subscriptions. Also the Role and RoleBinding `rhai-demo-model-inspector` in `external-models`, because the owner of a project decides who may look into it. |
+| `platform-mcp-servers` | The `MCPServer` resources in `mcp-servers`, the Roles and RoleBindings `rhai-demo-model-inspector` in `private-models` and `models-as-a-service`, and the registry entries of both servers. MLflow itself stays with `platform-mlflow`. |
 
 Other Applications and scripts may read these shared resources. They must never render, patch or take ownership of them. A capability that needs a change to the shared OpenShift AI resources makes it inside Core, through an [overlay of Core](../README.md#change-a-component-in-a-later-stage). `platform-maas` never changes `DataScienceCluster`. Leave controller-generated resources and status with their controllers.
 
@@ -140,17 +140,24 @@ Every significant product capability is consciously adopted, deferred or exclude
 | **Defer** | Relevant but intended for later |
 | **Exclude** | Deliberately outside our scope |
 
-Only the owner changes a decision. A product default, a running feature or a new support status decides nothing, so a capability under **Review** can already be visible. The README of the component says how a capability is configured, how mature it is and what was verified. [OpenShift AI](components/openshift-ai/README.md#capability-maturity-and-defaults) holds that for most of them.
+Only the owner changes a decision. A product default, a running feature or a new support status decides nothing, so a capability under **Review** can already be visible. The owner approves each Technology Preview for this demonstration by name. A Developer Preview stays off until the owner approves it separately.
+
+**Approved is not the same as enabled.** These tables say only what is approved. The guides linked in each group say how it is configured, how mature it is, whether it is enabled and what was verified. For OpenShift AI, [one table](components/openshift-ai/README.md#capability-maturity-and-defaults) shows that at a glance. The [backlog](../../BACKLOG.md#component-deployment) lists what is adopted but not implemented.
 
 ### AI Hub and registries
+
+*Configured in* [Model Catalog and registry](components/model-registry/README.md#architecture) · [dashboard features](components/openshift-ai/README.md#dashboard-features)
 
 | Capability | Decision | Rationale |
 | --- | --- | --- |
 | Model Catalog | Adopt | Starting point for choosing a model |
 | Model Registry | Adopt | Governed model lifecycle |
-| Skill Registry | Review | Visible as a preview, without a recorded decision |
+| Skill Registry | Adopt | Reusable skills for agents, in one governed place |
+| Capability tags and tool calling information | Adopt | Choose a model by what it can do |
 
 ### Model serving and inference
+
+*Configured in* [hardware profiles and inference](cluster-configs/hardware-profiles/README.md#architecture) · [first private model](models/qwen3-8-27b/README.md#architecture)
 
 | Capability | Decision | Rationale |
 | --- | --- | --- |
@@ -158,28 +165,39 @@ Only the owner changes a decision. A product default, a running feature or a new
 | Inference optimization, such as caching and speculative decoding | Defer | Follows the measured baseline, one setting at a time |
 | Serving across several nodes, including Leader Worker Set | Defer | The first model needs one GPU |
 | Embedding and reranking models | Defer | Needed by Enterprise Data, through MaaS |
-| Autoscaling, including scale to zero | Review | Could simplify pausing the GPU |
-| Shared model cache | Review | Could shorten the first start on a new machine |
-| Batch inference | Review | No use case agreed |
-| NVIDIA NIM | Review | Another serving stack with its own license |
-| Confidential serving, and serving of image and speech models | Review | No use case agreed |
+| YAML preview and llm-d topology in the deployment wizard | Adopt | Show what a deployment consists of. Our models still come from Git. |
+| Runtime library | Review | [Investigated](../../BACKLOG.md#investigated-capabilities) |
+| Autoscaling with the load, and to zero | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). One replica is enough so far. |
+| Shared model cache | Review | [Investigated](../../BACKLOG.md#investigated-capabilities) |
+| Batch inference | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). No use case agreed. |
+| Confidential serving | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). No use case agreed. |
+| NVIDIA NIM and its dashboard options | Exclude | Another serving stack with its own license |
+| Multimodal inference, such as image and speech models | Review | No use case agreed |
 | Predictive models with their bias and drift monitoring | Exclude | [Generative AI focus](../../docs/decisions/0006-generative-ai-scope.md) |
 
 ### Models-as-a-Service
 
+*Configured in* [activation](components/openshift-ai/README.md#models-as-a-service) · [shared policies](components/models-as-a-service/README.md#architecture) · [gateway](components/redhat-connectivity-link/README.md#architecture) · [private models](models/model-publication/README.md) · [external models](models/external-models/README.md#architecture) · [usage dashboards](components/openshift-ai/README.md#usage-dashboards)
+
 | Capability | Decision | Rationale |
 | --- | --- | --- |
 | Authorization, subscriptions, API keys and token limits | Adopt | Governed access for every consumer |
-| Inference priority | Adopt | Fair use of scarce GPU capacity |
-| External inference | Adopt | Governed access to external providers |
+| Praxis ExtProc | Adopt | Processes every request at the gateway. The product runs it as a part of MaaS. |
+| Inference priority | Adopt | Decides which waiting request the model answers first. It reserves no capacity. |
+| External inference | Adopt | Governed access to external providers. Evaluators only, until its [accounting limits](models/external-models/README.md#limitations) are resolved or accepted. |
 | Usage dashboards based on request logs | Adopt | Usage by user, subscription and model |
 | Usage dashboards based on metrics only | Exclude | Replaced by the request logs |
 | API formats beyond Chat Completions | Defer | Only once their tokens are proven to count |
-| Self-service portal for consumers | Review | Could replace dashboard access for consumers |
-| Several tenants, and external identity providers | Review | One tenant is enough so far |
+| Self-service portal for consumers, and the dashboard page for own subscriptions | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). Could replace dashboard access for consumers. |
+| Managing external providers in the dashboard | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). Git owns ours. |
+| Models without llm-d behind MaaS | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). Our model uses llm-d. |
+| Several tenants | Review | One tenant is enough so far |
+| External identity providers | Review | OpenShift accounts are enough so far |
 | Access across clusters | Review | Belongs to the hybrid comparison |
 
 ### Gen AI Studio
+
+*Configured in* [Gen AI Studio](components/openshift-ai/README.md#gen-ai-studio)
 
 | Capability | Decision | Rationale |
 | --- | --- | --- |
@@ -187,12 +205,16 @@ Only the owner changes a decision. A product default, a running feature or a new
 | Playground, with the OGX Operator behind it | Adopt | Try a model without code |
 | Prompt management with the MLflow registry | Adopt | Versioned prompts |
 | Tracing of a Playground | Adopt | Show what happened in a request |
-| Prompt library for all projects | Review | No use case agreed |
-| Documents, images and audio as attachments | Review | Users could add data of their own to a session |
-| Knowledge sources and vector stores | Defer | Belongs to Enterprise Data |
+| Prompt library for all projects | Adopt | Reuse approved prompts. The [project that holds it](components/openshift-ai/README.md#gen-ai-studio) is still to be decided, because it grants access. |
+| Documents and images as attachments | Adopt | Ask about a file. Approved demonstration data and the private model only. |
+| Audio as an attachment | Review | No use case agreed |
+| Inline RAG with files in one Playground | Adopt | Shows how trusted information improves an answer |
+| Shared knowledge sources and external vector stores | Defer | Enterprise retrieval belongs to Enterprise Data |
 | Custom endpoints outside MaaS | Exclude | [All consumers use MaaS](../../docs/decisions/0003-governed-model-access.md) |
 
 ### MCP and agent capabilities
+
+*Configured in* [lifecycle, catalog and registry](components/openshift-ai/README.md#mcp-servers) · [shared servers](components/openshift-mcp-servers/README.md#architecture)
 
 | Capability | Decision | Rationale |
 | --- | --- | --- |
@@ -200,59 +222,71 @@ Only the owner changes a decision. A product default, a running feature or a new
 | MCP Catalog | Adopt | Enterprise tool discovery |
 | MCP Registry, with discovery in Gen AI Studio | Adopt | Curated tool availability |
 | Shared MCP servers for OpenShift | Adopt | Read-only inspection with separate permissions |
-| Changes to the cluster through MCP | Review | Named tools only, decided with the first remediation scene |
-| MCP Gateway | Defer | Review before a tool may change more or another agent uses the servers |
-| Saved agents and their deployment | Review | Requires an explicit preview decision |
+| Changes to the cluster through MCP | Defer | Write tools stay off. The owner selects named ones with the first remediation scene. |
+| MCP Gateway | Defer | [Investigated](../../BACKLOG.md#investigated-capabilities). Reviewed again at the [triggers of MCP-1](components/openshift-mcp-servers/README.md#limitations) |
+| Saved agents and their deployment | Exclude | A Developer Preview. Reopen the decision when that changes. |
 | Agent runtimes, sandboxes, agent catalog and AgentOps | Defer | Belongs to Agentic AI |
 
 ### Develop and train
+
+*Configured in* [dashboard features](components/openshift-ai/README.md#dashboard-features) · [projects](cluster-configs/users-and-projects/README.md#architecture) · [MLflow](components/mlflow/README.md#architecture)
 
 | Capability | Decision | Rationale |
 | --- | --- | --- |
 | Workbenches | Adopt | Development inside a governed project |
 | AI Pipelines | Adopt | Repeatable workflows in a project |
 | Experiment tracking with MLflow | Adopt | Shared evidence for models and prompts |
-| Training and fine-tuning | Defer | Customization belongs to Enterprise Data and needs JobSet |
+| Training and fine-tuning | Defer | [Investigated](../../BACKLOG.md#investigated-capabilities). Customization belongs to Enterprise Data and needs JobSet. |
 | AutoRAG | Defer | Planned for Enterprise Data |
 | AutoML | Exclude | [Generative AI focus](../../docs/decisions/0006-generative-ai-scope.md) |
-| Ray and Spark | Review | No use case agreed |
-| Next generation of Workbenches | Review | Requires an explicit preview decision |
-| Resources that belong to one project only | Review | Visible by default as a preview |
+| Ray | Review | No use case agreed |
+| Spark | Review | No use case agreed |
+| Next generation of Workbenches | Exclude | A Developer Preview. Reopen the decision when that changes. |
+| Project-scoped dashboard resources | Exclude | A Developer Preview. Reopen the decision when that changes. |
 
 ### Evaluation and AI safety
+
+*Configured in* [EvalHub](components/evalhub/README.md#architecture)
 
 | Capability | Decision | Rationale |
 | --- | --- | --- |
 | EvalHub with curated benchmark collections | Adopt | Evidence for the promotion of a model |
 | Performance and coding benchmarks | Adopt | [Qualification for the intended use](models/README.md#model-lifecycle) |
+| Telemetry of EvalHub | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). Could show the steps of an evaluation. |
 | Evaluation with own datasets, judge models and for RAG | Defer | Belongs to Enterprise Data |
 | Security evaluation and red teaming | Defer | Belongs to Enterprise Data |
 | Guardrails | Defer | Belongs to Enterprise Data. Tool calls need their own approval. |
 
 ### Data management
 
+*Configured in* [storage connections](cluster-configs/users-and-projects/README.md#architecture) · [dashboard features](components/openshift-ai/README.md#dashboard-features)
+
 | Capability | Decision | Rationale |
 | --- | --- | --- |
 | Object storage connections of a project | Adopt | Files, models and pipelines |
 | Document processing and retrieval | Defer | Belongs to Enterprise Data |
-| Data Registry | Review | Visible as a preview, without a recorded decision |
+| Data Registry | Adopt | Find and describe data assets in one place |
 | Data Connect Hub | Review | Needs documented setup and support first |
-| Database service of OpenShift AI | Review | Could replace PostgreSQL instances that we run ourselves |
+| Built-in database service of OpenShift AI | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). Could replace PostgreSQL instances that we run ourselves. |
 | Feature Store | Exclude | [Generative AI focus](../../docs/decisions/0006-generative-ai-scope.md) |
 
 ### Observability and monitoring
+
+*Configured in* [monitoring](cluster-configs/monitoring/README.md#architecture) · [MLflow](components/mlflow/README.md#architecture) · [usage data](components/openshift-ai/README.md#capability-maturity-and-defaults)
 
 | Capability | Decision | Rationale |
 | --- | --- | --- |
 | Metrics and traces of OpenShift AI | Adopt | Health and performance of the services |
 | Platform and GPU monitoring in the OpenShift console | Adopt | One place for operators |
 | Agent and Playground traces in MLflow | Adopt | Follow a request through its steps |
-| Alerts of OpenShift AI | Review | Not configured, although monitoring runs |
-| Audit log of inference requests | Review | Would store who asked what |
+| OpenShift AI alerting | Defer | Operators use the alerts of the cluster until then |
+| Audit log of inference requests | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). Would record who called which model, without the content. |
 | Export to external monitoring tools | Review | Sends data off the cluster |
-| Usage data sent to Red Hat | Review | On by default |
+| Red Hat usage data collection | Adopt | Helps Red Hat improve the product |
 
 ### Hardware and workload management
+
+*Configured in* [Node Feature Discovery](components/nfd/README.md#architecture) · [NVIDIA GPU Operator](components/gpu-operator-certified/README.md#architecture) · [quotas](cluster-configs/gpu-quotas/README.md#architecture) · [hardware profiles](cluster-configs/hardware-profiles/README.md#architecture) · [dashboard features](components/openshift-ai/README.md#dashboard-features)
 
 | Capability | Decision | Rationale |
 | --- | --- | --- |
@@ -260,10 +294,15 @@ Only the owner changes a decision. A product default, a running feature or a new
 | Quotas and queues with Kueue | Adopt | Controlled use of scarce GPUs |
 | Hardware profiles | Adopt | A clear choice of resources |
 | Kueue integration of the dashboard | Exclude | Models and queues come from Git |
-| Dynamic resource allocation and shared GPUs | Review | A selector is visible, without a recorded decision |
-| Workload overview and GPU showback | Review | Visible by default, partly as a preview |
+| DRA selector in hardware profiles | Adopt | Shows how a user would choose a device through dynamic resource allocation (DRA). It allocates nothing. |
+| DRA infrastructure, with drivers and claims | Review | Kueue assigns whole GPUs without it |
+| GPU sharing, such as partitions of one GPU | Review | The first model needs a whole GPU |
+| Infrastructure → Workloads | Adopt | Users follow their workloads without cluster permissions |
+| GPU showback | Adopt | Compare how long a project held a GPU with how much it used |
 
 ### Supporting Platform infrastructure
+
+*Configured in* [Connectivity Link](components/redhat-connectivity-link/README.md#architecture) · [object storage](components/openshift-data-foundation/README.md#architecture) · [bootstrap](../../deployment/bootstrap/README.md)
 
 | Capability | Decision | Rationale |
 | --- | --- | --- |
@@ -419,6 +458,6 @@ These tests must show:
 | `platform-maas` | Authentication, authorization, quotas, throttling and usage attribution |
 | `platform-model-publication` | An approved private model answers its audience, and unauthorized access is denied |
 | `platform-external-models` | When enabled: governed external inference and the access controls of the provider. Not needed for the acceptance of a profile. |
-| `platform-mcp-servers` | When enabled: the permitted tools work, and Secrets, other projects and callers without permission are refused. Not needed for the acceptance of a profile. |
+| `platform-mcp-servers` | When enabled: the permitted tools work, and a caller without a token is refused. A person [verifies the refusal](components/openshift-mcp-servers/README.md#verify-the-refusals-by-hand) of Secrets, other projects and accounts without permission. Not needed for the acceptance of a profile. |
 
 Passing them approves no model. [Qualification and human approval](models/README.md#model-lifecycle) stay separate. [Qualification is proportional](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) to the intended use. These access controls are mandatory for every model.

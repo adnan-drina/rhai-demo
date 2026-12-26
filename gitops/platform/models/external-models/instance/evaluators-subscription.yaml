@@ -1,4 +1,4 @@
-# The budget limits what the provider can charge. 100,000 tokens cost at most $0.05 at the list price of 2026-12-26.
+# This budget counts tokens and is no spending limit, because MaaS does not count every request. The hard limit belongs to the project at OpenAI. See the README.
 apiVersion: maas.opendatahub.io/v1alpha1
 kind: MaaSSubscription
 metadata:

@@ -23,6 +23,21 @@ A caller needs both: a policy that allows the model and a subscription with a bu
 
 **Promotion** adds a policy and a subscription for `ai-developers`, in a change of its own. The restricted policy and the model stay as they are.
 
+### Two kinds of priority
+
+A subscription has two fields with similar names. They have nothing to do with each other.
+
+| Field | Question that it answers | Here |
+| --- | --- | --- |
+| `priority` | Which subscription does a new key get if its owner names none? | **Evaluators** 10, **Platform checks** 1 |
+| `inferencePriority` | Which waiting request does the model answer first? | **Evaluators** 50, **Platform checks** unset, which counts as 0 |
+
+[Inference priority](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_subscriptions_dashboard) is a Technology Preview that the owner approved. A higher number goes first, and a negative one goes last. It orders only requests that have to wait. It reserves no capacity, promises no speed and changes no token budget. OpenShift AI writes it into an `InferenceObjective` for the scheduler of the model. That alone changes nothing, because the scheduler lets requests wait only with [flow control](../qwen3-8-27b/README.md#access-through-models-as-a-service), which is off by default.
+
+- **For the promotion** — We propose 100 for `ai-developers`, so that people at work go before a benchmark. The owner decides with the promotion.
+- **External models** — They have no scheduler here. Their status says `NotApplicable`.
+- **Not deployed yet** — Both parts are in Git since 2026-12-26 and take effect only with a running model.
+
 ## Dependencies
 
 [MaaS](../../components/openshift-ai/README.md#models-as-a-service) with its [database](../../components/models-as-a-service/README.md), its [gateway](../../components/redhat-connectivity-link/README.md#architecture) and [Qwen](../qwen3-8-27b/README.md).
@@ -61,6 +76,17 @@ The [functional test](../../../../deployment/tests/functional/platform-model-pub
 
 - **Qualify the model** — Run [`deploy.sh qualify`](../../../../deployment/README.md#qualify-a-model), which needs no key from a person.
 - **Use it as an evaluator** — Sign in as `ai-admin`, open **Gen AI studio → API keys** and create a key for the subscription **Evaluators** with a short expiry.
+- **Check the inference priority** — Three separate questions. The first two need a running Qwen, and the third also needs approval.
+
+  1. *Is it configured?* Expect `ObjectiveReconciled` for **Evaluators** and `PriorityUnset` for **Platform checks**. While the GPU is paused both say `PoolPending`. This says nothing about requests.
+
+     ```bash
+     oc get maassubscriptions -n models-as-a-service -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.spec.inferencePriority}{"\t"}{.status.flowControlStatuses[*].reason}{"\n"}{end}'
+     ```
+
+  2. *Does the scheduler use it?* Send one request with each subscription. Then look at `/metrics` of the scheduler for `llm_d_epp_flow_control_request_queue_duration_seconds` with the label `priority`. Expect the values 50 and 0. [Red Hat names this metric](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-configure_flow_control) as the sign that requests are classified and queued. `llm_d_epp_flow_control_requests_total` alone is not enough, because it only counts outcomes.
+  3. *Does it change the order?* **Not proven.** Requests have to wait for this. Send lasting load with both priorities until `vllm:num_requests_waiting` stays above zero, and compare how long each priority waits. Our gateway [passes too few requests](../qwen3-8-27b/README.md#limitations) for that, so it needs a demonstration that the owner approves.
+
 - **Change a limit or an audience** — Change it in Git. Argo CD reverts a change of these four resources in the dashboard. More people or another model need the approval of the owner.
 - **Add a model** — Give it a `MaaSModelRef`, a restricted policy and a budget here, then follow the [model lifecycle](../README.md#model-lifecycle).
 
@@ -162,5 +188,5 @@ Both moves were tested live on 2026-12-26, with `c112f27` back and `198acb2` for
 - An API key keeps the groups that its owner had when it was created. Revoke the key when someone leaves a group.
 - Red Hat calculates limits after each answer. One long answer can therefore exceed the budget, and the next request is refused.
 - **While the GPU is paused** — OpenShift AI removes the route of a stopped model. Both subscriptions then report **Failed**, the model reference is not ready, and every call gets 404. The validation reports this as pending on purpose, because a paused GPU never excuses a missing policy. Seen on 2026-12-26. Validate after `gpu resume` before anyone uses the model.
-- **A token budget reserves nothing.** It limits how many tokens one person uses in a time window. It does not limit how many requests run at once, and it keeps no part of the GPU free for others. One person can occupy the model with a few long requests and stay within the budget. Several people within their budgets can fill it too. Requests then wait, or the gateway [refuses them](../../components/redhat-connectivity-link/README.md#limitations).
+- **A token budget reserves nothing.** It limits how many tokens one person uses in a time window. It does not limit how many requests run at once, and it keeps no part of the GPU free for others. One person can occupy the model with a few long requests and stay within the budget. Several people within their budgets can fill it too. Requests then wait, or the gateway [refuses them](../../components/redhat-connectivity-link/README.md#limitations). [Inference priority](#two-kinds-of-priority) orders the waiting ones between subscriptions, not between the people of one subscription.
 - One kind of streaming request [counts only its input](../../components/models-as-a-service/README.md#limitations).

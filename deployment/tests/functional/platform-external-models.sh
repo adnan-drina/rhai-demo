@@ -24,7 +24,7 @@ test_platform_external_models() {
         stop FAIL "An account outside the audience sees the model or got no valid list (status $code)" "Compare the policies with Git."
     report PASS "Nobody outside the audience sees the model or gets an answer"
 
-    # The other subscription belongs to Qwen. MaaS issues no key for it while that model is paused.
+    # The other subscription belongs to Qwen. MaaS issues no key for it while that model is paused, so this refusal stays unproven until then.
     state=$(read_resource MaaSSubscription.v1alpha1.maas.opendatahub.io "$CHECKS" "$MAAS_NS" | jq -r 'first(.status.conditions[]? | select(.type == "Ready") | .status) // "none"') || state=unreadable
     if [[ $state == True ]]; then
         create_key other
@@ -33,7 +33,7 @@ test_platform_external_models() {
         revoke_key "$other"
         [[ $code == 403 ]] || stop FAIL "A key of a subscription without the model got $code instead of 403" "Compare the subscriptions with Git."
         report PASS "A key of a subscription without the model is refused"
-    else report INFO "Not tested: a key of a subscription without the model. It needs a running Qwen"; fi
+    else report PENDING "Not shown: the refusal of a key of a subscription without the model" "Repeat this test while Qwen runs."; fi
 
     code=$(request_key external-evaluators) || code=none
     [[ $code == 201 ]] && key_id=$(jq -re .id "$work/answer") && jq -re '"Authorization: Bearer \(.key | strings)"' "$work/answer" >"$work/key" || stop FAIL "The check account got no API key (status $code)" "Inspect: oc get maassubscriptions -n $MAAS_NS"

@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-24. The owner approved making the Platform architecture the only source for the inventory, owners, Operator order, dependency graph and readiness gates, and its place in `gitops/platform/`.
+**Last amended** — 2026-12-26. The owner approved adding the product capability adoption decisions. On 2026-12-24 the owner approved making the Platform architecture the only source for the inventory, owners, Operator order, dependency graph and readiness gates, and its place in `gitops/platform/`.
 
 ## Context
 
@@ -16,6 +16,7 @@ The [Platform architecture](../../gitops/platform/ARCHITECTURE.md) is the single
 - the owner of each shared resource
 - the order of Operators and the dependency graph
 - the readiness gates, including those before consumer access
+- product capability adoption decisions and their architectural rationale
 
 It must satisfy these requirements:
 

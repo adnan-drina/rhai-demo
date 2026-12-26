@@ -2,7 +2,7 @@
 
 **Audience** — Cluster operators, platform owners and security teams.
 
-**Status** — Step 1 is prepared, but not demonstrated. The [shared MCP servers](../../gitops/platform/components/openshift-mcp-servers/README.md) are deployed, and version 1 of the prompt is in MLflow. It waits for a running Qwen. Steps 2–4 are planned and need architecture review and release-specific verification. Check the [planned capabilities](../../gitops/solutions/ai-ops/README.md#planned-capabilities) before presenting.
+**Status** — Step 1 is prepared, but not demonstrated. The [shared MCP servers](../../gitops/platform/components/openshift-mcp-servers/README.md) are deployed, and version 1 of the prompt is in MLflow. It waits for a running Qwen and for the owner’s decision about [MCP-1](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1). Steps 2–4 are planned and need architecture review and release-specific verification. Check the [planned capabilities](../../gitops/solutions/ai-ops/README.md#planned-capabilities) before presenting.
 
 ## Why this matters
 
@@ -20,6 +20,16 @@ Ask a private model about the model service and check its answer against the clu
 
 ## Step 1 — Inspect the model service
 
+**Ready for the first run?** As of 2026-12-26:
+
+| Needed | State |
+| --- | --- |
+| Prompt | Version 1 is in MLflow, in `private-models` |
+| Tools | The five read-only tools passed their [functional test](../../gitops/platform/components/openshift-mcp-servers/README.md#verify) |
+| Decision about [MCP-1](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1) | **Open.** Reviewed with a recommendation, and the owner decides |
+| Qwen | **Stopped.** Starting the GPU needs approval |
+| A Playground that reaches Qwen through MaaS | Check it with the first question. One made before the [move of the model](../../gitops/platform/models/model-publication/README.md#deploy) has to be created again, with approval |
+
 The **OpenShift Ops Assistant** is a Playground with a [reviewed prompt](prompts/openshift-ops-assistant.md) and five tools that can only read. Git holds the prompt, and MLflow keeps its versions in the project.
 
 1. As `ai-admin`, open **Gen AI studio → Prompts** in **Private models** and select `openshift-ops-assistant`. If it is missing, create it with the text of the [prompt](prompts/openshift-ops-assistant.md).
@@ -31,7 +41,7 @@ The **OpenShift Ops Assistant** is a Playground with a [reviewed prompt](prompts
    | Prompt | `openshift-ops-assistant`, latest version |
    | MCP servers | **OpenShift-MCP** only. It asks for no token. |
    | Temperature | 0.2 |
-   | Knowledge, guardrails | Off |
+   | RAG, attachments, guardrails | Off |
 
 3. Ask the questions one after the other. Open the tool calls below each answer.
 
@@ -59,7 +69,7 @@ Ask OpenShift Lightspeed about the test workload as an authorized operator. Comp
 
 ## Step 3 — Check tool permissions
 
-Use the [OpenShift-MCP-ReadWrite](../../gitops/platform/components/openshift-mcp-servers/README.md) server, which acts with the token of each user, to inspect the workload. It [offers no change yet](../../gitops/platform/components/openshift-mcp-servers/README.md#limitations). Test a harmless, disallowed write against the disposable target. Compare the tools offered through the proposed MCP Gateway to both identities. Test withdrawal of one permission when authorized.
+Use the [OpenShift-MCP-ReadWrite](../../gitops/platform/components/openshift-mcp-servers/README.md) server, which acts with the token of each user, to inspect the workload. Use a token of a restricted account, in a project whose registry only administrators can change. The server [offers no change yet](../../gitops/platform/components/openshift-mcp-servers/README.md#limitations). Test a harmless, disallowed write against the disposable target. Compare the tools offered through the proposed MCP Gateway to both identities. Test withdrawal of one permission when authorized.
 
 **What you should see** — The permitted read succeeds, the write is refused and each call is attributed to its user. Withdrawing one permission leaves unrelated access intact. Stop on any unexpected write.
 

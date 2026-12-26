@@ -11,6 +11,8 @@ metadata:
     kueue.x-k8s.io/queue-name: gpu
   annotations:
     openshift.io/display-name: Qwen3.8 27B
+    # Shown in the list of deployments. Keep it the same as in model-publication.
+    opendatahub.io/model-capabilities: '["Tool calling"]'
     opendatahub.io/hardware-profile-name: nvidia-rtx-pro-6000
     opendatahub.io/hardware-profile-namespace: redhat-ods-applications
     security.opendatahub.io/enable-auth: "true"

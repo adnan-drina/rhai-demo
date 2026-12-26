@@ -33,6 +33,10 @@
       {
         "key": "serving_commit",
         "value": "SERVING_COMMIT"
+      },
+      {
+        "key": "benchmark_commit",
+        "value": "BENCHMARK_COMMIT"
       }
     ]
   }

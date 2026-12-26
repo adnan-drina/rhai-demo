@@ -9,6 +9,8 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/gitops.sh"
 ACCOUNT=model-evaluator PROJECT=model-evaluation SECRET=model-access SUBSCRIPTION=evaluators MODEL=qwen3-8-27b
 KEY_ID=rhai-demo/api-key-id # The annotation that lets a later run revoke what an interrupted one left behind.
+# Long answers need the address inside the cluster: the load balancer of AWS cuts a public connection that is silent for 60 seconds.
+GATEWAY=https://maas-default-gateway-openshift-default.openshift-ingress.svc
 definitions=gitops/platform/components/evalhub/benchmarks
 runs=("$@")
 ((${#runs[@]})) || runs=(latency concurrency throughput coding)
@@ -70,10 +72,11 @@ code=$(request_key "$SUBSCRIPTION" "$ACCOUNT" qualification 4h false) || code=no
 [[ $code == 201 ]] && key_id=$(jq -re .id "$work/answer") || stop FAIL "The account $ACCOUNT got no API key (status $code)" "Inspect: oc get maassubscriptions,maasauthpolicies -n $MAAS_NS"
 [[ $(jq -r .subscription "$work/answer") == "$SUBSCRIPTION" ]] || stop FAIL "The key belongs to another subscription" "Compare the subscriptions with Git."
 jq -re '"Authorization: Bearer \(.key | strings)"' "$work/answer" >"$work/key"
+ca=$(read_resource ConfigMap openshift-service-ca.crt "$PROJECT" | jq -re '.data["service-ca.crt"]') || stop FAIL "The CA of OpenShift services could not be read" "Check permissions, then rerun."
 guard
 # Through a pipe, because arguments are visible to other processes.
-jq -c --arg name "$SECRET" --arg project "$PROJECT" --arg label "$MARKER" --arg id "$KEY_ID" '{apiVersion: "v1", kind: "Secret", type: "Opaque",
-    metadata: {name: $name, namespace: $project, labels: {"app.kubernetes.io/managed-by": $label}, annotations: {($id): .id}}, data: {"api-key": (.key | @base64)}}' "$work/answer" |
+jq -c --arg ca "$ca" --arg name "$SECRET" --arg project "$PROJECT" --arg label "$MARKER" --arg id "$KEY_ID" '{apiVersion: "v1", kind: "Secret", type: "Opaque",
+    metadata: {name: $name, namespace: $project, labels: {"app.kubernetes.io/managed-by": $label}, annotations: {($id): .id}}, data: {"api-key": (.key | @base64), ca_cert: ($ca | @base64)}}' "$work/answer" |
     oc --request-timeout=15s create -f - >/dev/null 2>"$work/error" || stop FAIL "The Secret $SECRET could not be created" "Check permissions, then rerun."
 rm -f "$work/answer"
 report PASS "The account $ACCOUNT has a key of the subscription $SUBSCRIPTION for at most 4 hours"
@@ -93,8 +96,8 @@ report INFO "Model $digest, serving revision ${serving:0:12}, benchmark revision
 
 for run in "${runs[@]}"; do
     echo "Benchmark · $run"
-    jq --arg url "https://$maas" --arg digest "$digest" --arg serving "$serving" --arg benchmarks "$benchmarks" \
-        'walk(if type == "string" then {MODEL_URL: $url, MODEL_DIGEST: $digest, SERVING_COMMIT: $serving, BENCHMARK_COMMIT: $benchmarks}[.] // . else . end)' "$root/$definitions/$run.json" >"$work/request"
+    jq --arg url "https://$maas" --arg gateway "$GATEWAY" --arg digest "$digest" --arg serving "$serving" --arg benchmarks "$benchmarks" \
+        'walk(if type == "string" then {MODEL_URL: $url, GATEWAY_URL: $gateway, MODEL_DIGEST: $digest, SERVING_COMMIT: $serving, BENCHMARK_COMMIT: $benchmarks}[.] // . else . end)' "$root/$definitions/$run.json" >"$work/request"
     [[ $(jq -r .model.name "$work/request") == "$published_name" ]] || { report FAIL "$run.json names another model than $published_name" "Correct the file."; continue; }
     evalhub jobs --request POST --header "Content-Type: application/json" --data "@$work/request" && job=$(jq -re .resource.id "$work/answer") ||
         { report FAIL "EvalHub did not accept the run (status $(cat "$work/code"))" "Inspect: oc logs deployment/evalhub -n evalhub"; continue; }

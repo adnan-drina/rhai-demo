@@ -20,7 +20,7 @@ Argo CD owns the project `evalhub` with the EvalHub instance and its PostgreSQL 
 | --- | --- | --- |
 | [latency.json](benchmarks/latency.json) | How fast does one user get an answer? | 1 request at a time, 120 seconds |
 | [concurrency.json](benchmarks/concurrency.json) | How does that change with eight users at once? | 8 requests at a time, 180 seconds |
-| [throughput.json](benchmarks/throughput.json) | How much can this GPU serve in total? | 128 requests, all at once, at most 180 seconds |
+| [throughput.json](benchmarks/throughput.json) | How much can this GPU serve in total? | 128 requests, 16 at a time, at most 180 seconds |
 | [coding.json](benchmarks/coding.json) | How often does its first solution pass the tests? | 50 problems of LiveCodeBench v6 from **Coding v1**, metric `pass@1` |
 
 The definitions match the published API of EvalHub 3.6. In the dashboard, choose **Customize** on **Coding v1** to set 50 samples.
@@ -31,9 +31,15 @@ The definitions match the published API of EvalHub 3.6. In the dashboard, choose
 
 **MLflow** — EvalHub knows one address for results and files. Our [tracking server](../mlflow/README.md#architecture) refuses files, so a run failed on 2026-12-26 after its measurement. The artifact server accepts both, with the same permissions for each project.
 
-**Run them** — [`deploy.sh qualify`](../../../../deployment/README.md#qualify-a-model) fills in the public address of the MaaS gateway, the digest of the model, the deployed Git commit and the revision of these files. MLflow keeps the last three as tags. One experiment covers one candidate, so give it a new name when the model or its settings change. `processor` names the public tokenizer of this model. Without it, GuideLLM counts the prompts with the tokenizer of GPT-2.
+**Run them** — [`deploy.sh qualify`](../../../../deployment/README.md#qualify-a-model) fills in the address of the MaaS gateway, the digest of the model, the deployed Git commit and the revision of these files. MLflow keeps the last three as tags. One experiment covers one candidate, so give it a new name when the model or its settings change. `processor` names the public tokenizer of this model. Without it, GuideLLM counts the prompts with the tokenizer of GPT-2.
 
 **Why the full model name** — The proxy in each evaluation job [keeps only the host](https://github.com/red-hat-data-services/eval-hub/blob/rhoai-3.6/internal/eval_runtime_sidecar/proxy/model_proxy.go) of that address. Requests arrive at the shared `/v1/chat/completions`, where the gateway finds the model by its published name. The command compares the name with the answer of `/v1/models` first. That address has no health endpoint without a model, so `validate_backend` is off for GuideLLM. The proxy also ends a request after five minutes.
+
+**Limits found on 2026-12-26** — Three limits outside the model shape the definitions:
+
+- **Eight requests for each gateway pod** — OpenShift AI 3.6 sets this limit itself, and further requests get 500. See the [limitations of the gateway](../redhat-connectivity-link/README.md#limitations). Two pods therefore serve 16 at most, which is the load of the throughput run.
+- **60 silent seconds on the public address** — The load balancer of AWS then cuts the connection, while the model keeps working on the lost answer. Streamed answers are not affected. LightEval does not stream, so the coding run uses the address of the same gateway inside the cluster, with the same key and limits.
+- **Five minutes for each answer** — The proxy has no setting for it in 3.6. The coding run therefore ends each answer at 11,000 tokens, thinking included. A problem that needs more counts as unsolved, so the score is a lower bound.
 
 **Credential** — Red Hat’s procedure keeps the key under `api-key` in a [Secret of the evaluation project](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-securing_the_evaluation_platform). Ours is named `model-access` and exists only during a run. MaaS gives a key only to the identity that asks for it, so the runs have [an account of their own](instance/evaluator-service-account.yaml), `model-evaluator`. The owner approved it on 2026-12-26. Whoever may run evaluations here can use the Secret and create a token for that account, so only administrators may.
 

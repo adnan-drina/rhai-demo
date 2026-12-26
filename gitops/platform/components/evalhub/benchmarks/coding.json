@@ -2,7 +2,7 @@
   "name": "Coding",
   "model": {
     "name": "publishers/private-models/models/qwen3-8-27b",
-    "url": "MODEL_URL",
+    "url": "GATEWAY_URL",
     "auth": {
       "secret_ref": "model-access"
     }
@@ -23,7 +23,13 @@
         },
         "parameters": {
           "num_few_shot": 0,
-          "num_examples": 50
+          "num_examples": 50,
+          "parameters": {
+            "concurrent_requests": 8,
+            "generation_parameters": {
+              "max_new_tokens": 11000
+            }
+          }
         }
       }
     ]

@@ -1,0 +1,11 @@
+apiVersion: datasciencecluster.opendatahub.io/v3
+kind: DataScienceCluster
+metadata:
+  name: default-dsc
+spec:
+  components:
+    dashboard:
+      # The place where consumers find models, keys and their usage. A Technology Preview that the owner approved on 2026-12-26.
+      # OpenShift AI creates everything it needs. It comes with this stage, because it also shows the usage dashboards.
+      maasPortal:
+        managementState: Managed

@@ -45,7 +45,7 @@ The [shared validation](../../../../deployment/README.md#validate) checks that t
 
 Since stage 11 the [functional test](../../../../deployment/tests/functional/platform-maas.sh) proves the shared rules with the first published model. It calls the public address with the account `model-checks` and shows that:
 
-- a missing, an invalid and a revoked key are refused
+- a missing and an invalid key are refused at once, and a revoked key within 90 seconds, because the gateway remembers a valid one for up to 60
 - an account gets no key for the subscription of others
 - the request after the limit gets `429`, and the same key works again after a minute
 - Prometheus attributes the tokens to the subscription and the model

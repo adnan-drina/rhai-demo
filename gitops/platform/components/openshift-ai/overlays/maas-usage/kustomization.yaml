@@ -3,4 +3,5 @@ kind: Kustomization
 resources:
   - ../maas
 patches:
+  - path: data-science-cluster.yaml
   - path: dsc-initialization.yaml

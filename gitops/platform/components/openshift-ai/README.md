@@ -67,35 +67,35 @@ The [architecture](../../ARCHITECTURE.md#product-capabilities) says which capabi
 | --- | --- | --- | --- | --- |
 | **AI hub and deployment** |  |  |  |  |
 | Model Catalog and Model Registry | GA | Live | [catalog-and-registry](instance/features/catalog-and-registry/) | [Supported configurations](https://access.redhat.com/articles/rhoai-supported-configs-3.x) |
-| Capability tags and their filter | TP | In Git | `modelCapabilities`, and an annotation on [Qwen](../../models/qwen3-8-27b/README.md#architecture) | [Dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) |
-| Tool calling information in the catalog | TP | In Git | `toolCalling` | [Dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) |
-| YAML preview in the deployment wizard | TP | In Git | `deploymentWizardYAMLViewer` | [Dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) |
-| Topology and routing for llm-d | TP | In Git | `llmdTemplates`. OpenShift AI brings the templates. | [Topology selector](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-assembly_deploying_models_topology_selector) |
+| Capability tags and their filter | TP | Live, not checked in the browser | `modelCapabilities`, and an annotation on [Qwen](../../models/qwen3-8-27b/README.md#architecture) | [Dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) |
+| Tool calling information in the catalog | TP | Live, not checked in the browser | `toolCalling` | [Dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) |
+| YAML preview in the deployment wizard | TP | Live, not checked in the browser | `deploymentWizardYAMLViewer` | [Dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) |
+| Topology and routing for llm-d | TP | Live, not checked in the browser | `llmdTemplates`. OpenShift AI brings the templates. | [Topology selector](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-assembly_deploying_models_topology_selector) |
 | Skill Registry, Data Registry | TP | Live, still empty | `skillRegistry`, `dataRegistry` | [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) |
 | MCP Lifecycle Operator | GA | Live | `mcplifecycleoperator` | [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) |
 | MCP Catalog, MCP Registry and discovery | TP | Live, not checked in the browser | [Three settings](#mcp-servers) | [Dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) |
-| NVIDIA NIM options | Unconfirmed | On by default. Off in Git. | `disableNIMModelServing` | [Dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) |
+| NVIDIA NIM options | Unconfirmed | On by default. Turned off. | `disableNIMModelServing` | [Dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) |
 | **Gen AI Studio** |  |  |  |  |
 | Gen AI Studio and Playground | GA | Live, used on 2026-12-25 | `genAiStudio`, `ogx` | [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) |
 | Inline RAG, the tab **RAG** | GA in the release notes. Its guide still says TP. | By default, not shown yet | None | [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) |
 | Its storage, the pgvector database of each Playground | TP | By default, running since 2026-12-25 | None | [RAG in a Playground](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configure_playground_rag) |
 | External vector stores | DP in the release notes, TP in the guide | Off | `externalVectorStores`, unset | [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) |
 | Document attachments | TP | By default, not shown yet | None. No setting is documented. | [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) |
-| Image attachments | TP | In Git, but no model accepts images yet | `genAiImageUpload` | [Dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) |
+| Image attachments | TP | Live, but no model accepts images yet | `genAiImageUpload` | [Dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) |
 | Prompt management | GA in the release notes, TP in the dashboard reference | By default, used on 2026-12-26 | `promptManagement`, unset | [Dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) |
-| Shared prompt library | TP | In Git, the setting only. [No project is selected.](#gen-ai-studio) | `globalProjectPrompts` | [Global prompt registry](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-customizing_the_dashboard) |
+| Shared prompt library | TP | Live, the setting only. [No project is selected.](#gen-ai-studio) | `globalProjectPrompts` | [Global prompt registry](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-customizing_the_dashboard) |
 | Playground tracing | TP | Live, used on 2026-12-25 | `genAiTracing` | [Dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) |
 | Custom endpoints, audio, guardrails | TP | Off | Unset | [Dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) |
 | Saved agents and their deployment | DP | Off | `agentConfigManagement`, `genAiAgentDeployment`, unset | [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) |
 | **Models-as-a-Service** |  |  |  |  |
 | MaaS | GA. Its dashboard flag is TP. | Live | [Stage 10](overlays/maas/) | [Supported configurations](https://access.redhat.com/articles/rhoai-supported-configs-3.x) |
-| Inference priority | TP | Field live. Priority and scheduler in Git. | `inferencePriorityField`, [subscriptions and flow control](../../models/model-publication/README.md#two-kinds-of-priority) | [Subscriptions](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_subscriptions_dashboard) |
+| Inference priority | TP | Field live. Priority set. The scheduler waits for a running Qwen. | `inferencePriorityField`, [subscriptions and flow control](../../models/model-publication/README.md#two-kinds-of-priority) | [Subscriptions](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_subscriptions_dashboard) |
 | External models | GA in the release notes, TP in the MaaS guide | Live for evaluators | [External models](../../models/external-models/README.md) | [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) |
 | Passing on other API formats to a provider | TP | Off | `apiFormat: openai-chat`, which translates instead | [External model reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_external_model_reference) |
 | Managing external models in the dashboard | TP | Not checked. Git owns ours. | None of its own | [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) |
 | Usage dashboards from request logs | GA | Live, not checked in the browser | [Stage 13](#usage-dashboards) | [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) |
 | Praxis ExtProc | TP | Running, as seen on 2026-12-26 | None. It comes with MaaS. | [Praxis](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-praxis_extproc_for_models_as_a_service) |
-| MaaS portal | TP | Off | `dashboard.maasPortal: Removed` | [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) |
+| MaaS Portal | TP | In Git, not deployed yet | [`dashboard.maasPortal`](overlays/maas-usage/data-science-cluster.yaml) in stage 13. Off in the Foundation. | [Access models through governed endpoints](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-access_models_with_maas) |
 | My subscriptions in the dashboard | Unconfirmed | Off | `mySubscriptions`, unset | [Dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) |
 | vLLM without llm-d on MaaS | TP | Off | `vLLMDeploymentOnMaaS`, unset | [Dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) |
 | **Develop, train and evaluate** |  |  |  |  |
@@ -106,7 +106,7 @@ The [architecture](../../ARCHITECTURE.md#product-capabilities) says which capabi
 | AutoML, AutoRAG | GA in the release notes, TP in the supported configurations | On by default. Turned off. | `automl`, `autorag` | [Supported configurations](https://access.redhat.com/articles/rhoai-supported-configs-3.x) |
 | Kubeflow Trainer v2, Ray, Spark, Feature Store | GA | Off | `Removed` or unset | [Supported configurations](https://access.redhat.com/articles/rhoai-supported-configs-3.x) |
 | Next generation of Workbenches | DP | Off | `workbenchesV2` | [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) |
-| Project-scoped dashboard resources | DP | On by default. Off in Git. | `disableProjectScoped` | [Dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) |
+| Project-scoped dashboard resources | DP | On by default. Turned off. | `disableProjectScoped` | [Dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) |
 | **Serving options that we do not use** |  |  |  |  |
 | Batch inference | TP in its guide, no label in the release notes | Off | `batchGateway`, unset | [Batch inference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-batch_inference_overview) |
 | Confidential serving | TP | Off | None | [Confidential serving](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-confidential_model_serving) |
@@ -190,14 +190,14 @@ The owner approved these three previews on 2026-12-26. Saving agents (`agentConf
 - **Access stays closed** — The stage creates no subscription, no authorization policy and no published model. Qwen keeps its Foundation gateway, and its project may not attach a route to the MaaS gateway. The default policies refuse any model without a rule of its own.
 - **What becomes reachable** — `maas-api` answers through the public [Route](../redhat-connectivity-link/README.md#architecture). It asks for a login, except for its health page. Until now nothing answered there.
 - **What OpenShift AI creates** — The namespaces `models-as-a-service` and `ai-tenants`, the workloads in `redhat-ai-gateway-infra`, request processing and policies in `openshift-ingress`, and the label that lets `maas-api` attach its route. Git describes none of it.
-- **Left off** — `externalModels`, which the installed schema refuses on a new installation. Also `maasPortal`, `batchGateway` and `aiGrid`, which nothing here needs.
+- **Left off** — `externalModels`, which the installed schema refuses on a new installation. Also `batchGateway` and `aiGrid`, which nothing here needs. The [MaaS Portal](#maas-portal) follows in stage 13.
 - **Expected warning** — As the [3.6 source](https://github.com/red-hat-data-services/models-as-a-service/blob/rhoai-3.6/maas-controller/pkg/platform/tenantreconcile/prerequisites.go) says, the tenant reports the phase `Degraded` without the usage logs, which need the Loki Operator. `Ready` stays `True`. Accept that one message only. It ends with [stage 13](#usage-dashboards).
 
 ### Usage dashboards
 
 > **Status, 2026-12-26** — Stages 12 and 13 are deployed with a paused GPU. Loki, the collector and both dashboards are available. Requests to the [external model](../../models/external-models/README.md#verify) proved the records: account, subscription, model and tokens matched the answers. The proxy behind **My Usage** showed each account only its own records. Nobody has opened the dashboards in the browser with this data yet, and Qwen has made no record.
 
-[Stage 13](overlays/maas-usage/) turns on the [log-based usage dashboards](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability), which are [generally available in 3.6](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes). The gateway sends one record for each request to a collector, and Loki keeps it in a bucket of its own. OpenShift AI creates the collector, the store and both dashboards.
+[Stage 13](overlays/maas-usage/) turns on the [log-based usage dashboards](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability), which are [generally available in 3.6](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes). Only the [MaaS Portal](#maas-portal), which also shows them, is a Technology Preview. They replace the dashboard of 3.5, which was built from metrics and is now off unless someone turns it on. The gateway sends one record for each request to a collector, and Loki keeps it in a bucket of its own. OpenShift AI creates the collector, the store and both dashboards.
 
 [Stage 12](../observability-operators/README.md) comes first and brings the Loki Operator, the bucket and its credentials, so the store finds them when OpenShift AI creates it. Both stages belong to the profile `models-as-a-service`.
 
@@ -206,7 +206,8 @@ The owner approved these three previews on 2026-12-26. Saving agents (`agentConf
 | `monitoring.usageLogs` in `DSCInitialization` | The store at size `1x.demo`, the smallest, without redundancy. Its volumes use `gp3-csi`. |
 | `telemetry` of the tenant `default-tenant` | Records the user and the organization of each request. The tenant belongs to OpenShift AI, so a [step](../../../../deployment/lib/platform/services.sh) sets it, not Git. |
 
-- **Who sees what** — [Red Hat shows](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-ai_grid_known_limits_3_6) **Usage**, with all users, to cluster administrators only. Everyone else, `ai-admin` included, gets **My Usage** after a first request of their own. We grant nothing extra.
+- **Who sees what** — [Red Hat shows](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-ai_grid_known_limits_3_6) **Usage**, with all users, to cluster administrators only. Everyone else, `ai-admin` included, gets **My Usage** after a first request of their own. We grant nothing extra. Consumers find it in the [MaaS Portal](#maas-portal).
+- **Empty or missing page** — **My Usage** needs records. An account that never sent a request to a model may find it empty, or not at all. That is no error, and we grant nothing to change it.
 - **What a record holds** — User, subscription, model, name of the key, tokens and result. No prompt and no answer. Use fictional identities only.
 - **Why a step for the tenant** — Argo CD could declare the setting only after taking over a resource that OpenShift AI owns, with new permissions. One documented command is smaller.
 - **Storage** — The store uses four volumes of 10 GiB on `gp3-csi`, as Red Hat documents for `1x.demo` without the ruler.
@@ -214,7 +215,30 @@ The owner approved these three previews on 2026-12-26. Saving agents (`agentConf
 - **Certificate of the bucket** — The bucket stays on HTTPS, and OpenShift signs its certificate with the internal CA. The store that OpenShift AI creates does not trust that CA, and Red Hat [warns](https://docs.redhat.com/en/documentation/red_hat_openshift_logging/6.7/install-prepare_object_storage_for_lokistack) that logs then get lost while Loki reports ready. Loki has the documented setting `storage.tls.caName` for it, and the ConfigMap with the CA, `openshift-service-ca.crt`, exists in every project. OpenShift AI 3.6 offers no field that reaches this setting.
   - **Exception** — The same [step](../../../../deployment/lib/platform/services.sh) sets `caName` on the generated store if it is missing, and the validation reports a store without it. The owner approved the setting and the step on 2026-12-26. OpenShift AI writes only its own fields there, and the value stayed. Loki then restarted its parts and logged no certificate error. If the store is ever created again, deploy the stage again.
 
-- **Left off** — `usageLogging` and `usageMetricsDashboard` in the MaaS resource `Config`, the older way of 3.5.
+- **Left off** — `usageLogging` and `usageMetricsDashboard` in the MaaS resource `Config`, the superseded way of 3.5.
+
+### MaaS Portal
+
+> **Status, 2026-12-26** — In Git for stage 13, but not deployed. The owner approved this Technology Preview on 2026-12-26. Nothing below has been seen live yet.
+
+The [MaaS Portal](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-access_models_with_maas) is the main place where consumers use governed models. They need no project, and no knowledge of OpenShift AI. Administrators keep working in the dashboard and in Git. [Stage 13](overlays/maas-usage/data-science-cluster.yaml) turns it on with one field, because it also shows the usage dashboards of that stage. The Foundation keeps it `Removed`.
+
+| Page | What it shows | For |
+| --- | --- | --- |
+| [**Model endpoints**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-find_maas_models) | The models of the own subscriptions, with address and model ID | Everyone |
+| [**My Subscriptions**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-maas_subscription_access_level) | The own subscriptions and their models. Red Hat warns that a limit can be missing here. | Everyone |
+| [**API keys**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys) | Create and revoke own keys. A key is shown once. | Everyone with a subscription. For the keys of others, see below. |
+| [**Observability**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-review_your_maas_usage) | **My Usage** | Everyone |
+| **Model access**, by the source | Which groups have which models. It changes nothing. | Administrators of MaaS |
+
+- **Address** — The path `/maas-portal/` at the address of the dashboard. By the [3.6 source](https://github.com/red-hat-data-services/odh-dashboard/blob/rhoai-3.6/docs/maas-portal.md) it shares the gateway and the login session. It needs no new route, DNS name, certificate or OAuth client.
+- **Login** — The [release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) describe consumers without an OpenShift account, who come from an external identity provider. Red Hat also describes a Portal that [uses OpenShift credentials](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-review_your_maas_usage), and that is ours. Keycloak signs people in to OpenShift as before, and [membership in an OpenShift group](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-maas_subscription_access_level) selects their subscriptions. `externalOIDC` of the tenant stays unset.
+- **What OpenShift AI creates** — One pod with 50m CPU and 128 MiB, its Service, route and network policies, and rights that only read. They cover the state of OpenShift AI, the domain and TLS settings of the cluster, and the Subscription of the Operator. The dashboard’s MaaS service also gets the right to read the definitions of the usage dashboards. Git describes none of it.
+- **Usage** — The Portal shows the [same dashboards](#usage-dashboards) from the same store. Red Hat says that with OpenShift credentials only cluster administrators see the usage of everyone. The [source](https://github.com/red-hat-data-services/odh-dashboard/blob/rhoai-3.6/packages/maas/bff/internal/api/whoami_handler.go) decides differently: it offers the tab **Usage** to every administrator of MaaS, and `ai-admin` is one. The data still comes from Loki with that person’s own rights. So `ai-admin` may see the tab without data. We grant nothing to fill it, and check this first after the deployment.
+- **Keys of others** — Red Hat lets an administrator see and revoke them in the Portal only [when tenant-wide key management is enabled for the role](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys). It names no setting for it. By the source, the role is the administrator of MaaS, here `ai-admin`. Nobody can create a key for someone else. We add no permission for this.
+- **Revoked keys** — The gateway remembers a valid key for up to 60 seconds, which is the [default](https://github.com/red-hat-data-services/models-as-a-service/blob/rhoai-3.6/docs/content/configuration-and-management/authorino-caching.md) and the live setting. A revoked key can still get answers that long. The [functional test](../models-as-a-service/README.md#verify) allows 90 seconds.
+- **Own page for subscriptions** — The Portal brings it. The dashboard flag `mySubscriptions` therefore stays unset.
+- **Not for sign-ins from outside** — Consumers without an OpenShift account, several tenants and AI Grid are [later work](../../../../BACKLOG.md#task-006-models-as-a-service).
 
 ## Dependencies
 
@@ -346,6 +370,35 @@ The shared validation covers MaaS only as part of the ready `DataScienceCluster`
 
 10. In the dashboard, `ai-admin` finds **Settings → MaaS governance** without subscriptions. `ai-developer` finds no MaaS model under **Gen AI studio → AI asset endpoints**.
 
+### After stage 13
+
+A person checks the Portal once. The first part needs no GPU. Nobody has done this yet.
+
+1. The Portal is available. *Expect* `True`. The shared validation covers it only as a part of the ready `DataScienceCluster`.
+
+   ```bash
+   oc get dsc default-dsc -o jsonpath='{.status.conditions[?(@.type=="MaaSPortalAvailable")].status}{"\n"}'
+   ```
+
+2. Its pod runs and its route is accepted.
+
+   ```bash
+   oc get deployment,httproute maas-portal -n redhat-ods-applications
+   ```
+
+3. **Login** — Open `/maas-portal/` at the address of the dashboard in a private window. *Expect* the usual login first, then the Portal. Without a login, no page and no data.
+4. **`ai-admin`** — *Expect* the subscriptions **Evaluators** and **External model evaluators**, and their models as far as they are ready. While Qwen is stopped, only GPT-6 Luna can be ready.
+5. **`ai-developer`** — Before the promotion, *expect* no model and no subscription. *Expect* that no key can be created and that **Model access** is missing. If a model or a subscription appears, stop and report it.
+6. **Usage** — As `ai-developer`, *expect* **My Usage** alone and no record of anyone else. As `ai-admin`, *expect* only own records under **My Usage**. Note whether the tab **Usage** appears, and whether it holds data. Records of other people there are a finding: stop and report it.
+7. **The dashboard still works** — *Expect* the pages of the dashboard and its login as before.
+
+With a running Qwen, and for `ai-developer` only after the promotion:
+
+8. Find Qwen with its address and model ID, create a key, send one request to `/v1/chat/completions`, and find it under **My Usage**.
+9. Revoke the key, wait 90 seconds and send the request again. *Expect* HTTP 401. An earlier request can still be answered from the cache of the gateway.
+
+The [walkthrough](../../../../demos/models-as-a-service/README.md#step-7--discover-and-consume-ai-as-a-service) shows the same to an audience.
+
 ## Operations
 
 - **Restart** — Run the verification. Exit code 2 usually means that pods are still starting. Several controllers can need ten minutes.
@@ -363,6 +416,7 @@ The shared validation covers MaaS only as part of the ready `DataScienceCluster`
 
 - **Change a feature** — Edit its directory. Setting a component to `Removed` can delete its workloads, so review the data first.
 - **Turn MaaS off again** — Before stage 11 nothing depends on it. After owner approval, set `modelsAsAService` in [overlays/maas](overlays/maas/data-science-cluster.yaml) to `Removed`, publish it and wait until the workloads in `redhat-ai-gateway-infra` are gone. Then do the same for `aigateway`. By the [3.6 source](https://github.com/red-hat-data-services/ai-gateway-operator/blob/rhoai-3.6/internal/controller/aigateway/aigateway_infra_rbac.go), OpenShift AI keeps that namespace and the database Secret. This is untested.
+- **Turn the MaaS Portal off again** — Set `maasPortal` in [overlays/maas-usage](overlays/maas-usage/data-science-cluster.yaml) to `Removed` and publish it. By the [3.6 source](https://github.com/red-hat-data-services/odh-dashboard/blob/rhoai-3.6/docs/maas-portal.md), OpenShift AI then deletes the Portal with its route and rights. Models, subscriptions, keys and usage records belong to MaaS and stay, and the dashboard still shows and revokes keys. This is untested.
 - **Upgrade** — Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md) and the rows below. Change `startingCSV` in [subscription.yaml](operator/subscription.yaml), publish it, then deploy with approval for the new build. OpenShift AI keeps the previous selection, so compare new and removed fields. Check whether it brings its own [permission for monitoring resources](#core).
 
 ## Recovery and removal
@@ -409,6 +463,7 @@ The [readiness gates](../../ARCHITECTURE.md#readiness-gates) make Core wait for 
 | DSC API | [Component mapping, v2 to v3](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) | Prefer `datasciencecluster.opendatahub.io/v3` for new 3.6 GitOps configuration. Review `dashboard.standard`, `aiHub` and changed status conditions. v2 remains served but deprecated. | Live, 2026-12-24. The installed 3.6.0 build accepts the v3 resource. Compare the status conditions once Core is ready. | Pending |
 | Installation | [Component installation](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-installing_openshift_ai_components_using_cli) | The CLI example uses v2. Reconcile examples with the release notes before adopting them. | Verify the DSC Ready phase and component conditions independently of dashboard availability. | Pending |
 | MaaS activation | [Enable MaaS](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_enable_mass) and [verification](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-verify_maas_installation) | [Stage 10](overlays/maas/) sets both `aigateway` states and three dashboard flags. Red Hat’s procedure also names `externalModels`, but its [dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) and the installed schema freeze that field. | Live, 2026-12-25 at `48776b1`. MaaS and its tenant are ready, both default policies are enforced, and no subscription, authorization policy or model exists. All ten checks of Qwen passed on its own gateway. The owner found **MaaS governance** as `ai-admin`. Verify the view of `ai-developer`. | Pending |
+| MaaS Portal | [Access through governed endpoints](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-access_models_with_maas), [usage for OpenShift accounts](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-review_your_maas_usage) and [the v3 field](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) | `spec.components.dashboard.maasPortal.managementState: Managed` in [stage 13](overlays/maas-usage/data-science-cluster.yaml). Red Hat documents the use, but no procedure to enable it. Route, login and removal come from the [source](https://github.com/red-hat-data-services/odh-dashboard/blob/rhoai-3.6/docs/maas-portal.md). | [After stage 13](#after-stage-13) | Pending |
 | MaaS migration | [MaaS configuration](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_enable_mass) | Use `aigateway.modelsAsAService` for fresh 3.5+ installations. On upgrades, review legacy `kserve.modelsAsService` before removal. After setting the legacy state to `Removed`, that path cannot be re-enabled. | Check API version and enabled components before and after the migration. | Pending |
 | Serving | [llm-d prerequisites](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-deploying_models_using_distributed_inference) | For the documented deployment path check OpenShift 4.20+, Gateway API and absence of Service Mesh v2. Check multi-node requirements against the actual topology. | Verify gateway readiness and authentication support before deploying a restricted candidate. | Pending |
 | Leader Worker Set | [Component requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-component_requirements_for_openshift_ai_self_managed) | Not installed. The requirements list includes it, and the deployment chapter needs it only when one model server spans more than 8 accelerators. Our model uses one GPU, so the owner [deferred it](../../../../BACKLOG.md#platform-ordering) in Task 005. | Confirm that serving reports no missing requirement. | Pending |

@@ -39,7 +39,7 @@ The first gateway is never a consumer route. The change between the two is contr
 
 **Storage** — Consumers own their ObjectBucketClaims on the shared object storage. Ordinary volumes use the cluster’s EBS storage class `gp3-csi`. MLflow, the model registry, EvalHub and MaaS each own a separate PostgreSQL instance, so one can be recovered without the others.
 
-**Public entry** — The service of the MaaS gateway stays inside the cluster. One Route on the existing router of OpenShift is its only public entry. The gateway of the Foundation never gets one.
+**Public entry** — The service of the MaaS gateway stays inside the cluster. One Route on the existing router of OpenShift is its only public entry. The gateway of the Foundation never gets one. The MaaS Portal adds no entry. It shares the address and the login of the OpenShift AI dashboard.
 
 ## Deployment profiles and stages
 
@@ -48,7 +48,7 @@ The first gateway is never a consumer route. The change between the two is contr
 | Profile | Prerequisites | Scope and handoff |
 | --- | --- | --- |
 | `openshift-ai-foundation`, stages 01–08 | Environment preflight and GitOps bootstrap | 17 components from GPU infrastructure to the first private model, including storage, identity, scheduling, MLflow, observability, the model registry, evaluation and Gen AI Studio. Administrators find the model as an AI asset endpoint and can create a Playground for it. Only they and automated checks can call it. |
-| `models-as-a-service`, stages 09–13 | `openshift-ai-foundation`, accepted, with its functional tests passed on a running GPU | MaaS including its database, the publication of private models, and usage dashboards. It extends Core and reuses the OGX Operator and the model deployment of the Foundation. Developers use the Playground with a subscription. [Qualification for the intended use](models/README.md#model-lifecycle) and human approval come before any consumer gets access. |
+| `models-as-a-service`, stages 09–13 | `openshift-ai-foundation`, accepted, with its functional tests passed on a running GPU | MaaS including its database, the publication of private models, usage dashboards, and the MaaS Portal as the main entry for consumers. It extends Core and reuses the OGX Operator and the model deployment of the Foundation. Developers use the Playground with a subscription. [Qualification for the intended use](models/README.md#model-lifecycle) and human approval come before any consumer gets access. |
 
 Stage 14 extends the Platform with shared tools for assistants and models of external providers. It is optional, belongs to no profile, needs no GPU, and the acceptance of a profile never waits for it. The Platform owns the shared MCP servers and the external providers. An assistant that uses them belongs to a solution, such as the OpenShift Ops Assistant to [AI Ops](../solutions/ai-ops/README.md).
 
@@ -70,7 +70,7 @@ Stage 14 extends the Platform with shared tools for assistants and models of ext
 | [10-maas-enablement](argocd/overlays/10-maas-enablement/applications.yaml) | Activation of MaaS and its dashboard pages | `platform-rhoai-core` alone |
 | [11-maas-publication](argocd/overlays/11-maas-publication/applications.yaml) | Shared policies, restricted model publication and qualification. Approved consumer access follows as a separate change. | `platform-maas` for the shared policies, `platform-model-publication`, the model for its own gateway reference, and `platform-access` |
 | [12-maas-usage-storage](argocd/overlays/12-maas-usage-storage/applications.yaml) | Loki Operator, and the bucket for usage logs with its credentials | `platform-observability-operators` alone |
-| [13-models-as-a-service](argocd/overlays/13-models-as-a-service/applications.yaml) | Usage records of each request and the usage dashboards. Completes the profile. | `platform-rhoai-core` alone, for usage logs in `DSCInitialization` and the telemetry of the tenant |
+| [13-models-as-a-service](argocd/overlays/13-models-as-a-service/applications.yaml) | Usage records of each request, the usage dashboards and the MaaS Portal. Completes the profile. | `platform-rhoai-core` alone, for usage logs in `DSCInitialization`, the telemetry of the tenant and the Portal in `DataScienceCluster` |
 | [14-platform-extensions](argocd/overlays/14-platform-extensions/applications.yaml) | Shared tools for assistants, and approved models of external providers | `platform-mcp-servers`, then `platform-external-models` |
 
 - **A stage can change a component without adding one.** The component stays the owner and selects another overlay. In stage 06 `platform-access` adds the sandbox buckets, because they need the projects of stage 03 and the object storage of stage 04.
@@ -177,7 +177,7 @@ Only the owner changes a decision. A product default, a running feature or a new
 
 ### Models-as-a-Service
 
-*Configured in* [activation](components/openshift-ai/README.md#models-as-a-service) · [shared policies](components/models-as-a-service/README.md#architecture) · [gateway](components/redhat-connectivity-link/README.md#architecture) · [private models](models/model-publication/README.md) · [external models](models/external-models/README.md#architecture) · [usage dashboards](components/openshift-ai/README.md#usage-dashboards)
+*Configured in* [activation](components/openshift-ai/README.md#models-as-a-service) · [shared policies](components/models-as-a-service/README.md#architecture) · [gateway](components/redhat-connectivity-link/README.md#architecture) · [private models](models/model-publication/README.md) · [external models](models/external-models/README.md#architecture) · [usage dashboards](components/openshift-ai/README.md#usage-dashboards) · [MaaS Portal](components/openshift-ai/README.md#maas-portal)
 
 | Capability | Decision | Rationale |
 | --- | --- | --- |
@@ -188,7 +188,8 @@ Only the owner changes a decision. A product default, a running feature or a new
 | Usage dashboards based on request logs | Adopt | Usage by user, subscription and model |
 | Usage dashboards based on metrics only | Exclude | Replaced by the request logs |
 | API formats beyond Chat Completions | Defer | Only once their tokens are proven to count |
-| Self-service portal for consumers, and the dashboard page for own subscriptions | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). Could replace dashboard access for consumers. |
+| MaaS Portal | Adopt | The main place where consumers find models, subscriptions, keys and their own usage. A Technology Preview, approved by the owner on 2026-12-26 for stage 13. |
+| Dashboard page for own subscriptions | Defer | The Portal has one of its own |
 | Managing external providers in the dashboard | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). Git owns ours. |
 | Models without llm-d behind MaaS | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). Our model uses llm-d. |
 | Several tenants | Review | One tenant is enough so far |
@@ -352,7 +353,7 @@ flowchart TD
         MAASCORE["MaaS activation and dashboard · Core in stage 10"]
         MAAS["Shared policies · MaaS in stage 11"]
         PUB["Restricted private model publication · stage 11"]
-        USAGE["Usage logs and dashboards · stages 12 and 13"]
+        USAGE["Usage logs, dashboards and MaaS Portal · stages 12 and 13"]
     end
     subgraph EXTENSIONS["Platform extensions · stage 14"]
         MCP["Shared MCP servers"]

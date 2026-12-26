@@ -31,7 +31,7 @@ A further stage adds shared tools for assistants and models of external provider
 | Part | Reference cluster, 2026-12-26 |
 | --- | --- |
 | Foundation | [Accepted by the owner](../../demos/enterprise-ai-platform/README.md#foundation-acceptance) on 2026-12-25, with three waived checks |
-| Models-as-a-Service | Deployed, and both mandatory tests passed. Access is restricted to evaluators. [Promotion and developer access](../../BACKLOG.md#decisions-required) need a decision. |
+| Models-as-a-Service | Deployed, and both mandatory tests passed. Access is restricted to evaluators. The [MaaS Portal](components/openshift-ai/README.md#maas-portal) is in Git and not deployed yet. [Promotion and developer access](../../BACKLOG.md#decisions-required) need a decision. |
 | Extensions | Deployed. The functional test of the MCP servers passed. External inference is operational for evaluators, with authentication and usage verified. [Isolation between subscriptions and the spending restrictions at the provider](models/external-models/README.md#verify) are pending. |
 | Fresh environment | [Not validated yet](../../BACKLOG.md#rhdp-validation) |
 

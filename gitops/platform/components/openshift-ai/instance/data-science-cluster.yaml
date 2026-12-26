@@ -13,6 +13,7 @@ spec:
     dashboard:
       standard:
         managementState: Managed
+      # Stage 13 turns on the MaaS Portal.
       maasPortal:
         managementState: Removed
     # Stage 10 turns on aigateway with Models-as-a-Service.

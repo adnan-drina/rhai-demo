@@ -2,7 +2,7 @@
 
 Gives assistants tools to inspect the cluster through the Model Context Protocol (MCP). It runs Red Hat’s MCP server for OpenShift twice, once with a restricted account of its own and once with the permissions of the caller, and registers both for Gen AI Studio.
 
-> **Status, 2026-12-26** — Deployed on the reference cluster, and the [functional test](#verify) passed. The owner approved it without an [MCP Gateway](#limitations). No assistant has used it yet, and nobody has checked the pages in the browser. The read-write server is still registered in `demo-sandbox`. Git no longer registers it there, which is [not deployed yet](#recovery-and-removal).
+> **Status, 2026-12-26** — Deployed on the reference cluster, and the [functional test](#verify) passed. The owner approved it without an [MCP Gateway](#limitations). No assistant has used it yet, and nobody has checked the pages in the browser. Since `d0dfa34` the read-write server accepts only `private-models` and the dashboard. Its old entry in `demo-sandbox` still has to be [deleted](#recovery-and-removal).
 
 ## Architecture
 
@@ -105,7 +105,7 @@ The test uses a forwarded port, which passes the network policies. Check those o
 
 **Repair an entry** — Delete the entry in the registry of the project and deploy the stage again.
 
-**Retire the old entry** — Until 2026-12-26 the step registered the read-write server in `demo-sandbox` too, and deploying again removes nothing. After the deployment, delete the entry `io.github.openshift/openshift-mcp-readwrite` there, with approval of the owner. Then look once under **AI hub → MCP servers** in **Demo sandbox** that it is gone. The validation checks only the entries that Git wants, so it does not remind you. The new network policy already keeps Playgrounds of that project away from the server.
+**Retire the old entry** — Until 2026-12-26 the step registered the read-write server in `demo-sandbox` too, and deploying again removes nothing. The new configuration is deployed since 2026-12-26. Delete the entry `io.github.openshift/openshift-mcp-readwrite` there, with approval of the owner. Then look once under **AI hub → MCP servers** in **Demo sandbox** that it is gone. The validation checks only the entries that Git wants, so it does not remind you. The new network policy already keeps Playgrounds of that project away from the server.
 
 **Stop a server** — Set `runtime.replicas` to 0 in Git. Argo CD [never prunes](../../../../deployment/README.md), so removing a file stops nothing.
 

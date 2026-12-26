@@ -36,7 +36,7 @@ A subscription has two fields with similar names. They have nothing to do with e
 
 - **For the promotion** — We propose 100 for `ai-developers`, so that people at work go before a benchmark. The owner decides with the promotion.
 - **External models** — They have no scheduler here. Their status says `NotApplicable`.
-- **Not deployed yet** — Both parts are in Git since 2026-12-26 and take effect only with a running model.
+- **Not in effect yet** — Both parts are deployed since 2026-12-26 at `d0dfa34`. The subscriptions report `PoolPending` until Qwen runs.
 
 ## Dependencies
 

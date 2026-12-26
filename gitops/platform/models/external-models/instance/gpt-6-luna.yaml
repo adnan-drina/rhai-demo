@@ -9,6 +9,8 @@ spec:
     - ref:
         name: openai
       targetModel: gpt-6-luna
+      # Every request goes to this endpoint, because MaaS counts the tokens of no other.
+      path: /v1/chat/completions
       apiFormat: openai-chat
       path: /v1/chat/completions
 ---

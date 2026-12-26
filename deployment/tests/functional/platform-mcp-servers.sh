@@ -11,8 +11,8 @@ test_platform_mcp_servers() {
         jq -nc --arg method "$2" --argjson params "$3" '{jsonrpc: "2.0", id: 1, method: $method, params: $params}' >"$work/request"
         curl --silent --max-time 30 --output "$work/raw" --write-out '%{http_code}' ${args[@]+"${args[@]}"} --header "Content-Type: application/json" \
             --header "Accept: application/json, text/event-stream" --data "@$work/request" "http://127.0.0.1:$local_port/mcp" || echo none
-        # The server answers as one event.
-        if grep -q '^data: ' "$work/raw"; then sed -n 's/^data: //p' "$work/raw"; else cat "$work/raw"; fi >"$work/answer"
+        # The server answers as events. A notice can come before the answer, which carries the ID of the request.
+        if grep -q '^data: ' "$work/raw"; then sed -n 's/^data: //p' "$work/raw" | jq -c 'select(.id == 1)'; else cat "$work/raw"; fi >"$work/answer"
     }
     # call <header file or ""> <tool> <arguments as JSON>: allowed, refused, or the status code of a request that did not get that far.
     call() {

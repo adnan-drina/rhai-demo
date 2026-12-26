@@ -285,13 +285,16 @@ configure_platform_external_models() {
     finish
 }
 
-# The key, and the limits of each external model. OpenShift AI names the route after the model.
+# The key, and the limits of each external model. OpenShift AI creates the route of a model and generates its name.
 validate_platform_external_models() {
     state=$(provider_key) || state=unreadable
     if [[ $state == present ]]; then report PASS "OpenShift AI has a key for OpenAI"; else
         report PENDING "The key for OpenAI is $state" "Set OPENAI_API_KEY in .env, then deploy the stage again."; fi
-    missing=$(desired platform-external-models | jq -cs --argjson gateway "$GATEWAY_POLICIES" '
-        $gateway + map(select(.kind == "ExternalModel") | "TokenRateLimitPolicy \(.metadata.namespace)/\(.metadata.name)")') &&
+    read_list HTTPRoute.v1.gateway.networking.k8s.io external-models >"$work/routes" &&
+        missing=$(desired platform-external-models | jq -cs --argjson gateway "$GATEWAY_POLICIES" --slurpfile routes "$work/routes" '
+        $gateway + map(select(.kind == "ExternalModel") | .metadata as $m
+            | first($routes[0].items[] | select(any(.metadata.ownerReferences[]?; .kind == "ExternalModel" and .name == $m.name)) | .metadata.name) // "no route of \($m.name)"
+            | "TokenRateLimitPolicy \($m.namespace)/\(.)")') &&
         missing=$(unenforced "$missing") || missing=unreadable
     if [[ -z $missing ]]; then report PASS "The gateway enforces authentication and the token limits of each external model"; else
         report PENDING "Not enforced: $missing" "Allow a minute after a deployment. Inspect: oc get authpolicy,tokenratelimitpolicy -A"; fi

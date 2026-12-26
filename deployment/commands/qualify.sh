@@ -36,14 +36,14 @@ drop_secret() {
 }
 # Every exit comes through here. Each part runs on its own, so one that fails does not keep the others from running.
 remove_credentials() {
-    local status=$?
+    local status=$? removed=true
     set +e
     trap '' INT TERM HUP
     if [[ -n $job ]]; then evalhub "jobs/$job" --request DELETE && report INFO "Cancelled the running evaluation"; fi
     if [[ -n $key_id ]]; then
-        (guard; drop_secret) || { report FAIL "The Secret $SECRET could not be removed" "Run: oc delete secret $SECRET -n $PROJECT"; status=1; }
-        (account_token "$ACCOUNT" "$PROJECT"; revoke_key "$key_id" "$ACCOUNT") || status=1
-        ((status)) || report PASS "The key is revoked and its Secret removed"
+        (guard; drop_secret) || { report FAIL "The Secret $SECRET could not be removed" "Run: oc delete secret $SECRET -n $PROJECT"; removed=false; }
+        (account_token "$ACCOUNT" "$PROJECT"; revoke_key "$key_id" "$ACCOUNT") || removed=false
+        if $removed; then report PASS "The key is revoked and its Secret removed"; else status=1; fi
     fi
     (exit "$status")
     cleanup

@@ -36,7 +36,7 @@ Review the plan, then deploy. [Deployment](../../../../deployment/README.md#depl
 ./deployment/deploy.sh validate --component platform-mlflow
 ```
 
-The [shared validation](../../../../deployment/README.md#validate) checks the database, its volume, the bucket and MLflow. The [functional test](../../../../deployment/tests/functional/platform-mlflow.sh) shows what no status can: that MLflow keeps and returns data. It stores a run with a metric and a file in `model-evaluation`, reads both back, confirms that an account without permission is refused, and deletes them. It uses your own login and needs [platform access](../../cluster-configs/users-and-projects/README.md) first.
+The [shared validation](../../../../deployment/README.md#validate) checks the database, its volume, the bucket and MLflow. The [functional test](../../../../deployment/tests/functional/platform-mlflow.sh) shows what no status can: that MLflow keeps and returns data. It stores a run with a metric and a file in `model-evaluation`, reads both back, confirms that an account of another project is refused, and deletes them. It uses your own login and needs [platform access](../../cluster-configs/users-and-projects/README.md) first.
 
 ```bash
 ./deployment/deploy.sh test --component platform-mlflow

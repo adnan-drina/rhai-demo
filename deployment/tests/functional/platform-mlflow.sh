@@ -2,11 +2,11 @@
 # Functional test of platform-mlflow. Run it with: ./deployment/deploy.sh test --component platform-mlflow
 # Prove that MLflow stores a run, its metric and an artifact, returns them and refuses an account without permission. Uses your own login.
 # Side effects: creates one experiment in the project model-evaluation, then deletes it. MLflow keeps deleted experiments until garbage collection.
-#   Requests one token that expires after 10 minutes, for an account without permission.
+#   Requests one token that expires after 10 minutes, for an account of another project.
 test_platform_mlflow() {
     NAMESPACE=redhat-ods-applications
     { printf 'Authorization: Bearer '; oc whoami --show-token; printf 'X-MLFLOW-WORKSPACE: model-evaluation\n'; } >"$work/token"
-    { printf 'Authorization: Bearer ' && oc --request-timeout=15s create token default -n model-evaluation --duration=10m && printf 'X-MLFLOW-WORKSPACE: model-evaluation\n'; } >"$work/stranger" 2>"$work/error" ||
+    { printf 'Authorization: Bearer ' && oc --request-timeout=15s create token default -n demo-sandbox --duration=10m && printf '\nX-MLFLOW-WORKSPACE: model-evaluation\n'; } >"$work/stranger" 2>"$work/error" ||
         stop FAIL "No token for the account without permission" "Check permissions, then rerun."
     # reach <service>: MLflow keeps runs in one server and artifacts in another. Each serves under its own name.
     reach() {

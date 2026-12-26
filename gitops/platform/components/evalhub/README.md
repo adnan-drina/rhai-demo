@@ -23,9 +23,13 @@ Argo CD owns the project `evalhub` with the EvalHub instance and its PostgreSQL 
 | [throughput.json](benchmarks/throughput.json) | How much can this GPU serve in total? | 128 requests, at most 180 seconds |
 | [coding.json](benchmarks/coding.json) | How often does its first solution pass the tests? | 50 problems of LiveCodeBench v6 from **Coding v1**, metric `pass@1` |
 
-The definitions match the published API of EvalHub 3.6 and have not run yet. Task 006 runs them through restricted Models-as-a-Service access. Use the dashboard or the API. In the dashboard, choose **Customize** on **Coding v1** to set 50 samples.
+The definitions match the published API of EvalHub 3.6. In the dashboard, choose **Customize** on **Coding v1** to set 50 samples.
 
-**What each run records** — EvalHub reports the throughput, the mean time to first token and the mean latency between tokens. Request latency at P95 and failed requests are only in the full GuideLLM report, which the [adapter for 3.6](https://github.com/red-hat-data-services/eval-hub-contrib/blob/rhoai-3.6/adapters/guidellm/main.py) attaches to the same MLflow run. GPU utilization and memory come from the [GPU dashboard](../../cluster-configs/monitoring/README.md) for the same minutes.
+**What each run records** — EvalHub reports the throughput. Request latency at P95 and failed requests are only in the full GuideLLM report, which the [adapter for 3.6](https://github.com/red-hat-data-services/eval-hub-contrib/blob/rhoai-3.6/adapters/guidellm/main.py) attaches to the same MLflow run. GPU utilization and memory come from the [GPU dashboard](../../cluster-configs/monitoring/README.md) for the same minutes.
+
+**First token** — The time to first token and the latency between tokens show 0 for Qwen. The adapter uses GuideLLM 0.5.3, which [counts only the text of the answer](https://github.com/vllm-project/guidellm/blob/v0.5.3/src/guidellm/backends/response_handlers.py), and Qwen spends these 256 tokens on thinking. Take both from the metrics of vLLM for the same minutes. They leave out the way through the gateway.
+
+**MLflow** — EvalHub knows one address for results and files. Our [tracking server](../mlflow/README.md#architecture) refuses files, so a run failed on 2026-12-26 after its measurement. The artifact server accepts both, with the same permissions for each project.
 
 **Run them** — [`deploy.sh qualify`](../../../../deployment/README.md#qualify-a-model) fills in the public address of the MaaS gateway, the digest of the model, the deployed Git commit and the revision of these files. MLflow keeps the last three as tags. One experiment covers one candidate, so give it a new name when the model or its settings change. `processor` names the public tokenizer of this model. Without it, GuideLLM counts the prompts with the tokenizer of GPT-2.
 

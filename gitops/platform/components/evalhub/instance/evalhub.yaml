@@ -27,5 +27,6 @@ spec:
     - reasoning-v1
     - instruction-following-v1
   env:
+    # The artifact server, not the tracking server. EvalHub sends results and files to one address, and only this server accepts both.
     - name: MLFLOW_TRACKING_URI
-      value: https://mlflow.redhat-ods-applications.svc:8443/mlflow
+      value: https://mlflow-artifacts.redhat-ods-applications.svc:8443/mlflow-artifacts

@@ -1,7 +1,7 @@
 {
   "name": "Latency with eight users",
   "model": {
-    "name": "qwen3-8-27b",
+    "name": "publishers/private-models/models/qwen3-8-27b",
     "url": "MODEL_URL",
     "auth": {
       "secret_ref": "model-access"
@@ -16,7 +16,10 @@
         "rate": 8,
         "max_seconds": 180,
         "data": "prompt_tokens=2000,output_tokens=256",
-        "processor": "RedHatAI/Qwen3.8-27B-NVFP4"
+        "processor": "RedHatAI/Qwen3.8-27B-NVFP4",
+        "backend_kwargs": {
+          "validate_backend": false
+        }
       }
     }
   ],

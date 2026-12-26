@@ -149,7 +149,7 @@ Use Qwen as the team that provides it. A Playground is a chat page of [Gen AI St
 
 ## Foundation acceptance
 
-This walkthrough explains the result and complements the tests. The [readiness gates](../../gitops/platform/ARCHITECTURE.md#readiness-gates) and [mandatory functional tests](../../gitops/platform/ARCHITECTURE.md#deployment-stages) decide.
+This walkthrough explains the result and complements the tests. The [readiness gates](../../gitops/platform/ARCHITECTURE.md#readiness-gates) and [mandatory functional tests](../../gitops/platform/ARCHITECTURE.md#acceptance) decide.
 
 **Reuse valid evidence.** A presentation alone never requires repeating a functional test. Under [ADR 0018](../../docs/decisions/0018-pragmatic-engineering-and-lightweight-governance.md), a recorded result stays valid while its relevant inputs stay the same. Note its date and revision when you show it. Run the validation or a test again only when a relevant input changed or evidence is missing:
 
@@ -271,7 +271,7 @@ Record the revision, roles and observed results outside Git. Keep gaps in the ev
 
 ## References
 
-- [Platform stages and required tests](../../gitops/platform/ARCHITECTURE.md#deployment-stages) and the [Qwen deployment](../../gitops/platform/models/qwen3-8-27b/README.md)
+- [Platform stages and required tests](../../gitops/platform/ARCHITECTURE.md#acceptance) and the [Qwen deployment](../../gitops/platform/models/qwen3-8-27b/README.md)
 - Red Hat OpenShift AI 3.6 [workbenches](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-create_a_workbench), [pipeline servers](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configuring_pipeline_servers), [connections](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_project_connections) and [agent traces](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-find_and_inspect_agent_traces_2)
 - Red Hat OpenShift AI 3.6 [Playground setup](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-set_up_a_playground), [model parameters](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-test_and_evaluate_models_in_the_playground) and [saved prompts](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_playground_prompts)
 - Red Hat OpenShift AI 3.6 [distributed inference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-deploying_models_using_distributed_inference) and [its authentication](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configure_llminferenceservice_authentication)

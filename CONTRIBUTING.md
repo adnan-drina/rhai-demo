@@ -25,12 +25,25 @@ If compatibility, support status or the procedure is unclear, stop the affected 
 
 1. **Install.** Verify the combination above, required capacity, storage, access and network prerequisites. Record the selected channel and update approval strategy, including which changes may happen automatically. Follow the documented installation order. Establish the owning Operator before its custom resources.
 2. **Verify and maintain.** Before an update, check whether a supported capability now covers one of [our own extensions](deployment/README.md#what-the-scripts-add), and retire it if so. Inspect the reconciled Git revision, Application health, Operator and operand conditions. Prove a user-visible result and check monitoring. Record observed versions separately from desired versions. Recheck support deadlines, advisories, patch availability and drift during maintenance planning and before any change.
-3. **Plan an update.** Check recommended OpenShift updates and the documented Operator upgrade path, including intermediate steps. Read release notes, removals, known issues and migration requirements for every affected component. Verify compatibility at each step. Plan interruption, capacity, stop conditions and a recovery owner. Never force an unsupported hop.
+3. **Plan an update.** [Compare the capabilities](#compare-capabilities) first. Check recommended OpenShift updates and the documented Operator upgrade path, including intermediate steps. Read release notes, removals, known issues and migration requirements for every affected component. Verify compatibility at each step. Plan interruption, capacity, stop conditions and a recovery owner. Never force an unsupported hop.
 4. **Protect state.** Before a disruptive change, identify affected data, confirm required backups and verify the corresponding restore procedure. Account separately for cluster state, application databases, persistent volumes and object storage. Agree the way back with the owner before a risky migration.
 5. **Execute and verify.** Follow the product’s order and approval procedure. Change the Git source, checks and documentation together. Verify each step before continuing. Repeat the affected profile checks, including access controls, model requests and retained data. If a check fails, stop and preserve diagnostics. Use documented recovery or escalate to Red Hat Support. A Git revert alone cannot restore migrated data or guarantee a supported downgrade.
 6. **Retire.** Identify all consumers across profiles. Agree retention and removal with the owner, prevent unintended reconciliation, then follow the documented uninstall procedure. Verify remaining profiles, retained data and cleanup. Deleting an Application alone is insufficient proof of removal.
 
 For model changes, follow the [model lifecycle](gitops/platform/models/README.md#model-lifecycle). Include the intended use, exact candidate configuration, test results, human approval and recovery target in the promotion review.
+
+### Compare capabilities
+
+Part of every release review, under [ADR 0011](docs/decisions/0011-red-hat-product-alignment-and-lifecycle-management.md). Compare the official documentation of the proposed release with the [accepted decisions](gitops/platform/ARCHITECTURE.md#product-capabilities) and the deployed configuration. Identify:
+
+- new capabilities, and those whose maturity or support status changed
+- changed defaults, dependencies and prerequisites
+- deprecated, frozen and removed features
+- deviations and exceptions to reconsider
+- custom implementations that a native capability can now replace, and other ways to simplify
+- changes that are needed to keep the intended behavior
+
+Present the relevant differences with a recommendation for each. The owner approves them before implementation. Then update the decision in the architecture and the details in the component README. Prepare a comprehensive feature inventory only when the release justifies it, and keep it outside Git.
 
 ### Component documentation
 
@@ -41,6 +54,8 @@ Every component README covers architecture, dependencies, deployment, verificati
 | Example topic | Release-specific recommendation | Actual implementation | Check and result | Pending, aligned or deviation |
 
 Record product and support status, Git version pin, channel and update strategy, observed version, compatibility, support deadline and review date. If guidance is missing or unclear, mark the item pending and pause the affected rollout.
+
+Update a row in the same change as its configuration. Mark it aligned only when all applicable checks passed and no exception remains. An upgrade reopens the affected rows.
 
 **Document every deviation** there with an ID, the official source and recommendation, the actual difference, rationale, affected profiles, risk and support impact, mitigation, validation, recovery, owner approval with date, and the condition for its review or removal. The owner approves it before it is implemented. Link ongoing limitations from [BACKLOG.md](BACKLOG.md). Approval cannot confer vendor support.
 

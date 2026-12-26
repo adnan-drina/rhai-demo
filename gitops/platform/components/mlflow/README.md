@@ -57,9 +57,9 @@ Argo CD never prunes the database, the bucket or MLflow. Deleting the bucket cla
 
 ## Product alignment
 
-**OpenShift AI 3.6** · Documentation reviewed 2026-12-23 · [Release and evidence status](../../README.md#review-status)
+**OpenShift AI 3.6** · Documentation reviewed 2026-12-23
 
-Core enables the MLflow Operator. This component configures the shared tracking service. Keep metadata recovery independent of the MaaS database. [platform-mlflow ownership](../../ARCHITECTURE.md#mandatory-components) · [ADR 0013](../../../../docs/decisions/0013-protected-platform-architecture.md)
+Core enables the MLflow Operator. This component configures the shared tracking service. Keep metadata recovery independent of the MaaS database. [platform-mlflow ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0013](../../../../docs/decisions/0013-protected-platform-architecture.md)
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |

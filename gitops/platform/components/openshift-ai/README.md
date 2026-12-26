@@ -56,6 +56,26 @@ Leave `dataConnectHub` unset pending documented setup and support status. The in
 
 On an existing cluster, review the plan for the current stage before applying the changed ApplicationSet. For stage 03 use `./deployment/deploy.sh plan access`. Confirm the Core source path, DSC readiness, required APIs and access for both users. For recovery, stop new workloads, preserve project data and review dependent resources before reverting the stage's source change in Git. Returning a component to `Removed` can uninstall it. Do not roll the whole Platform back to an earlier stage.
 
+### Capability maturity and defaults
+
+The [architecture](../../ARCHITECTURE.md#product-capabilities) says which capabilities we adopt. This table holds what is specific to OpenShift AI 3.6, where maturity or a default matters. Reviewed on 2026-12-26 against the [dashboard reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) and the [release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes).
+
+| Capability | Status in 3.6 | Here |
+| --- | --- | --- |
+| Skill Registry, Data Registry | Technology Preview | On since stage 07 |
+| Gallery of benchmark collections | Technology Preview | On with EvalHub |
+| DRA in hardware profiles | Selector in the dashboard | On since stage 07, unused |
+| Prompt management | Generally available by the release notes, preview by the dashboard reference | On by default |
+| AutoML, AutoRAG | Generally available, on by default | Turned off |
+| Resources that belong to one project, `disableProjectScoped` | Developer Preview, on by default | Unset, so on |
+| **Infrastructure → Workloads** | Technology Preview, on by default | Unset, so on |
+| Options for NVIDIA NIM in the dashboard | On by default | Unset. NIM itself is off. |
+| Request processing with Praxis at the MaaS gateway | Technology Preview, chosen by default | Unset |
+| [Usage data for Red Hat](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/observe-managing_collection_of_usage_data) | On by default | On, as `segmentKeyEnabled` showed on 2026-12-26 |
+| Alerts of OpenShift AI | Generally available with the monitoring stack | Not configured. The monitoring resource reported `AlertingNotConfigured` on 2026-12-26. |
+| Saved agents and their deployment | Developer Preview | Off |
+| MaaS portal, batch gateway, database service, Ray, Spark, Trainer, Feature Store | Separate components | `Removed` or unset |
+
 ### Gen AI Studio
 
 Stage 07 turns on the OGX Operator and Gen AI Studio, so an administrator can create a Playground for the private model. Git delivers no Playground. A person creates it during the demonstration. The [walkthrough](../../../../demos/enterprise-ai-platform/README.md#step-7--try-the-model-in-a-playground) shows how.
@@ -79,7 +99,7 @@ What Red Hat’s documentation leaves open comes from the 3.6 source of the [das
 
 - **Resources** — The Operator adds two small controllers, which together request 20m CPU and 384 MiB. Each Playground requests 500m CPU and about 760 MiB for its OGX server and PostgreSQL, with limits of 2.5 CPU and 12.5 GiB. It uses no GPU of its own, and its volume uses the default storage class.
 - **Permissions** — The Operator extends OpenShift’s project roles `admin` and `edit`. Whoever may edit a project can create a Playground there, so we add no Role.
-- **Requests** — The Playground calls the model through its internal gateway with the token of the signed-in user. The gateway decides for each person as before. There is no shared key and no new route. The Playground’s server holds no credential for the model, so a request without a token gets no answer. It fails with a general error 500.
+- **Requests** — The Playground calls the model through its internal gateway with the token of the signed-in user. The gateway decides for each person as before. In the Foundation all of its requests used `/v1/chat/completions`, as the log of the gateway showed on 2026-12-25. There is no shared key and no new route. The Playground’s server holds no credential for the model, so a request without a token gets no answer. It fails with a general error 500.
 - **Trace collector** — With the first traced Playground, the dashboard creates its own collector `gen-ai-trace-collector` in `redhat-ods-monitoring`. It leaves the collector of the [observability stack](../../cluster-configs/monitoring/README.md) unchanged. Neither Git nor Argo CD manages it. The traces go to the MLflow experiment `Gen AI studio Playground` of the project. All recorded steps of the first request arrived there. **View trace** opens a panel beside the chat, not the new tab that Red Hat describes. By the source, deleting the last traced Playground also removes this collector. Confirm that at the next deletion.
 
 Leave custom endpoints (`aiAssetCustomEndpoints`) and guardrails off. Custom endpoints would let people reach models of other projects, or of external providers, past MaaS. Document upload belongs to Enterprise Data.
@@ -300,13 +320,13 @@ Removing the Operator also needs owner approval. Follow Red Hat’s procedure in
 
 ## Product alignment
 
-**OpenShift AI 3.6** · Documentation reviewed 2026-12-23 · [Release and evidence status](../../README.md#review-status)
+**OpenShift AI 3.6** · Documentation reviewed 2026-12-23
 
-The Operator supplies the APIs. Core is the sole GitOps owner of `DSCInitialization`, `DataScienceCluster` (DSC) and `OdhDashboardConfig`. Keep feature activation here and service configuration with the consumers. [Ownership](../../ARCHITECTURE.md#mandatory-components) · [ADR 0012](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md) · [ADR 0013](../../../../docs/decisions/0013-protected-platform-architecture.md)
+The Operator supplies the APIs. Core is the sole GitOps owner of `DSCInitialization`, `DataScienceCluster` (DSC) and `OdhDashboardConfig`. Keep feature activation here and service configuration with the consumers. [Ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0012](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md) · [ADR 0013](../../../../docs/decisions/0013-protected-platform-architecture.md)
 
 The [readiness gates](../../ARCHITECTURE.md#readiness-gates) make Core wait for the Connectivity Link and Kueue Operators. Verify controller integration here and perform final Kuadrant and enforcement checks on the MaaS path.
 
-**Target** — [versions.yaml](../../../../versions.yaml) selects OpenShift AI 3.6 on `stable-3.6`. On 2026-12-23 the reference cluster’s catalog offered 3.6.0. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists OpenShift 5.0 support, full support until 2027-09-17 with no Extended Update Support. Next support deadline 2027-09-17. Git pins `rhods-operator.3.6.0`, with manual approval of each build. The reference cluster runs that build.
+**Target** — [versions.yaml](../../../../versions.yaml) selects OpenShift AI 3.6 on `stable-3.6`. On 2026-12-23 the reference cluster’s catalog offered 3.6.0, and Red Hat’s [support matrix](https://access.redhat.com/kb/rhoai-supported-configs) listed OpenShift 5.0 for this release. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists OpenShift 5.0 support, full support until 2027-09-17 with no Extended Update Support. Next support deadline 2027-09-17. Git pins `rhods-operator.3.6.0`, with manual approval of each build. The reference cluster runs that build.
 
 ### Operator settings
 

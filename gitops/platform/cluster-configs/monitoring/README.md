@@ -53,9 +53,9 @@ An interrupted deployment continues with the same command. Metrics and traces ar
 
 ## Product alignment
 
-**OpenShift AI 3.6** · Documentation reviewed 2026-12-23 · [Release and evidence status](../../README.md#review-status)
+**OpenShift AI 3.6** · Documentation reviewed 2026-12-23
 
-Core owns `DSCInitialization`. Check the reconciled monitoring resource without introducing another writer. [platform-observability ownership](../../ARCHITECTURE.md#mandatory-components) · [ADR 0013](../../../../docs/decisions/0013-protected-platform-architecture.md)
+Core owns `DSCInitialization`. Check the reconciled monitoring resource without introducing another writer. [platform-observability ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0013](../../../../docs/decisions/0013-protected-platform-architecture.md)
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |

@@ -39,7 +39,7 @@ The deployment [links the model](../../../../deployment/lib/platform/models.sh) 
 | Is it fast enough? | The three [performance runs](../../components/evalhub/README.md#architecture): time to first token, latency between tokens, throughput, request latency at P95, success rate, and the use of the GPU and its memory | Measured, see below |
 | Does its code work? | 50 problems of LiveCodeBench v6 from **Coding v1**, `pass@1`. The threshold of 0.30 is a first reference, not the criterion for promotion. | 0.42 on 2026-12-26, a lower bound, see below |
 | What does it cost? | Estimated GPU cost per million generated tokens | Estimated, see below |
-| Is access under control? | The [mandatory tests](../../ARCHITECTURE.md#deployment-stages) of Models-as-a-Service | Passed live on 2026-12-26 at `cdaf2d3`. One [gap in the token count](../../components/models-as-a-service/README.md#limitations) needs a decision. |
+| Is access under control? | The [mandatory tests](../../ARCHITECTURE.md#acceptance) of Models-as-a-Service | Passed live on 2026-12-26 at `cdaf2d3`. One [gap in the token count](../../components/models-as-a-service/README.md#limitations) needs a decision. |
 
 | 2,000 tokens in, 256 out | 1 at a time | 8 at a time | 16 at a time |
 | --- | --- | --- | --- |
@@ -53,7 +53,7 @@ The deployment [links the model](../../../../deployment/lib/platform/models.sh) 
 
 - **Reading the numbers** — The times to and between tokens come from vLLM and leave out the way through the gateway. The first token took longer with eight requests than with 16. The cause was not examined. The gateway refused the ten failed requests, not the model: it takes [eight at a time for each pod](../../components/redhat-connectivity-link/README.md#limitations). Each column is one run.
 - **Coding** — Qwen solved 21 of 50 problems, 0.42 with a 95% interval from 0.28 to 0.56. The benchmark revision is `e227073`. vLLM counted about 81 answers, because the benchmark asks once more when an answer is empty. About 56 of them stopped at our limit of 11,000 tokens, many while Qwen was still reasoning, and a problem without an answer counts as unsolved. A much higher limit would exceed the [300 seconds of EvalHub](../../components/evalhub/README.md#architecture). The score therefore shows what Qwen reaches within this limit, not its best.
-- **Reasoning effort** — The benchmark uses the default of the model, which is the highest effort. A request can ask for less with `chat_template_kwargs: {"reasoning_effort": "low"}` or `medium`. In a [first look](../../../../BACKLOG.md#task-006-models-as-a-service) that took about a tenth of the tokens.
+- **Reasoning effort** — The benchmark uses the default of the model, which is the highest effort. A request can ask for less with `chat_template_kwargs: {"reasoning_effort": "low"}` or `medium`. In a first look on 2026-12-26, two coding tasks, each asked once, took 12,000 to 14,800 tokens and about five minutes at the default, and 900 to 1,800 tokens and under a minute at `low` or `medium`. No quality was measured. Changing the default is an [open decision](../../../../BACKLOG.md#decisions-required).
 - **Cost** — An estimate from $3.36 an hour for the GPU machine and the measured tokens. It holds only while the GPU is busy. An idle GPU costs the same.
 
 - **Scope** — Use the benchmark for the [MaaS coding assessment](../../../../demos/models-as-a-service/README.md#step-3--evaluate-coding-capabilities). The team will review a practical code change in [Enterprise AI Development](../../../../demos/enterprise-development/README.md). Human approval of the model is still required.
@@ -109,9 +109,9 @@ Removal needs owner approval. Delete the Application and the model, then keep th
 
 ## Product alignment
 
-**OpenShift AI 3.6** · Reviewed 2026-12-25 · [Release and evidence status](../../README.md#review-status)
+**OpenShift AI 3.6** · Reviewed 2026-12-25
 
-[platform-model-qwen3-8-27b ownership](../../ARCHITECTURE.md#mandatory-components) · [ADR 0003](../../../../docs/decisions/0003-governed-model-access.md)
+[platform-model-qwen3-8-27b ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0003](../../../../docs/decisions/0003-governed-model-access.md)
 
 | Setting | Source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |

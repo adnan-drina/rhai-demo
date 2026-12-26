@@ -6,7 +6,7 @@ A developer asks for a code change. An agent reads the project standards, edits 
 
 **rhai-demo** explores how an enterprise can answer those questions on Red Hat OpenShift AI. A platform team can serve private models on shared infrastructure and offer governed access to other teams. Developers get a common way to use models, connect authorized knowledge and delegate work while retaining human control.
 
-> **Project status** — See [approved versions](versions.yaml) and the [Platform review](gitops/platform/README.md#review-status). The dashboard, Workbenches and AI Pipelines run and are ready for the first joint walkthrough. The first private model, Models-as-a-Service and the solution walkthroughs still need live evidence.
+> **Project status** — See [approved versions](versions.yaml) and the [Platform review](gitops/platform/README.md#review-status). The Foundation with its first private model is accepted. Models-as-a-Service runs with access for evaluators only, until the owner approves the model. The solutions are planned.
 
 ## Demo walkthroughs
 
@@ -82,7 +82,7 @@ flowchart BT
 
 All solutions use MaaS, including embedding, reranking and evaluation calls. Platform owns the gateway, shared policies and model publication. A private endpoint describes network access. The model’s hosting location determines where inference runs. An approved external provider receives the content routed to it, which can include code and retrieved passages. Tool calls can send data separately. The walkthroughs use synthetic inputs and assume on-cluster inference.
 
-## How deployment will work
+## How deployment works
 
 One command deploys and operates the demonstration. Its [guide](deployment/README.md) covers a fresh cluster, the return after a shutdown and every option.
 
@@ -91,11 +91,11 @@ One command deploys and operates the demonstration. Its [guide](deployment/READM
 ```
 
 1. **Check the environment and bootstrap OpenShift GitOps.** Start with the [preinstalled RHDP cluster on AWS](deployment/environments/rhdp-aws/README.md) and its read-only [preflight](deployment/environments/rhdp-aws/README.md#preflight), then run [bootstrap](deployment/bootstrap/README.md#deploy).
-2. **Bring up `openshift-ai-foundation`.** [Its 17 components](gitops/platform/ARCHITECTURE.md#openshift-ai-foundation) go from GPUs and object storage to the first private model. Administrators can try it in the Playground of Gen AI Studio. Only they and automated checks can call that model.
-3. **Add `models-as-a-service`.** Restrict candidates to evaluators through MaaS. Follow the [model lifecycle](gitops/platform/models/README.md#model-lifecycle) to verify access controls, performance, capability and cost for the intended use before human approval and publication. The Platform is then complete and delivers governed inference. This step is planned.
+2. **Bring up `openshift-ai-foundation`.** [Its 17 components](gitops/platform/ARCHITECTURE.md#component-inventory-and-ownership) go from GPUs and object storage to the first private model. Administrators can try it in the Playground of Gen AI Studio. Only they and automated checks can call that model.
+3. **Add `models-as-a-service`.** Restrict candidates to evaluators through MaaS. Follow the [model lifecycle](gitops/platform/models/README.md#model-lifecycle) to verify access controls, performance, capability and cost for the intended use before human approval and publication. The Platform is then complete and delivers governed inference.
 4. **Add the solutions that you need.** Each one deploys without the others and reuses the approved models and shared services. A [demo](demos/README.md) then shows one or more of them. Enterprise RAG, for example, needs neither the developer portal nor the agent runtime.
 
-The mandatory baseline, generative AI scope, MaaS-only model access and single-owner GitOps profiles are [project decisions](PROJECT.md). See the [deploy, resume and rebuild checks](deployment/environments/rhdp-aws/README.md#lifecycle) for the reference environment. Portability across sites and savings from self-hosting remain to be measured. See [Platform operations](gitops/platform/README.md) for release and readiness evidence.
+The mandatory baseline, generative AI scope, MaaS-only model access and single-owner GitOps profiles are [project decisions](PROJECT.md). See the [deploy, resume and rebuild checks](deployment/environments/rhdp-aws/README.md#lifecycle) for the reference environment. Portability across sites and savings from self-hosting remain to be measured. See the [Platform guide](gitops/platform/README.md) for an introduction and its components.
 
 ## Repository map
 

@@ -81,9 +81,9 @@ An interrupted deployment continues with the same command. Without its database 
 
 ## Product alignment
 
-**OpenShift AI 3.6** · Documentation reviewed 2026-12-24 · [Release and evidence status](../../README.md#review-status)
+**OpenShift AI 3.6** · Documentation reviewed 2026-12-24
 
-[platform-evaluation ownership](../../ARCHITECTURE.md#mandatory-components) · [ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md)
+[platform-evaluation ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md)
 
 | Setting | Red Hat source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |

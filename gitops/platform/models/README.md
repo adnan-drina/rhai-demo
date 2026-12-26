@@ -5,6 +5,7 @@ Each model has its own component here. It names the exact artifact, its runtime 
 | Model | Purpose | Access |
 | --- | --- | --- |
 | [Qwen3.8 27B](qwen3-8-27b/README.md) | First private model | Administrators and automated checks, until the owner approves its promotion |
+| [GPT-6 Luna](external-models/README.md) | First external model, hosted by OpenAI | Evaluators |
 
 [Model publication](model-publication/README.md) offers private models through Models-as-a-Service (MaaS), to evaluators first. [External models](external-models/README.md) adds approved providers outside the cluster, which need an explicit review of what leaves it. Follow the [component contract](../../../docs/decisions/0012-modular-component-and-deployment-contract.md) for a new model.
 

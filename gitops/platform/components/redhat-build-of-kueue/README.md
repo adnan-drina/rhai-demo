@@ -45,9 +45,9 @@ Removal needs owner approval and must follow the removal of Core’s Kueue integ
 
 ## Product alignment
 
-**OpenShift 5.0 and OpenShift AI 3.6** · Documentation reviewed 2026-12-23 · [Release and evidence status](../../README.md#review-status)
+**OpenShift 5.0 and OpenShift AI 3.6** · Documentation reviewed 2026-12-23
 
-The Red Hat build of Kueue supplies the scheduler integration. Core owns the DSC fields. Only the quotas component manages project-defined queues. [platform-kueue ownership](../../ARCHITECTURE.md#mandatory-components) · [ADR 0012](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md)
+The Red Hat build of Kueue supplies the scheduler integration. Core owns the DSC fields. Only the quotas component manages project-defined queues. [platform-kueue ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0012](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md)
 
 The [readiness gates](../../ARCHITECTURE.md#readiness-gates) place this Operator before Core. Kueue instance and webhook readiness follow DSC activation. See [validation still required](../../../../BACKLOG.md#platform-ordering).
 

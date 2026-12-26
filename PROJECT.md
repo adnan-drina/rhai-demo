@@ -32,15 +32,17 @@ Each subject has one source. Other documents summarize it in a sentence and link
 | Platform, solutions and what each owns | [ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) |
 | Repository boundaries | [ADR 0020](docs/decisions/0020-repository-layout-and-component-ownership.md) |
 | Component contract | [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md) |
-| Platform inventory, resource ownership, dependency graph and readiness gates | [Platform architecture](gitops/platform/ARCHITECTURE.md) |
+| Platform stages, product capabilities, component inventory, resource ownership, dependency graph and readiness | [Platform architecture](gitops/platform/ARCHITECTURE.md) |
+| Introduction to the Platform, with navigation and first steps | [Platform guide](gitops/platform/README.md) |
 | Product targets and channels | [versions.yaml](versions.yaml) |
-| Product alignment and deviations of a component | Its README |
+| Implementation, configuration, product alignment, deviations, lifecycle and evidence of a component | Its README |
 | Deployment procedures, the command interface and automation conventions | [deployment/README.md](deployment/README.md) |
 | Contributor workflow, lifecycle review and validation | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Component authoring and file placement | [gitops/README.md](gitops/README.md#place-a-component) |
 | Demonstration structure | [demos/README.md](demos/README.md) |
+| Demonstration procedure and what users could see in it | The walkthrough of the demo |
 | Mandatory behavior of agents, and which guide they read | [AGENTS.md](AGENTS.md), the only instruction file |
-| Outstanding limitations | [BACKLOG.md](BACKLOG.md) |
+| Outstanding work, unresolved decisions and known limitations | [BACKLOG.md](BACKLOG.md) |
 
 A guide may explain how a decision is carried out. It never changes or relaxes one, and it is never the only place of a mandatory rule.
 
@@ -99,7 +101,7 @@ The **project owner** is the human responsible for this repository. Only the own
 | Agents may proceed within the approved design | Obtain explicit owner approval first |
 | --- | --- |
 | Create temporary branches and commit validated local changes within scope | Merge into `main`, push to GitHub, create or publish release tags |
-| Implement an approved capability, fix a bug or refactor within its boundary | Change scope, a principle, the boundary of the Platform or a solution, or resource ownership |
+| Implement an approved capability, fix a bug or refactor within its boundary | Adopt a product capability, change a [capability decision](gitops/platform/ARCHITECTURE.md#product-capabilities) or use a preview. Change scope, a principle, the boundary of the Platform or a solution, or resource ownership |
 | Use an existing dependency or compose already approved capabilities | Add a solution, a dependency between solutions, a platform component or a technology |
 | Improve walkthroughs, live checks and functional tests without changing requirements | Change a trust boundary, weaken a control or introduce an exception |
 | Assess an upgrade and report compatibility and recovery options | Change the release catalog, product versions, channels or automatic update behavior |

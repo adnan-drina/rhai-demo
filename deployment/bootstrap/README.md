@@ -88,7 +88,7 @@ Each [ApplicationSet](../../gitops/platform/argocd/base/applicationset.yaml) set
 
 ## Product alignment
 
-**OpenShift GitOps 1.23** · Documentation reviewed 2026-12-24 · [Release and evidence status](../../gitops/platform/README.md#review-status)
+**OpenShift GitOps 1.23** · Documentation reviewed 2026-12-24
 
 [versions.yaml](../../versions.yaml) selects version 1.23 on `gitops-1.23`. Git pins `openshift-gitops-operator.v1.23.1`, the current build in the reference cluster’s catalog on 2026-12-24. The [support matrix](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/whats_new-compatibility_and_support_matrix) lists Argo CD 3.6.7 for this build. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists OpenShift 5.0 support, full support until 2027-04-30 and maintenance until 2027-09-30.
 

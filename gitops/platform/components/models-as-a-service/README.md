@@ -73,9 +73,9 @@ Argo CD never prunes the namespace or the database. Removal needs owner approval
 
 ## Product alignment
 
-**OpenShift AI 3.6** · Documentation reviewed 2026-12-25 · [Release and evidence status](../../README.md#review-status)
+**OpenShift AI 3.6** · Documentation reviewed 2026-12-25
 
-[platform-maas ownership](../../ARCHITECTURE.md#mandatory-components) · [ADR 0003](../../../../docs/decisions/0003-governed-model-access.md)
+[platform-maas ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0003](../../../../docs/decisions/0003-governed-model-access.md)
 
 | Setting | Red Hat source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
@@ -87,7 +87,8 @@ Argo CD never prunes the namespace or the database. Removal needs owner approval
 
 ## Limitations
 
-- **Output that is not counted** — If a client streams with the option `continuous_usage_stats`, OpenShift AI 3.6 counts only its input. It takes the first usage report of the answer, which comes before any output. Measured on 2026-12-26: a streamed answer with 59 input and 304 output tokens counted as 59. The same request without that option counted in full, with and without `include_usage`. The input always counts, so the limit still works, but such a client gets its output for free. Red Hat’s documentation does not mention it. GuideLLM sets the option, so the usage of the benchmarks shows their input only. See the [open decision](../../../../BACKLOG.md#task-006-models-as-a-service).
+- **Output that is not counted** — If a client streams with the option `continuous_usage_stats`, OpenShift AI 3.6 counts only its input. It takes the first usage report of the answer, which comes before any output. Measured on 2026-12-26: a streamed answer with 59 input and 304 output tokens counted as 59. The same request without that option counted in full, with and without `include_usage`. The input always counts, so the limit still works, but such a client gets its output for free. Red Hat’s documentation does not mention it. GuideLLM sets the option, so the usage of the benchmarks shows their input only. See the [open decision](../../../../BACKLOG.md#decisions-required).
+- **Other API formats** — In 3.6 `/v1/messages` and `/v1/responses` [bypass token counting](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes), and governing embedding models is a Technology Preview. Prove usage and throttling for each further endpoint before anyone uses it, also for Enterprise Data.
 - One instance without replication, like every database of this demo.
 - `sslmode=require` encrypts but does not check who answers. The network policy limits who can connect.
 - The counters in Prometheus name no user. Calls and refusals name the subscription and the route, and only tokens also name the model. The [usage dashboards](../openshift-ai/README.md#usage-dashboards) of stage 13 add the user.

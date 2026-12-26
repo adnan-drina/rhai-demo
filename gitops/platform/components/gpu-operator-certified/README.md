@@ -53,9 +53,9 @@ An interrupted deployment continues with the same command. If the driver fails, 
 
 ## Product alignment
 
-**OpenShift AI 3.6** · Documentation reviewed 2026-12-23 · [Release and evidence status](../../README.md#review-status)
+**OpenShift AI 3.6** · Documentation reviewed 2026-12-23
 
-Platform provides allocatable GPUs. Platform manages model-specific placement under [inference services](../../cluster-configs/hardware-profiles/README.md). [platform-nvidia-gpu-operator ownership](../../ARCHITECTURE.md#mandatory-components) · [ADR 0002](../../../../docs/decisions/0002-mandatory-gpu-infrastructure.md)
+Platform provides allocatable GPUs. Platform manages model-specific placement under [inference services](../../cluster-configs/hardware-profiles/README.md). [platform-nvidia-gpu-operator ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0002](../../../../docs/decisions/0002-mandatory-gpu-infrastructure.md)
 
 **Target** — [versions.yaml](../../../../versions.yaml) selects 26.7 on `v26.7`. Git pins `gpu-operator-certified.v26.7.3`, with manual approval of each build.
 

@@ -83,9 +83,9 @@ Through the proxy of the [personal usage dashboard](../../components/openshift-a
 
 ## Product alignment
 
-**OpenShift AI 3.6** · Documentation reviewed 2026-12-26 · [Release and evidence status](../../README.md#review-status)
+**OpenShift AI 3.6** · Documentation reviewed 2026-12-26
 
-[platform-external-models ownership](../../ARCHITECTURE.md#mandatory-components) · [ADR 0003](../../../../docs/decisions/0003-governed-model-access.md)
+[platform-external-models ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0003](../../../../docs/decisions/0003-governed-model-access.md)
 
 | Setting | Red Hat source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |

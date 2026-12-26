@@ -1,136 +1,135 @@
-# Open work and limitations
+# Backlog
 
-Record the affected capability, impact, workaround if any, and evidence needed to close each item. Keep credentials and cluster details out of this file.
+Outstanding work, open decisions and known limitations. Each item names the problem, its impact and what closes it. Details and evidence are in the linked guide. Remove an item once its evidence is recorded there, and keep credentials and cluster details out of this file.
 
-- **Platform lifecycle** — Check [approved targets](versions.yaml) against [release evidence](gitops/platform/README.md#review-status). Channels are selected for every cataloged Operator. The complete dependency combination runs on the reference cluster since 2026-12-25. Close after a successful deployment into a [fresh environment](#rhdp-validation).
-- **Governance** — The local commit hook detects drift within one checkout. It cannot authenticate the reviewer. Linked worktrees share the hook and are unsupported. The public GitHub remote now exists and `main` has no branch protection or ruleset. Decide on shared enforcement. Verify an unapproved governance change cannot merge before closing.
+## Current priorities
 
-## Delivery roadmap
+1. **Qualify and promote Qwen.** Review the [evidence](gitops/platform/models/qwen3-8-27b/README.md#qualification), agree on the criteria and [decide](#decisions-required). Then open developer access with a separate change. Verifying it needs a running GPU, which the owner approves.
+2. **Check the new pages in the browser.** The usage dashboards, the MCP pages and the external model were tested through their APIs only. See [Task 006](#task-006-models-as-a-service).
+3. **Ask Red Hat Support about OBS-1** before the exception ends on 2027-01-24. See [known limitations](#known-limitations).
+4. **Reproduce both profiles** on a [fresh environment](#rhdp-validation). Until then no release can be tagged.
 
-The milestones organize delivery and owner reviews of the Platform. They are no deployment profiles and add nothing to the [stages](gitops/platform/ARCHITECTURE.md#deployment-stages), which stay the only order of deployment. Each one ends with its review, and the next starts only after it. The [approvals](PROJECT.md#who-decides) for publication, takeovers, InstallPlans, storage and GPU cost stay separate.
+## Decisions required
 
-| Task | Milestone | GitOps stages | Review checkpoint |
-| --- | --- | --- | --- |
-| 005.1 | GitOps restructuring and Core recovery | 01–02 | Healthy, migrated Core. Reached on 2026-12-25 |
-| 005.2 | Platform Access | 03 | First dashboard walkthrough |
-| 005.3 | AI Infrastructure | 04–05 | Storage and GPU infrastructure |
-| 005.4 | Shared Platform Services | 06 | Registry, MLflow, observability and quotas |
-| 005.5 | Inference and Evaluation | 07–08 | First private model and Foundation acceptance with the [complete walkthrough](demos/enterprise-ai-platform/README.md#foundation-acceptance). Accepted on 2026-12-25 with three waived checks |
+Only the [owner](PROJECT.md#who-decides) decides these.
 
-- **005.2** has a mandatory checkpoint: the owner explores the OpenShift AI dashboard together with the agent. Task 005.3 does not start before that.
-- The items below name the evidence that each milestone still needs.
+| Decision | Why it matters | Needed |
+| --- | --- | --- |
+| Criteria for the promotion of Qwen, and the promotion itself | The coding score is a [lower bound](gitops/platform/models/qwen3-8-27b/README.md#qualification), and its threshold of 0.30 is only a reference. No test result publishes a model. | Before developer access |
+| Streaming output that is not counted | A client that streams with `continuous_usage_stats` [pays only for its input](gitops/platform/components/models-as-a-service/README.md#limitations). No setting closes this. | Before developer access |
+| A shared budget without a limit on simultaneous requests | One user [can occupy the model](gitops/platform/models/model-publication/README.md#limitations) and stay within the budget | Before developer access |
+| **EXT-1** · Uncounted endpoint of the external model | `/v1/responses` [answers without counting tokens](gitops/platform/models/external-models/README.md#limitations) | Before its promotion |
+| **MCP-2** · Tools that may change the cluster | The read-write server [offers only reads](gitops/platform/components/openshift-mcp-servers/README.md#limitations) today | With the first remediation scene |
+| Saved agents, a Developer Preview | The OpenShift Ops Assistant is configured by hand in each Playground | After its first run |
+| Product capabilities under **Review** | Some are visible without a decision, such as the Skill and Data registries. The [architecture](gitops/platform/ARCHITECTURE.md#product-capabilities) lists them. | Visible ones first |
+| Default reasoning effort of Qwen | The highest effort [takes about ten times the tokens](gitops/platform/models/qwen3-8-27b/README.md#qualification) | With the optimization |
+| Timeout of the AWS load balancer | It [cuts silent connections after 60 seconds](gitops/platform/components/redhat-connectivity-link/README.md#limitations). A change affects the whole cluster. Recommendation: leave it, because clients stream. | When a client cannot stream |
+| Read access for the metrics of the pipelines controller | They [do not arrive](gitops/platform/components/openshift-ai/README.md#core) without a further permission | When somebody needs them |
+| Another name for the AI Ops demo | The demo and the solution would create an ApplicationSet of the same name | Before its first component |
+| Shared enforcement of governance | The local hook cannot authenticate a reviewer, and `main` has no branch protection. Close when an unapproved governance change cannot merge. | Before others contribute |
 
-[Task 006](#task-006-models-as-a-service) follows the Foundation acceptance and ends with its own [walkthrough](demos/models-as-a-service/README.md#profile-acceptance). It uses the [stages 09–13](gitops/platform/ARCHITECTURE.md#deployment-stages), from the MaaS infrastructure to the usage dashboards. Once both profiles are complete, a [fresh environment](#rhdp-validation) shows that they can be reproduced.
+## Platform
 
-## Component deployment
+Tasks 005.1–005.5 delivered the Foundation, which the owner [accepted](demos/enterprise-ai-platform/README.md#foundation-acceptance) on 2026-12-25. Tasks 006.1–006.6 delivered Models-as-a-Service with restricted access, and the extensions.
 
-The [Platform review](gitops/platform/README.md#review-status) shows what runs on the reference cluster. Close each item with live evidence.
+### Component deployment
 
-- **First deployment** — Validate all deployed components again after an overnight stop. A deployment of Connectivity Link on a cluster that never had Istio is still untested.
-- **OpenShift AI defaults** — The [Operator](gitops/platform/components/openshift-ai/README.md#architecture) created `default-dsci`, a gateway and a login proxy. [Core](gitops/platform/components/openshift-ai/README.md#architecture) took over that `DSCInitialization` on 2026-12-24 and `odh-dashboard-config` with the eight approved settings on 2026-12-25. Close when both have survived a restart of the Operator.
-- **Permission for monitoring resources** — OpenShift AI 3.6.0 lacks a permission, so we ship [our own Roles](gitops/platform/components/openshift-ai/README.md#core). They work since 2026-12-25. The metrics of the pipelines controller still do not arrive, because Prometheus may not look up services in `redhat-ods-applications`. Decide whether we need them. Granting read access there needs owner approval. Check at every OpenShift AI upgrade. Close when the installed build brings the permission for the monitoring module, KServe, the dashboard module and AI Pipelines, and our Roles are removed.
-- **Telemetry on a new cluster** — The OpenTelemetry Operator needs [one restart](gitops/platform/components/observability-operators/README.md#operations) after OpenShift AI is installed. No installation order avoids it, because OpenShift AI grants the missing permission only after it finds the running Operator. The validation names the cause. The owner keeps the restart manual until the [fresh deployment](#rhdp-validation) shows whether more is justified. Close when Red Hat fixes it.
-- **Version check of Cluster Observability** — `default-monitoring` reports `COOVersionCompatible=False` with `VersionUnavailable`, although the pinned 1.5.8 is supported. OpenShift AI 3.6.0 also counts the copies that OLM places in every namespace, and expects exactly one. It is a warning and blocks nothing. Check again at the next OpenShift AI upgrade.
-- **Observability separation** — `platform-observability-operators` installs three Operators with one Application. The owner decided on 2026-12-24 to keep it that way for now. Consider one component for each Operator once the Foundation is operational, preferably with a fresh RHDP environment, because no ownership has to move there.
-- **Observability support** — Red Hat’s listed full support for OpenTelemetry 0.158 and Tempo 0.22 ended on 2026-12-18 without a newer release. The owner approved a [temporary exception](gitops/platform/components/observability-operators/README.md#support) for synthetic data until 2027-01-24 or a supported release, whichever comes first. Preferably close it with a supported upgrade or a clarification from Red Hat Support. If neither comes in time, the owner reviews it explicitly before that date. Nobody has asked Red Hat Support yet.
-- **Updates of the storage dependencies** — `odf-operator` [approves the builds of its dependencies itself](gitops/platform/components/openshift-data-foundation/README.md#approval-of-dependencies), so they get no approval of their own. The owner approved this as exception ODF-1 for this product only. Compare the installed versions after the first upgrade. Close when that showed only reviewed builds, or when Red Hat documents the behavior.
-- **Progressive syncs** — They could replace the readiness checks between stages, but are a [Technology Preview](deployment/README.md#what-the-scripts-add). Check their status at each OpenShift GitOps upgrade.
-- **Dashboard sign-in** — On 2026-12-25 the owner signed in as both users, and each saw the [intended projects and menus](gitops/platform/cluster-configs/users-and-projects/README.md). The owner waived the full visit for the acceptance. Close with steps 1–3 of the [dashboard walkthrough](demos/enterprise-ai-platform/README.md) as both users, including the project boundaries and empty-state actions.
-- **Gen AI Studio** — The OGX Operator runs and Qwen is labelled as an AI asset endpoint since 2026-12-25. The owner approved [OGX-1](gitops/platform/components/openshift-ai/README.md#limitations), which leaves out the Service Mesh 3 Operator. On the same day a Playground in `private-models` answered `ai-admin`, its pods started beside the GPU queue, and a request without a token got no answer. Deleting it left nothing behind. The owner accepted tracing as a Technology Preview, and the first traces reached MLflow on the same day. Confirm whether a fresh environment needs the [manual restart](gitops/platform/components/openshift-ai/README.md#operations), and that deleting a traced Playground removes the trace collector. Close with the [walkthrough](demos/enterprise-ai-platform/README.md#step-7--try-the-model-in-a-playground).
-- **Dashboard prerequisites** — [Trainer requires JobSet](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/optimize-installing_jobset), which was unconfirmed on 2026-12-25. Verify or obtain approval for missing dependencies before enabling their consumers. Check Data Connect Hub support before using its flag. Workbenches and AI Pipelines met theirs on 2026-12-25. Close after the [Core checks](gitops/platform/components/openshift-ai/README.md#dashboard-features) and user walkthrough.
-- **Gateway authentication on a new cluster** — [The policy](gitops/platform/components/redhat-connectivity-link/README.md#architecture) is enforced only once a route exists, while `platform-inference-services` and the stage of the first model wait for that enforcement before the model brings its route. On 2026-12-25 a temporary route without a working service closed the gap and was removed afterwards. The owner keeps this as a [manual step](gitops/platform/components/redhat-connectivity-link/README.md#operations), without a permanent route. Confirm it on the fresh environment.
-- **GPU capacity** — The driver, telemetry and the admission of an `LLMInferenceService` are proven since 2026-12-25. Show the refusal of work beyond the quota.
-- **Evaluation limits** — On 3.6 the EvalHub sidecar ends a model request [after 300 seconds](gitops/platform/components/evalhub/README.md#architecture), seen on 2026-12-26. In an earlier project with 3.5, evaluations also failed after a restart until EvalHub found MLflow again. Check that after the next restart.
-- **Registry link** — OpenShift AI does not record the deployment of an llm-d model in the registry, so labels link the two. Validation compares them with the actual registry IDs, and they match since 2026-12-25. Confirm the link in the dashboard. Remove the labels once OpenShift AI keeps the link itself.
-- **Recovery** — Test one restore each for the object storage database and a PostgreSQL volume.
-- **Storage of the sandbox** — The owner waived the check from a workbench for the acceptance. Close it with point 2 of the [acceptance session](demos/enterprise-ai-platform/README.md#acceptance-session). The first pipeline server is gone. When a demonstration needs pipelines, configure a new one with [Demo sandbox pipelines](gitops/platform/cluster-configs/users-and-projects/README.md#limitations) and let a run store an artifact.
-- **Database credentials** — The deployment creates those of EvalHub, MLflow and the model registry once. The External Secrets Operator could replace that part, but is another component that needs owner approval.
-- **Ready before it answers** — An `LLMInferenceService` with one replica reports Ready while its only pod still loads, because its Deployment tolerates one unavailable pod. The check of the model therefore looks at the pod as well. Check again at each OpenShift AI upgrade.
-- **Time limit of a deployment** — A new GPU machine first pulls about 25 GB, so the first deployment of the model can outlast the wait of ten minutes. Rerun the command, which continues.
-- **First start of a model on a new machine** — Kueue 1.5 [evicts work that is not ready within 30 minutes](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/optimize-kueue_configuring_gangscheduling) and starts it again. On 2026-12-25 pulling the images took about 20 of them, and Kueue evicted the first Qwen pod. Its replacement found the images on the machine. The owner keeps this limit. Reconsider it only if the fresh deployment shows a recurring problem. OpenShift AI creates that Kueue resource, so setting it in Git would need an owner decision.
-- **Name of a demo’s ApplicationSet** — The demo and the solution AI Ops have the same directory name, and an ApplicationSet carries that name. Both cannot be deployed at once. The owner decides on another name before this demo gets its first component.
-- **Waiting for Task 006** — The usage pages, consumer access and the promotion.
+Follow-up of Task 005. Close each item with live evidence.
 
-## Task 006: Models-as-a-Service
+- **Three waived checks** — Steps 1–3 of the walkthrough with both users, storage from a workbench, and a direct request to the model by each user. Use the [acceptance session](demos/enterprise-ai-platform/README.md#acceptance-session).
+- **Restart** — Validate all components after an overnight stop. Confirm that `default-dsci` and `odh-dashboard-config` keep our settings when the OpenShift AI Operator restarts, and that EvalHub finds MLflow again, which failed in an earlier project.
+- **Recovery** — Restore the object storage database once, and one PostgreSQL volume.
+- **GPU quota** — Show the [refusal of work beyond it](gitops/platform/cluster-configs/gpu-quotas/README.md#limitations).
+- **Registry** — Confirm in the dashboard that Qwen links to its registered version.
+- **Gen AI Studio** — Confirm that deleting the last traced Playground [removes the trace collector](gitops/platform/components/openshift-ai/README.md#gen-ai-studio).
+- **Pipelines** — `demo-sandbox` [has no pipeline server](gitops/platform/cluster-configs/users-and-projects/README.md#limitations). When a demonstration needs one, create it with approval and let a run store an artifact.
+- **JobSet** — Trainer needs it. Confirm that it is available before training is enabled.
 
-Started on 2026-12-25. The owner accepted stages 09 and 10 on the same day, and the restricted [stage 11](gitops/platform/models/model-publication/README.md) on 2026-12-26. The corrections after an architecture review and [MAAS-1](gitops/platform/models/qwen3-8-27b/README.md#limitations) were approved and deployed at `cdaf2d3` on the same day. The owner confirmed on 2026-12-25 [what its functional tests must show](gitops/platform/ARCHITECTURE.md#deployment-stages). Close each item with a test that ran live.
+### Task 006: Models-as-a-Service
 
-- **Stages** — The owner agreed on [stages 09–11](gitops/platform/ARCHITECTURE.md#deployment-stages) and their order: infrastructure, activation by Core, then shared policies and publication. Stages 12 and 13 add the usage dashboards and complete the profile. The owner approved them on 2026-12-26. PostgreSQL belongs to `platform-maas`. Implement them in this order, each with its own review.
-- **Activation of MaaS** — [Stage 10](gitops/platform/components/openshift-ai/README.md#models-as-a-service) turned it on without giving anyone access, and [Red Hat’s verification](gitops/platform/components/openshift-ai/README.md#after-stage-10) passed live. The owner found **MaaS governance** as `ai-admin`. Close when `ai-developer` finds no MaaS model under **AI asset endpoints**. After stage 11 this still holds until the promotion.
-- **Output that is not counted** — A client that streams with `continuous_usage_stats` [pays only for its input](gitops/platform/components/models-as-a-service/README.md#limitations). Ordinary requests count in full. We found no setting that closes this. The owner decides before the promotion whether that is acceptable for the developers. Report it to Red Hat Support. Close when such a request counts in full.
-- **Eight requests for each gateway pod** — OpenShift AI 3.6 [limits the MaaS gateway](gitops/platform/components/redhat-connectivity-link/README.md#limitations) to eight requests at a time for each pod and answers further ones with 500, before it checks their key. Two pods serve 16 at most, and only eight for certain. That is enough for this demo. If more is needed, the owner can raise the smallest number of pods in the options of the gateway, which is untested here. Ask Red Hat Support whether the limit is intended. Close with their answer or a release that changes it.
-- **Long answers without streaming** — The load balancer of AWS [cuts a silent connection after 60 seconds](gitops/platform/components/redhat-connectivity-link/README.md#limitations). Clients stream, and the coding benchmark uses the address inside the cluster. The owner decides whether to extend the documented timeout for the whole cluster. Recommendation: leave it.
-- **Reasoning effort** — Qwen reasons at its highest effort unless a request asks for less. Two coding tasks on 2026-12-26, each asked once, took 12,000 to 14,800 tokens and about five minutes that way, and 900 to 1,800 tokens and under a minute at `low` or `medium`. No quality was measured. The owner decides whether clients set it or the model gets another default. That is an optimization and waits for the review.
-- **Address of the MaaS gateway** — A [Route](gitops/platform/components/redhat-connectivity-link/README.md#architecture) is the public entry, and the functional tests get their answers from outside the cluster through it. Close when the dashboard shows this address for Qwen.
-- **Consumer access** — Stage 11 gives no developer a policy or a subscription. Open it with a separate change after the qualification and human approval.
-- **Metered endpoints only** — [Stage 11](gitops/platform/models/qwen3-8-27b/README.md#access-through-models-as-a-service) opens only `/v1/chat/completions`, with rules of our own ([MAAS-1](gitops/platform/models/qwen3-8-27b/README.md#limitations)), and the functional test confirms it. The narrower rules run since `cdaf2d3`. On each upgrade, compare the rules with the product. Close when MaaS counts every endpoint or can close them itself.
-- **Dashboard and Playground** — Stage 10 adds the MaaS pages and reuses the OGX Operator. Confirm that `ai-developer` can create a Playground in `demo-sandbox`, which holds no model of its own, and that its requests consume the subscription. Red Hat documents this, but also that calls to `/v1/responses` are not counted, so check the counters.
-- **AI asset label** — [Stage 11](gitops/platform/models/qwen3-8-27b/README.md#access-through-models-as-a-service) removed `opendatahub.io/genai-asset` from Qwen. `ai-admin` saw the model once on 2026-12-26. Close when `ai-developer` does after the promotion.
-- **Budgets and concurrency** — A token budget [does not limit simultaneous requests](gitops/platform/models/model-publication/README.md#limitations). Before the promotion, decide whether a shared budget for developers is acceptable without that. OpenShift AI 3.6 offers priorities between subscriptions, not a limit of requests for each person.
-- **Mandatory tests** — Both tests exist and passed on 2026-12-26. Run them again on the [fresh environment](#rhdp-validation) and before the first solution starts.
-- **External models** — [`platform-external-models`](gitops/platform/models/external-models/README.md) offers GPT-6 Luna to evaluators and belongs to no profile. `/v1/responses` answers [without counting tokens](gitops/platform/models/external-models/README.md#limitations) (EXT-1). Close that and qualify the model before any promotion. Claude and Nemotron come later.
-- **Usage view** — Prometheus counts tokens by subscription and model, and calls and refusals by subscription, without a user. The [walkthrough](demos/models-as-a-service/README.md#step-9--monitor-usage-and-estimate-cost) uses these counters today. The [log-based usage dashboards](gitops/platform/components/openshift-ai/README.md#usage-dashboards) of stages 12 and 13 add the user. Traffic of the external model [proved the records and the separation of accounts](gitops/platform/models/external-models/README.md#verify) on 2026-12-26, through the API and not in the browser. The view of `ai-developer` needs a model that they may call. Close when a cluster administrator sees all users and `ai-developer` sees only their own requests, with traffic made after the deployment. The older metrics-based page stays off.
-- **Qualification of Qwen** — All four benchmarks finished on 2026-12-26, and the [evidence](gitops/platform/models/qwen3-8-27b/README.md#qualification) is in MLflow. The coding score is a lower bound, because more than half of the answers stopped at the token limit. Close with the review by the owner.
-- **Criteria for promotion** — The owner agrees on them once the baseline exists and before the decision. The reference threshold of 0.30 is not enough by itself.
-- **Promotion** — Keep [qualification and explicit human approval](gitops/platform/models/README.md#model-lifecycle) before any publication. The owner approves the exact model revision and serving configuration. No test result publishes a model.
-- **Deferred to solution work** — Advanced security evaluation, adversarial tests, Garak, red teaming, judge models, guardrails and the evaluation of enterprise knowledge. [ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) says when one of them becomes a requirement.
+- **Usage dashboards** — Close when a cluster administrator sees all users in the browser and `ai-developer` sees only their own requests. The [records](gitops/platform/components/openshift-ai/README.md#usage-dashboards) are proven through the API.
+- **MCP pages** — Open the catalog, the registry and the servers in Gen AI Studio, and use them with Qwen.
+- **View before the promotion** — Confirm that `ai-developer` finds no MaaS model under **AI asset endpoints**.
+- **Developer access after the promotion** — As `ai-developer`, find Qwen exactly once with its public address, create a Playground in `demo-sandbox`, and see its requests consume the subscription. Red Hat documents that `/v1/responses` is not counted, so check the counters.
+- **MAAS-1** — [Our own route rules](gitops/platform/models/qwen3-8-27b/README.md#limitations) open only the counted endpoint. Compare them with the product at every upgrade. Close when MaaS counts every endpoint or can close them itself.
+- **Further external models** — GPT-6 Luna needs its own qualification before any promotion. Claude and Nemotron come later.
+- **Mandatory tests** — Repeat them on the fresh environment and before the first solution starts.
 
-## Inference optimization
+### RHDP validation
 
-After the first private model runs and has a measured baseline. The planned demonstration compares standard with optimized inference, with GuideLLM for the load and MLflow for the results. Change one setting at a time and keep it only with a measured gain, confirmed compatibility and approval where the architecture changes.
+- **Reproduce both Platform profiles** — Deploy the Foundation on a fresh RHDP environment and accept it on its own, with its functional tests and its [walkthrough](demos/enterprise-ai-platform/README.md#foundation-acceptance). Only then continue with Models-as-a-Service and its [walkthrough](demos/models-as-a-service/README.md#profile-acceptance). Follow the [manual steps](deployment/README.md#where-a-person-steps-in) and record every difference. Close when both profiles pass without an undocumented step.
+- **Manual steps under observation** — The restarts of the OpenTelemetry Operator and of Gen AI Studio, the temporary route for gateway authentication, and Kueue’s 30 minutes for the first start of a model. The [architecture](gitops/platform/ARCHITECTURE.md#readiness-gates) keeps them manual unless the fresh deployment shows a recurring problem.
+- **Lifecycle of the environment** — Verify a stop and restart, and a replacement cluster, with demo logins and retained data. Check whether RHDP also stops and removes our GPU machines before relying on cost savings, and check the regional AWS quota.
+- **Bootstrap** — Repeat its [validation](deployment/bootstrap/README.md) after an overnight stop, on a replacement cluster and with the first Operator upgrade.
 
-- **Kernel tuning** — It is [switched off](gitops/platform/models/qwen3-8-27b/README.md#limitations), because the model could not start with it. Measure the speed first, and try it again when OpenShift AI brings a newer vLLM.
-- **Candidates** — Prefix caching, an FP8 KV cache, speculative decoding with MTP, the context length, GPU memory utilization, and concurrency with batching.
-- **Known risks** — Red Hat’s 3.5 guide does not validate tool calling together with MTP. An earlier project had to align the Mamba cache for prefix caching. Its measurements were single runs, so they only show where to look first.
+### Platform ordering
 
-## Platform ordering
+Keep these open until a clean installation and an upgrade have both been tested. The [readiness gates](gitops/platform/ARCHITECTURE.md#readiness-gates) define the order.
 
-The [Platform architecture](gitops/platform/ARCHITECTURE.md#readiness-gates) defines the protected order. Keep these validation items open until clean installation and upgrade have both been tested on the selected builds.
+- **[Connectivity Link](gitops/platform/components/redhat-connectivity-link/README.md#product-alignment)** — Show that its check completes before Core on a cluster that never had Istio. Confirm that a missing dependency or policy prevents exposure.
+- **[Kueue](gitops/platform/components/redhat-build-of-kueue/README.md#product-alignment)** — Decide what to do if an environment lacks cert-manager.
+- **Leader Worker Set** — [Deferred](gitops/platform/components/openshift-ai/README.md#core-settings). Decide who owns it before a model needs several nodes.
 
-- **[Connectivity Link](gitops/platform/components/redhat-connectivity-link/README.md#product-alignment)** — Show that the Operator check can complete before Core, then verify Kuadrant, TLS and policy enforcement after Core. Confirm a missing dependency or policy prevents exposure. Test invalid credentials and throttling with a restricted model. Record any recovery and recheck enforcement. See [3.6 known issues](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes).
-- **[Kueue](gitops/platform/components/redhat-build-of-kueue/README.md#product-alignment)** — RHDP supplies cert-manager on the reference cluster. Verify its readiness before the external Operator and decide what to do if an environment lacks it. Confirm DSC activation, admission and single queue ownership after Core. Exercise a GPU job within quota and one exceeding quota. See [3.6 workload management](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_workloads_with_kueue).
-- **Leader Worker Set** — [OpenShift AI 3.6 requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-component_requirements_for_openshift_ai_self_managed) list this Operator for llm-d. The [llm-d guide](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-deploying_models_using_distributed_inference) calls it optional and needs it only when one server spans more than 8 accelerators. The owner deferred it in Task 005, because the first model uses one GPU. Decide who owns it before a model needs several nodes.
+## Solutions
 
-## RHDP validation
+None is implemented. Each starts only on a complete and validated Platform.
 
-**Reproduce both Platform profiles** — The owner intends to validate `openshift-ai-foundation` and `models-as-a-service` on a fresh RHDP environment once both are complete here. Deploy the Foundation first and accept it on its own, with its functional tests and its [walkthrough](demos/enterprise-ai-platform/README.md#foundation-acceptance). Only then continue with Models-as-a-Service and its [walkthrough](demos/models-as-a-service/README.md#profile-acceptance). Use the documented commands and the [order of the manual steps](deployment/README.md#where-a-person-steps-in). Record every manual step and difference from this cluster. Close when both profiles pass without an undocumented step.
+### AI Ops
 
-Verify the [reference environment](deployment/environments/rhdp-aws/README.md) on a fresh request, after a stop and restart, and on a replacement cluster. Confirm demo logins and retained data. Check whether RHDP also stops, restarts and removes project GPU instances. Record any separately managed resources before relying on cost savings. The [first review](deployment/environments/rhdp-aws/README.md#observed-state) found no GPU capacity. Check regional AWS quota. Close with a governed request and repeatable demo results.
+[AI Ops](gitops/solutions/ai-ops/README.md) owns the OpenShift Lightspeed lifecycle. Installation has not started.
 
-The [preflight](deployment/environments/rhdp-aws/README.md#preflight) completed on the fresh RHDP cluster on 2026-12-23 with no blocking findings. It blocked bootstrap while ingress recovered from a restart on 2026-12-24, then returned the same result as before. Repeat it on a replacement cluster. [ADR 0019](docs/decisions/0019-lightweight-demo-security.md) accepts the risk of credential interception when the demo API certificate is unverified. The live run reported this as information and passed the server and user guard.
-
-## GitOps bootstrap
-
-[Bootstrap](deployment/bootstrap/README.md) installed OpenShift GitOps on the reference cluster on 2026-12-24. A rerun changed nothing, preflight recognized the installation, and the functional test proved sync, tracking and self-healing. Repeat validation after an overnight stop, on a replacement cluster and with the first Operator upgrade. Remove this item once each step has evidence.
-
-## AI Ops
-
-[ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) gives the solution [AI Ops](gitops/solutions/ai-ops/README.md) the complete OpenShift Lightspeed lifecycle. Installation has not started.
-
-- **Provider installation** — The current cluster was ordered with Lightspeed but arrived without it. Confirm RHDP does not add it later. Close when a replacement ordered without Lightspeed passes preflight.
-- **Ownership check** — Preflight only reports that Lightspeed is installed. Before the first deployment, the takeover check of `deploy.sh` must refuse an installation that AI Ops did not create. Confirm that live.
-- **Product selection** — Lightspeed has no approved version or channel. Propose both with lifecycle evidence before writing manifests.
-- **Model route** — Confirm that Lightspeed works with a model published through MaaS, including authentication, streaming, tool calls and usage attribution. Close with an attributed request and a denied user.
+- **OpenShift Ops Assistant** — The prompt and the Playground settings are [prepared](demos/ai-ops/README.md). Run the scene with Qwen and compare each statement with the cluster.
+- **Supplied installation** — Confirm that a replacement cluster ordered without Lightspeed arrives without it, and that `deploy.sh` refuses an installation that AI Ops did not create.
+- **Product selection** — Propose a version and channel with lifecycle evidence before writing manifests.
+- **Model route** — Confirm that Lightspeed works through MaaS with authentication, streaming, tool calls and usage attribution. Close with an attributed request and a denied user.
 - **Data path** — Lightspeed sends chats and feedback to Red Hat while cluster telemetry is on. Decide whether synthetic prompts are a sufficient control.
-- **OpenShift Ops Assistant** — The prompt and the Playground settings are [prepared](demos/ai-ops/README.md). Run the scene with Qwen and compare each statement with the cluster. Then decide whether saved agents justify an exception for a Developer Preview.
-- **Changes through MCP** — The read-write server [offers only reads](gitops/platform/components/openshift-mcp-servers/README.md#limitations) while destructive tools are off. Decide with the first remediation scene which named tools it may offer.
-- **MCP Gateway** — Red Hat asks for one in front of the OpenShift MCP Server ([MCP-1](gitops/platform/components/openshift-mcp-servers/README.md#limitations)). The owner accepted the exception on 2026-12-26. Review it before a tool may change more, or before another agent uses the servers. Platform would own a gateway with Connectivity Link.
+- **MCP-1** — Red Hat asks for an [MCP Gateway](gitops/platform/components/openshift-mcp-servers/README.md#limitations) in front of the servers. Review the exception before a tool may change more or another agent uses them.
 - **Planned capabilities** — Agentic troubleshooting and human-approved remediation each need an architecture review.
 
-## Demonstration evidence
+### Demonstration evidence
 
-The [modernization walkthrough](demos/README.md) is a presentation plan. Until the demos run, use the synthetic examples for discussion and label estimates as illustrative. The following items track evidence for the demos separately from Platform readiness.
+Until the demos run, use the synthetic examples for discussion and label estimates as illustrative. The two Platform walkthroughs keep their own acceptance tables.
 
-| Area | Open question | Evidence needed to close |
+| Area | Evidence needed to close |
+| --- | --- |
+| [AI Development Platform](demos/enterprise-development/README.md) | Repeat a fixed workload at comparable quality and concurrency. Report latency, tokens, GPU usage, allocation assumptions, cost and unsuccessful attempts. |
+| [Enterprise Data](demos/enterprise-rag/README.md) | Trace citations to the current source, verify denied retrieval and revocation, then compare two settings on the same evaluation set. |
+| [Agentic AI](demos/enterprise-agents/README.md) | Verify runtime support, isolation, separate identities, enforced tool denial, human review and revocation with synthetic inputs. |
+| [AI Ops](demos/ai-ops/README.md) | Trace the evidence used, a refused write, a human decision, the verified result and its rollback. |
+| Shared services | Run RAG independently, add another solution and repeat the original checks. Verify shared Application identities and attributed usage. |
+
+Advanced security evaluation, red teaming, judge models, guardrails and the evaluation of enterprise knowledge are [later solution work](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion).
+
+## Known limitations
+
+Check each one at the next upgrade of its product.
+
+| Limitation | Impact | Closes when |
 | --- | --- | --- |
-| [Enterprise AI Platform](demos/enterprise-ai-platform/README.md#foundation-acceptance) | Is the platform ready for a private model that nobody can use without permission? | Complete all steps with a running GPU. Show the registered artifact, an answer from it in a Playground and the refused requests. |
-| [Models-as-a-Service](demos/models-as-a-service/README.md#profile-acceptance) | Can a candidate be evaluated without exposing it to developers? | Show evaluator access, denied consumer access, blocked promotion on failure, human approval on success, controlled publication, enforced limits, usage by subscription and recovery. |
-| [AI Development Platform](demos/enterprise-development/README.md) | Does tuning improve the cost of an accepted change? | Repeat a fixed workload at comparable quality and concurrency. Report latency, tokens, GPU usage, allocation assumptions, cost and unsuccessful attempts. |
-| [Data](demos/enterprise-rag/README.md) | Does retrieval honor revisions and permissions? | Trace citations to the current source, verify denied retrieval and revocation, then compare two settings on the same evaluation set. |
-| [Agents](demos/enterprise-agents/README.md) | Can an operator reconstruct and constrain a delegated task? | Verify runtime support, isolation, separate identities, enforced tool denial, human review and revocation using synthetic inputs. |
-| [AI Ops](demos/ai-ops/README.md) | Can an assistant speed up an investigation without gaining control? | Trace the evidence used, a refused write, a human decision, the verified result and its rollback. |
-| Shared services | Can a second demo reuse the platform without disrupting the first? | Run RAG independently, add another solution and repeat the original checks. Verify shared Application identities and attributed usage. |
+| **OBS-1** · [Support of OpenTelemetry and Tempo](gitops/platform/components/observability-operators/README.md#support) ended on 2026-12-18 | Exception for synthetic data until 2027-01-24. Nobody has asked Red Hat Support yet. | A supported release is out, Red Hat clarifies it, or the owner reviews it before that date |
+| **ODF-1** · The storage Operator [approves the builds of its dependencies](gitops/platform/components/openshift-data-foundation/README.md#approval-of-dependencies) | They get no approval of their own | The first upgrade installed only reviewed builds, or Red Hat documents it |
+| [Permission for monitoring resources](gitops/platform/components/openshift-ai/README.md#core) is missing in OpenShift AI | We ship our own Roles | A build brings the permission for all five accounts, and our Roles are removed |
+| [Restart of the OpenTelemetry Operator](gitops/platform/components/observability-operators/README.md#operations) after OpenShift AI is installed | One manual step on a new cluster | Red Hat fixes it |
+| `default-monitoring` reports `COOVersionCompatible=False` for a supported build, because OpenShift AI counts the copies in every namespace | A warning only | A release counts correctly |
+| [Eight requests at a time](gitops/platform/components/redhat-connectivity-link/README.md#limitations) for each pod of the MaaS gateway | Further ones get 500. Enough for this demo. | Red Hat Support explains the limit, or a release changes it |
+| Uncounted streaming output, see [decisions](#decisions-required) | Budgets miss the output of such clients | Red Hat answers our report, still to be sent, and such a request counts in full |
+| EvalHub [ends a model request after 300 seconds](gitops/platform/components/evalhub/README.md#architecture) | Limits the length of a benchmark answer | A release makes it configurable |
+| A model [reports Ready while it still loads](gitops/platform/models/qwen3-8-27b/README.md#limitations) | Our check looks at the pod as well | OpenShift AI reports it correctly |
+| OpenShift AI [does not record a llm-d deployment](gitops/platform/components/model-registry/README.md#limitations) in the registry | Labels link the two | It keeps the link itself |
 
-## Future comparison
+GPU-1, GPU-2, OGX-1 and QWEN-1 are documented with their [components](gitops/platform/README.md#components).
 
-**Hybrid infrastructure and provider choice** — Only the initial infrastructure example is described. For now, describe portability as a design goal. A comparison could replay the same synthetic task across approved locations or providers through MaaS. Before introducing a new target or data path, review [ADR 0003](docs/decisions/0003-governed-model-access.md) and obtain [owner approval](PROJECT.md#who-decides) for any architecture or trust change. Close with release evidence and a comparison of data destinations, policy enforcement, quality, latency and cost.
+## Future improvements
+
+- **Upgrades** — Replace our checks between stages with [progressive syncs](deployment/README.md#what-the-scripts-add) once they leave Technology Preview.
+- **Observability Operators** — Consider one component for each. The owner kept them together on 2026-12-24. A fresh environment is the easiest moment, because no ownership has to move.
+- **Database credentials** — The External Secrets Operator could replace their creation. It would be another component.
+- **Hybrid infrastructure and provider choice** — Replay the same synthetic task across approved locations or providers through MaaS, and compare data destinations, policy enforcement, quality, latency and cost. Review [ADR 0003](docs/decisions/0003-governed-model-access.md) and get [approval](PROJECT.md#who-decides) before adding a target or data path. Until then, describe portability as a design goal.
+
+### Inference optimization
+
+Compare standard with optimized inference after the qualification, with GuideLLM for the load and MLflow for the results. Change one setting at a time. Keep it only with a measured gain, confirmed compatibility, and approval where the architecture changes.
+
+- **Kernel tuning** — [Switched off](gitops/platform/models/qwen3-8-27b/README.md#limitations), because the model could not start with it. Try it again with a newer vLLM.
+- **Candidates** — Prefix caching, an FP8 KV cache, speculative decoding with MTP, the context length, GPU memory utilization, and concurrency with batching.
+- **Known risks** — Red Hat’s 3.5 guide does not validate tool calling together with MTP. An earlier project had to align the Mamba cache for prefix caching, and its measurements were single runs.

@@ -79,9 +79,9 @@ An interrupted deployment continues with the same command. On a rebuilt cluster 
 
 ## Product alignment
 
-**OpenShift 5.0 and OpenShift AI 3.6** · Documentation reviewed 2026-12-23 · [Release and evidence status](../../README.md#review-status)
+**OpenShift 5.0 and OpenShift AI 3.6** · Documentation reviewed 2026-12-23
 
-Use separate administrator and developer personas. Route dashboard setting changes through Core. [platform-access ownership](../../ARCHITECTURE.md#mandatory-components) · [ADR 0012](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md)
+Use separate administrator and developer personas. Route dashboard setting changes through Core. [platform-access ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0012](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md)
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |

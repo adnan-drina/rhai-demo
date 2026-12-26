@@ -65,9 +65,9 @@ For removal, pause first, then delete the MachineSets that carry the label `app.
 
 ## Product alignment
 
-**OpenShift 5.0** · Documentation reviewed 2026-12-23 · [Release and evidence status](../../README.md#review-status)
+**OpenShift 5.0** · Documentation reviewed 2026-12-23
 
-GPU capacity is mandatory. AWS is the initial example. Platform manages model hardware profiles under [inference services](../hardware-profiles/README.md). [platform-gpu-workers ownership](../../ARCHITECTURE.md#mandatory-components) · [ADR 0002](../../../../docs/decisions/0002-mandatory-gpu-infrastructure.md)
+GPU capacity is mandatory. AWS is the initial example. Platform manages model hardware profiles under [inference services](../hardware-profiles/README.md). [platform-gpu-workers ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0002](../../../../docs/decisions/0002-mandatory-gpu-infrastructure.md)
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |

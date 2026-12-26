@@ -22,6 +22,7 @@ Use the matching skill, even if your tool does not list it: [module boundaries](
 - Work autonomously within the approved architecture. Only the human project owner [approves changes](PROJECT.md#who-decides) to scope, ownership, dependencies between solutions, technology, platform components, product versions, trust boundaries or governance. This includes indirect changes, exceptions, Technology Previews, new root entries and new agent instructions anywhere.
 - Without approval for that exact change, stop the affected work **before editing**. Present the decision ID, options, impacts and your recommendation, and continue unrelated work. Never approve your own proposal, assume approval from another agent or bypass a check.
 - Run `python3 .agents/tools/check-governance.py` before work. It compares the protected files with the baseline that the owner accepted. Report unexplained changes or a missing baseline. Never accept the baseline, install exceptions or disable the hook for the owner.
+- Before enabling, disabling or introducing a product capability, consult the [capability decisions](gitops/platform/ARCHITECTURE.md#product-capabilities) in the Platform architecture. Preserve approved adoption decisions and obtain owner approval for changes. During product upgrades, identify new capabilities, maturity changes, changed defaults, deprecations and opportunities to retire custom implementations.
 - Preserve concurrent edits. If someone changed a relevant decision, reassess and raise the conflict.
 
 ## How we build

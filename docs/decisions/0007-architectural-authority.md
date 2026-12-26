@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner as part of the founding baseline recorded on 2026-12-23.
 
-**Last amended** — 2026-12-24. The owner approved living ADRs and a separate directory for retired records.
+**Last amended** — 2026-12-26. The owner clarified that adopting a product capability, changing such a decision and using a preview need owner approval. On 2026-12-24 the owner approved living ADRs and a separate directory for retired records.
 
 ## Context
 
@@ -11,6 +11,8 @@ Multiple agents can implement work concurrently. A local shortcut can quietly ch
 ## Decision
 
 The project owner alone approves changes to architecture, scope, module ownership, cross-module dependencies, platform components, technology choices and governance. Agents may propose changes and carry out approved work. For any of these decisions they must obtain explicit, specific approval before editing files or implementing the change.
+
+This includes adopting a new product capability, changing an accepted [capability decision](0011-red-hat-product-alignment-and-lifecycle-management.md) and every exception for a preview feature. Routine implementation of already approved capabilities remains autonomous within its agreed scope.
 
 An active architecture decision record (ADR) describes the current approved decision on one subject. Active records live directly in `docs/decisions/`, retired ones in `docs/decisions/retired/`. A number never changes, and a path changes only on retirement. The [project index](../../PROJECT.md#current-decisions) is the only index. It lists every active and retired record once, every withdrawn number and the next available one.
 

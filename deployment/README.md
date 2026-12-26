@@ -89,7 +89,7 @@ This ends after stage 07, before the first model. Start the [GPU](#pause-and-res
 
 ### Where a person steps in
 
-The result is what the [Foundation delivers](../gitops/platform/README.md#what-the-foundation-delivers). A new cluster needs these steps on the way, in this order. Each needs approval. Rerun `apply` after each stop.
+The result is what the [Foundation delivers](../gitops/platform/README.md#the-foundation-in-detail). A new cluster needs these steps on the way, in this order. Each needs approval. Rerun `apply` after each stop.
 
 | When | What to do |
 | --- | --- |
@@ -211,7 +211,7 @@ A failure needs a person. Something that is still starting, or that cannot be re
 
 Functional tests show a user outcome, so they write to the cluster. They run only with `test` or `apply --test`, and `test <target>` first checks that everything is ready. Use them after the first deployment and after an upgrade.
 
-**A missing or skipped test is never a pass.** The [Platform architecture](../gitops/platform/ARCHITECTURE.md#deployment-stages) names the mandatory tests of each profile. A test ends with `completed`. One that ends earlier counts as pending. The command ends with a list of the tests that passed, failed or did not complete, and of the components without one. It does not know which tests are mandatory, so whoever accepts a profile compares the two lists. If no test covers a target, the command fails. No result is stored.
+**A missing or skipped test is never a pass.** The [Platform architecture](../gitops/platform/ARCHITECTURE.md#acceptance) names the mandatory tests of each profile. A test ends with `completed`. One that ends earlier counts as pending. The command ends with a list of the tests that passed, failed or did not complete, and of the components without one. It does not know which tests are mandatory, so whoever accepts a profile compares the two lists. If no test covers a target, the command fails. No result is stored.
 
 | Test | Writes | Cleanup |
 | --- | --- | --- |

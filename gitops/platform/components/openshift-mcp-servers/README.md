@@ -83,9 +83,9 @@ The test uses a forwarded port, which passes the network policies. Check those o
 
 ## Product alignment
 
-**OpenShift AI 3.6, MCP server for Red Hat OpenShift 1.1** · Documentation reviewed 2026-12-26 · [Release and evidence status](../../README.md#review-status)
+**OpenShift AI 3.6, MCP server for Red Hat OpenShift 1.1** · Documentation reviewed 2026-12-26
 
-[platform-mcp-servers ownership](../../ARCHITECTURE.md#mandatory-components) · [ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md)
+[platform-mcp-servers ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md)
 
 | Setting | Red Hat source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |

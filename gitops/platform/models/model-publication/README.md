@@ -2,7 +2,7 @@
 
 Decides which private models people reach through Models-as-a-Service (MaaS), who may call them and how much they may use. It deploys no model.
 
-> **Status, 2026-12-26** — Deployed on the reference cluster on 2026-12-26 in [stage 11](../../ARCHITECTURE.md#deployment-stages), at commit `d997623`. Corrections after an architecture review followed on the same day: exact paths in the route, narrower rights for Argo CD and stricter checks. The functional test passed with them at `cdaf2d3`. Access is restricted to evaluators and the automated checks. Developers get access only after the owner [approves the promotion](../README.md#model-lifecycle).
+> **Status, 2026-12-26** — Deployed on the reference cluster on 2026-12-26 in [stage 11](../../ARCHITECTURE.md#deployment-stages), at commit `d997623`. Corrections after an architecture review followed on the same day: exact paths in the route, narrower rights for Argo CD and stricter checks. The functional test passed with them at `cdaf2d3`. The owner accepted the restricted stage on that day. Access is restricted to evaluators and the automated checks. Developers get access only after the owner [approves the promotion](../README.md#model-lifecycle).
 
 ## Architecture
 
@@ -145,9 +145,9 @@ Both moves were tested live on 2026-12-26, with `c112f27` back and `198acb2` for
 
 ## Product alignment
 
-**OpenShift AI 3.6** · Documentation reviewed 2026-12-25 · [Release and evidence status](../../README.md#review-status)
+**OpenShift AI 3.6** · Documentation reviewed 2026-12-25
 
-[platform-model-publication ownership](../../ARCHITECTURE.md#mandatory-components) · [ADR 0003](../../../../docs/decisions/0003-governed-model-access.md)
+[platform-model-publication ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0003](../../../../docs/decisions/0003-governed-model-access.md)
 
 | Setting | Red Hat source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |

@@ -66,9 +66,9 @@ Removal needs owner approval. First turn monitoring off in Core and confirm that
 
 ## Product alignment
 
-**OpenShift 5.0 and OpenShift AI 3.6** · Documentation reviewed 2026-12-24 · [Release and evidence status](../../README.md#review-status)
+**OpenShift 5.0 and OpenShift AI 3.6** · Documentation reviewed 2026-12-24
 
-Track the lifecycle of these Operators independently of the OpenShift AI Operator. [platform-observability-operators ownership](../../ARCHITECTURE.md#mandatory-components) · [ADR 0008](../../../../docs/decisions/0008-kustomize-first-gitops.md)
+Track the lifecycle of these Operators independently of the OpenShift AI Operator. [platform-observability-operators ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0008](../../../../docs/decisions/0008-kustomize-first-gitops.md)
 
 ### Support
 

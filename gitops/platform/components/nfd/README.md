@@ -43,9 +43,9 @@ An interrupted deployment continues with the same command. Nothing here stores d
 
 ## Product alignment
 
-**OpenShift 5.0** · Documentation reviewed 2026-12-23 · [Release and evidence status](../../README.md#review-status)
+**OpenShift 5.0** · Documentation reviewed 2026-12-23
 
-The Operator and the discovery instance serve different purposes. Both are needed to obtain hardware labels. [platform-node-feature-discovery ownership](../../ARCHITECTURE.md#mandatory-components) · [ADR 0012](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md)
+The Operator and the discovery instance serve different purposes. Both are needed to obtain hardware labels. [platform-node-feature-discovery ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0012](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md)
 
 **Target** — [versions.yaml](../../../../versions.yaml) selects 5.0 on `stable`. Git pins `nfd.5.0.0-202612201555`, with manual approval of each build. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists full support until 2027-11-30.
 

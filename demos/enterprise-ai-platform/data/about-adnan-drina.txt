@@ -1,0 +1,41 @@
+Adnan Drina
+Principal Solution Architect • AI, Application Development & Developer Experience
+Netherlands • LinkedIn: linkedin.com/in/adnandrina • GitHub: github.com/adnan-drina
+
+Profile
+Principal Solution Architect at Red Hat with a focus on application development, artificial intelligence, and
+developer experience. Known for turning ideas into practical software architectures that help organizations adopt
+open, scalable AI/ML platforms and modern cloud-native development workflows.
+
+Experience
+Red Hat — Principal / Specialist Solution Architect, Technical Lead for AI & Developer Experience (Netherlands)
+Lead technical conversations around AI adoption, application platforms, and developer productivity. Support
+customers with solution architecture for OpenShift, cloud-native application development, platform modernization,
+and scalable AI/ML enablement.
+
+Core expertise
+• AI and ML platform adoption
+• Application development strategy and solution architecture
+• Developer experience (DevX) and workflow modernization
+• OpenShift and Kubernetes platforms
+• Cloud-native architectures and GitOps
+• Quarkus, Argo CD, Tekton, and container platform tooling
+
+Selected public speaking & community activity
+• Speaker, HOPE Amsterdam 2025 — Principal Solution Architect at Red Hat specializing in Application
+  Development and AI.
+• Speaker, Red Hat Summit: Connect Utrecht 2024 and 2025 — sessions on AI/ML adoption and application
+  platform topics.
+• Contributor to public GitHub repositories covering OpenShift, Argo CD, Quarkus demos, GitOps, and platform
+  automation.
+• Featured in NLJUG academy content powered by Red Hat.
+
+Education
+University of Sarajevo
+
+Selected open-source projects
+Public repositories include quarkus-demo-app, quarkus-demo-app-gitops, argo-cli-install, quay-install-cli, and
+infrastructure/setup repositories related to OpenShift and platform engineering.
+
+This CV was compiled from publicly visible information on LinkedIn search results, public speaker pages, Red Hat event listings,
+and GitHub. Private contact details and undisclosed employment dates were intentionally omitted.

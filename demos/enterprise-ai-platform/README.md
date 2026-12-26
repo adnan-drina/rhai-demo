@@ -126,7 +126,7 @@ Use Qwen as the team that provides it. A Playground is a chat page of [Gen AI St
 
    > Who is Adnan Drina?
 
-   **This is a hallucination example.** Qwen invented a football career and gave no sources. The GIF preserves the full reply from this run. Ask which claims the audience could verify. In the later [Enterprise RAG demo](../enterprise-rag/README.md), repeat the question with authorized private data and compare each claim with the retrieved evidence. If the documents do not identify the person, the model should say so.
+   **This is a hallucination example.** Qwen invented a football career and gave no sources. The GIF preserves the full reply from this run. Ask which claims the audience could verify. [Ground the answer in a document](#ground-the-answer-in-a-document) asks the same question again with trusted information.
 
 4. **Change one thing** — For a repeatable comparison, start a new chat with the fictional example below. Then repeat it in a fresh chat with the system instruction “Answer with the JSON body only.” Compare the responses.
 
@@ -146,6 +146,42 @@ Use Qwen as the team that provides it. A Playground is a chat page of [Gen AI St
 **Say this too** — A completed request demonstrates inference. Check factual claims independently. Qualification and approval follow in [Models-as-a-Service](../models-as-a-service/README.md#step-4--review-the-decision-to-approve-and-publish-qwen). The Playground database and tracing are Technology Previews.
 
 **Clean up** — Leave an existing Playground in place. If you created one for this session, get owner approval before choosing **Delete playground**. This removes its server, database and volume for everyone in the project.
+
+### Ground the answer in a document
+
+Same model, same question, one trusted file. [Inline RAG](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configure_playground_rag) comes with every Playground and needs no setup. The file, its search index and the model stay on the cluster. This scene needs a running Qwen and has not been shown yet.
+
+1. Open the [prepared PDF](data/about-adnan-drina.pdf), a CV of one page that the audience can read first. Its owner provided it for this demonstration. Use no document about a person without their approval.
+2. In the Playground of step 7, start a new chat. In the settings open **RAG**, which the guide of Red Hat calls **Knowledge**. Choose **Upload files** and upload the PDF with the suggested settings. Wait for **Source uploaded**.
+3. On the tab **Prompt**, set this instruction:
+
+   > Always search the uploaded documents before you answer. Use only what they say. If they do not answer the question, say so.
+
+4. Ask again:
+
+   > Who is Adnan Drina?
+
+5. Ask for a single fact, and then for something that the CV leaves out:
+
+   > Where did Adnan Drina study?
+
+   > When did Adnan Drina join Red Hat?
+
+6. Under each answer, open the search results and compare them with the PDF.
+
+**What you should see** — The football career is gone. The first answer names the role at Red Hat, the second the University of Sarajevo, and each statement is in the file. For the last question Qwen says that the documents do not tell. If it invents a date, or answers without a search, say so: retrieval supplies evidence and does not force a model to use it.
+
+| | Without the document | With the document |
+| --- | --- | --- |
+| Source | What the model remembers | A file that somebody approved |
+| Who is Adnan Drina? | An invented career | The role at Red Hat and the fields of work |
+| A question without an answer | Often another invention | “The documents do not say” |
+
+**Where this ends** — One file in one Playground, for everyone who may edit the project. Who may see which document, changing sources, citations and measured quality are the subject of [Enterprise RAG](../enterprise-rag/README.md).
+
+**Clean up** — Remove the file under **Uploaded files** and clear the instruction, so that the next session starts without them.
+
+**Still to capture** — One GIF with both answers, after the first live run.
 
 ## Foundation acceptance
 
@@ -255,7 +291,11 @@ unset TOKEN
 These scenes are optional and no part of the acceptance. Show one only when its service is available.
 
 - **Saved prompt** — In the Playground of step 7, save the system instruction on the **Prompt** tab, change it and save a second version. Find both under **Gen AI studio → Prompts**. MLflow keeps them after the Playground is deleted. This is a Technology Preview.
-- **MCP servers** — Open **AI hub → MCP servers** for Red Hat’s catalog. With [stage 14](../../gitops/platform/components/openshift-mcp-servers/README.md), the **MCP** tab of **AI asset endpoints** lists the servers of the selected project. `ai-admin` finds two in **Private models**, and `ai-developer` finds one in **Demo sandbox**. The catalog, the registry and this discovery are Technology Previews. [AI Ops](../ai-ops/README.md) uses the tools.
+- **Ask about a file** — Attach a document to a message and ask for a summary. The Playground [reads its text](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) and sends all of it with the question, while **RAG** sends only the passages that match. The [text version](data/about-adnan-drina.txt) of the same document shows the difference. This is a Technology Preview.
+- **Images** — Not possible with Qwen yet. The Playground offers them only for a model with the tag **Vision**, and nobody has [tested images with ours](../../gitops/platform/components/openshift-ai/README.md#gen-ai-studio).
+- **Choose by capability** — In **AI hub → Models → Catalog**, filter by capability and open the entry of Qwen to see its tool calling settings. Compare them with the arguments of [our deployment](../../gitops/platform/models/qwen3-8-27b/instance/model.yaml). Under **Deployments**, Qwen carries the tag **Tool calling**. These are Technology Previews.
+- **Look into the deployment wizard** — As `ai-admin`, start **Deploy model** in **Demo sandbox**. Show the topology choices for llm-d and the YAML that the wizard would create, then cancel. Our models come from Git. These are Technology Previews.
+- **MCP servers** — Open **AI hub → MCP servers** for Red Hat’s catalog. With [stage 14](../../gitops/platform/components/openshift-mcp-servers/README.md), the **MCP** tab of **AI asset endpoints** lists the servers of the selected project. `ai-admin` finds two in **Private models**, and `ai-developer` finds none in **Demo sandbox**, because only administrators register a server that takes a token. The catalog, the registry and this discovery are Technology Previews. [AI Ops](../ai-ops/README.md) uses the tools.
 - **Workbench** — Start a small workbench on a volume and reopen a saved notebook after restarting it.
 - **Pipelines** — With a pipeline server and a writable bucket, follow a successful run from its definition to the output artifact.
 - **Training jobs** — When Trainer and JobSet are available, inspect an entry with its runtime, resources, status and logs. Leave new GPU work for an approved run.

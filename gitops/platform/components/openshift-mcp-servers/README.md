@@ -11,9 +11,9 @@ Gives assistants tools to inspect the cluster through the Model Context Protocol
 | Purpose | Inspection and troubleshooting | Authorized changes |
 | Resource | [openshift-mcp](instance/openshift-mcp.yaml) | [openshift-mcp-readwrite](instance/openshift-mcp-readwrite.yaml) |
 | Acts as | Its own [service account](instance/inspector.yaml) | The caller, whose OpenShift token it hands on |
-| May | List and read what the Role `rhai-demo-model-inspector` names | What OpenShift allows the caller |
+| May | List and read what the Roles `rhai-demo-model-inspector` name, one in each project | What OpenShift allows the caller |
 | Tools | [Five](instance/openshift-mcp-config.yaml), for resources, pods and events | [All of the core toolset](instance/openshift-mcp-readwrite-config.yaml) that destroy nothing. The only write left is `pods_run`, which starts a pod. |
-| Secrets | Refused by the server, and not in its Role | Refused by the server, whoever asks |
+| Secrets | Refused by the server, and not in its Roles | Refused by the server, whoever asks |
 | Without a token | Answers, so the network decides who reaches it | 401 |
 | Reached from | Playgrounds in `private-models`, which only administrators can open | Playgrounds in `private-models` and `demo-sandbox` |
 | Registered in | `private-models` | `private-models` and `demo-sandbox` |
@@ -24,7 +24,7 @@ Gives assistants tools to inspect the cluster through the Model Context Protocol
 
 1. **Network** — Its policy admits the operator that checks it, Gen AI Studio, which lists its tools, and Playground pods in `private-models`. Developers cannot create a pod there.
 2. **Registry** — MLflow keeps one registry for each project and asks for permission. Gen AI Studio finds a server only in a project that the signed-in user can read, and this one is registered in `private-models` alone.
-3. **Role** — Even a caller who got through would read models, their access and events in three projects, and nothing else in the cluster.
+3. **Roles** — Even a caller who got through would read models, their access and events in three projects, and nothing else in the cluster.
 
 **How the read-write server stays harmless** — Its account has no permission. It refuses a request without a token and never replaces a token by its own identity. The API of the cluster checks each token and applies the permissions of its owner.
 
@@ -77,7 +77,7 @@ The test uses a forwarded port, which passes the network policies. Check those o
 
 **Stop a server** — Set `runtime.replicas` to 0 in Git. Argo CD [never prunes](../../../../deployment/README.md), so removing a file stops nothing.
 
-**Remove the component** — Not tested yet. Remove it from Git with approval, delete the registry entries, then the two `MCPServer` resources and the RoleBindings `openshift-mcp` in `private-models`, `models-as-a-service` and `external-models`. The namespace has to be deleted on purpose.
+**Remove the component** — Not tested yet. Remove it from Git with approval, delete the registry entries, then the two `MCPServer` resources and the Roles and RoleBindings `rhai-demo-model-inspector` in `private-models`, `models-as-a-service` and `external-models`. The namespace has to be deleted on purpose.
 
 ## Product alignment
 

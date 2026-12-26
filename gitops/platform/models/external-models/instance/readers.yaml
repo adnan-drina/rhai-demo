@@ -15,13 +15,29 @@ subjects:
 ---
 # The inspection server of platform-mcp-servers reads the models as well.
 apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: rhai-demo-model-inspector
+  namespace: external-models
+rules:
+  - apiGroups: [""]
+    resources: [events]
+    verbs: [get, list]
+  - apiGroups: [inference.opendatahub.io]
+    resources: [externalmodels, externalproviders]
+    verbs: [get, list]
+  - apiGroups: [maas.opendatahub.io]
+    resources: [maasmodelrefs]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: openshift-mcp
+  name: rhai-demo-model-inspector
   namespace: external-models
 roleRef:
   apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
+  kind: Role
   name: rhai-demo-model-inspector
 subjects:
   - kind: ServiceAccount

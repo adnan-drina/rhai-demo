@@ -1,5 +1,5 @@
-# What OpenShift-MCP may read, in the three projects of the model service only. No Secret, no ConfigMap, no log, nothing across the cluster.
-# external-models grants the same Role in its own component.
+# What OpenShift-MCP may read: the private models, and who may use which model. No Secret, no ConfigMap, no log, nothing across the cluster.
+# external-models grants its part in its own component.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -7,37 +7,29 @@ metadata:
   namespace: mcp-servers
 ---
 apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+kind: Role
 metadata:
   name: rhai-demo-model-inspector
+  namespace: private-models
 rules:
   - apiGroups: [""]
     resources: [pods, events]
     verbs: [get, list]
-  - apiGroups: [apps]
-    resources: [deployments]
-    verbs: [get, list]
   - apiGroups: [serving.kserve.io]
     resources: [llminferenceservices]
     verbs: [get, list]
-  - apiGroups: [inference.opendatahub.io]
-    resources: [externalmodels, externalproviders]
-    verbs: [get, list]
   - apiGroups: [maas.opendatahub.io]
-    resources: [maasmodelrefs, maasauthpolicies, maassubscriptions]
-    verbs: [get, list]
-  - apiGroups: [kuadrant.io]
-    resources: [authpolicies, tokenratelimitpolicies]
+    resources: [maasmodelrefs]
     verbs: [get, list]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: openshift-mcp
+  name: rhai-demo-model-inspector
   namespace: private-models
 roleRef:
   apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
+  kind: Role
   name: rhai-demo-model-inspector
 subjects:
   - kind: ServiceAccount
@@ -45,13 +37,23 @@ subjects:
     namespace: mcp-servers
 ---
 apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: rhai-demo-model-inspector
+  namespace: models-as-a-service
+rules:
+  - apiGroups: [maas.opendatahub.io]
+    resources: [maasauthpolicies, maassubscriptions]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: openshift-mcp
+  name: rhai-demo-model-inspector
   namespace: models-as-a-service
 roleRef:
   apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
+  kind: Role
   name: rhai-demo-model-inspector
 subjects:
   - kind: ServiceAccount

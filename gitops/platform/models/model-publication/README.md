@@ -2,7 +2,7 @@
 
 Decides which private models people reach through Models-as-a-Service (MaaS), who may call them and how much they may use. It deploys no model.
 
-> **Status, 2026-12-26** — Deployed on the reference cluster on 2026-12-26 in [stage 11](../../ARCHITECTURE.md#deployment-stages), at commit `d997623`. The functional test passed at `198acb2`. Corrections after an architecture review are prepared in Git and wait for the approval of the owner: exact paths in the route, narrower rights for Argo CD and stricter checks. Access is restricted to evaluators and the automated checks. Developers get access only after the owner [approves the promotion](../README.md#model-lifecycle).
+> **Status, 2026-12-26** — Deployed on the reference cluster on 2026-12-26 in [stage 11](../../ARCHITECTURE.md#deployment-stages), at commit `d997623`. Corrections after an architecture review followed on the same day: exact paths in the route, narrower rights for Argo CD and stricter checks. The functional test passed with them at `cdaf2d3`. Access is restricted to evaluators and the automated checks. Developers get access only after the owner [approves the promotion](../README.md#model-lifecycle).
 
 ## Architecture
 
@@ -154,10 +154,11 @@ Both moves were tested live on 2026-12-26, with `c112f27` back and `198acb2` for
 | Access | [Authorization policies](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_authorization_policies) | One policy per audience and model | Live, 2026-12-26. The check account gets an answer. An account outside the audience gets 403 and does not see the model. | Aligned |
 | Budgets | [Subscriptions](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_subscriptions_dashboard) | Set in Git instead of the dashboard, because the project [declares](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md) its configuration | Live, 2026-12-26. Both are active. The [test of MaaS](../../components/models-as-a-service/README.md#product-alignment) proves the limit. | Aligned |
 | Calls | [API calls to models](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-make_api_calls_to_maas_models) and [API keys](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys) | The tests use temporary keys of 10 minutes and revoke them | Live, 2026-12-26, through the public address | Aligned |
-| Endpoints | [Usage reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference) | Limits count on `/v1/chat/completions` only. [MAAS-1](../qwen3-8-27b/README.md#limitations) closes the rest. | Live, 2026-12-26 at `198acb2`. Seven other endpoints cannot be reached, each under three addresses. The narrower rules for reading wait for their deployment. | Deviation |
+| Endpoints | [Usage reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference) | Limits count on `/v1/chat/completions` only. [MAAS-1](../qwen3-8-27b/README.md#limitations) closes the rest. | Live, 2026-12-26 at `cdaf2d3`. Seven other endpoints cannot be reached, each under three addresses. The health of the model can be read, its metrics cannot. | Deviation |
 
 ## Limitations
 
 - The gateway remembers a key and a subscription for up to a minute. A revoked key or a removed member can work that long.
 - An API key keeps the groups that its owner had when it was created. Revoke the key when someone leaves a group.
 - Red Hat calculates limits after each answer. One long answer can therefore exceed the budget, and the next request is refused.
+- One kind of streaming request [counts only its input](../../components/models-as-a-service/README.md#limitations).

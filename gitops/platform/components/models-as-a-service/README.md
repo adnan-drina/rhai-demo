@@ -87,6 +87,7 @@ Argo CD never prunes the namespace or the database. Removal needs owner approval
 
 ## Limitations
 
+- **Output that is not counted** — If a client streams with the option `continuous_usage_stats`, OpenShift AI 3.6 counts only its input. It takes the first usage report of the answer, which comes before any output. Measured on 2026-12-26: a streamed answer with 59 input and 304 output tokens counted as 59. The same request without that option counted in full, with and without `include_usage`. The input always counts, so the limit still works, but such a client gets its output for free. Red Hat’s documentation does not mention it. GuideLLM sets the option, so the usage of the benchmarks shows their input only. See the [open decision](../../../../BACKLOG.md#task-006-models-as-a-service).
 - One instance without replication, like every database of this demo.
 - `sslmode=require` encrypts but does not check who answers. The network policy limits who can connect.
 - The counters name no user. Calls and refusals name the subscription and the route, and only tokens also name the model. The [backlog](../../../../BACKLOG.md#task-006-models-as-a-service) holds the open question of a usage page.

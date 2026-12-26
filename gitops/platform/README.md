@@ -35,7 +35,7 @@ The [walkthrough](../../demos/enterprise-ai-platform/README.md) shows it, and it
 
 See the [protected inventory, ownership and dependency graph](ARCHITECTURE.md) for the architecture referenced by [ADR 0012](../../docs/decisions/0012-modular-component-and-deployment-contract.md). [ADR 0013](../../docs/decisions/0013-protected-platform-architecture.md) records the separation of architecture and operational evidence.
 
-**Design status** — Use [versions.yaml](../../versions.yaml) for approved product targets and channels. All 17 components of `openshift-ai-foundation` are implemented and have a guide. Of `models-as-a-service`, [`platform-maas`](components/models-as-a-service/README.md) has started and the rest is [planned](#models-as-a-service-planned). The table describes the evidence to collect. Routine updates here cannot change a dependency, owner or gate.
+**Design status** — Use [versions.yaml](../../versions.yaml) for approved product targets and channels. All 17 components of `openshift-ai-foundation` are implemented and have a guide. Of `models-as-a-service`, [`platform-maas`](components/models-as-a-service/README.md) and [`platform-model-publication`](models/model-publication/README.md) are deployed, and [what is still open](#models-as-a-service-planned) follows below. The table describes the evidence to collect. Routine updates here cannot change a dependency, owner or gate.
 
 ## Before the first Application
 
@@ -60,8 +60,9 @@ State of the reference cluster on 2026-12-26:
 | Follow-up after the acceptance | [Database restores and a pipeline with the sandbox bucket](../../BACKLOG.md#component-deployment), and the same deployment on a [fresh environment](../../BACKLOG.md#rhdp-validation) |
 | Deployed and accepted by the owner on 2026-12-25 | Stage 09 at commit `68fe640`, with the [MaaS gateway](components/redhat-connectivity-link/README.md#architecture) and the [MaaS database](components/models-as-a-service/README.md) |
 | Deployed and accepted by the owner on 2026-12-25 | [Stage 10](components/openshift-ai/README.md#models-as-a-service) at commit `48776b1`, which turns on Models-as-a-Service without giving anyone access |
-| Deployed, verified and accepted by the owner on 2026-12-26 | Stage 11 with the [restricted publication](models/model-publication/README.md) of Qwen through MaaS, deployed at commit `d997623`. The way back is [tested](models/model-publication/README.md#recovery-and-removal). Corrections after an architecture review are prepared in Git and not deployed. |
-| Planned | [Qualification](models/qwen3-8-27b/README.md#qualification), approval of the promotion and access for developers |
+| Deployed, verified and accepted by the owner on 2026-12-26 | Stage 11 with the [restricted publication](models/model-publication/README.md) of Qwen through MaaS, deployed at commit `d997623`. The way back is [tested](models/model-publication/README.md#recovery-and-removal). The approved corrections after an architecture review run since `cdaf2d3`. Both functional tests pass with them. |
+| Measured on 2026-12-26 | [Speed, coding and cost of Qwen](models/qwen3-8-27b/README.md#qualification) |
+| Open | Approval of the promotion, access for developers, and the [usage view](../../BACKLOG.md#task-006-models-as-a-service) |
 
 A read-only [environment review](../../deployment/environments/rhdp-aws/README.md#observed-state) on 2026-12-23 recorded the starting point. **Pending** means evidence is incomplete. **—** means deviations have yet to be assessed. The [Platform architecture](ARCHITECTURE.md#readiness-gates) settles the order. The [installation and upgrade checks](../../BACKLOG.md#platform-ordering) remain open.
 

@@ -32,14 +32,29 @@ The deployment [links the model](../../../../deployment/lib/platform/models.sh) 
 
 ## Qualification
 
-**Intended use** — AI-assisted software development. Is Qwen capable, responsive and economical enough to serve as our coding assistant? No evaluation has run yet. Task 006 runs all of them through restricted MaaS access, as an authorized evaluator.
+**Intended use** — AI-assisted software development. Is Qwen capable, responsive and economical enough to serve as our coding assistant? All runs went through restricted MaaS access, as an authorized evaluator, on 2026-12-26 at serving revision `cdaf2d3`. The reports are in the MLflow experiments of `model-evaluation`.
 
 | Question | Evidence | Status |
 | --- | --- | --- |
-| Is it fast enough? | The three [performance runs](../../components/evalhub/README.md#architecture): time to first token, latency between tokens, throughput, request latency at P95, success rate, and the use of the GPU and its memory | Pending |
-| Does its code work? | 50 problems of LiveCodeBench v6 from **Coding v1**, `pass@1`. The threshold of 0.30 is a first reference, not the criterion for promotion. | Pending |
-| What does it cost? | Estimated GPU cost per million generated tokens | Pending |
-| Is access under control? | The [mandatory tests](../../ARCHITECTURE.md#deployment-stages) of Models-as-a-Service | Pending |
+| Is it fast enough? | The three [performance runs](../../components/evalhub/README.md#architecture): time to first token, latency between tokens, throughput, request latency at P95, success rate, and the use of the GPU and its memory | Measured, see below |
+| Does its code work? | 50 problems of LiveCodeBench v6 from **Coding v1**, `pass@1`. The threshold of 0.30 is a first reference, not the criterion for promotion. | 0.42 on 2026-12-26, a lower bound, see below |
+| What does it cost? | Estimated GPU cost per million generated tokens | Estimated, see below |
+| Is access under control? | The [mandatory tests](../../ARCHITECTURE.md#deployment-stages) of Models-as-a-Service | Passed live on 2026-12-26 at `cdaf2d3`. One [gap in the token count](../../components/models-as-a-service/README.md#limitations) needs a decision. |
+
+| 2,000 tokens in, 256 out | 1 at a time | 8 at a time | 16 at a time |
+| --- | --- | --- | --- |
+| Successful requests | 23 of 23 | 217 of 217 | 118 of 128 |
+| Generated tokens per second | 50 | 311 | 627 |
+| Request latency, mean and P95 | 5.3 s, 5.3 s | 6.6 s, 6.7 s | 6.6 s, 6.8 s |
+| Time to first token, mean and P95 | 0.06 s, 0.08 s | 1.0 s, 2.4 s | 0.4 s, 0.7 s |
+| Time between tokens, mean and P95 | 20 ms, 24 ms | 22 ms, 24 ms | 24 ms, 24 ms |
+| GPU use and memory | 100%, 88 GiB | 100%, 89 GiB | 100%, 89 GiB |
+| GPU cost per million generated tokens | $18.51 | $3.00 | $1.49 |
+
+- **Reading the numbers** — The times to and between tokens come from vLLM and leave out the way through the gateway. The first token took longer with eight requests than with 16. The cause was not examined. The gateway refused the ten failed requests, not the model: it takes [eight at a time for each pod](../../components/redhat-connectivity-link/README.md#limitations). Each column is one run.
+- **Coding** — Qwen solved 21 of 50 problems, 0.42 with a 95% interval from 0.28 to 0.56. The benchmark revision is `e227073`. vLLM counted about 81 answers, because the benchmark asks once more when an answer is empty. About 56 of them stopped at our limit of 11,000 tokens, many while Qwen was still reasoning, and a problem without an answer counts as unsolved. A much higher limit would exceed the [300 seconds of EvalHub](../../components/evalhub/README.md#architecture). The score therefore shows what Qwen reaches within this limit, not its best.
+- **Reasoning effort** — The benchmark uses the default of the model, which is the highest effort. A request can ask for less with `chat_template_kwargs: {"reasoning_effort": "low"}` or `medium`. In a [first look](../../../../BACKLOG.md#task-006-models-as-a-service) that took about a tenth of the tokens.
+- **Cost** — An estimate from $3.36 an hour for the GPU machine and the measured tokens. It holds only while the GPU is busy. An idle GPU costs the same.
 
 - **Scope** — Use the benchmark for the [MaaS coding assessment](../../../../demos/models-as-a-service/README.md#step-3--evaluate-coding-capabilities). The team will review a practical code change in [Enterprise AI Development](../../../../demos/enterprise-development/README.md). Human approval of the model is still required.
 - **Baseline** — The runs measure the deployment as it is, including the disabled [kernel tuning](#limitations). Tuning and other quantizations follow later as [optimization](../../../../BACKLOG.md#inference-optimization).
@@ -101,22 +116,22 @@ Removal needs owner approval. Delete the Application and the model, then keep th
 | Setting | Source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
 | Artifact | [Red Hat catalog](https://catalog.redhat.com/) | `rhai/modelcar-redhatai-qwen3-8-27b-nvfp4`, published 2026-10-08 under Apache 2.0. Needs OpenShift AI 3.5 or later and vLLM 0.24 or later. | Live, 2026-12-25. The cluster pulled the pinned digest, and the registry entry names it. The catalog entry is part of the [walkthrough](../../../../demos/enterprise-ai-platform/README.md#step-4--follow-one-model-through-ai-hub). | Aligned |
-| Hardware | Red Hat’s model card | **Deviation QWEN-1.** Validated on A100, H100, H200 and MI300X, not on the RTX PRO 6000. | Live, 2026-12-25. The functional test passes on this GPU. Speed and quality are not measured. | Deviation |
+| Hardware | Red Hat’s model card | **Deviation QWEN-1.** Validated on A100, H100, H200 and MI300X, not on the RTX PRO 6000. | Live, 2026-12-25. The functional test passes on this GPU. Speed and coding quality were [measured](#qualification) on 2026-12-26. | Deviation |
 | Serving | [Distributed inference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-deploying_models_using_distributed_inference) | The supported runtime without a custom image. | Live, 2026-12-25. The log names vLLM 0.31.0, above the minimum. | Aligned |
 | AI asset endpoint | [Playground setup](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-set_up_a_playground) asks for a model that is available as an AI asset endpoint and describes only the option in the deployment wizard. | The label `opendatahub.io/genai-asset`, which the wizard sets, as the [source for 3.6](https://github.com/red-hat-data-services/odh-dashboard/tree/rhoai-3.6/packages/gen-ai) shows. | Live, 2026-12-25. Adding the label did not restart the pod, `ai-admin` found the model and used it in a Playground, and `ai-developer` does not see its project. | Pending |
 | Start | [vLLM arguments](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/reference-vllm_serve_help) and [their use with llm-d](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-vllm_configuration) | `--no-enable-flashinfer-autotune`, because the default tuning outlasts the startup probe. | Live, 2026-12-25. The model starts within the default probe. | Aligned |
 
 ## Limitations
 
-- **MAAS-1, accepted in principle, final approval pending** — In stage 11 three rules of our own replace those of OpenShift AI in the route of the model. It affects `models-as-a-service` only.
+- **MAAS-1, approved by the owner on 2026-12-26** — In stage 11 three rules of our own replace those of OpenShift AI in the route of the model. It affects `models-as-a-service` only.
   - **Why** — Red Hat documents which endpoints it [does not count](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference), but no setting that closes them. The API of `LLMInferenceService` has a field for own rules, which we use. Red Hat’s guides do not describe it.
   - **What stays open** — `POST` to `/v1/chat/completions`, and `GET` for the health, which GuideLLM reads before a benchmark. The two base addresses also answer with the health. They must stay, because OpenShift AI [publishes the shortest path](https://github.com/red-hat-data-services/kserve/tree/rhoai-3.6/pkg/controller) of the route as the address of the model.
   - **On an upgrade** — A new release can change its own rules, and ours do not follow. Compare them, then run the functional tests of this component and of [model publication](../model-publication/README.md#verify).
   - **Way back and end** — Remove `route` from [gateway.yaml](overlays/maas/gateway.yaml) to return to the rules of the product, but only without consumers, because that opens the uncounted endpoints. Remove it for good once MaaS counts every endpoint or can close them itself.
-- **QWEN-1, approved by the owner on 2026-12-24 in Task 005** — The GPU is not on Red Hat’s validated list for this model. It affects the Foundation profile. Speed and quality may differ, and support may ask for a validated GPU. Task 006 measures both. Review it when the model card adds this GPU, or if the model fails.
+- **QWEN-1, approved by the owner on 2026-12-24 in Task 005** — The GPU is not on Red Hat’s validated list for this model. It affects the Foundation profile. Speed and quality may differ, and support may ask for a validated GPU. The [qualification](#qualification) measured both here. Review it when the model card adds this GPU, or if the model fails.
 - The context is limited to 65,536 tokens, a cautious start. The model supports more. The baseline uses requests of about 2,300 tokens, so it says nothing about longer contexts.
 - The cache and memory settings from the earlier project were left out. Each one returns only if a measurement shows a need.
-- **No kernel tuning, approved by the owner on 2026-12-25** — By default vLLM first tunes its FP4 kernels. On this GPU that outlasted the startup probe of ten minutes, and the log reported failed GPU memory allocations. vLLM saves the result only at the end, so every restart began again. Without tuning vLLM chooses kernels by fixed rules, which its source says may be significantly slower. Task 006 measures the speed. Check again when OpenShift AI brings a newer vLLM.
+- **No kernel tuning, approved by the owner on 2026-12-25** — By default vLLM first tunes its FP4 kernels. On this GPU that outlasted the startup probe of ten minutes, and the log reported failed GPU memory allocations. vLLM saves the result only at the end, so every restart began again. Without tuning vLLM chooses kernels by fixed rules, which its source says may be significantly slower. The [qualification](#qualification) measured the speed without it. Check again when OpenShift AI brings a newer vLLM.
 - Registry labels link the model for people. OpenShift AI does not yet enforce the link for llm-d.
 - The check of the GPU quota follows the owners from the model to its pods and from each Kueue workload to the pods that it stands for. No Red Hat page was found for the second link. The [source of Kueue 0.19](https://github.com/kubernetes-sigs/kueue/blob/v0.19.0/pkg/controller/jobs/pod/pod_controller.go), on which Red Hat build of Kueue 1.5 is based, sets it. Confirmed on the cluster on 2026-12-25.
 - The list of who may call the model includes every account with a role in this project. If OpenShift AI gives one of its own accounts such a role, the check names it as a failure, and the owner decides whether it is expected. On 2026-12-25 it had not.

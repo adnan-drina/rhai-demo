@@ -2,7 +2,7 @@
 
 EvalHub runs benchmarks and standard evaluations as jobs and records the results in MLflow.
 
-> **Status, 2026-12-25** — Deployed on the reference cluster. EvalHub is ready with its tools and collections and prepared the evaluation project. No benchmark has run yet.
+> **Status, 2026-12-26** — Deployed on the reference cluster. EvalHub is ready with its tools and collections and prepared the evaluation project. On 2026-12-26 the [benchmarks of Qwen](../../models/qwen3-8-27b/README.md#qualification) ran, and their results and reports reached MLflow.
 
 ## Architecture
 
@@ -37,7 +37,7 @@ The definitions match the published API of EvalHub 3.6. In the dashboard, choose
 
 **Limits found on 2026-12-26** — Three limits outside the model shape the definitions:
 
-- **Eight requests for each gateway pod** — OpenShift AI 3.6 sets this limit itself, and further requests get 500. See the [limitations of the gateway](../redhat-connectivity-link/README.md#limitations). Two pods therefore serve 16 at most, which is the load of the throughput run.
+- **Eight requests for each gateway pod** — OpenShift AI 3.6 sets this limit itself, and further requests get 500. See the [limitations of the gateway](../redhat-connectivity-link/README.md#limitations). Two pods therefore serve 16 at most, which is the load of the throughput run. Expect some of its requests to fail.
 - **60 silent seconds on the public address** — The load balancer of AWS then cuts the connection, while the model keeps working on the lost answer. Streamed answers are not affected. LightEval does not stream, so the coding run uses the address of the same gateway inside the cluster, with the same key and limits.
 - **Five minutes for each answer** — The proxy has no setting for it in 3.6. The coding run therefore ends each answer at 11,000 tokens, thinking included. A problem that needs more counts as unsolved, so the score is a lower bound.
 
@@ -65,7 +65,7 @@ Review the plan, then deploy. [Deployment](../../../../deployment/README.md#depl
 ./deployment/deploy.sh validate --component platform-evaluation
 ```
 
-The [shared validation](../../../../deployment/README.md#validate) checks the database and EvalHub. A [step of its own](../../../../deployment/lib/platform/services.sh) adds what the status of EvalHub does not say: whether each selected tool and collection is active and whether the evaluation project is prepared. It runs no evaluation. The first complete run belongs to Task 006.
+The [shared validation](../../../../deployment/README.md#validate) checks the database and EvalHub. A [step of its own](../../../../deployment/lib/platform/services.sh) adds what the status of EvalHub does not say: whether each selected tool and collection is active and whether the evaluation project is prepared. It runs no evaluation. For that, use [`qualify`](../../../../deployment/README.md#qualify-a-model).
 
 The deployment also [creates the database credentials](../../../../deployment/lib/platform/services.sh) once, because Git holds no credentials.
 
@@ -90,7 +90,7 @@ An interrupted deployment continues with the same command. Without its database 
 | Service | [TrustyAI Operator, 3.6](https://github.com/red-hat-data-services/trustyai-service-operator/tree/rhoai-3.6) | `trustyai.opendatahub.io/v1` with PostgreSQL and separate projects in [evalhub.yaml](instance/evalhub.yaml). | Live, 2026-12-25. The service is ready with its database. | Aligned |
 | Jobs | [EvalHub API, 3.6](https://github.com/red-hat-data-services/eval-hub/blob/rhoai-3.6/docs/openapi.yaml) | The label `evalhub.trustyai.opendatahub.io/tenant` prepares a project. Each request names it in the `X-Tenant` header. | Run a benchmark as `ai-developer` and see a refusal in another project. | Pending |
 | Gallery | [Collections gallery](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_evaluate_using_collections_gallery_ui) | It shows collections with a `curation_order` above zero, as the [dashboard source](https://github.com/red-hat-data-services/odh-dashboard/blob/rhoai-3.6/packages/eval-hub/frontend/src/app/components/BenchmarkSuitesGallery.tsx) of 3.6 confirms. The field description of the resource says that zero disables curation. | Live, 2026-12-25 at `ed28a3b`. EvalHub reported seven active collections. The [Gallery in Chrome](../../../../demos/enterprise-ai-platform/README.md#step-5--show-what-supports-inference) displayed the three curated ones and opened LiveCodeBench v6. | Aligned |
-| Tracking | [MLflow](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-install_and_configure_mlflow) | Results go to the workspace of the evaluation project. | Find a run with its metrics. | Pending |
+| Tracking | [MLflow](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-install_and_configure_mlflow) | Results go to the workspace of the evaluation project. | Live, 2026-12-26. The runs of the qualification have their metrics, report files and the tags of model, serving and benchmark revision. | Aligned |
 
 ## Limitations
 
@@ -99,5 +99,6 @@ An interrupted deployment continues with the same command. Without its database 
 - The benchmark `ifeval` [cannot load its dataset in 3.6](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes), so `instruction-following-v1` fails and `standard-llm-evals-v1` ends partially failed. We need neither to qualify a coding model.
 - **What Coding v1 can show** — Red Hat’s definition calls its threshold of 0.30 a diagnostic target and no qualification for deployment. The problems come from programming contests, and the model may have seen some of them in training. The score says little about repairing an application. 50 problems give a rough first figure.
 - LiveCodeBench runs the code that the model wrote, inside the container of the job. A solution that needs too much memory counts as failed.
+- MLflow shows a second entry above each run that carries its name and stays **Running**. EvalHub does not close it. The entry below it holds the results.
 - Some tools use community images that OpenShift AI selects. Review them before evaluating anything confidential.
 - The connection to the database is not encrypted. It uses a password and a network policy that admits only EvalHub.

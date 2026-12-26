@@ -6,5 +6,6 @@ resources:
   - database.yaml
   - evalhub.yaml
   - evaluator-role.yaml
+  - evaluator-service-account.yaml
   - evaluators.yaml
   - namespace.yaml

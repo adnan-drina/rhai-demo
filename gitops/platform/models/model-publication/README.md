@@ -11,8 +11,8 @@ Argo CD owns four resources in [instance/](instance/):
 | Resource | What it says |
 | --- | --- |
 | [MaaSModelRef](instance/qwen3-8-27b.yaml) `qwen3-8-27b` | Qwen is available through MaaS. This grants nobody access. |
-| [MaaSAuthPolicy](instance/restricted-access.yaml) `qwen3-8-27b-restricted` | `rhods-admins` and the account `model-checks` may call Qwen |
-| [MaaSSubscription](instance/evaluators-subscription.yaml) `evaluators` | 1,000,000 tokens a minute for `rhods-admins`, more than one GPU delivers, so no limit distorts a benchmark |
+| [MaaSAuthPolicy](instance/restricted-access.yaml) `qwen3-8-27b-restricted` | `rhods-admins` and the accounts `model-evaluator` and `model-checks` may call Qwen |
+| [MaaSSubscription](instance/evaluators-subscription.yaml) `evaluators` | 1,000,000 tokens a minute for `rhods-admins` and the account of the [automated qualification](../../components/evalhub/README.md#architecture), more than one GPU delivers, so no limit distorts a benchmark |
 | [MaaSSubscription](instance/platform-checks-subscription.yaml) `platform-checks` | 3,000 tokens a minute for `model-checks`, so a test can reach the limit with one request |
 
 A caller needs both: a policy that allows the model and a subscription with a budget for it. Without them the gateway [refuses every request](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_authorization_policies). OpenShift AI turns these resources into the policies that Connectivity Link enforces.
@@ -59,6 +59,7 @@ The [functional test](../../../../deployment/tests/functional/platform-model-pub
 
 ## Operations
 
+- **Qualify the model** — Run [`deploy.sh qualify`](../../../../deployment/README.md#qualify-a-model), which needs no key from a person.
 - **Use it as an evaluator** — Sign in as `ai-admin`, open **Gen AI studio → API keys** and create a key for the subscription **Evaluators** with a short expiry.
 - **Change a limit or an audience** — Change it in Git. Argo CD reverts a change of these four resources in the dashboard. More people or another model need the approval of the owner.
 - **Add a model** — Give it a `MaaSModelRef`, a restricted policy and a budget here, then follow the [model lifecycle](../README.md#model-lifecycle).

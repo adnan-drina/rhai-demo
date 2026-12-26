@@ -20,6 +20,7 @@ These change the cluster
   bootstrap                     Install OpenShift GitOps
   apply <target>                Deploy every stage up to the target, one after the other, and show whether it is ready
   test <target>                 Run the functional tests. They write test data and remove it.
+  qualify [<benchmark>...]      Measure the restricted model: latency, concurrency, throughput, coding. Results go to MLflow.
   gpu pause                     Stop the private models and remove the GPU machine
   gpu resume --zone <zone> --accept-cost
                                 Start one GPU machine, which AWS bills until you pause it
@@ -70,7 +71,7 @@ command=${1:-help}
 shift $(($# > 0 ? 1 : 0))
 case "$command" in
     help | -h | --help) help; exit 0 ;;
-    status | gpu | preflight | bootstrap) run "$command" "$@" ;;
+    status | gpu | preflight | bootstrap | qualify) run "$command" "$@" ;;
     plan | apply | validate | test) ;;
     *) refuse "Unknown command: $command." ;;
 esac

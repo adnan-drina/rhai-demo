@@ -1,4 +1,4 @@
-# Who may call the candidate: evaluators and the automated checks. A caller also needs a subscription.
+# Who may call the candidate: evaluators, the account of the automated qualification and the automated checks. A caller also needs a subscription.
 # Developers get a policy and a subscription of their own, in a separate change after the owner approves the promotion.
 apiVersion: maas.opendatahub.io/v1alpha1
 kind: MaaSAuthPolicy
@@ -17,4 +17,5 @@ spec:
     groups:
       - name: rhods-admins
     users:
+      - system:serviceaccount:model-evaluation:model-evaluator
       - system:serviceaccount:private-models:model-checks

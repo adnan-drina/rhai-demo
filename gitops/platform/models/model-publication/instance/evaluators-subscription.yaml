@@ -6,13 +6,15 @@ metadata:
   namespace: models-as-a-service
   annotations:
     openshift.io/display-name: Evaluators
-    openshift.io/description: Qualification of candidate models by administrators.
+    openshift.io/description: Qualification of candidate models by administrators and the automated runs.
     argocd.argoproj.io/sync-wave: "1"
 spec:
   priority: 10
   owner:
     groups:
       - name: rhods-admins
+    users:
+      - system:serviceaccount:model-evaluation:model-evaluator
   modelRefs:
     - name: qwen3-8-27b
       namespace: private-models

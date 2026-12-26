@@ -19,6 +19,7 @@ Argo CD and Kustomize do the deployment itself. The Platform and every solution 
 | `bootstrap` | Installs OpenShift GitOps | Yes |
 | `apply <target>` | Deploys every stage up to the target, configures it and shows whether it is ready | Yes |
 | `test <target>` | Runs the functional tests | Yes, [test data](#test) |
+| `qualify [<benchmark>...]` | Measures the [restricted model](#qualify-a-model) and records the results in MLflow | Yes, evaluation jobs and temporary credentials |
 | `gpu status` | Shows whether GPU capacity is running | No |
 | `gpu pause`, `gpu resume` | Stops or starts GPU capacity | Yes |
 
@@ -193,6 +194,20 @@ Functional tests show a user outcome, so they write to the cluster. They run onl
 | `platform-observability` | One synthetic trace without content | Expires with the retention |
 | `platform-mlflow` | One experiment in the project `model-evaluation` | Deleted at the end. MLflow keeps a deleted experiment until garbage collection. |
 | `platform-model-qwen3-8-27b` | Nothing. It requests two tokens and sends three short synthetic prompts, which needs a running GPU. | The tokens expire after 10 minutes |
+
+## Qualify a model
+
+```bash
+./deployment/deploy.sh qualify
+```
+
+This runs the four [benchmarks](../gitops/platform/components/evalhub/README.md#architecture) one after the other through Models-as-a-Service. Name one or more to run only those, for example `qualify latency`. It needs a running GPU and stage 11, and can take more than an hour. Keep the terminal open.
+
+- **No key to handle** — The service account `model-evaluator` gets a key of the subscription `evaluators` for at most four hours. The command hands it to EvalHub as the Secret `model-access`, checks one real answer first, and never shows it.
+- **Cleanup** — At the end, after a failure and after Ctrl+C, it cancels the open run, revokes the key and removes the Secret. If the computer stops, the key ends by itself and the next `qualify` removes the rest.
+- **Limits** — It does not start while another evaluation is running, and leaves a Secret `model-access` that someone else created alone.
+
+It measures and records. A person decides about the [promotion](../gitops/platform/models/README.md#model-lifecycle).
 
 ## Pause and resume the GPU
 

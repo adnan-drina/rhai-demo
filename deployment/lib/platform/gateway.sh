@@ -71,13 +71,13 @@ validate_platform_inference_services() {
     finish
 }
 
-# ---- Calls through Models-as-a-Service, for functional tests. They use the public address, as every client does. ----
+# ---- Calls through Models-as-a-Service, for functional tests and the qualification. They use the public address, as every client does. ----
 MAAS_GATEWAY=maas-default-gateway MAAS_NS=models-as-a-service CHECKS=platform-checks
 # model_gateway: the gateway that Qwen uses now, or nothing if the model does not exist.
 model_gateway() { read_resource LLMInferenceService.v1alpha2.serving.kserve.io qwen3-8-27b private-models | jq -r '.spec.router.gateway.refs[0].name // ""'; }
-# account_token <service account>: write the header with its token to a protected file, not to a command line.
+# account_token <service account> [<project>]: write the header with its token to a protected file, not to a command line.
 account_token() {
-    { printf 'Authorization: Bearer '; oc --request-timeout=15s create token "$1" -n private-models --duration=10m; } >"$work/$1" 2>"$work/error" ||
+    { printf 'Authorization: Bearer '; oc --request-timeout=15s create token "$1" -n "${2:-private-models}" --duration=10m; } >"$work/$1" 2>"$work/error" ||
         stop FAIL "No token for $1" "Check permissions, then rerun."
 }
 # open_maas: find the public address, which OpenShift assigned. It is private, so no message contains it.
@@ -92,10 +92,11 @@ call_maas() {
     [[ -z $header ]] || args=(--header "@$header")
     curl --silent --max-time "${CALL_SECONDS:-30}" --output "$work/answer" --write-out '%{http_code}' ${args[@]+"${args[@]}"} "$@" "https://$maas$path"
 }
-# request_key <subscription>: ask for an API key of the check account and print the status code. The key ends after 10 minutes, and MaaS removes it.
+# request_key <subscription> [<service account> <name> <duration> <ephemeral>]: ask for an API key and print the status code. Needs account_token.
+# By default a key of the check account that ends after 10 minutes. MaaS removes ephemeral keys itself, but they last an hour at most.
 request_key() {
-    call_maas /maas-api/v1/api-keys "$work/model-checks" --request POST --header "Content-Type: application/json" \
-        --data '{"name": "functional-test", "subscription": "'"$1"'", "expiresIn": "10m", "ephemeral": true}'
+    call_maas /maas-api/v1/api-keys "$work/${2:-model-checks}" --request POST --header "Content-Type: application/json" \
+        --data '{"name": "'"${3:-functional-test}"'", "subscription": "'"$1"'", "expiresIn": "'"${4:-10m}"'", "ephemeral": '"${5:-true}"'}'
 }
 # create_key <name>: write the header with a new key to the protected file $work/<name> and set $key_id. Needs account_token model-checks.
 create_key() {
@@ -105,9 +106,9 @@ create_key() {
         stop FAIL "The check account got no API key (status $code)" "Inspect: oc get maassubscriptions,maasauthpolicies -n $MAAS_NS"
     rm -f "$work/answer"
 }
-# revoke_key <ID>
+# revoke_key <ID> [<service account>]
 revoke_key() {
     local code
-    code=$(call_maas "/maas-api/v1/api-keys/$1" "$work/model-checks" --request DELETE) || code=none
-    [[ $code == 200 ]] || stop FAIL "The API key could not be revoked (status $code)" "It ends by itself after 10 minutes. Inspect: oc logs deployment/maas-api -n redhat-ai-gateway-infra"
+    code=$(call_maas "/maas-api/v1/api-keys/$1" "$work/${2:-model-checks}" --request DELETE) || code=none
+    [[ $code == 200 ]] || stop FAIL "The API key could not be revoked (status $code)" "It ends by itself when its time is over. Inspect: oc logs deployment/maas-api -n redhat-ai-gateway-infra"
 }

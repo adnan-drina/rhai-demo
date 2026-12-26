@@ -9,7 +9,7 @@ data:
     stateless = true
     list_output = "yaml"
 
-    # Hides every tool that deletes, replaces, scales or runs a command in a container.
+    # Hides every tool that can change something. Version 1.1.0 then offers only reads.
     disable_destructive = true
     toolsets = ["core"]
 

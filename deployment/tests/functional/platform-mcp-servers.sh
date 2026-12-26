@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Functional test of platform-mcp-servers. Run it with: ./deployment/deploy.sh test --component platform-mcp-servers
 # Prove what each server offers and refuses: its tools, reads within the permissions, Secrets, other projects, and callers without a valid token.
-# Side effects: requests one token that expires after 10 minutes, for an account without permissions. The only write is one that the cluster must refuse.
+# Side effects: requests one token that expires after 10 minutes, for an account without permissions. Changes nothing.
 #   Reaches the servers through a forwarded port, so it does not test their network policies.
 test_platform_mcp_servers() {
     # ask <header file or ""> <method> <parameters as JSON>: print the status code and leave the message in $work/answer.
@@ -43,14 +43,12 @@ test_platform_mcp_servers() {
     report PASS "OpenShift-MCP-ReadWrite refuses a caller without a token and one with an invalid token"
     { printf 'Authorization: Bearer '; oc whoami --show-token; } >"$work/admin"
     found=$(tools "$work/admin") || stop FAIL "OpenShift-MCP-ReadWrite does not list its tools" "Inspect: oc logs deployment/openshift-mcp-readwrite -n mcp-servers"
-    ! grep -qE 'delete|exec|scale|create_or_update' <<<"$found" || stop FAIL "OpenShift-MCP-ReadWrite offers a destructive tool: $found" "Compare openshift-mcp-readwrite-config.yaml."
+    jq -e 'all(.result.tools[]; .annotations.readOnlyHint == true)' "$work/answer" >/dev/null || stop FAIL "OpenShift-MCP-ReadWrite offers a tool that changes something: $found" "Compare openshift-mcp-readwrite-config.yaml."
     [[ $(call "$work/admin" resources_list "$models") == allowed ]] || stop FAIL "OpenShift-MCP-ReadWrite does not answer an administrator" "Inspect: oc logs deployment/openshift-mcp-readwrite -n mcp-servers"
     [[ $(call "$work/admin" resources_list "$secrets") == refused ]] || stop FAIL "OpenShift-MCP-ReadWrite read Secrets for an administrator" "Compare openshift-mcp-readwrite-config.yaml."
-    report PASS "It answers an administrator, but reads no Secret and offers no destructive tool"
+    report PASS "It answers an administrator, but reads no Secret and offers no tool that changes something"
     account_token default
     [[ $(call "$work/default" resources_list "$models") == refused ]] || stop FAIL "OpenShift-MCP-ReadWrite reads models for an account without permission" "Compare the permissions of its service account, which should have none."
-    [[ $(call "$work/default" pods_run '{"namespace": "private-models", "image": "registry.invalid/none", "name": "must-be-refused"}') == refused ]] ||
-        stop FAIL "OpenShift-MCP-ReadWrite created a pod for an account without permission" "Delete the pod must-be-refused in private-models, then compare the configuration."
-    report PASS "An account without permission can neither read nor create anything through it"
+    report PASS "An account without permission can read nothing through it"
     completed
 }

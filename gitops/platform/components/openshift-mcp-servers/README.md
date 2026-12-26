@@ -12,7 +12,7 @@ Gives assistants tools to inspect the cluster through the Model Context Protocol
 | Resource | [openshift-mcp](instance/openshift-mcp.yaml) | [openshift-mcp-readwrite](instance/openshift-mcp-readwrite.yaml) |
 | Acts as | Its own [service account](instance/inspector.yaml) | The caller, whose OpenShift token it hands on |
 | May | List and read what the Roles `rhai-demo-model-inspector` name, one in each project | What OpenShift allows the caller |
-| Tools | [Five](instance/openshift-mcp-config.yaml), for resources, pods and events | [All of the core toolset](instance/openshift-mcp-readwrite-config.yaml) that destroy nothing. The only write left is `pods_run`, which starts a pod. |
+| Tools | [Five](instance/openshift-mcp-config.yaml), for resources, pods and events | [The core toolset](instance/openshift-mcp-readwrite-config.yaml) without destructive tools. In version 1.1.0 that leaves [13 tools, all for reading](#limitations). |
 | Secrets | Refused by the server, and not in its Roles | Refused by the server, whoever asks |
 | Without a token | Answers, so the network decides who reaches it | 401 |
 | Reached from | Playgrounds in `private-models`, which only administrators can open | Playgrounds in `private-models` and `demo-sandbox` |
@@ -56,7 +56,7 @@ It is the first component of [stage 14](../../ARCHITECTURE.md#deployment-stages)
 
 The [step](../../../../deployment/lib/platform/mcp.sh) adds whether each registry entry still leads to our server. `Verified` with the reason `AuthSkipped` is normal for the read-write server, because the operator has no token.
 
-The [functional test](../../../../deployment/tests/functional/platform-mcp-servers.sh) shows the tools, a permitted read, the refusal of Secrets and other projects, and the refusal of a missing token, an invalid token and an account without permission. Its only write must be refused.
+The [functional test](../../../../deployment/tests/functional/platform-mcp-servers.sh) shows the tools, a permitted read, the refusal of Secrets and other projects, and the refusal of a missing token, an invalid token and an account without permission.
 
 ```bash
 ./deployment/deploy.sh test --component platform-mcp-servers
@@ -96,5 +96,5 @@ The test uses a forwarded port, which passes the network policies. Check those o
 
 - **MCP-1 · No MCP Gateway** — Red Hat’s procedure names a ready [MCP Gateway](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers) as a prerequisite for this one server, and the [release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) ask for guardrails on it, so that tool calls are filtered. The dashboard blocks the deployment without it. A declared `MCPServer` works without a gateway, but departs from that guidance. *Risk* — Nothing filters what a tool returns before a model reads it. *Mitigation* — No destructive tools, no Secrets, narrow permissions, internal addresses only and no connection to an external model. *Approval* — The owner accepted this on 2026-12-26 for the demo. *Remove when* a gateway is approved, or Red Hat drops the requirement.
 - **Plain HTTP inside the cluster** — The servers speak HTTP on port 8080, as the catalog entry sets them up. The token for the read-write server therefore crosses the internal network unencrypted. Accepted under the [demo security posture](../../../../docs/decisions/0019-lightweight-demo-security.md) for restricted demo accounts. Never use the token of a cluster administrator.
-- **Few writes** — With destructive tools off, the read-write server can change almost nothing. Red Hat marks updating and scaling as destructive too. That is the approved start.
+- **MCP-2 · The read-write server changes nothing yet** — With destructive tools off, version 1.1.0 offers no write at all, as observed on 2026-12-26. It marks creating, updating, scaling and running a pod as destructive too. The server is therefore useful today for reading with the caller’s own permissions. A change needs a short list of named tools instead of `disable_destructive`, which the owner has to approve.
 - **Only the first address counts** — Gen AI Studio uses the first endpoint of an entry.

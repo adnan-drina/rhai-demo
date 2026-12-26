@@ -17,8 +17,8 @@ registry() {
     [[ -z ${4:-} ]] || args+=(--data "$4")
     call_service redhat-ods-applications mlflow "/mlflow/api/3.0/mlflow/mcp-servers/$3" "$work/registry" "${args[@]}" || echo none
 }
-# registered <server> <project>: absent, current or different.
-registered() {
+# mcp_entry_state <server> <project>: absent, current or different.
+mcp_entry_state() {
     local code
     code=$(registry "$2" GET "io.github.openshift/$1")
     case "$code" in
@@ -37,7 +37,7 @@ configure_platform_mcp_servers() {
     fi
     open_registry
     while read -r server project; do
-        state=$(registered "$server" "$project") || stop FAIL "The registry of $project could not be read" "Inspect: oc logs deployment/mlflow -c mlflow -n redhat-ods-applications"
+        state=$(mcp_entry_state "$server" "$project") || stop FAIL "The registry of $project could not be read" "Inspect: oc logs deployment/mlflow -c mlflow -n redhat-ods-applications"
         # Validation then reports it as pending, so a person reviews it.
         if [[ $state != absent ]]; then report INFO "$server is registered in $project and stays unchanged"; continue; fi
         details=$(desired platform-mcp-servers | jq -c --arg server "$server" --arg version "$MCP_VERSION" 'select(.kind == "MCPServer" and .metadata.name == $server) | .metadata.annotations
@@ -56,7 +56,7 @@ configure_platform_mcp_servers() {
 validate_platform_mcp_servers() {
     open_registry
     while read -r server project; do
-        state=$(registered "$server" "$project") || state=unreadable
+        state=$(mcp_entry_state "$server" "$project") || state=unreadable
         if [[ $state == current ]]; then report PASS "$server is registered in $project"; else
             report PENDING "The entry of $server in $project is $state" "Compare it under AI hub, MCP servers. Do not enter a token there before it leads to $(mcp_url "$server")."; fi
     done < <(mcp_entries)

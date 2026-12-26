@@ -59,7 +59,7 @@ Ask OpenShift Lightspeed about the test workload as an authorized operator. Comp
 
 ## Step 3 — Check tool permissions
 
-Use the [OpenShift-MCP-ReadWrite](../../gitops/platform/components/openshift-mcp-servers/README.md) server, which acts with the token of each user, to inspect the workload. Test a harmless, disallowed write against the disposable target. Compare the tools offered through the proposed MCP Gateway to both identities. Test withdrawal of one permission when authorized.
+Use the [OpenShift-MCP-ReadWrite](../../gitops/platform/components/openshift-mcp-servers/README.md) server, which acts with the token of each user, to inspect the workload. It [offers no change yet](../../gitops/platform/components/openshift-mcp-servers/README.md#limitations). Test a harmless, disallowed write against the disposable target. Compare the tools offered through the proposed MCP Gateway to both identities. Test withdrawal of one permission when authorized.
 
 **What you should see** — The permitted read succeeds, the write is refused and each call is attributed to its user. Withdrawing one permission leaves unrelated access intact. Stop on any unexpected write.
 

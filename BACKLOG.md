@@ -113,6 +113,7 @@ The [preflight](deployment/environments/rhdp-aws/README.md#preflight) completed 
 - **Model route** — Confirm that Lightspeed works with a model published through MaaS, including authentication, streaming, tool calls and usage attribution. Close with an attributed request and a denied user.
 - **Data path** — Lightspeed sends chats and feedback to Red Hat while cluster telemetry is on. Decide whether synthetic prompts are a sufficient control.
 - **OpenShift Ops Assistant** — The prompt and the Playground settings are [prepared](demos/ai-ops/README.md). Run the scene with Qwen and compare each statement with the cluster. Then decide whether saved agents justify an exception for a Developer Preview.
+- **Changes through MCP** — The read-write server [offers only reads](gitops/platform/components/openshift-mcp-servers/README.md#limitations) while destructive tools are off. Decide with the first remediation scene which named tools it may offer.
 - **MCP Gateway** — Red Hat asks for one in front of the OpenShift MCP Server ([MCP-1](gitops/platform/components/openshift-mcp-servers/README.md#limitations)). The owner accepted the exception on 2026-12-26. Review it before a tool may change more, or before another agent uses the servers. Platform would own a gateway with Connectivity Link.
 - **Planned capabilities** — Agentic troubleshooting and human-approved remediation each need an architecture review.
 

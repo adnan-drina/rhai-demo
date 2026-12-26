@@ -62,7 +62,11 @@ spec:
         podSelector:
           matchLabels:
             app: ogx
-    # Only the API of the cluster
+    # Only the API of the cluster and its DNS. The operator adds port 53, but the DNS pods of OpenShift listen on 5353.
     egressPorts:
       - port: 6443
+        protocol: TCP
+      - port: 5353
+        protocol: UDP
+      - port: 5353
         protocol: TCP

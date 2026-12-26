@@ -14,7 +14,7 @@ Follow one Qwen deployment from private inference to a shared service. First dec
 
 ## Before you begin
 
-- **Today** you can show steps 1–5 and 9 up to the promotion, and step 8 with a running Qwen. The [readiness table](#profile-acceptance) says what each step needs. Follow the [deployment guide](../../deployment/README.md) for setup and recovery.
+- **Today** you can show steps 1–5, 8 and 9 up to the promotion. Steps 1, 5 and 8 need a running Qwen. The [readiness table](#profile-acceptance) says what each step needs. Follow the [deployment guide](../../deployment/README.md) for setup and recovery.
 - **For the full session**, use separate browser sessions for `ai-admin` and `ai-developer`. The administrator acts as evaluator under the restricted policy. Only administrators can [start evaluations](../../gitops/platform/components/evalhub/README.md#architecture) in `model-evaluation`. Bring a denied request from outside the approved audience.
 - **Prepare the evidence** from the [model lifecycle](../../gitops/platform/models/README.md#model-lifecycle). Use the existing runs, decision and bounded quota test for the same candidate. Agree on the evaluation budget in advance. A presentation needs no new load test, gateway change or access grant.
 - **Keep the session private.** Use only approved synthetic prompts and public benchmark problems. Qwen processes them on the cluster. Tracing can retain prompts and answers in MLflow. Keep keys, addresses, raw traces and private data off screen. Send live requests only with approval.
@@ -167,15 +167,15 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 
 **Gateway transition, 2026-12-26 (CET)** — During the rollback at `c112f27`, Qwen was ready on the Foundation gateway while the MaaS model reference and both subscriptions reported **Failed**. The rollout team reported restored Foundation access, an empty HTTP 404 through MaaS and no model restart. After Qwen returned to MaaS at `198acb2`, the model reference was **Ready**, both subscriptions were **Active** and the gateway and model token policies reported `Enforced=True`. The GIFs in steps 1 and 5 show the restricted candidate before and after that check.
 
-**Readiness, 2026-12-26** — *Now* means that the step works with the GPU paused.
+**Readiness, 2026-12-26** — *Now* means that the step works with the GPU paused. [Without a running Qwen](../../gitops/platform/models/model-publication/README.md#limitations) the governance pages show failed subscriptions, so resume it before you present steps 1 and 5.
 
 | Step | Can be shown | Evidence still needed | One live visual |
 | --- | --- | --- | --- |
-| 1 | Now. Ready status needs Qwen. | Developer view and real-user access checks. Keep the results for service accounts separate. | [Captured as ai-admin](#step-1--follow-qwen-from-private-inference-to-maas) on 2026-12-26 at `d997623`. One ready deployment, two subscriptions, one restricted policy and one listing in Demo sandbox. |
+| 1 | With Qwen | Developer view and real-user access checks. Keep the results for service accounts separate. | [Captured as ai-admin](#step-1--follow-qwen-from-private-inference-to-maas) on 2026-12-26 at `d997623`. One ready deployment, two subscriptions, one restricted policy and one listing in Demo sandbox. |
 | 2 | Now, from MLflow | None. Three runs on 2026-12-26 with matching GPU metrics | **Missing** — Screenshot comparing one and eight concurrent requests |
 | 3 | Now, from MLflow | None. The run on 2026-12-26 scored 50 problems, 0.42 as a lower bound | **Missing** — GIF from **Coding v1** to the result |
 | 4 | Now, up to the decision | Agreed criteria, human approval and separate publication for the same candidate, gate 8 | **Missing** — Screenshot of the decision and supporting MLflow results |
-| 5 | Now, restricted part | Developer policy and subscription after approval. Show enforcement separately in step 8. | [Captured as ai-admin](#step-5--govern-access-and-consumption) on 2026-12-26 after Qwen returned at `198acb2`. The restricted policy and both one-minute budgets were visible. |
+| 5 | With Qwen, restricted part | Developer policy and subscription after approval. Show enforcement separately in step 8. | [Captured as ai-admin](#step-5--govern-access-and-consumption) on 2026-12-26 after Qwen returned at `198acb2`. The restricted policy and both one-minute budgets were visible. |
 | 6 | After promotion, with Qwen | Developer access without private project access, Playground creation and isolated token debit | **Missing** — GIF from Qwen discovery to its answer |
 | 7 | After promotion, with Qwen | External client response and separately metered API use | **Missing** — Screenshot of the sanitized answer and token counts |
 | 8 | With Qwen | None. The test passed on 2026-12-26 at `cdaf2d3`: 429 after 3,578 tokens, then an answer with the same key | **Missing** — Screenshot of success, 429 and retry |

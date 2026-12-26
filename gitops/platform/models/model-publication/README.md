@@ -161,4 +161,5 @@ Both moves were tested live on 2026-12-26, with `c112f27` back and `198acb2` for
 - The gateway remembers a key and a subscription for up to a minute. A revoked key or a removed member can work that long.
 - An API key keeps the groups that its owner had when it was created. Revoke the key when someone leaves a group.
 - Red Hat calculates limits after each answer. One long answer can therefore exceed the budget, and the next request is refused.
+- **While the GPU is paused** — OpenShift AI removes the route of a stopped model. Both subscriptions then report **Failed**, the model reference is not ready, and every call gets 404. The validation reports this as pending on purpose, because a paused GPU never excuses a missing policy. Seen on 2026-12-26. Validate after `gpu resume` before anyone uses the model.
 - One kind of streaming request [counts only its input](../../components/models-as-a-service/README.md#limitations).

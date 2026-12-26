@@ -95,7 +95,7 @@ Open a component to see the Red Hat sections, design choices, version constraint
 
 ## Models-as-a-Service, planned
 
-[Stages 09–11](ARCHITECTURE.md#deployment-stages) add it, and the [architecture](ARCHITECTURE.md#models-as-a-service) defines the owners and dependencies. Each requirement now stands with its component:
+[Stages 09–13](ARCHITECTURE.md#deployment-stages) add it, and the [architecture](ARCHITECTURE.md#models-as-a-service) defines the owners and dependencies. Each requirement now stands with its component:
 
 | Subject | Component |
 | --- | --- |

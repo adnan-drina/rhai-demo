@@ -8,7 +8,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 ruby -E UTF-8 -ryaml -ropen3 - <<'RUBY'
 # Operator package => product in versions.yaml.
 PRODUCTS = { "rhods-operator" => "openshift-ai", "rhcl-operator" => "connectivity-link", "kueue-operator" => "kueue",
-             "cluster-observability-operator" => "cluster-observability", "opentelemetry-product" => "opentelemetry", "tempo-product" => "tempo",
+             "cluster-observability-operator" => "cluster-observability", "opentelemetry-product" => "opentelemetry", "tempo-product" => "tempo", "loki-operator" => "loki-operator",
              "odf-operator" => "openshift-data-foundation", "nfd" => "node-feature-discovery", "gpu-operator-certified" => "nvidia-gpu-operator" }
 # ADR 0013: the shared configuration of OpenShift AI has one owner. A new capability becomes a feature of that component.
 SHARED_OWNER = "platform-rhoai-core"

@@ -28,7 +28,8 @@ Argo CD and Kustomize do the deployment itself. The Platform and every solution 
 | Target | Means |
 | --- | --- |
 | `platform` | Every stage of the Platform that Git has |
-| `openshift-ai-foundation` | The first Platform profile. The stages of `models-as-a-service` follow after it, one by one. |
+| `openshift-ai-foundation` | The first Platform profile |
+| `models-as-a-service` | The second Platform profile, with its usage dashboards. On a new cluster, deploy its [stages one by one](#continue-with-models-as-a-service). |
 | The directory name of a [solution](../gitops/README.md#solutions) | That solution, once it has a stage |
 | `01-operators` | One stage, with everything before it. The number is optional. |
 | `bootstrap` | OpenShift GitOps itself, for `plan`, `validate` and `test` |
@@ -104,6 +105,18 @@ The result is what the [Foundation delivers](../gitops/platform/README.md#what-t
 | At the end | Run the [five functional tests](#test) and follow the [walkthrough](../demos/enterprise-ai-platform/README.md#foundation-acceptance). The owner accepts the Foundation. |
 
 The reference cluster grew over several days, so this order combines its records with what the checks require. The [first fresh environment](../BACKLOG.md#rhdp-validation) has to confirm it. There the Foundation is deployed and accepted on its own before Models-as-a-Service follows. The two restarts and the route stay manual until then.
+
+### Continue with Models-as-a-Service
+
+Start after the owner accepted the Foundation, with the model running. Review `plan models-as-a-service` first. Then deploy one stage after the other, because a person checks the result in between.
+
+| Command | What to do afterwards |
+| --- | --- |
+| `apply maas-infrastructure` | [Check the public entry and Authorino](../gitops/platform/components/redhat-connectivity-link/README.md#verify) once |
+| `apply maas-enablement` | Follow [Red Hat’s verification](../gitops/platform/components/openshift-ai/README.md#after-stage-10). An unenforced policy blocks the next stage. |
+| `apply maas-publication` | Run `test maas-publication`. Only evaluators and automated checks reach the model. |
+| `qualify` | [Measure the model](#qualify-a-model). A person decides about the [promotion](../gitops/platform/models/README.md#model-lifecycle). |
+| `apply models-as-a-service` | [Approve the Loki Operator](#deploy) in stage 12, then check the [usage dashboards](../gitops/platform/components/openshift-ai/README.md#usage-dashboards). This needs no GPU. |
 
 ## Return after a shutdown
 

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  # Red Hat requires this name for the Loki Operator.
+  name: openshift-operators-redhat
+  labels:
+    openshift.io/cluster-monitoring: "true"

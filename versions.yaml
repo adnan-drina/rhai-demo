@@ -34,3 +34,7 @@ products:
   tempo:
     version: "0.22"
     channel: "stable"
+  # Stores the usage logs of Models-as-a-Service. Red Hat documents it with OpenShift Logging.
+  loki-operator:
+    version: "6.7"
+    channel: "stable-6.7"

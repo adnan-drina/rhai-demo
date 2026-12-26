@@ -34,11 +34,11 @@ Argo CD needs the right to create these three kinds. Two Roles grant it, for the
 Publish the commit, review the plan and deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
 
 ```bash
-./deployment/deploy.sh plan models-as-a-service
+./deployment/deploy.sh plan maas-publication
 ```
 
 ```bash
-./deployment/deploy.sh apply models-as-a-service
+./deployment/deploy.sh apply maas-publication
 ```
 
 Only the route of Qwen changes. On 2026-12-26 its pod kept running through three moves. Expect requests to fail for a short time while the route moves. A Playground that someone made with the former address stops working. Create it again and choose a subscription.

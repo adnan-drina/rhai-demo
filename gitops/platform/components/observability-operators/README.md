@@ -8,17 +8,20 @@ These three Operators provide the building blocks for metrics, traces and dashbo
 
 [operator/](operator/) holds a namespace, an OperatorGroup and a Subscription for each Operator. One Application, `platform-observability-operators`, owns all nine resources.
 
+Stage 12 selects [overlays/usage-logs/](overlays/usage-logs/), which adds the Loki Operator and the bucket for the [usage logs](../openshift-ai/README.md#usage-dashboards) of Models-as-a-Service. The Foundation needs neither.
+
 | Operator | Used by OpenShift AI for | Namespace |
 | --- | --- | --- |
 | Cluster Observability | Prometheus, Alertmanager, Thanos and Perses dashboards | `openshift-cluster-observability-operator` |
 | Red Hat build of OpenTelemetry | The collector that receives and forwards metrics and traces | `openshift-opentelemetry-operator` |
 | Tempo | Trace storage | `openshift-tempo-operator` |
+| Loki, from stage 12 on | Storage of usage logs | `openshift-operators-redhat` |
 
 [Core](../openshift-ai/README.md) selects metrics, traces, storage and retention through `DSCInitialization`. The OpenShift AI Operator then creates the instances. As soon as these APIs exist, it also adds a test `PodMonitor` in `odh-observability-webhook-probe` and alert rules in `redhat-ods-monitoring`. Neither collects anything without a monitoring stack.
 
 ## Dependencies
 
-No other component. The monitoring stack that Core turns on also needs cert-manager, which RHDP supplies.
+Stage 12 also needs [object storage](../openshift-data-foundation/README.md) and Core. Until then no other component. The monitoring stack that Core turns on also needs cert-manager, which RHDP supplies.
 
 ## Deploy
 
@@ -40,6 +43,8 @@ Review the plan, deploy, then approve the three builds. [Deployment](../../../..
 ```bash
 ./deployment/deploy.sh validate --component platform-observability-operators
 ```
+
+In stage 12 a [step of its own](../../../../deployment/lib/platform/services.sh) creates the Secret `maas-usage-logs-storage` in `redhat-ods-monitoring` from what the bucket claim generated. It never changes an existing one, and the validation compares the two.
 
 The [shared validation](../../../../deployment/README.md#validate) checks that the pinned builds are installed and available and that the cluster serves the monitoring, Perses, OpenTelemetry and Tempo APIs. Each Subscription names the ones that the platform requires, whatever the build declares. This is what Core needs. Metrics, traces and dashboards are tested after Core.
 
@@ -75,6 +80,8 @@ Track the lifecycle of these Operators independently of the OpenShift AI Operato
 | OpenTelemetry 0.158 | 0.158.0-202612181007, which is [release 3.11.8](https://docs.redhat.com/en/documentation/red_hat_build_of_opentelemetry/3.11/whats_new-otel_rn_3_11_8) | 2026-12-18, already passed |
 | Tempo 0.22 | 0.22.0-7, which is [distributed tracing 3.11.6](https://docs.redhat.com/en/documentation/red_hat_openshift_distributed_tracing_platform/3.11/whats_new-distr_tracing_rn) | 2026-12-18, already passed |
 
+Loki 6.7.2 is the newest build of Red Hat’s catalog on 2026-12-26. It belongs to [OpenShift Logging 6.7](https://docs.redhat.com/en/documentation/red_hat_openshift_logging/6.7/install-install_the_loki_operator), which Red Hat supports on OpenShift 5.0 with full support until 2027-04-04. The community catalog has a package with the same name.
+
 **Support for OpenTelemetry and Tempo is unconfirmed.** Red Hat’s sources disagree, checked on 2026-12-24:
 
 - The life cycle data ends full support on 2026-12-18 and lists no later phase. It still labels both releases “Full Support”.
@@ -94,10 +101,11 @@ Track the lifecycle of these Operators independently of the OpenShift AI Operato
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
-| Dependencies | [Operator prerequisites](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/observe-manage_platform_observability) | The overview also lists a Perses Operator. The catalog has none, and the Cluster Observability build includes the Perses APIs. Loki and Cluster Logging are left out because no logging feature is selected. | Live, 2026-12-24. The Perses Operator runs and its APIs are served. OpenShift AI expects Cluster Observability 1.5.x. The [upstream controller](https://github.com/opendatahub-io/odh-observability) checks this only once metrics storage is configured, so `COOVersionCompatible` stays `False` until Core. During the Core deployment on 2026-12-24 it still reported `VersionUnavailable`, as information only. Check it again once Core is ready. | Pending |
+| Dependencies | [Operator prerequisites](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/observe-manage_platform_observability) | The overview also lists a Perses Operator. The catalog has none, and the Cluster Observability build includes the Perses APIs. Stage 12 adds Loki. Cluster Logging stays out, because only the forwarding of application logs needs it. | Live, 2026-12-24. The Perses Operator runs and its APIs are served. OpenShift AI expects Cluster Observability 1.5.x. The [upstream controller](https://github.com/opendatahub-io/odh-observability) checks this only once metrics storage is configured, so `COOVersionCompatible` stays `False` until Core. During the Core deployment on 2026-12-24 it still reported `VersionUnavailable`, as information only. Check it again once Core is ready. | Pending |
 | Cluster Observability | [Web console installation](https://docs.redhat.com/en/documentation/red_hat_openshift_cluster_observability_operator/1-latest/install-monitoring_installing_cluster_observability_operator_using_the_web_console) | Same namespace, channel and monitoring label. The guide describes the web console, so the OperatorGroup and Subscription are the equivalent resources. | Live, 2026-12-24. All pods run, the APIs are served and the namespace carries the monitoring label. | Aligned |
 | OpenTelemetry | [Command-line installation](https://docs.redhat.com/en/documentation/red_hat_build_of_opentelemetry/3.11/install-otel_installing) | Same resources, except for manual approval and the pinned build. | Live, 2026-12-24. All pods run, the APIs are served and the namespace carries the monitoring label. | Aligned |
 | Tempo | [Web console installation](https://docs.redhat.com/en/documentation/red_hat_openshift_distributed_tracing_platform/3.11/install-distr_tracing_tempo_install_web_console) | Same namespace, channel and monitoring label. The guide asks for object storage first. OpenShift AI can also [store traces on a volume](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/observe-enabling_the_observability_stack_and_metrics), so Core makes that choice. | Live, 2026-12-24. The pod runs, the API is served and the namespace carries the monitoring label. | Aligned |
+| Loki | [Command-line installation](https://docs.redhat.com/en/documentation/red_hat_openshift_logging/6.7/install-install_the_loki_operator) | Same resources, except for manual approval and the pinned build. The guide still names channel `stable-6.6`. The catalog offers `stable-6.7` for this release. | Installation with stage 12. | Pending |
 | Delivery | [Enable platform observability](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/observe-enabling_the_observability_stack_and_metrics) | The guide uses a Helm chart that also installs OpenShift AI and its shared resources. Kustomize avoids a second owner for them. Names and channels match Red Hat’s reference repository, branch `rhoai-3.6`. | Live, 2026-12-24. One Application owns all nine resources, and a rerun changed none of them. | Aligned |
 
 ## Limitations

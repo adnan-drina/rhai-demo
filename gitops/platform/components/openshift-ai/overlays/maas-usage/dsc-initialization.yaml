@@ -1,0 +1,16 @@
+apiVersion: dscinitialization.opendatahub.io/v2
+kind: DSCInitialization
+metadata:
+  name: default-dsci
+spec:
+  monitoring:
+    # OpenShift AI creates the store, the collector and the usage dashboards from this.
+    usageLogs:
+      # One replica of each part, without redundancy.
+      size: 1x.demo
+      storage:
+        type: s3
+        # The deployment creates it from the bucket claim of platform-observability-operators.
+        secretName: maas-usage-logs-storage
+        credentialMode: static
+        storageClassName: gp3-csi

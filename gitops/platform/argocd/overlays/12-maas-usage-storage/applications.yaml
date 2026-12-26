@@ -1,0 +1,6 @@
+- op: test
+  path: /spec/generators/0/list/elements/1/name
+  value: platform-observability-operators
+- op: replace
+  path: /spec/generators/0/list/elements/1/path
+  value: gitops/platform/components/observability-operators/overlays/usage-logs

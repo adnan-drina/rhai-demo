@@ -1,0 +1,14 @@
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: loki-operator
+  namespace: openshift-operators-redhat
+spec:
+  name: loki-operator
+  # The community catalog has a package with the same name, which Red Hat does not support.
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  channel: stable-6.7
+  installPlanApproval: Manual
+  # The approved build. OLM starts here, and a deployment approves an InstallPlan for this build only.
+  startingCSV: loki-operator.v6.7.2

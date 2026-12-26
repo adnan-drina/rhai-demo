@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Object storage, monitoring, MLflow, EvalHub and the database of Models-as-a-Service.
+# Object storage, monitoring, usage logs, MLflow, EvalHub and the database of Models-as-a-Service.
 # Source it. A step carries the ID of its component, and commands/step.sh runs it. The README of the component says why it is needed.
 
 # Turn on the storage pages in the web console.
@@ -18,6 +18,97 @@ configure_platform_object_storage() {
 validate_platform_object_storage() {
     local PLUGIN=odf-console
     check_plugin "the deployment of its stage"
+    finish
+}
+
+# usage_logs_storage: the Secret in which Loki reads its bucket, built from what the claim generated. Holds credentials. Nothing until the claim is bound.
+usage_logs_storage() {
+    local settings keys
+    settings=$(read_resource ConfigMap maas-usage-logs redhat-ods-monitoring) && keys=$(read_resource Secret maas-usage-logs redhat-ods-monitoring) || return 1
+    # Both go through a pipe, because arguments are visible to other processes.
+    printf '%s\n' "$settings" "$keys" | jq -sc '. as [$settings, $keys] | select($settings != null and $keys != null)
+        | select([$settings.data.BUCKET_HOST, $settings.data.BUCKET_PORT, $settings.data.BUCKET_NAME, $keys.data.AWS_ACCESS_KEY_ID, $keys.data.AWS_SECRET_ACCESS_KEY] | all(. // "" | . != ""))
+        | {apiVersion: "v1", kind: "Secret", type: "Opaque", metadata: {name: "maas-usage-logs-storage", namespace: "redhat-ods-monitoring", labels: {"app.kubernetes.io/managed-by": "rhai-demo"}},
+           data: ({access_key_id: $keys.data.AWS_ACCESS_KEY_ID, access_key_secret: $keys.data.AWS_SECRET_ACCESS_KEY}
+             + ({bucketnames: $settings.data.BUCKET_NAME, endpoint: "https://\($settings.data.BUCKET_HOST):\($settings.data.BUCKET_PORT)",
+                 region: "us-east-1", insecure: "false", s3ForcePathStyle: "true"} | map_values(@base64)))}'
+}
+# usage_logs_state: pending while the claim is not bound, then absent, current or different. Sets $storage, which holds credentials.
+usage_logs_state() {
+    local found
+    storage=$(usage_logs_storage) && found=$(read_resource Secret maas-usage-logs-storage redhat-ods-monitoring) || return 1
+    [[ -n $storage ]] || { state=pending; return; }
+    state=$(printf '%s\n' "$found" "$storage" | jq -sr 'if .[0] == null then "absent" elif .[0].data == .[1].data then "current" else "different" end')
+}
+usage_logs_bucket() { desired platform-observability-operators | jq -e 'select(.kind == "ObjectBucketClaim")' >/dev/null; }
+
+# Hand the bucket for usage logs to Loki, in the stage that selects it.
+# Side effects: creates one Secret if it does not exist. It is not a manifest, because Git holds no credentials.
+configure_platform_observability_operators() {
+    usage_logs_bucket || finish
+    if [[ ${1:-} == --plan ]]; then report INFO "Would create the Secret maas-usage-logs-storage if it does not exist"; finish; fi
+    bucket_ready() { usage_logs_state && [[ $state != pending ]]; }
+    wait_for bucket_ready || stop PENDING "The bucket maas-usage-logs is not ready" "Inspect: oc describe objectbucketclaim maas-usage-logs -n redhat-ods-monitoring"
+    # Validation then reports it, so a person reviews it.
+    if [[ $state != absent ]]; then report INFO "The Secret maas-usage-logs-storage exists and stays unchanged"; finish; fi
+    guard
+    printf '%s' "$storage" | oc --request-timeout=15s create -f - >/dev/null 2>"$work/error" || stop FAIL "The Secret maas-usage-logs-storage could not be created" "Check permissions, then rerun."
+    report PASS "Created the Secret maas-usage-logs-storage"
+    finish
+}
+
+# No status shows that the Secret for Loki matches its bucket.
+validate_platform_observability_operators() {
+    usage_logs_bucket || finish
+    usage_logs_state || state=unreadable
+    case "$state" in
+        current) report PASS "Loki has the credentials of its bucket" ;;
+        different) report FAIL "The Secret maas-usage-logs-storage does not match its bucket" "Compare it with the claim maas-usage-logs before you change either." ;;
+        *) report PENDING "Loki has no credentials for its bucket ($state)" "Deploy its stage again." ;;
+    esac
+    finish
+}
+
+# Usage logs record who used which model. The tenant belongs to OpenShift AI, so Git cannot declare its settings. The demo has fictional users only.
+TELEMETRY='{"enabled": true, "logs": {"captureOrganization": true, "captureUser": true}}'
+usage_logs_on() { desired platform-rhoai-core | jq -e 'select(.kind == "DSCInitialization").spec.monitoring.usageLogs' >/dev/null; }
+read_tenant() { read_resource MaasTenantConfig.v1alpha1.maas.opendatahub.io default-tenant models-as-a-service; }
+# telemetry_state: absent, current or different. Fails if the tenant cannot be read, so a failed read never looks like a missing setting.
+telemetry_state() {
+    local tenant
+    tenant=$(read_tenant) && [[ -n $tenant ]] || return 1
+    jq -er --argjson want "$TELEMETRY" 'if . == null then "absent" elif (.spec.telemetry // {}) | contains($want) then "current" else "different" end' <<<"$tenant"
+}
+
+# Record the user and the organization of each request, in the stage that turns usage logs on.
+# Side effects: sets spec.telemetry of the default tenant of Models-as-a-Service, as Red Hat documents it. Changes nothing on a rerun.
+configure_platform_rhoai_core() {
+    usage_logs_on || finish
+    state=$(telemetry_state) || stop FAIL "The tenant of Models-as-a-Service could not be read" "Check the connection and permissions, then rerun. Nothing was changed."
+    if [[ $state == current ]]; then report PASS "Usage logs record users and organizations"; finish; fi
+    if [[ ${1:-} == --plan ]]; then report INFO "Would record the user and the organization of each request in the usage logs"; finish; fi
+    [[ $state == different ]] || stop PENDING "Models-as-a-Service has no tenant yet" "Deploy its stage first."
+    guard
+    oc --request-timeout=15s patch maastenantconfigs.maas.opendatahub.io default-tenant -n models-as-a-service --type=merge \
+        -p "{\"spec\": {\"telemetry\": $TELEMETRY}}" >/dev/null 2>"$work/error" || stop FAIL "The telemetry of the tenant could not be set" "Check permissions, then rerun."
+    report PASS "Usage logs now record users and organizations"
+    finish
+}
+
+# What OpenShift AI creates for usage logs, and whether Models-as-a-Service accepts it.
+validate_platform_rhoai_core() {
+    usage_logs_on || finish
+    for type in UsageLogsLokiStackAvailable UsageLogsCollectorAvailable; do
+        check_ready "OpenShift AI telemetry" Monitoring.v1alpha1.services.platform.opendatahub.io default-monitoring "" "$type"
+    done
+    case "$(telemetry_state || echo unreadable)" in
+        current) report PASS "Usage logs record users and organizations" ;;
+        unreadable) report FAIL "The tenant of Models-as-a-Service could not be read" "Check the connection and permissions, then rerun." ;;
+        *) report PENDING "Usage logs do not record users and organizations" "Deploy its stage again." ;;
+    esac
+    state=$(read_tenant | jq -r '[.status.conditions[]? | select(.type == "Degraded")][0] | if . == null then "not reported" else .status end') || state=unreadable
+    if [[ $state == False ]]; then report PASS "The tenant of Models-as-a-Service reports no warning"; else
+        report PENDING "The tenant of Models-as-a-Service reports a warning ($state)" "Inspect: oc describe maastenantconfig default-tenant -n models-as-a-service"; fi
     finish
 }
 

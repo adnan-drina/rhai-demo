@@ -1,0 +1,11 @@
+apiVersion: objectbucket.io/v1alpha1
+kind: ObjectBucketClaim
+metadata:
+  name: maas-usage-logs
+  namespace: redhat-ods-monitoring
+  annotations:
+    # Deleting the claim deletes every usage record.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  bucketName: maas-usage-logs
+  storageClassName: openshift-storage.noobaa.io

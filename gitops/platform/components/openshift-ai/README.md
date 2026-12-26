@@ -48,6 +48,7 @@ Follow the [dashboard walkthrough](../../../../demos/enterprise-ai-platform/READ
 - **03 · Access** selects [project tools](overlays/project-tools/). Enable standard Workbenches with the default namespace and AI Pipelines with embedded Argo Workflows. Check for an existing Workflows installation before applying on any cluster. Stop on conflict. No workbench, claim, project pipeline server, connection or run is created. A writable bucket is required before configuring a server. AI Pipelines also installs an API named `applications.app.k8s.io`, so name Argo CD’s resources in full: `applications.argoproj.io`.
 - **07 · Inference and evaluation** selects [AI hub](overlays/ai-hub/) after MLflow. It inherits stage 03 and enables Data Registry independently of Feature Store. The [dashboard flags](overlays/ai-hub/dashboard-config.yaml) expose Skills, Data, [Gen AI Studio](#gen-ai-studio) and registered MCP server discovery. Access to an actual skill, server or data asset still requires a populated registry and permission. No third-party endpoint is added.
 - **10 · MaaS enablement** selects [MaaS](overlays/maas/). It inherits stage 07 and [turns on Models-as-a-Service](#models-as-a-service) with its dashboard pages.
+- **13 · Models-as-a-Service** selects [usage logs](overlays/maas-usage/) on top of stage 10. See [usage dashboards](#usage-dashboards).
 
 The demo includes only the selected Technology Previews. `hardwareProfileDRA` enables a selector. Keep the existing queued GPU profile. Red Hat documents MIG allocation through DRA as YAML-only in 3.6 and requires a namespace-local `ResourceClaimTemplate`. The selector alone does not establish support. `modelAsService` and `inferencePriorityField` stay `false` until stage 10. Without the first line the dashboard would show its MaaS tab by default. `disableDistributedWorkloads` hides the page **Workload metrics**, which the dashboard marks as deprecated. **Observe & monitor → Infrastructure** replaces it. The setting is live since 2026-12-25.
 
@@ -98,7 +99,29 @@ Leave custom endpoints (`aiAssetCustomEndpoints`), guardrails and the MCP catalo
 - **What becomes reachable** — `maas-api` answers through the public [Route](../redhat-connectivity-link/README.md#architecture). It asks for a login, except for its health page. Until now nothing answered there.
 - **What OpenShift AI creates** — The namespaces `models-as-a-service` and `ai-tenants`, the workloads in `redhat-ai-gateway-infra`, request processing and policies in `openshift-ingress`, and the label that lets `maas-api` attach its route. Git describes none of it.
 - **Left off** — `externalModels`, which the installed schema refuses on a new installation. Also `maasPortal`, `batchGateway` and `aiGrid`, which nothing here needs.
-- **Expected warning** — As the [3.6 source](https://github.com/red-hat-data-services/models-as-a-service/blob/rhoai-3.6/maas-controller/pkg/platform/tenantreconcile/prerequisites.go) says, the tenant reports the phase `Degraded` without the usage logs, which need the Loki Operator. `Ready` stays `True`. Accept that one message only.
+- **Expected warning** — As the [3.6 source](https://github.com/red-hat-data-services/models-as-a-service/blob/rhoai-3.6/maas-controller/pkg/platform/tenantreconcile/prerequisites.go) says, the tenant reports the phase `Degraded` without the usage logs, which need the Loki Operator. `Ready` stays `True`. Accept that one message only. It ends with [stage 13](#usage-dashboards).
+
+### Usage dashboards
+
+> **Status, 2026-12-26** — Prepared in Git, not deployed.
+
+[Stage 13](overlays/maas-usage/) turns on the [log-based usage dashboards](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability), which are [generally available in 3.6](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes). The gateway sends one record for each request to a collector, and Loki keeps it in a bucket of its own. OpenShift AI creates the collector, the store and both dashboards.
+
+[Stage 12](../observability-operators/README.md) comes first and brings the Loki Operator, the bucket and its credentials, so the store finds them when OpenShift AI creates it. Both stages belong to the profile `models-as-a-service`.
+
+| Setting | Effect |
+| --- | --- |
+| `monitoring.usageLogs` in `DSCInitialization` | The store at size `1x.demo`, the smallest, without redundancy. Its volumes use `gp3-csi`. |
+| `telemetry` of the tenant `default-tenant` | Records the user and the organization of each request. The tenant belongs to OpenShift AI, so a [step](../../../../deployment/lib/platform/services.sh) sets it, not Git. |
+
+- **Who sees what** — [Red Hat shows](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-ai_grid_known_limits_3_6) **Usage**, with all users, to cluster administrators only. Everyone else, `ai-admin` included, gets **My Usage** after a first request of their own. We grant nothing extra.
+- **What a record holds** — User, subscription, model, name of the key, tokens and result. No prompt and no answer. Use fictional identities only.
+- **Why a step for the tenant** — Argo CD could declare the setting only after taking over a resource that OpenShift AI owns, with new permissions. One documented command is smaller.
+- **Storage** — The store asks for 40 GiB on `gp3-csi`, which Red Hat documents for `1x.demo` without the ruler. Compare it with the claims after the deployment.
+- **Not for billing** — Red Hat describes the numbers as internal attribution.
+- **Certificate of the bucket** — The bucket stays on HTTPS, and OpenShift signs its certificate with the internal CA. The store that OpenShift AI creates does not trust that CA, and Red Hat [warns](https://docs.redhat.com/en/documentation/red_hat_openshift_logging/6.7/install-prepare_object_storage_for_lokistack) that logs then get lost while Loki reports ready. Loki has the documented setting `storage.tls.caName` for it, and the ConfigMap with the CA, `openshift-service-ca.crt`, exists in every project. OpenShift AI 3.6 offers no field that reaches this setting.
+  - **Exception** — Set `caName` once on the generated store. The owner approved this on 2026-12-26. OpenShift AI writes only its own fields there, so by its source the value should stay. That is untested, and a store that is created again needs it again.
+- **Left off** — `usageLogging` and `usageMetricsDashboard` in the MaaS resource `Config`, the older way of 3.5.
 
 ## Dependencies
 

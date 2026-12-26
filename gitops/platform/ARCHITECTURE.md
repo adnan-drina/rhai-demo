@@ -41,7 +41,9 @@ These stages of `models-as-a-service` are agreed for Task 006. The [Platform ove
 | --- | --- | --- |
 | 09 · MaaS infrastructure | Gateway with its public Route and TLS, PostgreSQL, database credentials, and the infrastructure namespace with the database Secret | `platform-maas-operators` for the gateway, Route and TLS, `platform-maas` for the database, namespace and Secret |
 | 10 · MaaS enablement | Core activation and dashboard configuration | `platform-rhoai-core` alone |
-| 11 · Models-as-a-Service | Shared policies, restricted model publication, qualification, and approved consumer access afterwards | `platform-maas` for the shared policies, `platform-model-publication`, the model for its own gateway reference, and `platform-external-models` when enabled |
+| 11 · MaaS publication | Shared policies, restricted model publication, qualification, and approved consumer access afterwards | `platform-maas` for the shared policies, `platform-model-publication`, the model for its own gateway reference, and `platform-external-models` when enabled |
+| 12 · MaaS usage storage | Loki Operator, and the bucket for usage logs with its credentials | `platform-observability-operators` alone |
+| 13 · Models-as-a-Service | Usage records of each request and the usage dashboards. Completes the profile. | `platform-rhoai-core` alone, for usage logs in `DSCInitialization` and the telemetry of the tenant |
 
 - **Activation comes first.** Core brings the MaaS controllers and their APIs in stage 10. Whatever depends on them comes after that.
 - **Database Secret** — Follow [Red Hat’s procedure](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass). The Secret belongs in the infrastructure namespace `redhat-ai-gateway-infra`. MaaS does not become ready without it. `platform-maas` therefore creates both in stage 09, before Core turns MaaS on, and `maas-api` needs no restart. OpenShift AI adds its own labels to that namespace. PostgreSQL has a separate namespace, because uninstalling OpenShift AI deletes this one.
@@ -49,7 +51,7 @@ These stages of `models-as-a-service` are agreed for Task 006. The [Platform ove
 - **No order inside a stage** — Argo CD reconciles the Applications of a stage independently. A step that needs another one’s result checks for it, or belongs in a later stage.
 - **Consumer access is no part of a first deployment.** It is a separate change after stage 11, once enforcement is proven and a person has approved the promotion.
 
-Stage 10 can change the configuration of existing components without adding one.
+A stage can change the configuration of existing components without adding one. Stages 10, 12 and 13 do.
 
 | Profile | Prerequisites | Scope and handoff | Mandatory functional tests |
 | --- | --- | --- | --- |
@@ -79,7 +81,7 @@ A complete deployment includes every component of the selected profile. The grap
 | Key | Component ID | Path | Responsibility |
 | --- | --- | --- | --- |
 | RHOAI | `platform-rhoai-operator` | `components/openshift-ai/operator` | OpenShift AI Operator and APIs |
-| OBSOP | `platform-observability-operators` | `components/observability-operators/operator` | Monitoring Operators, including Cluster Observability Operator |
+| OBSOP | `platform-observability-operators` | `components/observability-operators/operator` | Monitoring Operators, including Cluster Observability Operator, and from stage 12 on the Loki Operator with the bucket for usage logs |
 | MAASOPS | `platform-maas-operators` | `components/redhat-connectivity-link/aggregate` | Connectivity Link, Kuadrant, Authorino TLS and the gateways for models |
 | KUEUE | `platform-kueue` | `components/redhat-build-of-kueue/operator` | Red Hat build of Kueue Operator and admission service checks |
 | WORKERS | `platform-gpu-workers` | `cluster-configs/gpu-workers/instance` | Additional GPU workers, separate from the base workers |
@@ -108,7 +110,7 @@ A complete deployment includes every component of the selected profile. The grap
 
 | Sole GitOps owner | Scope |
 | --- | --- |
-| `platform-rhoai-core` | `DSCInitialization` including shared telemetry settings, `DataScienceCluster` including Kueue integration, serving, MLflow Operator, OGX Operator, AI Gateway and MaaS enablement, and `OdhDashboardConfig` including dashboard flags. Also OpenShift AI’s other platform-wide settings, such as `Auth`, if they are ever set. Also the permission that lets OpenShift AI write its monitoring resources in `redhat-ods-monitoring`. |
+| `platform-rhoai-core` | `DSCInitialization` including shared telemetry settings, `DataScienceCluster` including Kueue integration, serving, MLflow Operator, OGX Operator, AI Gateway and MaaS enablement with the telemetry of the MaaS tenant, and `OdhDashboardConfig` including dashboard flags. Also OpenShift AI’s other platform-wide settings, such as `Auth`, if they are ever set. Also the permission that lets OpenShift AI write its monitoring resources in `redhat-ods-monitoring`. |
 | `platform-mlflow` | MLflow instance resources and references to tracking and artifact stores |
 | `platform-maas-operators` | Connectivity Link installation, Kuadrant configuration, gateway infrastructure, the Route of the MaaS gateway and TLS prerequisites |
 | `platform-model-qwen3-8-27b` | Its `LLMInferenceService`, including the gateway that it uses. Each further private model gets its own component. |
@@ -178,6 +180,7 @@ flowchart TD
         MAAS["Shared policies · MaaS in stage 11"]
         PUB["Restricted private model publication · stage 11"]
         EXT["External models · stage 11"]
+        USAGE["Usage logs and dashboards · stages 12 and 13"]
     end
     BOOT -.-> RHOAI & OBSOP & MAASOPS & KUEUE & WORKERS & NFD & STORE
     RHOAI --> CORE
@@ -224,6 +227,9 @@ flowchart TD
     MAAS --> PUB
     QWEN --> PUB
     MAAS --> EXT
+    MAASCORE --> USAGE
+    STORE --> USAGE
+    OBSOP --> USAGE
     QUALIFY["Qualification for the intended use through restricted MaaS access"]
     APPROVAL{"Human approval for intended use"}
     PUB -.-> QUALIFY

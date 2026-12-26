@@ -20,7 +20,7 @@ Argo CD owns the project `evalhub` with the EvalHub instance and its PostgreSQL 
 | --- | --- | --- |
 | [latency.json](benchmarks/latency.json) | How fast does one user get an answer? | 1 request at a time, 120 seconds |
 | [concurrency.json](benchmarks/concurrency.json) | How does that change with eight users at once? | 8 requests at a time, 180 seconds |
-| [throughput.json](benchmarks/throughput.json) | How much can this GPU serve in total? | 128 requests, at most 180 seconds |
+| [throughput.json](benchmarks/throughput.json) | How much can this GPU serve in total? | 128 requests, all at once, at most 180 seconds |
 | [coding.json](benchmarks/coding.json) | How often does its first solution pass the tests? | 50 problems of LiveCodeBench v6 from **Coding v1**, metric `pass@1` |
 
 The definitions match the published API of EvalHub 3.6. In the dashboard, choose **Customize** on **Coding v1** to set 50 samples.

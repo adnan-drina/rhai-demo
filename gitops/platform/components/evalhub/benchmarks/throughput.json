@@ -13,6 +13,7 @@
       "provider_id": "guidellm",
       "parameters": {
         "profile": "throughput",
+        "rate": 128,
         "max_requests": 128,
         "max_seconds": 180,
         "data": "prompt_tokens=2000,output_tokens=256",

@@ -62,6 +62,7 @@ State of the reference cluster on 2026-12-26:
 | Deployed and accepted by the owner on 2026-12-25 | [Stage 10](components/openshift-ai/README.md#models-as-a-service) at commit `48776b1`, which turns on Models-as-a-Service without giving anyone access |
 | Deployed, verified and accepted by the owner on 2026-12-26 | Stage 11 with the [restricted publication](models/model-publication/README.md) of Qwen through MaaS, deployed at commit `d997623`. The way back is [tested](models/model-publication/README.md#recovery-and-removal). The approved corrections after an architecture review run since `cdaf2d3`. Both functional tests pass with them. |
 | Measured on 2026-12-26 | [Speed, coding and cost of Qwen](models/qwen3-8-27b/README.md#qualification) |
+| Prepared in Git, not deployed | [Stage 14](ARCHITECTURE.md#deployment-stages) with the [shared MCP servers](components/openshift-mcp-servers/README.md) and [external models](models/external-models/README.md) |
 | Open | Approval of the promotion, access for developers, and the [usage view](../../BACKLOG.md#task-006-models-as-a-service) |
 
 A read-only [environment review](../../deployment/environments/rhdp-aws/README.md#observed-state) on 2026-12-23 recorded the starting point. **Pending** means evidence is incomplete. **—** means deviations have yet to be assessed. The [Platform architecture](ARCHITECTURE.md#readiness-gates) settles the order. The [installation and upgrade checks](../../BACKLOG.md#platform-ordering) remain open.
@@ -92,6 +93,8 @@ Open a component to see the Red Hat sections, design choices, version constraint
 | [platform-model-qwen3-8-27b](models/qwen3-8-27b/README.md#product-alignment) | Approved artifact admitted, healthy and refused to callers without permission | Pending | [QWEN-1](models/qwen3-8-27b/README.md#limitations) |
 | [platform-maas](components/models-as-a-service/README.md#product-alignment) | Persistent database ready and reachable by its service identity, Kuadrant ready, gateway programmed, TLS and database binding verified, expected policies enforced | Pending | — |
 | [platform-model-publication](models/model-publication/README.md#product-alignment) | Restricted access works through MaaS, everyone else is refused and the former route is closed | Pending | [MAAS-1](models/qwen3-8-27b/README.md#limitations) |
+| [platform-mcp-servers](components/openshift-mcp-servers/README.md#product-alignment) | Permitted tools work, and Secrets, other projects and callers without permission are refused | Pending | [MCP-1](components/openshift-mcp-servers/README.md#limitations) |
+| [platform-external-models](models/external-models/README.md#product-alignment) | An evaluator gets an answer through MaaS, everyone else is refused | Pending | — |
 
 ## Models-as-a-Service, planned
 
@@ -103,6 +106,7 @@ Open a component to see the Red Hat sections, design choices, version constraint
 | Activation and dashboard pages | [OpenShift AI](components/openshift-ai/README.md#models-as-a-service) |
 | Database, authentication, limits and usage | [Models-as-a-Service](components/models-as-a-service/README.md) |
 | Audience, budgets and the published endpoint | [Model publication](models/model-publication/README.md) |
+| Models of external providers | [External models](models/external-models/README.md) |
 
 This section keeps what is still open, reviewed on 2026-12-25 for OpenShift AI 3.6.
 
@@ -110,7 +114,6 @@ This section keeps what is still open, reviewed on 2026-12-25 for OpenShift AI 3
 | --- | --- | --- | --- | --- |
 | Playground for developers | [Playground with MaaS](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-test_maas_models_in_playground) | Needs no API key and consumes the quota of the subscription. In the Foundation its requests reached the model only through `/v1/chat/completions`, as the log of the gateway showed on 2026-12-25. | After the promotion, create one as `ai-developer` in `demo-sandbox`, which holds no model of its own, and check the counters. | Pending |
 | Other endpoints | [MaaS support and known issues](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) | In 3.6, `/v1/messages` and `/v1/responses` bypass token counting, so [consumers must not reach them](models/qwen3-8-27b/README.md#access-through-models-as-a-service). Governance of embedding models is a Technology Preview. | Prove usage and throttling for each further endpoint before anyone uses it, also for Enterprise RAG. | Pending |
-| External models | [External providers](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-route_inference_traffic_to_external_model_providers) | Optional. The dashboard option `externalModels` [cannot be set](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) on new installations. | Its functional test is mandatory as soon as it is enabled. | Not enabled |
 
 ## Updating a component
 

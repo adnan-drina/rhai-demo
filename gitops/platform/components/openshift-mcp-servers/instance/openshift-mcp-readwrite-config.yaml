@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openshift-mcp-readwrite
+  namespace: mcp-servers
+data:
+  config.toml: |
+    port = "8080"
+    stateless = true
+    list_output = "yaml"
+
+    # Hides every tool that deletes, replaces, scales or runs a command in a container.
+    disable_destructive = true
+    toolsets = ["core"]
+
+    # Refuses a request without a token and hands the token on. The API of the cluster checks it and applies the permissions of its owner.
+    require_oauth = true
+    skip_jwt_verification = true
+    cluster_auth_mode = "passthrough"
+
+    [[denied_resources]]
+    group = ""
+    version = "v1"
+    kind = "Secret"

@@ -6,7 +6,7 @@ Each model has its own component here. It names the exact artifact, its runtime 
 | --- | --- | --- |
 | [Qwen3.8 27B](qwen3-8-27b/README.md) | First private model | Administrators and automated checks, until the owner approves its promotion |
 
-[Model publication](model-publication/README.md) offers private models through Models-as-a-Service (MaaS), to evaluators first. `platform-external-models` can add approved external providers later, which need an explicit review of what leaves the cluster. Follow the [component contract](../../../docs/decisions/0012-modular-component-and-deployment-contract.md) for a new model.
+[Model publication](model-publication/README.md) offers private models through Models-as-a-Service (MaaS), to evaluators first. [External models](external-models/README.md) adds approved providers outside the cluster, which need an explicit review of what leaves it. Follow the [component contract](../../../docs/decisions/0012-modular-component-and-deployment-contract.md) for a new model.
 
 ## Model lifecycle
 
@@ -25,7 +25,7 @@ Enterprise AI Platform owns the process for private models and external provider
 
 [Qwen](qwen3-8-27b/README.md#qualification) is the first candidate. Optimization is separate work: compare each change with the baseline on the same workload.
 
-MLflow holds the evidence, including the decision. No result promotes a model by itself. Keep real credentials and sensitive payloads outside Git. A successful deployment alone cannot authorize promotion. Neither a catalog listing nor a registry entry grants access. Keep a failed or unreviewed candidate restricted. When a provider or material configuration changes, repeat the affected tests and obtain renewed approval before switching traffic.
+MLflow holds the evidence, including the decision. No result promotes a model by itself. Keep real credentials and sensitive payloads outside Git. A successful deployment alone cannot authorize promotion. Neither a catalog listing nor a registry entry grants access. Keep a failed or unreviewed candidate restricted. When a provider, a model revision or a material part of the configuration changes, repeat the affected tests and obtain renewed approval before switching traffic. An approved revision may be deployed again with its approved consumer access, for example on a fresh environment, without a new qualification.
 
 ## Operation and retirement
 

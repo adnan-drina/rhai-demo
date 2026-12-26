@@ -80,18 +80,41 @@ telemetry_state() {
     jq -er --argjson want "$TELEMETRY" 'if . == null then "absent" elif (.spec.telemetry // {}) | contains($want) then "current" else "different" end' <<<"$tenant"
 }
 
-# Record the user and the organization of each request, in the stage that turns usage logs on.
-# Side effects: sets spec.telemetry of the default tenant of Models-as-a-Service, as Red Hat documents it. Changes nothing on a rerun.
+# The store of the usage logs reads its bucket over HTTPS and has to trust the CA of the cluster. OpenShift AI 3.6 has no setting for it.
+USAGE_STORE_CA=openshift-service-ca.crt
+# usage_store_ca: the CA that the store trusts, "none", or "absent" without a store.
+usage_store_ca() {
+    read_resource LokiStack.v1.loki.grafana.com data-science-usage-logs-lokistack redhat-ods-monitoring |
+        jq -r 'if . == null then "absent" else .spec.storage.tls.caName // "none" end'
+}
+
+# Record the user and the organization of each request and let the store trust its bucket, in the stage that turns usage logs on.
+# Side effects: sets spec.telemetry of the default tenant of Models-as-a-Service, as Red Hat documents it, and storage.tls.caName of the generated LokiStack.
+# Changes nothing on a rerun.
 configure_platform_rhoai_core() {
     usage_logs_on || finish
     state=$(telemetry_state) || stop FAIL "The tenant of Models-as-a-Service could not be read" "Check the connection and permissions, then rerun. Nothing was changed."
-    if [[ $state == current ]]; then report PASS "Usage logs record users and organizations"; finish; fi
-    if [[ ${1:-} == --plan ]]; then report INFO "Would record the user and the organization of each request in the usage logs"; finish; fi
-    [[ $state == different ]] || stop PENDING "Models-as-a-Service has no tenant yet" "Deploy its stage first."
+    if [[ $state == current ]]; then report PASS "Usage logs record users and organizations"
+    elif [[ ${1:-} == --plan ]]; then report INFO "Would record the user and the organization of each request in the usage logs"
+    else
+        [[ $state == different ]] || stop PENDING "Models-as-a-Service has no tenant yet" "Deploy its stage first."
+        guard
+        oc --request-timeout=15s patch maastenantconfigs.maas.opendatahub.io default-tenant -n models-as-a-service --type=merge \
+            -p "{\"spec\": {\"telemetry\": $TELEMETRY}}" >/dev/null 2>"$work/error" || stop FAIL "The telemetry of the tenant could not be set" "Check permissions, then rerun."
+        report PASS "Usage logs now record users and organizations"
+    fi
+    if [[ ${1:-} == --plan ]]; then
+        [[ $(usage_store_ca) == "$USAGE_STORE_CA" ]] || report INFO "Would let the store of the usage logs trust the certificate of its bucket"
+        finish
+    fi
+    # OpenShift AI creates the store some time after the setting.
+    store_exists() { state=$(usage_store_ca) && [[ $state != absent ]]; }
+    wait_for store_exists || stop PENDING "OpenShift AI has not created the store of the usage logs" "Inspect: oc describe monitorings.services.platform.opendatahub.io default-monitoring"
+    if [[ $state == "$USAGE_STORE_CA" ]]; then report PASS "The store of the usage logs trusts the certificate of its bucket"; finish; fi
     guard
-    oc --request-timeout=15s patch maastenantconfigs.maas.opendatahub.io default-tenant -n models-as-a-service --type=merge \
-        -p "{\"spec\": {\"telemetry\": $TELEMETRY}}" >/dev/null 2>"$work/error" || stop FAIL "The telemetry of the tenant could not be set" "Check permissions, then rerun."
-    report PASS "Usage logs now record users and organizations"
+    oc --request-timeout=15s patch lokistacks.loki.grafana.com data-science-usage-logs-lokistack -n redhat-ods-monitoring --type=merge \
+        -p "{\"spec\": {\"storage\": {\"tls\": {\"caName\": \"$USAGE_STORE_CA\"}}}}" >/dev/null 2>"$work/error" || stop FAIL "The certificate of the bucket could not be set" "Check permissions, then rerun."
+    report PASS "The store of the usage logs now trusts the certificate of its bucket"
     finish
 }
 
@@ -109,6 +132,14 @@ validate_platform_rhoai_core() {
     state=$(read_tenant | jq -r '[.status.conditions[]? | select(.type == "Degraded")][0] | if . == null then "not reported" else .status end') || state=unreadable
     if [[ $state == False ]]; then report PASS "The tenant of Models-as-a-Service reports no warning"; else
         report PENDING "The tenant of Models-as-a-Service reports a warning ($state)" "Inspect: oc describe maastenantconfig default-tenant -n models-as-a-service"; fi
+    state=$(usage_store_ca) || state=unreadable
+    if [[ $state == "$USAGE_STORE_CA" ]]; then report PASS "The store of the usage logs trusts the certificate of its bucket"; else
+        report PENDING "The store of the usage logs does not trust the certificate of its bucket ($state)" "Deploy its stage again."; fi
+    # The tenant reports ready without them.
+    for item in "Usage dashboard:dashboard-4-maas-usage-logs-admin" "My Usage dashboard:dashboard-5-maas-usage-logs"; do
+        check_ready "The ${item%%:*}" PersesDashboard.v1alpha2.perses.dev "${item#*:}" redhat-ods-monitoring Available
+    done
+    check_ready "The proxy that separates the usage of users" Deployment.v1.apps usage-logs-tenancy-proxy redhat-ods-monitoring Available
     finish
 }
 

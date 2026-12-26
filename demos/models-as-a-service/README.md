@@ -10,7 +10,7 @@ In [Enterprise AI Platform](../enterprise-ai-platform/README.md#step-7--try-the-
 
 ## What you'll do
 
-Follow one Qwen deployment from private inference to a shared service. First decide whether its speed, coding results and cost justify publication. Then try the approved model as a developer, call it from an application and see what happens when the team reaches its token limit.
+Follow one Qwen deployment from private inference to a shared service. First decide whether its speed, coding results and cost justify publication. Then try the approved model as a developer, call it from an application and see what happens when someone reaches their token limit.
 
 ## Before you begin
 
@@ -183,7 +183,16 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 
 ## Explore more
 
-**External models** are an optional Technology Preview. If enabled, identify the provider and what leaves the cluster before sending any approved synthetic request. Show provider controls, allowed access and denial. The `platform-external-models` test is mandatory whenever enabled.
+**The same gateway for a model that runs elsewhere.** This scene needs no GPU. It needs [external models](../../gitops/platform/models/external-models/README.md) and costs a fraction of a cent.
+
+1. As `ai-admin`, open **Settings → MaaS governance** and compare **GPT-6 Luna (external)** with Qwen. Both have a restricted policy and a budget. Say plainly that OpenAI processes every request to Luna.
+2. Create a key for the subscription **External model evaluators** with a short expiry and send one harmless request:
+
+   > Explain in one sentence why a team would share one model service.
+
+3. Repeat it with a key of another subscription. The gateway refuses it, and nothing leaves the cluster.
+
+**What you should see** — One address, one kind of key and one place for budgets, wherever the model runs. The private model keeps its data on the cluster, and the external one does not. Never use information about the cluster, credentials, source code or customer data here. The [status](../../gitops/platform/models/external-models/README.md) says whether this ran live. A visual is still to be captured.
 
 ## Wrap-up
 

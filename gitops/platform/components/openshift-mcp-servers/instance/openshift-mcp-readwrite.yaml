@@ -1,0 +1,76 @@
+# The account of the server. It gets no permission, so nothing is left to fall back to.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: openshift-mcp-readwrite
+  namespace: mcp-servers
+---
+# OpenShift-MCP-ReadWrite: acts with the token of the caller and has no permission of its own.
+apiVersion: mcp.x-k8s.io/v1beta1
+kind: MCPServer
+metadata:
+  name: openshift-mcp-readwrite
+  namespace: mcp-servers
+  annotations:
+    openshift.io/display-name: OpenShift-MCP-ReadWrite
+    openshift.io/description: Works with the OpenShift permissions of the caller, who has to supply a token. Deletes nothing and reads no Secret.
+    rhai-demo/registered-in: private-models demo-sandbox
+spec:
+  source:
+    type: ContainerImage
+    containerImage:
+      # Red Hat’s catalog entry com.redhat/openshift-mcp-server 1.1.0
+      ref: registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9@sha256:aa9f92d7c542cc11bb7d5ac9a18f9bf52bf1305f2f75cf2f44382914b42037ac
+  config:
+    port: 8080
+    path: /mcp
+    arguments: [--config, /etc/mcp-config/config.toml]
+    storage:
+      - path: /etc/mcp-config
+        permissions: ReadOnly
+        source:
+          type: ConfigMap
+          configMap:
+            name: openshift-mcp-readwrite
+  mcp:
+    stateless: true
+  runtime:
+    replicas: 1
+    security:
+      serviceAccountName: openshift-mcp-readwrite
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+  network:
+    # This list replaces the defaults, so it names every caller, including the operator that checks the server.
+    ingressFrom:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: redhat-ods-applications
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: mcp-lifecycle-operator
+            control-plane: controller-manager
+      # Gen AI Studio lists the tools. It finds a server only in a project that the signed-in user can read.
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: redhat-ods-applications
+        podSelector:
+          matchLabels:
+            deployment: gen-ai-ui
+      # Playgrounds of the administrators and the developers
+      - namespaceSelector:
+          matchExpressions:
+            - key: kubernetes.io/metadata.name
+              operator: In
+              values: [private-models, demo-sandbox]
+        podSelector:
+          matchLabels:
+            app: ogx
+    # Only the API of the cluster
+    egressPorts:
+      - port: 6443
+        protocol: TCP

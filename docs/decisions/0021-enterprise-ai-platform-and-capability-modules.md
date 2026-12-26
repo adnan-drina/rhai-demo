@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-25. The owner made model qualification proportional to the intended use and the demonstrated risks, and left advanced security evaluation to later solution work. On the same day the owner placed Gen AI Studio and the OGX Operator in the Foundation. Models-as-a-Service extends both with governed consumption. On 2026-12-24 the owner approved two layers, Platform and Solutions, with governed model inference as an integrated part of the Platform. This replaces five peer modules. The complete, validated Platform is the prerequisite of every solution. ADR 0001 on the shared Platform is consolidated here.
+**Last amended** — 2026-12-26. The owner extended the Platform with shared MCP infrastructure and approved the Technology Previews that it needs: the MCP Catalog, the MCP Registry and the discovery of registered servers. Developer Previews stay off. On 2026-12-25 the owner made model qualification proportional to the intended use and the demonstrated risks, and left advanced security evaluation to later solution work. On that day the owner also placed Gen AI Studio and the OGX Operator in the Foundation. Models-as-a-Service extends both with governed consumption. On 2026-12-24 the owner approved two layers, Platform and Solutions, with governed model inference as an integrated part of the Platform. This replaces five peer modules. The complete, validated Platform is the prerequisite of every solution. ADR 0001 on the shared Platform is consolidated here.
 
 ## Context
 
@@ -32,6 +32,8 @@ Governed model inference is the first solution, and the Platform delivers it. It
 - the model catalog and registry
 - private model serving, starting with Qwen3.8, and the integration of approved external models
 - Gen AI Studio with AI asset endpoints and the Playground, and the OGX Operator behind it
+- the MCP Lifecycle Operator, the MCP Catalog and Registry, and shared MCP servers for OpenShift
+- the prompt registry of MLflow
 - shared evaluation and experiment tracking
 - model onboarding, qualification for the intended use and controlled promotion
 - Models-as-a-Service with governed consumption, usage monitoring and access enforcement
@@ -39,11 +41,11 @@ Governed model inference is the first solution, and the Platform delivers it. It
 Two deployment profiles deliver it. They share the same components and owners, and the [Platform architecture](../../gitops/platform/ARCHITECTURE.md#deployment-stages) names their stages.
 
 1. **`openshift-ai-foundation`** leads from infrastructure to a working private model that administrators can discover, operate and try in a Playground. It includes the first registered and privately hosted model, the shared evaluation infrastructure, Gen AI Studio and the OGX Operator. Only administrators and automated checks can call the model.
-2. **`models-as-a-service`** leads from private inference to governed consumption by authorized developers, applications and agents. It adds publication and authorization, subscriptions, API keys, token limits, inference priority, usage reporting, qualification for the intended use and optional external models. Developers then use the Playground through a subscription.
+2. **`models-as-a-service`** leads from private inference to governed consumption by authorized developers, applications and agents. It adds publication and authorization, subscriptions, API keys, token limits, inference priority, usage reporting and qualification for the intended use. Developers then use the Playground through a subscription.
 
 MaaS extends the same OpenShift AI configuration, the same OGX Operator and the same model deployment. It adds no second copy and no other route. A Playground is created during a demonstration and never delivered by Git. Trying a model there is operational verification and qualifies nothing. Knowledge sources belong to Enterprise Data, and saved or deployed agents to Agentic AI.
 
-Together they are the complete Platform. This describes the target. The [Platform guide](../../gitops/platform/README.md#review-status) records what is implemented and validated.
+Together they are the complete Platform, on which every solution builds. External models and shared MCP servers extend it in a further stage. Neither is a condition for accepting a profile or for starting a solution that does not use it. This describes the target. The [Platform guide](../../gitops/platform/README.md#review-status) records what is implemented and validated.
 
 ### Solutions
 
@@ -52,12 +54,13 @@ Together they are the complete Platform. This describes the target. The [Platfor
 | Integrated model inference, part of the Platform | The capabilities listed above | An approved model serves authorized requests through MaaS. Unauthorized calls fail. |
 | AI Development Platform | Developer portal, workspaces, coding assistants, templates, software delivery and modernization workflows | A developer can make, test and submit a change for review. |
 | Enterprise Data | Private data processing, enterprise knowledge, retrieval, customization, application guardrails and advanced evaluation | An answer cites permitted evidence and respects revocation. |
-| Agentic AI | Isolated runtimes, identities, tool access, collaboration, agent evaluation and AgentOps | Delegated actions are traceable and unauthorized actions are denied. |
-| AI Ops | AI-assisted cluster operations, including the complete lifecycle of OpenShift Lightspeed | An authorized operator receives an answer, MaaS attributes the request and a user without access is denied. |
+| Agentic AI | Isolated runtimes, identities, tool access of its agents, collaboration, agent evaluation and AgentOps | Delegated actions are traceable and unauthorized actions are denied. |
+| AI Ops | AI-assisted cluster operations, including the OpenShift Ops Assistant and the complete lifecycle of OpenShift Lightspeed | An authorized operator receives an answer, MaaS attributes the request and a user without access is denied. |
 
 - **Every solution builds on the complete Platform.** It is deployed and validated only on a Platform whose two profiles are ready and validated, because it needs governed model access. It reaches models through MaaS and reuses the shared services without a second copy or owner.
 - **Solutions are independent.** Each has its own ApplicationSet and can be deployed without any other solution. A dependency between two solutions needs explicit [owner approval](0007-architectural-authority.md).
 - **The Platform depends on no solution and no demonstration.**
+- **The Platform shares tools, a solution decides how to use them.** Platform owns the MCP servers, their permissions and their registration. An assistant or an agent that calls them, its prompt and its evaluation belong to the solution. An MCP Gateway or guardrails for tool calls need their own approval.
 - **`gitops/solutions/` only groups directories.** It adds no layer, shared ApplicationSet or order of deployment.
 
 Ownership is not a deployment sequence. A module says who is responsible for a capability. The dependency graph and the [stages](0012-modular-component-and-deployment-contract.md) say when it is deployed.

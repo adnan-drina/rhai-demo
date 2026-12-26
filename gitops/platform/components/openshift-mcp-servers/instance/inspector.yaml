@@ -1,0 +1,59 @@
+# What OpenShift-MCP may read, in the three projects of the model service only. No Secret, no ConfigMap, no log, nothing across the cluster.
+# external-models grants the same Role in its own component.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: openshift-mcp
+  namespace: mcp-servers
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: rhai-demo-model-inspector
+rules:
+  - apiGroups: [""]
+    resources: [pods, events]
+    verbs: [get, list]
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list]
+  - apiGroups: [serving.kserve.io]
+    resources: [llminferenceservices]
+    verbs: [get, list]
+  - apiGroups: [inference.opendatahub.io]
+    resources: [externalmodels, externalproviders]
+    verbs: [get, list]
+  - apiGroups: [maas.opendatahub.io]
+    resources: [maasmodelrefs, maasauthpolicies, maassubscriptions]
+    verbs: [get, list]
+  - apiGroups: [kuadrant.io]
+    resources: [authpolicies, tokenratelimitpolicies]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: openshift-mcp
+  namespace: private-models
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: rhai-demo-model-inspector
+subjects:
+  - kind: ServiceAccount
+    name: openshift-mcp
+    namespace: mcp-servers
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: openshift-mcp
+  namespace: models-as-a-service
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: rhai-demo-model-inspector
+subjects:
+  - kind: ServiceAccount
+    name: openshift-mcp
+    namespace: mcp-servers

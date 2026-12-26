@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openshift-mcp
+  namespace: mcp-servers
+data:
+  config.toml: |
+    port = "8080"
+    stateless = true
+    list_output = "yaml"
+
+    read_only = true
+    toolsets = ["core"]
+    enabled_tools = ["resources_list", "resources_get", "pods_list_in_namespace", "pods_get", "events_list"]
+
+    # Always the account of this server, never a token that a caller sends.
+    cluster_auth_mode = "kubeconfig"
+
+    [[denied_resources]]
+    group = ""
+    version = "v1"
+    kind = "Secret"

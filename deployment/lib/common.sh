@@ -67,6 +67,9 @@ guard() {
         stop FAIL "This checkout’s cluster and user guard did not pass" "Check .env and the current oc login. Nothing was changed."
 }
 
+# read_setting <name>: a literal value from .env. Never print a password or a key.
+read_setting() { sed -n "s/^$1=//p" "$root/.env" | tail -1; }
+
 # read_resource <kind.version.group> <name> [namespace]: JSON, or null when it or its API is absent.
 # Fails on any other error, without quoting it because errors can contain the API address.
 read_resource() {

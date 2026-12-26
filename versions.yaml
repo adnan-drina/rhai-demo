@@ -38,3 +38,6 @@ products:
   loki-operator:
     version: "6.7"
     channel: "stable-6.7"
+  # The image of the shared MCP servers. It has no Operator or channel of its own, so the manifests pin its digest.
+  openshift-mcp-server:
+    version: "1.1"

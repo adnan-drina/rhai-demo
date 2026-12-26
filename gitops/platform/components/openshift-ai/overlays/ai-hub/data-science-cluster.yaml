@@ -7,6 +7,9 @@ spec:
     data:
       dataRegistry:
         managementState: Managed
+    # Runs the MCP servers that platform-mcp-servers declares.
+    mcplifecycleoperator:
+      managementState: Managed
     # The Operator only. A person creates each Playground in the dashboard, and Git holds none.
     ogx:
       managementState: Managed

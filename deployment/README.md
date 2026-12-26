@@ -116,9 +116,21 @@ Start after the owner accepted the Foundation, with the model running. Review `p
 | `apply maas-enablement` | Follow [Red Hat’s verification](../gitops/platform/components/openshift-ai/README.md#after-stage-10). An unenforced policy blocks the next stage. |
 | `apply maas-publication` | Run `test maas-publication`. Only evaluators and automated checks reach the model. |
 | `qualify` | [Measure the model](#qualify-a-model). A person decides about the [promotion](../gitops/platform/models/README.md#model-lifecycle). |
-| `apply models-as-a-service` | [Approve the Loki Operator](#deploy) in stage 12, then set the [certificate of the bucket](../gitops/platform/components/openshift-ai/README.md#usage-dashboards) once and check the usage dashboards. |
+| `apply models-as-a-service` | [Approve the Loki Operator](#deploy) in stage 12, then check the [usage dashboards](../gitops/platform/components/openshift-ai/README.md#usage-dashboards). |
 
-With a paused GPU the last command stops at stage 11, because its subscriptions wait for the model. Deploy `--stage maas-usage-storage` and then `--stage models-as-a-service` instead. Both need no GPU, but a usage record needs a request to the model.
+With a paused GPU the last command stops at stage 11, because its subscriptions wait for the model. Deploy `--stage maas-usage-storage` and then `--stage models-as-a-service` instead. Both need no GPU, but a usage record needs a request to a model.
+
+### Add the Platform extensions
+
+Stage 14 adds the [shared MCP servers](../gitops/platform/components/openshift-mcp-servers/README.md) and [external models](../gitops/platform/models/external-models/README.md). It needs no GPU and belongs to no profile. Set `OPENAI_API_KEY` in `.env` first, because every request to an external model costs money and leaves the cluster.
+
+```bash
+./deployment/deploy.sh apply --stage platform-extensions
+```
+
+```bash
+./deployment/deploy.sh test --component platform-mcp-servers --component platform-external-models
+```
 
 ## Return after a shutdown
 
@@ -268,7 +280,9 @@ Everything else is declared in Git by [one owner](../docs/decisions/0012-modular
 | The demo users, and `ai-admin` as a member of `rhods-admins` | Git holds no passwords, and OpenShift AI creates the group |
 | Entries in the model registry, and their IDs as labels on the private model | The registry keeps its entries in a database and assigns the IDs. The component labels its own model. |
 | GPU MachineSets, their size and the pause of a model | They depend on the cluster’s zones and image, and a person decides about the cost |
-| Database credentials and the storage connections of `demo-sandbox`, once | Secrets stay out of Git |
+| Database credentials, the storage connections of `demo-sandbox` and the key of an external provider, once | Secrets stay out of Git |
+| The telemetry of the MaaS tenant, and the CA of the store for usage logs | OpenShift AI creates both resources and offers no setting that Git could own |
+| Entries in the MCP registry | MLflow keeps them in its database |
 
 The command applies the ApplicationSet itself. An App of Apps would have to manage objects in the Argo CD namespace, which the project’s [AppProject](bootstrap/instance/app-project.yaml) rules out on purpose.
 

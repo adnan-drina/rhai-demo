@@ -1,0 +1,26 @@
+# Publishes the model through Models-as-a-Service. This grants nobody access.
+apiVersion: inference.opendatahub.io/v1alpha1
+kind: ExternalModel
+metadata:
+  name: gpt-6-luna
+  namespace: external-models
+spec:
+  externalProviderRefs:
+    - ref:
+        name: openai
+      targetModel: gpt-6-luna
+      apiFormat: openai-chat
+      path: /v1/chat/completions
+---
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSModelRef
+metadata:
+  name: gpt-6-luna
+  namespace: external-models
+  annotations:
+    openshift.io/display-name: GPT-6 Luna (external)
+    openshift.io/description: Runs at OpenAI. Every request leaves the cluster. Harmless demonstration text only. A candidate in qualification.
+spec:
+  modelRef:
+    kind: ExternalModel
+    name: gpt-6-luna

@@ -63,9 +63,6 @@ configure_platform_access() {
                 --user "$KC_BOOTSTRAP_ADMIN_USERNAME"; } </dev/null >/dev/null
             '"$script" keycloak "$@" 2>"$work/error"
     }
-    # read_setting <name>: a literal value from .env. Never print a password.
-    read_setting() { sed -n "s/^$1=//p" "$root/.env" | tail -1; }
-
     for item in ai-admin:RHOAI_ADMIN_USER ai-developer:RHOAI_DEVELOPER_USER; do
         name=$(read_setting "${item#*:}")
         [[ -z $name || $name == "${item%%:*}" ]] || stop FAIL "${item#*:} in .env is not ${item%%:*}, the demo user that Git defines" "Correct .env, then rerun."

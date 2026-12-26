@@ -251,8 +251,9 @@ preflight_platform_model_publication() {
 validate_platform_model_publication() {
     read_list MaaSAuthPolicy.v1alpha1.maas.opendatahub.io,MaaSSubscription.v1alpha1.maas.opendatahub.io >"$work/access" ||
         stop PENDING "The policies of Models-as-a-Service could not be read" "Resolve access, then rerun."
-    others=$(desired platform-model-publication | jq -rs --slurpfile live "$work/access" 'def name: "\(.kind) \(.metadata.namespace)/\(.metadata.name)";
-        [$live[0].items[] | name] - map(name) | join(", ")') || stop PENDING "The policies could not be compared with Git" "Rerun."
+    { desired platform-model-publication; ! in_stage platform-external-models || desired platform-external-models; } >"$work/published"
+    others=$(jq -rs --slurpfile live "$work/access" 'def name: "\(.kind) \(.metadata.namespace)/\(.metadata.name)";
+        [$live[0].items[] | name] - map(name) | join(", ")' "$work/published") || stop PENDING "The policies could not be compared with Git" "Rerun."
     if [[ -z $others ]]; then report PASS "Only the policies and subscriptions in Git give access to a model"; else
         report FAIL "These give access and are not in Git: $others" "Ask who added them. Publication needs the approval of the owner."; fi
     # Besides the two policies of the gateway, each model has its own limits, on its route. Paused GPU capacity excuses none of them.
@@ -260,6 +261,39 @@ validate_platform_model_publication() {
         $gateway + map(select(.kind == "MaaSModelRef") | "TokenRateLimitPolicy \(.metadata.namespace)/\(.spec.modelRef.name)-kserve-route")') &&
         missing=$(unenforced "$missing") || missing=unreadable
     if [[ -z $missing ]]; then report PASS "The gateway enforces authentication and the token limits of each published model"; else
+        report PENDING "Not enforced: $missing" "Allow a minute after a deployment. Inspect: oc get authpolicy,tokenratelimitpolicy -A"; fi
+    finish
+}
+
+# ---- External models ----
+OPENAI_SECRET=openai-api-key
+provider_key() { read_resource Secret "$OPENAI_SECRET" external-models | jq -r 'if . == null then "absent" elif (.data["api-key"] // "") == "" then "empty" else "present" end'; }
+# Give OpenShift AI the key of the provider.
+# Reads OPENAI_API_KEY from .env, and only if the Secret does not exist yet. Side effects: creates that Secret. It is not a manifest, because Git holds no credentials.
+configure_platform_external_models() {
+    if [[ ${1:-} == --plan ]]; then report INFO "Would create the Secret $OPENAI_SECRET from OPENAI_API_KEY in .env if it does not exist"; finish; fi
+    state=$(provider_key) || stop FAIL "The key of the provider could not be checked" "Resolve access, then rerun."
+    if [[ $state != absent ]]; then report INFO "The Secret $OPENAI_SECRET exists and stays unchanged"; finish; fi
+    key=$(read_setting OPENAI_API_KEY)
+    [[ -n $key ]] || stop PENDING "OpenShift AI has no key for OpenAI, and .env has no OPENAI_API_KEY" "Set it as described in env.example, then rerun."
+    guard
+    # The key goes through a pipe, because arguments are visible to other processes.
+    printf '%s' "$key" | jq -Rsc --arg name "$OPENAI_SECRET" '{apiVersion: "v1", kind: "Secret", type: "Opaque", data: {"api-key": @base64},
+            metadata: {name: $name, namespace: "external-models", labels: {"inference.llm-d.ai/ipp-managed": "true", "app.kubernetes.io/managed-by": "rhai-demo"}}}' |
+        oc --request-timeout=15s create -f - >/dev/null 2>"$work/error" || stop FAIL "The Secret $OPENAI_SECRET could not be created" "Check permissions, then rerun."
+    report PASS "Created the Secret $OPENAI_SECRET"
+    finish
+}
+
+# The key, and the limits of each external model. OpenShift AI names the route after the model.
+validate_platform_external_models() {
+    state=$(provider_key) || state=unreadable
+    if [[ $state == present ]]; then report PASS "OpenShift AI has a key for OpenAI"; else
+        report PENDING "The key for OpenAI is $state" "Set OPENAI_API_KEY in .env, then deploy the stage again."; fi
+    missing=$(desired platform-external-models | jq -cs --argjson gateway "$GATEWAY_POLICIES" '
+        $gateway + map(select(.kind == "ExternalModel") | "TokenRateLimitPolicy \(.metadata.namespace)/\(.metadata.name)")') &&
+        missing=$(unenforced "$missing") || missing=unreadable
+    if [[ -z $missing ]]; then report PASS "The gateway enforces authentication and the token limits of each external model"; else
         report PENDING "Not enforced: $missing" "Allow a minute after a deployment. Inspect: oc get authpolicy,tokenratelimitpolicy -A"; fi
     finish
 }

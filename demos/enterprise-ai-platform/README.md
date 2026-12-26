@@ -255,7 +255,7 @@ unset TOKEN
 These scenes are optional and no part of the acceptance. Show one only when its service is available.
 
 - **Saved prompt** — In the Playground of step 7, save the system instruction on the **Prompt** tab, change it and save a second version. Find both under **Gen AI studio → Prompts**. MLflow keeps them after the Playground is deleted. This is a Technology Preview.
-- **MCP servers** — On the **MCP** tab of **AI asset endpoints**, show where a server registered in MLflow would appear. The list is empty until someone registers an active server. This is a Technology Preview. Calling tools belongs to [Collaborative enterprise agents](../enterprise-agents/README.md).
+- **MCP servers** — Open **AI hub → MCP servers** for Red Hat’s catalog. With [stage 14](../../gitops/platform/components/openshift-mcp-servers/README.md), the **MCP** tab of **AI asset endpoints** lists the servers of the selected project. `ai-admin` finds two in **Private models**, and `ai-developer` finds one in **Demo sandbox**. The catalog, the registry and this discovery are Technology Previews. [AI Ops](../ai-ops/README.md) uses the tools.
 - **Workbench** — Start a small workbench on a volume and reopen a saved notebook after restarting it.
 - **Pipelines** — With a pipeline server and a writable bucket, follow a successful run from its definition to the output artifact.
 - **Training jobs** — When Trainer and JobSet are available, inspect an entry with its runtime, resources, status and logs. Leave new GPU work for an approved run.

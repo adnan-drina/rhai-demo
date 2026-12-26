@@ -34,6 +34,7 @@ deployed_stage() {
 }
 # STAGE is the stage whose configuration counts. A later stage can give a component another directory.
 component_path() { components "$STAGE" | jq -r --arg id "$1" 'select(.name == $id) | .path' | grep .; }
+in_stage() { component_path "$1" >/dev/null; }
 # desired <ID>: the resources that it delivers.
 desired() { local path; path=$(component_path "$1") && render "$root/$path"; }
 

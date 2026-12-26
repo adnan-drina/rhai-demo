@@ -1,0 +1,32 @@
+# Argo CD may publish models of this project. Nobody may delete through it.
+# The Role in models-as-a-service that comes with platform-model-publication covers the policy and the subscription.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: rhai-demo-gitops-external-models
+  namespace: external-models
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+rules:
+  - apiGroups: [inference.opendatahub.io]
+    resources: [externalmodels, externalproviders]
+    verbs: [create, update, patch]
+  - apiGroups: [maas.opendatahub.io]
+    resources: [maasmodelrefs]
+    verbs: [create, update, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rhai-demo-gitops-external-models
+  namespace: external-models
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: rhai-demo-gitops-external-models
+subjects:
+  - kind: ServiceAccount
+    name: openshift-gitops-argocd-application-controller
+    namespace: openshift-gitops

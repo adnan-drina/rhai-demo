@@ -41,22 +41,28 @@ These stages of `models-as-a-service` are agreed for Task 006. The [Platform ove
 | --- | --- | --- |
 | 09 · MaaS infrastructure | Gateway with its public Route and TLS, PostgreSQL, database credentials, and the infrastructure namespace with the database Secret | `platform-maas-operators` for the gateway, Route and TLS, `platform-maas` for the database, namespace and Secret |
 | 10 · MaaS enablement | Core activation and dashboard configuration | `platform-rhoai-core` alone |
-| 11 · MaaS publication | Shared policies, restricted model publication, qualification, and approved consumer access afterwards | `platform-maas` for the shared policies, `platform-model-publication`, the model for its own gateway reference, and `platform-external-models` when enabled |
+| 11 · MaaS publication | Shared policies, restricted model publication, qualification, and approved consumer access afterwards | `platform-maas` for the shared policies, `platform-model-publication`, and the model for its own gateway reference |
 | 12 · MaaS usage storage | Loki Operator, and the bucket for usage logs with its credentials | `platform-observability-operators` alone |
 | 13 · Models-as-a-Service | Usage records of each request and the usage dashboards. Completes the profile. | `platform-rhoai-core` alone, for usage logs in `DSCInitialization` and the telemetry of the tenant |
+
+One more stage extends the Platform. The owner approved its capabilities on 2026-12-26. They are no part of a profile, and the acceptance of a profile never waits for them.
+
+| Stage | Responsibility | Owners |
+| --- | --- | --- |
+| [14 · Platform extensions](argocd/overlays/14-platform-extensions/applications.yaml) | Shared tools for assistants, and approved models of external providers. Needs no GPU. | `platform-mcp-servers`, then `platform-external-models` |
 
 - **Activation comes first.** Core brings the MaaS controllers and their APIs in stage 10. Whatever depends on them comes after that.
 - **Database Secret** — Follow [Red Hat’s procedure](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass). The Secret belongs in the infrastructure namespace `redhat-ai-gateway-infra`. MaaS does not become ready without it. `platform-maas` therefore creates both in stage 09, before Core turns MaaS on, and `maas-api` needs no restart. OpenShift AI adds its own labels to that namespace. PostgreSQL has a separate namespace, because uninstalling OpenShift AI deletes this one.
 - **Reach of the MaaS gateway** — Its service stays inside the cluster. One Route on the existing router of OpenShift is its only public entry. The gateway of the Foundation never gets one.
 - **No order inside a stage** — Argo CD reconciles the Applications of a stage independently. A step that needs another one’s result checks for it, or belongs in a later stage.
-- **Consumer access is no part of a first deployment.** It is a separate change after stage 11, once enforcement is proven and a person has approved the promotion.
+- **Consumer access follows the approval.** For a new model it is a separate change after stage 11, once enforcement is proven and a person has approved the promotion. A revision that was qualified and approved before may be deployed again together with its approved consumer access, for example on a fresh environment. A new revision or a material change of the configuration needs [qualification and approval](models/README.md#model-lifecycle) again.
 
 A stage can change the configuration of existing components without adding one. Stages 10, 12 and 13 do.
 
 | Profile | Prerequisites | Scope and handoff | Mandatory functional tests |
 | --- | --- | --- | --- |
 | `openshift-ai-foundation` | Environment preflight and GitOps bootstrap | 17 components from GPU infrastructure to the first private model, including storage, identity, scheduling, MLflow, observability, the model registry, evaluation and Gen AI Studio. Administrators find the model as an AI asset endpoint and can create a Playground for it. Only they and automated checks can call the model. | `platform-object-storage`, `platform-nvidia-gpu-operator`, `platform-observability`, `platform-mlflow`, `platform-model-qwen3-8-27b` |
-| `models-as-a-service` | `openshift-ai-foundation` | MaaS including its database, then the publication of private and of external models. It extends Core and reuses the OGX Operator and the model deployment of Foundation. Developers use the Playground with a subscription. [Qualification for the intended use](models/README.md#model-lifecycle) and human approval come before any consumer gets access. | `platform-maas`, `platform-model-publication` |
+| `models-as-a-service` | `openshift-ai-foundation` | MaaS including its database, then the publication of private models. It extends Core and reuses the OGX Operator and the model deployment of Foundation. Developers use the Playground with a subscription. [Qualification for the intended use](models/README.md#model-lifecycle) and human approval come before any consumer gets access. | `platform-maas`, `platform-model-publication` |
 
 A profile is validated only when each of its mandatory tests ran and showed its result. The command reports the results. Accepting a profile stays a decision of a person. What follows a complete profile starts only then, and a solution or demo only after both. Keep the owners below when a profile adds a capability.
 
@@ -66,7 +72,8 @@ The tests of `models-as-a-service` must show this:
 | --- | --- |
 | `platform-maas` | Authentication, authorization, quotas, throttling and usage attribution |
 | `platform-model-publication` | An approved private model answers its audience, and unauthorized access is denied |
-| `platform-external-models` | When enabled: governed external inference and the access controls of the provider |
+| `platform-external-models` | When enabled: governed external inference and the access controls of the provider. Not needed for the acceptance of the profile. |
+| `platform-mcp-servers` | When enabled: the permitted tools work, and Secrets, other projects and callers without permission are refused. Not needed for the acceptance of the profile. |
 
 Passing them approves no model. [Qualification and human approval](models/README.md#model-lifecycle) stay separate. [Qualification is proportional](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) to the intended use. These access controls are mandatory for every model.
 
@@ -104,19 +111,26 @@ A complete deployment includes every component of the selected profile. The grap
 | --- | --- | --- | --- |
 | MAAS | `platform-maas` | `components/models-as-a-service` | PostgreSQL for MaaS with its credentials and retained data, the database Secret, then access, keys, shared policies, quotas, rate limits and usage controls |
 | PUB | `platform-model-publication` | `models/model-publication` | Publication of approved private models to their audience through MaaS |
-| EXT | `platform-external-models` | `models/external-models` | Approved external providers and models, their credentials and their publication through MaaS |
+
+### Platform extensions
+
+| Key | Component ID | Path | Responsibility |
+| --- | --- | --- | --- |
+| MCP | `platform-mcp-servers` | `components/openshift-mcp-servers/instance` | Shared MCP servers for OpenShift, their permissions and their entries in the MCP registry |
+| EXT | `platform-external-models` | `models/external-models/instance` | Approved external providers and models, their credentials and their publication through MaaS |
 
 ## Shared resource ownership
 
 | Sole GitOps owner | Scope |
 | --- | --- |
-| `platform-rhoai-core` | `DSCInitialization` including shared telemetry settings, `DataScienceCluster` including Kueue integration, serving, MLflow Operator, OGX Operator, AI Gateway and MaaS enablement with the telemetry of the MaaS tenant, and `OdhDashboardConfig` including dashboard flags. Also OpenShift AI’s other platform-wide settings, such as `Auth`, if they are ever set. Also the permission that lets OpenShift AI write its monitoring resources in `redhat-ods-monitoring`. |
+| `platform-rhoai-core` | `DSCInitialization` including shared telemetry settings, `DataScienceCluster` including Kueue integration, serving, MLflow Operator, OGX Operator, MCP Lifecycle Operator, AI Gateway and MaaS enablement with the telemetry of the MaaS tenant, and `OdhDashboardConfig` including dashboard flags. Also OpenShift AI’s other platform-wide settings, such as `Auth`, if they are ever set. Also the permission that lets OpenShift AI write its monitoring resources in `redhat-ods-monitoring`. |
 | `platform-mlflow` | MLflow instance resources and references to tracking and artifact stores |
 | `platform-maas-operators` | Connectivity Link installation, Kuadrant configuration, gateway infrastructure, the Route of the MaaS gateway and TLS prerequisites |
 | `platform-model-qwen3-8-27b` | Its `LLMInferenceService`, including the gateway that it uses. Each further private model gets its own component. |
 | `platform-maas` | PostgreSQL for MaaS, its credentials and connection binding, the namespace `redhat-ai-gateway-infra`, tenant access configuration and shared policies on the MaaS gateway |
 | `platform-model-publication` | MaaS references, access policies and subscriptions for private models |
 | `platform-external-models` | External providers and models, with their MaaS references, access policies and subscriptions |
+| `platform-mcp-servers` | The `MCPServer` resources in `mcp-servers`, the Role `rhai-demo-model-inspector` and the registry entries of both servers. MLflow itself stays with `platform-mlflow`. |
 
 Other Applications and scripts may read these shared resources. They must never render, patch or take ownership of them. A capability that needs a change to the shared OpenShift AI resources makes it inside Core. The MaaS profile will select an [overlay of Core](../README.md#change-a-component-in-a-later-stage) that turns on MaaS, and `platform-maas` never changes `DataScienceCluster`. Leave controller-generated resources and status with their controllers.
 
@@ -146,7 +160,7 @@ All consumers use MaaS. The first gateway is never a consumer route.
 
 ## Dependency graph
 
-Arrows run from prerequisite to consumer. Each solid arrow is a direct dependency. This graph explains to people why the [stages](#deployment-stages) have their order. Whoever changes a stage or a dependency compares the two, because no command reads this graph. Seven components need only the bootstrap. Some boxes are no component of their own, but the part of one that a later stage turns on. They are shown apart because they need more than the component does: the sandbox storage of Access, Gen AI Studio of Core, and the planned parts for MaaS. Dotted arrows show environment checks, profile milestones and release gates. Independent branches may share a stage. Consumer modules independently select the approved models they need.
+Arrows run from prerequisite to consumer. Each solid arrow is a direct dependency. This graph explains to people why the [stages](#deployment-stages) have their order. Whoever changes a stage or a dependency compares the two, because no command reads this graph. Seven components need only the bootstrap. Some boxes are no component of their own, but the part of one that a later stage turns on. They are shown apart because they need more than the component does: the sandbox storage of Access, Gen AI Studio of Core, and the parts for MaaS. Dotted arrows show environment checks, profile milestones and release gates. Independent branches may share a stage. Consumer modules independently select the approved models they need.
 
 ```mermaid
 flowchart TD
@@ -170,7 +184,7 @@ flowchart TD
         REG["Model registry"]
         EVAL["Evaluation"]
         INFER["Inference services"]
-        STUDIO["Gen AI Studio and OGX Operator · Core in stage 07"]
+        STUDIO["Gen AI Studio, OGX and MCP Lifecycle Operators · Core in stage 07"]
         QWEN["First private model"]
     end
     subgraph GOVERNED["models-as-a-service"]
@@ -179,8 +193,11 @@ flowchart TD
         MAASCORE["MaaS activation and dashboard · Core in stage 10"]
         MAAS["Shared policies · MaaS in stage 11"]
         PUB["Restricted private model publication · stage 11"]
-        EXT["External models · stage 11"]
         USAGE["Usage logs and dashboards · stages 12 and 13"]
+    end
+    subgraph EXTENSIONS["Platform extensions · stage 14"]
+        MCP["Shared MCP servers"]
+        EXT["External models"]
     end
     BOOT -.-> RHOAI & OBSOP & MAASOPS & KUEUE & WORKERS & NFD & STORE
     RHOAI --> CORE
@@ -227,6 +244,8 @@ flowchart TD
     MAAS --> PUB
     QWEN --> PUB
     MAAS --> EXT
+    STUDIO --> MCP
+    MAASCORE --> MCP
     MAASCORE --> USAGE
     STORE --> USAGE
     OBSOP --> USAGE

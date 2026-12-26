@@ -1,0 +1,10 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  # The additional permission for the usage dashboards of Models-as-a-Service and their data sources, and for nothing else.
+  name: maas-usage-dashboards
+  namespace: redhat-ods-monitoring
+rules:
+  - apiGroups: [authorization.observability.openshift.io]
+    resources: [persesdashboards, persesdatasources]
+    verbs: [create, update]

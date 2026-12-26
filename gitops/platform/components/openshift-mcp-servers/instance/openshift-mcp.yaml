@@ -1,0 +1,68 @@
+# OpenShift-MCP: inspection with a restricted account of its own. It asks callers for no token, so only administrators may reach it.
+apiVersion: mcp.x-k8s.io/v1beta1
+kind: MCPServer
+metadata:
+  name: openshift-mcp
+  namespace: mcp-servers
+  annotations:
+    openshift.io/display-name: OpenShift-MCP
+    openshift.io/description: Reads models, their access and their warnings. Changes nothing and reads no Secret.
+    # The deployment registers the server in these projects. Only administrators can open this one.
+    rhai-demo/registered-in: private-models
+spec:
+  source:
+    type: ContainerImage
+    containerImage:
+      # Red Hat’s catalog entry com.redhat/openshift-mcp-server 1.1.0
+      ref: registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9@sha256:aa9f92d7c542cc11bb7d5ac9a18f9bf52bf1305f2f75cf2f44382914b42037ac
+  config:
+    port: 8080
+    path: /mcp
+    arguments: [--config, /etc/mcp-config/config.toml]
+    storage:
+      - path: /etc/mcp-config
+        permissions: ReadOnly
+        source:
+          type: ConfigMap
+          configMap:
+            name: openshift-mcp
+  mcp:
+    stateless: true
+  runtime:
+    replicas: 1
+    security:
+      serviceAccountName: openshift-mcp
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+  network:
+    # This list replaces the defaults, so it names every caller, including the operator that checks the server.
+    ingressFrom:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: redhat-ods-applications
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: mcp-lifecycle-operator
+            control-plane: controller-manager
+      # Gen AI Studio lists the tools. It finds a server only in a project that the signed-in user can read.
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: redhat-ods-applications
+        podSelector:
+          matchLabels:
+            deployment: gen-ai-ui
+      # Playgrounds of the administrators
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: private-models
+        podSelector:
+          matchLabels:
+            app: ogx
+    # Only the API of the cluster
+    egressPorts:
+      - port: 6443
+        protocol: TCP

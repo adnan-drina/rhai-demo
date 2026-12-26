@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# The shared MCP servers and their entries in the MCP registry of MLflow.
+# Source it. A step carries the ID of its component, and commands/step.sh runs it. The README of the component says why it is needed.
+
+MCP_NS=mcp-servers MCP_VERSION=1.1.0
+# mcp_entries: "<server> <project>" for each project in which Git wants a server registered.
+mcp_entries() { desired platform-mcp-servers | jq -r 'select(.kind == "MCPServer") | .metadata as $m | $m.annotations["rhai-demo/registered-in"] | split(" ")[] | "\($m.name) \(.)"'; }
+mcp_url() { echo "http://$1.$MCP_NS.svc.cluster.local:8080/mcp"; }
+# open_registry: reach MLflow with your own login. Each request names the project whose registry it means.
+open_registry() {
+    { printf 'Authorization: Bearer '; oc whoami --show-token; } >"$work/registry" 2>"$work/error" && forward redhat-ods-applications service/mlflow 8443 ||
+        stop FAIL "The registry of MCP servers could not be reached" "Run: ./deployment/deploy.sh validate --component platform-mlflow"
+}
+# registry <project> <method> <path> [<JSON>]: write the answer to $work/answer and print the status code.
+registry() {
+    local args=(--request "$2" --header "X-MLFLOW-WORKSPACE: $1" --header "Content-Type: application/json")
+    [[ -z ${4:-} ]] || args+=(--data "$4")
+    call_service redhat-ods-applications mlflow "/mlflow/api/3.0/mlflow/mcp-servers/$3" "$work/registry" "${args[@]}" || echo none
+}
+# registered <server> <project>: absent, current or different.
+registered() {
+    local code
+    code=$(registry "$2" GET "io.github.openshift/$1")
+    case "$code" in
+        404) echo absent ;;
+        200) jq -r --arg url "$(mcp_url "$1")" 'if .status == "active" and .access_endpoints[0].url == $url then "current" else "different" end' "$work/answer" ;;
+        *) return 1 ;;
+    esac
+}
+
+# Register the servers, so that Gen AI Studio offers each one in its projects. MLflow keeps the registry in its database, and no resource describes an entry.
+# Side effects: creates an entry that does not exist yet. An existing one stays unchanged, even if it differs.
+configure_platform_mcp_servers() {
+    if [[ ${1:-} == --plan ]]; then
+        while read -r server project; do report INFO "Would register $server in the project $project if it is not registered there"; done < <(mcp_entries)
+        finish
+    fi
+    open_registry
+    while read -r server project; do
+        state=$(registered "$server" "$project") || stop FAIL "The registry of $project could not be read" "Inspect: oc logs deployment/mlflow -c mlflow -n redhat-ods-applications"
+        # Validation then reports it as pending, so a person reviews it.
+        if [[ $state != absent ]]; then report INFO "$server is registered in $project and stays unchanged"; continue; fi
+        details=$(desired platform-mcp-servers | jq -c --arg server "$server" --arg version "$MCP_VERSION" 'select(.kind == "MCPServer" and .metadata.name == $server) | .metadata.annotations
+            | {name: "io.github.openshift/\($server)", title: ."openshift.io/display-name", description: ."openshift.io/description", version: $version}')
+        guard
+        code=$(registry "$project" POST "io.github.openshift/$server/versions" "$(jq -c '{server_json: ., status: "active", source: "https://github.com/openshift/openshift-mcp-server"}' <<<"$details")")
+        [[ $code == 200 ]] && code=$(registry "$project" PATCH "io.github.openshift/$server" "$(jq -c '{display_name: .title, description}' <<<"$details")")
+        [[ $code == 200 ]] && code=$(registry "$project" POST "io.github.openshift/$server/endpoints" "$(jq -nc --arg url "$(mcp_url "$server")" --arg version "$MCP_VERSION" '{url: $url, server_version: $version}')")
+        [[ $code == 200 ]] || stop FAIL "$server could not be registered in $project (status $code)" "Inspect: oc logs deployment/mlflow -c mlflow -n redhat-ods-applications"
+        report PASS "Registered $server in $project"
+    done < <(mcp_entries)
+    finish
+}
+
+# Whether the registry still leads to our servers. Whoever may edit a project can change its entries.
+validate_platform_mcp_servers() {
+    open_registry
+    while read -r server project; do
+        state=$(registered "$server" "$project") || state=unreadable
+        if [[ $state == current ]]; then report PASS "$server is registered in $project"; else
+            report PENDING "The entry of $server in $project is $state" "Compare it under AI hub, MCP servers. Do not enter a token there before it leads to $(mcp_url "$server")."; fi
+    done < <(mcp_entries)
+    finish
+}

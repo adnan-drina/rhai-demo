@@ -147,7 +147,7 @@ Replay the [quota test](../../gitops/platform/components/models-as-a-service/REA
 
 Return to the provider’s view. A cluster administrator opens **Observe → Metrics** in the OpenShift console and looks up the three counters below. Keep the same intervals as steps 6–8 and distinguish the developer subscription from the quota test.
 
-The [usage dashboards](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability) of OpenShift AI are prepared but not deployed. Afterwards, open **Observe & monitor → Metrics** in the OpenShift AI dashboard. **Usage** shows all users to cluster administrators only. `ai-admin` and `ai-developer` see their own requests under **My Usage**. Both start with the requests made after their deployment.
+The [usage dashboards](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability) of OpenShift AI are deployed since 2026-12-26 and still wait for their first request. Open **Observe & monitor → Metrics** in the OpenShift AI dashboard. **Usage** shows all users to cluster administrators only. `ai-admin` and `ai-developer` see their own requests under **My Usage**. Both start with the requests made after their deployment.
 
 | What to compare | [MaaS counter](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability) | What it can show |
 | --- | --- | --- |
@@ -179,7 +179,7 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 | 6 | After promotion, with Qwen | Developer access without private project access, Playground creation and isolated token debit | **Missing** — GIF from Qwen discovery to its answer |
 | 7 | After promotion, with Qwen | External client response and separately metered API use | **Missing** — Screenshot of the sanitized answer and token counts |
 | 8 | With Qwen | None. The test passed on 2026-12-26 at `cdaf2d3`: 429 after 3,578 tokens, then an answer with the same key | **Missing** — Screenshot of success, 429 and retry |
-| 9 | Now, with the counters of the evaluators and checks | Matching usage intervals of the developer subscription. The usage dashboards are prepared and not deployed. | **Missing** — Screenshot of subscription and model token usage |
+| 9 | Now, with the counters of the evaluators and checks | Matching usage intervals of the developer subscription. The usage dashboards exist, but show no request yet. | **Missing** — Screenshot of subscription and model token usage |
 
 ## Explore more
 

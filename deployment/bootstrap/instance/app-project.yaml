@@ -43,6 +43,9 @@ spec:
       name: ai-administrators-traces
     - group: rbac.authorization.k8s.io
       kind: ClusterRoleBinding
+      name: ai-administrators-cluster-monitoring-view
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
       name: ai-administrators-cluster-reader
     - group: rbac.authorization.k8s.io
       kind: ClusterRoleBinding

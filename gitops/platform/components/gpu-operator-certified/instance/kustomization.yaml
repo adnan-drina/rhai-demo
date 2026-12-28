@@ -13,5 +13,5 @@ configMapGenerator:
       disableNameSuffixHash: true
       labels:
         console.openshift.io/dashboard: "true"
-        # Keeps the dashboard in the list once a project is selected, which ai-admin has to do.
+        # Keeps the dashboard in the list once a project is selected.
         console.openshift.io/odc-dashboard: "true"

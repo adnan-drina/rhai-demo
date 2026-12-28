@@ -241,11 +241,15 @@ A new cluster with OpenShift 5.0.6 was deployed from Git on 2026-12-28. **The ow
 | 6 | Direct request to Qwen | HTTP 200 with an answer as `ai-admin`, HTTP 403 as `ai-developer`. Waived before. |
 | 7 | Playground answer and its trace in MLflow | Passed |
 | Platform | Console page of Data Foundation | Passed |
-| Platform | NVIDIA dashboard | **Pending, six of eight charts.** At first all charts returned `Bad Request`. At `3b08914`, with a label that was missing and the project selected, six show data for `ai-admin`. The two panels with a single value still fail. The [cause](../../gitops/platform/components/gpu-operator-certified/README.md#operations) is known, and the owner approved a wider role for metrics. |
+| Platform | NVIDIA dashboard | Failed with `Bad Request`. Corrected afterwards, see below. |
 | Before stage 11 | No access through MaaS, and nothing visible for developers | Passed |
 | Before stage 11 | Configuration and hardware equal the approved Qwen | Passed |
 
 So all three checks that were waived on the reference cluster are now verified here.
+
+**NVIDIA dashboard** — The page needs the right to read metrics in all namespaces, and `ai-admin` had it only in one. The owner approved OpenShift’s role `cluster-monitoring-view`. At `c0b9a9e` all eight panels showed data for `ai-admin`. The Platform agent checked that in a session that the owner signed in, so the architect has not repeated it. The [cause](../../gitops/platform/components/gpu-operator-certified/README.md#operations) is documented with the component.
+
+**Unplanned restart** — The environment stopped and started again on the same day, with a running GPU. The Model Catalog and OGX needed their two [documented steps](../../deployment/README.md#return-after-a-shutdown). Qwen was ready 8.5 minutes after its new pod was created, and its functional test passed again. The validation of stages 01–10 passed once Qwen was ready.
 
 **Deviation** — Stages 09 and 10 were deployed before this acceptance, although the Foundation comes first. Nothing has to be rolled back: Qwen still uses its private gateway, and MaaS holds no subscription or policy. Stage 11 waits for the acceptance.
 
@@ -315,7 +319,7 @@ unset TOKEN
 
 `401` shows only that the token is not valid. It says nothing about permission, so copy a new token and repeat.
 
-**5. Confirm observability.** On a fresh cluster, check both console pages listed in the acceptance table and the trace from step 7. For the NVIDIA dashboard, first select the project `nvidia-gpu-operator` at the top of the page, then the dashboard. With **All Projects**, `ai-admin` gets [`Bad Request`](../../gitops/platform/components/gpu-operator-certified/README.md#operations). Reuse evidence from this cluster if already collected for the same deployment.
+**5. Confirm observability.** On a fresh cluster, check both console pages listed in the acceptance table and the trace from step 7. Reuse evidence from this cluster if already collected for the same deployment.
 
 **6. Finish.** Stop the port-forward and the workbench. Keep no copy of a token, because it stays valid for up to a day by OpenShift’s default. Record the date, the revision and each result in the table. Then the owner decides about the acceptance.
 

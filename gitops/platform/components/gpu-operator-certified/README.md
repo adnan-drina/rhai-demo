@@ -2,7 +2,7 @@
 
 Installs the driver on GPU workers, offers their GPUs to OpenShift and publishes GPU metrics.
 
-> **Status, 2026-12-25** — Deployed on the reference cluster. The driver loads on the GPU worker, the node offers one GPU, and the functional test passed. The same on a fresh cluster on 2026-12-28. A restart and an upgrade still need live evidence.
+> **Status, 2026-12-25** — Deployed on the reference cluster. The driver loads on the GPU worker, the node offers one GPU, and the functional test passed. The same on a fresh cluster on 2026-12-28, where the GPU also came back by itself after a restart. An upgrade still needs live evidence.
 
 ## Architecture
 
@@ -10,7 +10,7 @@ Installs the driver on GPU workers, offers their GPUs to OpenShift and publishes
 
 The policy pins the driver to 595.112.07 instead of the Operator’s default. Our nodes run RHCOS 10.2 with kernel 6.12, and [NVIDIA’s known issues](https://docs.nvidia.com/datacenter/cloud-native/openshift/latest/known-issues.html) list the default and other drivers as failing there.
 
-The OpenShift web console shows GPU temperature, power, clock, utilization and memory under **Observe → Dashboards → NVIDIA DCGM Exporter Dashboard**. [NVIDIA’s procedure](https://docs.nvidia.com/datacenter/cloud-native/openshift/latest/enable-gpu-monitoring-dashboard.html) creates it as a ConfigMap, which Git [declares](instance/kustomization.yaml). The [file](instance/dashboard/dcgm-exporter-dashboard.json) comes from [release 4.9.0](https://github.com/NVIDIA/dcgm-exporter/blob/4.9.0/grafana/dcgm-exporter-dashboard.json), the version of our exporter. Only temperature and power differ, because our exporter publishes them under their older names. We leave out the community plugin for the **Overview** page, because Red Hat does not support it. On 2026-12-25 the queries of all eight charts returned data on the reference cluster. The owner opened the page the same day. `ai-admin` has to [select the project](#operations) first, so the ConfigMap also carries the label that NVIDIA lists as optional.
+The OpenShift web console shows GPU temperature, power, clock, utilization and memory under **Observe → Dashboards → NVIDIA DCGM Exporter Dashboard**. [NVIDIA’s procedure](https://docs.nvidia.com/datacenter/cloud-native/openshift/latest/enable-gpu-monitoring-dashboard.html) creates it as a ConfigMap, which Git [declares](instance/kustomization.yaml). The [file](instance/dashboard/dcgm-exporter-dashboard.json) comes from [release 4.9.0](https://github.com/NVIDIA/dcgm-exporter/blob/4.9.0/grafana/dcgm-exporter-dashboard.json), the version of our exporter. Only temperature and power differ, because our exporter publishes them under their older names. We leave out the community plugin for the **Overview** page, because Red Hat does not support it. On 2026-12-25 the queries of all eight charts returned data on the reference cluster. The owner opened the page the same day. On a fresh cluster on 2026-12-28, all eight showed data on the page for `ai-admin`, after a [correction of the access](#operations). The ConfigMap also carries the label that NVIDIA lists as optional.
 
 ## Dependencies
 
@@ -45,12 +45,10 @@ With a running GPU, the [functional test](../../../../deployment/tests/functiona
 ## Operations
 
 - **Resume** — A new GPU worker needs up to 15 minutes until its driver is ready. On 2026-12-28 it took 7.5.
-- **Dashboard shows `Bad Request`** — Select the project `nvidia-gpu-operator` in the list at the top of the page, then the dashboard. A project in the address of the page is not enough. With **All Projects** this affects every dashboard on that page for `ai-admin`, not only NVIDIA’s. Found on 2026-12-28 with OpenShift 5.0.6 and Cluster Observability Operator 1.5.8:
-  - The page asks whether the user may read the metrics API in all namespaces. `ai-admin` may do so only in `openshift-monitoring`, through a [narrow role](../../cluster-configs/users-and-projects/README.md#architecture). That is enough for Thanos itself, so direct queries work.
-  - The page then uses the address of Thanos for single projects. That one needs the name of a project and answers HTTP 400 without it.
-  - With the project `nvidia-gpu-operator`, the queries of all eight charts returned HTTP 200 and data at that address, sent as `ai-admin`. The data and its permission are therefore fine, and what the page sends decides.
-  - Once a project is selected, the page lists only dashboards with the label `console.openshift.io/odc-dashboard`. Ours lacked it, so selecting the project hid the dashboard. Git sets the label since commit `3b08914`, and six of the eight charts then showed data for `ai-admin`.
-  - **GPU Avg. Temp** and **GPU Power Total** still show `Bad Request`. For panels with a single value, the page sends the project only if the dashboard has a variable named `namespace`, and NVIDIA’s has none. The owner approved the [role](../../cluster-configs/users-and-projects/README.md#architecture) that lets the page ask for all projects. With one GPU, the charts **GPU Temperature** and **GPU Power Usage** show the same values.
+- **Console dashboards show `Bad Request`** — The user lacks `cluster-monitoring-view` for the whole cluster, which `ai-admin` [has](../../cluster-configs/users-and-projects/README.md#architecture). Found on 2026-12-28 with OpenShift 5.0.6 and Cluster Observability Operator 1.5.8, in the requests and the code of the page:
+  - The page asks whether the user may read the metrics API in all namespaces. A role in `openshift-monitoring` alone is enough for direct queries to Thanos, but not for the page.
+  - Without that right, it uses the address of Thanos for single projects, which answers HTTP 400 if no project is named. That happens with **All Projects**, and for panels with a single value, such as **GPU Avg. Temp**, even with a project.
+  - With a project selected, the page lists only dashboards with the label `console.openshift.io/odc-dashboard`. Ours has it, so it stays in the list.
 - **Upgrade** — Change the Operator, the driver and the RHCOS release only after comparing them with NVIDIA’s supported combinations. Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md).
 
 ## Recovery and removal

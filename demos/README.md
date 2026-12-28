@@ -53,7 +53,7 @@ Work one step at a time. Identify what the audience should learn, perform the st
 
 ## Deployable examples
 
-An example application that exists only for one scenario belongs in `demos/<scenario>/gitops/<component>/`. It follows the same [component layout](../gitops/README.md#place-a-component) as every other component. A future demo interface for Enterprise RAG could use `demos/enterprise-rag/gitops/rag-ui/`. Create the directory together with its first component. No demo components exist yet.
+An example application that exists only for one scenario belongs in `demos/<scenario>/gitops/<component>/`. It follows the same [component layout](../gitops/README.md#place-a-component) as every other component. A future demo interface for Enterprise RAG could use `demos/enterprise-rag/gitops/rag-ui/`. Create the directory together with its first component. [Coolstore](enterprise-development/gitops/coolstore/README.md) is the first one.
 
 Services that a second scenario can use belong in the Platform or a [solution](../gitops/README.md#solutions). A demo may require both. Neither ever requires a demo.
 

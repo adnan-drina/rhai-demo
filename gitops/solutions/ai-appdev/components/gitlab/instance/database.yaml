@@ -1,0 +1,97 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: gitlab-database
+  namespace: gitlab-system
+  labels:
+    app.kubernetes.io/name: gitlab-database
+  annotations:
+    # Together with GitLab in the last wave, because the deployment creates the credentials after the sync.
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  serviceName: gitlab-database
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gitlab-database
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gitlab-database
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgresql
+          # PostgreSQL 18 on RHEL 9, tag 1-1798088098. GitLab 19 needs 17 or 18.
+          image: registry.redhat.io/rhel9/postgresql-18@sha256:ad038c1a37ac7ba1040818a6ba4e660cd2a53d2ff0a0a1741f3657f2286c3ccc
+          ports:
+            - name: postgresql
+              containerPort: 5432
+          env:
+            # The deployment creates this Secret once. The image applies its password at every start.
+            - name: POSTGRESQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: gitlab-database
+                  key: user
+            - name: POSTGRESQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: gitlab-database
+                  key: password
+            - name: POSTGRESQL_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: gitlab-database
+                  key: database
+            # GitLab needs these extensions, and only the administrator of the database may create amcheck.
+            # The image creates them in the database that PGDATABASE names.
+            - name: POSTGRESQL_EXTENSIONS
+              value: amcheck btree_gist pg_trgm
+            - name: PGDATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: gitlab-database
+                  key: database
+          readinessProbe:
+            exec:
+              command: [/usr/libexec/check-container]
+            initialDelaySeconds: 5
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: [/usr/libexec/check-container, --live]
+            initialDelaySeconds: 120
+            timeoutSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/pgsql/data
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: gp3-csi
+        resources:
+          requests:
+            storage: 10Gi

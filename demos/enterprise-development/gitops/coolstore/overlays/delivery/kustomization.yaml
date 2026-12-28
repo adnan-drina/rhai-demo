@@ -1,0 +1,9 @@
+# Adds the project in which pipelines test and build Coolstore, and lets Argo CD run the result.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../instance
+  - argocd-access.yaml
+  - build-developers-view.yaml
+  - build-image-pullers.yaml
+  - build-namespace.yaml

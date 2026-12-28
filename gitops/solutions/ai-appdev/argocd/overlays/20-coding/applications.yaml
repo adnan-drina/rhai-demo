@@ -1,0 +1,11 @@
+- op: test
+  path: /spec/generators/0/list/elements/0/name
+  value: ai-appdev-dev-spaces
+- op: replace
+  path: /spec/generators/0/list/elements/0/path
+  value: gitops/solutions/ai-appdev/components/openshift-dev-spaces/overlays/gitlab
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: ai-appdev-kilo-code
+    path: gitops/solutions/ai-appdev/components/kilo-code/instance

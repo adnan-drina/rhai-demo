@@ -1,0 +1,43 @@
+apiVersion: rhdh.redhat.com/v1alpha5
+kind: Backstage
+metadata:
+  name: developer-hub
+  namespace: rhdh
+  annotations:
+    # In the last wave, because the Operator waits for the Secret that the deployment creates after the sync.
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  # No AI assistant, which would be on by default and need a model of its own.
+  flavours: []
+  application:
+    route:
+      enabled: false
+    appConfig:
+      mountPath: /opt/app-root/src
+      configMaps:
+        - name: developer-hub-app-config
+    dynamicPluginsConfigMapName: developer-hub-plugins
+    extraFiles:
+      configMaps:
+        - name: developer-hub-people
+          mountPath: /opt/app-root/src/people
+    extraEnvs:
+      envs:
+        # The certificates of this cluster, for the Kubernetes API.
+        - name: NODE_EXTRA_CA_CERTS
+          value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+      secrets:
+        - name: developer-hub
+  deployment:
+    patch:
+      spec:
+        # One pod at a time. Two pods that start on an empty database disturb each other while they create its tables.
+        strategy:
+          rollingUpdate:
+            maxSurge: 0
+            maxUnavailable: 1
+        template:
+          spec:
+            serviceAccountName: developer-hub
+            automountServiceAccountToken: true

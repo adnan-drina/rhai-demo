@@ -1,0 +1,17 @@
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: devspaces
+  # The Operator serves all namespaces, so it uses the OperatorGroup that OpenShift provides here.
+  namespace: openshift-operators
+  annotations:
+    # OLM can add this Operator to the same InstallPlan. A deployment rejects a plan with any other build.
+    rhai-demo/installs-with: devworkspace-operator.v1.1.1
+spec:
+  name: devspaces
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  channel: stable
+  installPlanApproval: Manual
+  # The approved build. OLM starts here, and a deployment approves an InstallPlan for this build only.
+  startingCSV: devspacesoperator.v3.32.1

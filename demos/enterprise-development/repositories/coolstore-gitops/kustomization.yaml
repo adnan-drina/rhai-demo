@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: coolstore-dev
+resources:
+  - deployment.yaml
+  - route.yaml
+  - service.yaml
+images:
+  - name: coolstore-inventory-service
+    newName: image-registry.openshift-image-registry.svc:5000/coolstore-build/coolstore-inventory-service
+    # The pipeline of coolstore-inventory-service writes the image that it built last. This first value is no image.
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000

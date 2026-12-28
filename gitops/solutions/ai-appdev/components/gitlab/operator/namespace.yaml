@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gitlab-system
+  annotations:
+    openshift.io/display-name: GitLab
+    openshift.io/description: Source code and merge requests of the AI Development Platform
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false

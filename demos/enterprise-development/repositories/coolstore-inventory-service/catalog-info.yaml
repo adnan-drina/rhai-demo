@@ -1,0 +1,20 @@
+# Describes this project for Developer Hub.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: coolstore-inventory-service
+  title: Coolstore inventory
+  description: Tells the shop what is in stock
+  annotations:
+    # Where the portal finds the pipelines. OpenShift Pipelines sets this label.
+    tekton.dev/cicd: "true"
+    backstage.io/kubernetes-namespace: coolstore-build
+    backstage.io/kubernetes-label-selector: pipelinesascode.tekton.dev/repository=coolstore-inventory-service
+    # Where the portal finds what runs.
+    argocd/app-name: coolstore
+    argocd/instance-name: openshift-gitops
+  tags: [java, quarkus]
+spec:
+  type: service
+  lifecycle: experimental
+  owner: ai-developers

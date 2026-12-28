@@ -1,0 +1,10 @@
+apiVersion: org.eclipse.che/v2
+kind: CheCluster
+metadata:
+  name: devspaces
+  namespace: openshift-devspaces
+spec:
+  # A login at GitLab ends after two hours. Dev Spaces renews it for running workspaces.
+  gitServices:
+    oauthTokenRefresh:
+      enabled: true

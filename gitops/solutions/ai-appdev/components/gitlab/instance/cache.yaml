@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: gitlab-cache
+  namespace: gitlab-system
+  labels:
+    app.kubernetes.io/name: gitlab-cache
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  serviceName: gitlab-cache
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gitlab-cache
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gitlab-cache
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: valkey
+          # Valkey 8 on RHEL 9, tag 8-1798092148.
+          image: registry.redhat.io/rhel9/valkey-8@sha256:30f19f09c592f82c2d921a7eed5d77d1277cacd7d80e7fe40bf2d84921bf909b
+          ports:
+            - name: valkey
+              containerPort: 6379
+          readinessProbe:
+            tcpSocket:
+              port: valkey
+          livenessProbe:
+            tcpSocket:
+              port: valkey
+            initialDelaySeconds: 60
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/valkey/data
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: gp3-csi
+        resources:
+          requests:
+            storage: 5Gi

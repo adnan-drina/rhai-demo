@@ -1,0 +1,15 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: coolstore-inventory-service
+  labels:
+    app.kubernetes.io/name: coolstore-inventory-service
+spec:
+  to:
+    kind: Service
+    name: coolstore-inventory-service
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

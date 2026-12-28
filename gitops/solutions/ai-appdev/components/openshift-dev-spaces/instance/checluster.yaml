@@ -1,0 +1,26 @@
+apiVersion: org.eclipse.che/v2
+kind: CheCluster
+metadata:
+  name: devspaces
+  namespace: openshift-devspaces
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true,Prune=false,Delete=false
+spec:
+  components:
+    # Workspaces take editor extensions from the public registry, so the local one stays off.
+    pluginRegistry:
+      openVSXURL: https://open-vsx.org
+    openVSXRegistry:
+      enable: false
+  devEnvironments:
+    # Every workspace keeps its files on a volume of its own, and the home directory keeps the settings of the assistants.
+    storage:
+      pvcStrategy: per-workspace
+      perWorkspaceStrategyPvcConfig:
+        claimSize: 20Gi
+    persistUserHome:
+      enabled: true
+    maxNumberOfRunningWorkspacesPerUser: 2
+    # The first start on a machine downloads large images.
+    startTimeoutSeconds: 900

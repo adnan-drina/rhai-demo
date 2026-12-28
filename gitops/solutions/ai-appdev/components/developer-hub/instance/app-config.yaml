@@ -1,0 +1,77 @@
+# The deployment writes the values in ${…} into the Secret developer-hub, because they are credentials or addresses of this cluster.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: developer-hub-app-config
+  namespace: rhdh
+data:
+  app-config.yaml: |
+    app:
+      title: Enterprise AI Developer Hub
+      baseUrl: ${BASE_URL}
+    backend:
+      baseUrl: ${BASE_URL}
+      cors:
+        origin: ${BASE_URL}
+    auth:
+      # Without a guest login.
+      environment: production
+      session:
+        secret: ${SESSION_SECRET}
+      providers:
+        oidc:
+          production:
+            metadataUrl: ${KEYCLOAK_ISSUER}
+            clientId: developer-hub
+            clientSecret: ${KEYCLOAK_CLIENT_SECRET}
+            prompt: auto
+            signIn:
+              resolvers:
+                - resolver: preferredUsernameMatchingUserEntityName
+    signInPage: oidc
+    integrations:
+      # Without a token, so the portal sees only public projects.
+      gitlab:
+        - host: ${GITLAB_HOST}
+          baseUrl: https://${GITLAB_HOST}
+          apiBaseUrl: https://${GITLAB_HOST}/api/v4
+    catalog:
+      # A project in GitLab may describe itself, but it cannot add people.
+      rules:
+        - allow: [Component, System, API, Resource, Location]
+      providers:
+        gitlab:
+          projects:
+            host: ${GITLAB_HOST}
+            branch: main
+            entityFilename: catalog-info.yaml
+            schedule:
+              frequency: {minutes: 5}
+              timeout: {minutes: 3}
+      locations:
+        - type: file
+          target: /opt/app-root/src/people/people.yaml
+          rules:
+            - allow: [User, Group]
+    argocd:
+      appLocatorMethods:
+        - type: config
+          instances:
+            # An account that can only read the Applications that the Platform allows it to see.
+            - name: openshift-gitops
+              url: ${ARGOCD_URL}
+              token: ${ARGOCD_TOKEN}
+    kubernetes:
+      serviceLocatorMethod:
+        type: multiTenant
+      clusterLocatorMethods:
+        - type: config
+          clusters:
+            # The ServiceAccount of the pod, so there is no stored token.
+            - name: openshift
+              url: https://kubernetes.default.svc
+              authProvider: serviceAccount
+              skipMetricsLookup: true
+      customResources:
+        - {group: tekton.dev, apiVersion: v1, plural: pipelineruns}
+        - {group: tekton.dev, apiVersion: v1, plural: taskruns}

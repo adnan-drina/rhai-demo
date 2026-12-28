@@ -1,0 +1,33 @@
+# Developer Hub 2.1 downloads its plugins at the start. A name with ref:// means the build that belongs to the installed release.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: developer-hub-plugins
+  namespace: rhdh
+data:
+  dynamic-plugins.yaml: |
+    includes:
+      - dynamic-plugins.default.yaml
+    plugins:
+      # No usage reports to the vendor.
+      - package: ref://backstage-community-plugin-analytics-provider-segment
+        enabled: false
+      # The sign-in. The plugin made for Keycloak sends no PKCE, which our clients in Keycloak demand. Both belong to the product.
+      - package: oci://quay.io/rhdh/backstage-plugin-auth-backend-module-oidc-provider@sha256:1f52bc30019ab66d9a37b304f6801f2c9ba7b3fcd5f70fcbad810ae080e0b3d7
+        enabled: true
+      # Finds projects in GitLab. Tag 2.1.0--0.8.7.
+      - package: oci://quay.io/rhdh/backstage-plugin-catalog-backend-module-gitlab@sha256:f384f7c40544f62e5b9d5a35ee2379b5ce75eb7c0dd92c83209319e5ee072a6c
+        enabled: true
+      # The Tekton plugin reads the cluster through these two.
+      - package: ref://backstage-plugin-kubernetes-backend
+        enabled: true
+      - package: ref://backstage-plugin-kubernetes
+        enabled: true
+      # Community plugins, without support from Red Hat. Tekton has the tag bs_1.54.9__4.0.5.
+      - package: oci://ghcr.io/redhat-developer/rhdh-plugin-export-overlays/backstage-community-plugin-tekton@sha256:9033d52f7077623149aa5ae88852b20bffcde919499e69020fdb52918b0f7685
+        enabled: true
+      # Argo CD has the tags bs_1.54.9__1.7.2 and bs_1.54.9__3.1.3.
+      - package: oci://ghcr.io/redhat-developer/rhdh-plugin-export-overlays/backstage-community-plugin-argocd-backend@sha256:806aab0651f47727628360f8fe0f4cbbaa7c881f950f421b33d7793c23e37040
+        enabled: true
+      - package: oci://ghcr.io/redhat-developer/rhdh-plugin-export-overlays/backstage-community-plugin-argocd@sha256:f41046026ff4c05993dd020afc40c03020b6b16ba8730a4f636a5f98a6b45aef
+        enabled: true

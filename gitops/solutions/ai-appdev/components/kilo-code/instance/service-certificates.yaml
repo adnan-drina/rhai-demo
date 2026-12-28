@@ -1,0 +1,12 @@
+# Workspaces trust the certificates that OpenShift issues for its services, such as the gateway of the private model.
+# OpenShift fills this ConfigMap, and Dev Spaces adds it to the certificates of every workspace. Both find it by the entries below.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: service-certificates
+  namespace: openshift-devspaces
+  labels:
+    app.kubernetes.io/part-of: che.eclipse.org
+    app.kubernetes.io/component: ca-bundle
+  annotations:
+    service.beta.openshift.io/inject-cabundle: "true"

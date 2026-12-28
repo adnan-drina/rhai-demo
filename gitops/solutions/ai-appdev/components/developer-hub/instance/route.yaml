@@ -1,0 +1,15 @@
+# OpenShift assigns the host. The Operator would create a Route only after it has the Secret, which needs this address.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: developer-hub
+  namespace: rhdh
+spec:
+  to:
+    kind: Service
+    name: backstage-developer-hub
+  port:
+    targetPort: http-backend
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

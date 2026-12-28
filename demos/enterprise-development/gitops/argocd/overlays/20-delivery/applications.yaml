@@ -1,0 +1,6 @@
+- op: test
+  path: /spec/generators/0/list/elements/0/name
+  value: enterprise-development-coolstore
+- op: replace
+  path: /spec/generators/0/list/elements/0/path
+  value: demos/enterprise-development/gitops/coolstore/overlays/delivery

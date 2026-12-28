@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rhdh-operator
+  annotations:
+    openshift.io/display-name: Developer Hub Operator
+    openshift.io/description: The Operator of Red Hat Developer Hub, in the namespace that its documentation recommends
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false

@@ -1,0 +1,89 @@
+# Tests and builds what the team merged. Then it writes the new image into the project coolstore-gitops.
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: main
+  annotations:
+    pipelinesascode.tekton.dev/on-event: "[push]"
+    pipelinesascode.tekton.dev/on-target-branch: "[main]"
+    pipelinesascode.tekton.dev/max-keep-runs: "5"
+spec:
+  pipelineSpec:
+    workspaces:
+      - name: source
+      - name: gitops
+      - name: gitops-login
+    tasks:
+      - name: clone
+        taskRef:
+          resolver: cluster
+          params:
+            - {name: kind, value: task}
+            - {name: name, value: git-clone}
+            - {name: namespace, value: openshift-pipelines}
+        params:
+          - {name: URL, value: "{{ repo_url }}"}
+          - {name: REVISION, value: "{{ revision }}"}
+          # The whole history, so that SonarQube knows which lines are new.
+          - {name: DEPTH, value: "0"}
+        workspaces:
+          - {name: output, workspace: source}
+      - name: test
+        runAfter: [clone]
+        taskRef:
+          name: test
+        workspaces:
+          - {name: source, workspace: source}
+      - name: image
+        runAfter: [test]
+        taskRef:
+          resolver: cluster
+          params:
+            - {name: kind, value: task}
+            - {name: name, value: buildah}
+            - {name: namespace, value: openshift-pipelines}
+        params:
+          - {name: IMAGE, value: "image-registry.openshift-image-registry.svc:5000/coolstore-build/coolstore-inventory-service:{{ revision }}"}
+          - {name: DOCKERFILE, value: ./Containerfile}
+        workspaces:
+          - {name: source, workspace: source}
+      - name: deploy
+        runAfter: [image]
+        taskRef:
+          resolver: cluster
+          params:
+            - {name: kind, value: task}
+            - {name: name, value: git-cli}
+            - {name: namespace, value: openshift-pipelines}
+        params:
+          - {name: GIT_USER_NAME, value: Coolstore pipeline}
+          - {name: GIT_USER_EMAIL, value: coolstore@example.com}
+          - name: GIT_SCRIPT
+            value: |
+              app="{{ repo_url }}"
+              git clone "${app%/*}/coolstore-gitops.git" gitops
+              cd gitops
+              sed -i "s|digest: .*|digest: $(tasks.image.results.IMAGE_DIGEST)|" kustomization.yaml
+              git diff --quiet || git commit --all --message "Deploy {{ revision }}"
+              git push origin main
+        workspaces:
+          - {name: source, workspace: gitops}
+          - {name: basic-auth, workspace: gitops-login}
+  # The code under test gets no access to the cluster.
+  taskRunSpecs:
+    - pipelineTaskName: test
+      podTemplate:
+        automountServiceAccountToken: false
+  workspaces:
+    - name: source
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 2Gi
+    - name: gitops
+      emptyDir: {}
+    - name: gitops-login
+      secret:
+        secretName: coolstore-gitops

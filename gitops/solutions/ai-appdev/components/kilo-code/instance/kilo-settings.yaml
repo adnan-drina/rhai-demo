@@ -1,0 +1,45 @@
+# Dev Spaces copies this file into the project of every developer and mounts it into each workspace. Kilo Code reads /etc/kilo last, so nothing
+# in a project or home directory replaces these values.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kilo-settings
+  namespace: openshift-devspaces
+  labels:
+    app.kubernetes.io/part-of: che.eclipse.org
+    app.kubernetes.io/component: workspaces-config
+    controller.devfile.io/mount-to-devworkspace: "true"
+    controller.devfile.io/watch-configmap: "true"
+  annotations:
+    controller.devfile.io/mount-as: file
+    controller.devfile.io/mount-path: /etc/kilo
+    controller.devfile.io/mount-on-start: "true"
+data:
+  # The address is that of the MaaS gateway inside the cluster. CODING_MODEL_KEY comes from the Secret that each developer creates.
+  # The context is what the model serves. See gitops/platform/models/qwen3-8-27b/.
+  kilo.json: |
+    {
+      "$schema": "https://app.kilo.ai/config.json",
+      "model": "private/qwen3-8-27b",
+      "small_model": "private/qwen3-8-27b",
+      "enabled_providers": ["private"],
+      "share": "disabled",
+      "autoupdate": false,
+      "experimental": { "openTelemetry": false },
+      "provider": {
+        "private": {
+          "npm": "@ai-sdk/openai-compatible",
+          "name": "Private models",
+          "options": {
+            "baseURL": "https://maas-default-gateway-openshift-default.openshift-ingress.svc/private-models/qwen3-8-27b/v1",
+            "apiKey": "{env:CODING_MODEL_KEY}"
+          },
+          "models": {
+            "qwen3-8-27b": {
+              "name": "Qwen3.8 27B",
+              "limit": { "context": 65536, "output": 8192 }
+            }
+          }
+        }
+      }
+    }

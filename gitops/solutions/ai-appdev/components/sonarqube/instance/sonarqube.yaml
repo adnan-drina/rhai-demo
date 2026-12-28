@@ -1,0 +1,87 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: sonarqube
+  namespace: sonarqube
+  labels:
+    app.kubernetes.io/name: sonarqube
+  annotations:
+    # Together with its database in the last wave, because the deployment creates the credentials after the sync.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  serviceName: sonarqube
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sonarqube
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sonarqube
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: sonarqube
+          # SonarQube Community Build, tag 26.9.0.129388-community.
+          image: docker.io/library/sonarqube@sha256:c0f1160bccfa435db4168c2d7df69af3c3ea7bfeb87395613014048fb33a68c1
+          ports:
+            - name: http
+              containerPort: 9000
+          env:
+            - name: SONAR_JDBC_URL
+              value: jdbc:postgresql://sonarqube-database:5432/sonarqube
+            - name: SONAR_JDBC_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: sonarqube-database
+                  key: user
+            - name: SONAR_JDBC_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sonarqube-database
+                  key: password
+            # No usage reports to the vendor.
+            - name: SONAR_TELEMETRY_ENABLE
+              value: "false"
+          # A first start creates the database schema and can take several minutes.
+          startupProbe:
+            httpGet:
+              path: /api/system/status
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: [bash, -c, "curl --silent --max-time 4 http://localhost:9000/api/system/status | grep -q '\"status\":\"UP\"'"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/system/status
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 500m
+              memory: 2Gi
+            limits:
+              memory: 4Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            # All results are in the database. SonarQube builds its search index again when it starts.
+            - {name: work, mountPath: /opt/sonarqube/data, subPath: data}
+            - {name: work, mountPath: /opt/sonarqube/logs, subPath: logs}
+            - {name: work, mountPath: /opt/sonarqube/temp, subPath: temp}
+      volumes:
+        - name: work
+          emptyDir: {}

@@ -1,0 +1,19 @@
+# Only SonarQube may connect to its database.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sonarqube-database
+  namespace: sonarqube
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: sonarqube-database
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sonarqube
+      ports:
+        - protocol: TCP
+          port: 5432

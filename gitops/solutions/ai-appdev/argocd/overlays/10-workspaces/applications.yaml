@@ -1,0 +1,10 @@
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: ai-appdev-dev-spaces
+    path: gitops/solutions/ai-appdev/components/openshift-dev-spaces/aggregate
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: ai-appdev-gitlab
+    path: gitops/solutions/ai-appdev/components/gitlab/aggregate

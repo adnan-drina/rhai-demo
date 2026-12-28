@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rhdh
+  annotations:
+    openshift.io/display-name: Developer Hub
+    openshift.io/description: The portal in which developers find their projects and follow their pipelines
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false

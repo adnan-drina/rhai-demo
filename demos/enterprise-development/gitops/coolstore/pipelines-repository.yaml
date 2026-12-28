@@ -1,0 +1,23 @@
+# Connects the project coolstore-inventory-service in GitLab with OpenShift Pipelines.
+# The deployment step of enterprise-development-coolstore adds the address of GitLab in spec.url and spec.git_provider.url, then applies it.
+# Argo CD cannot: the address differs in every cluster, and OpenShift Pipelines refuses a Repository without one.
+apiVersion: pipelinesascode.tekton.dev/v1alpha1
+kind: Repository
+metadata:
+  name: coolstore-inventory-service
+  namespace: coolstore-build
+  labels:
+    app.kubernetes.io/managed-by: rhai-demo
+spec:
+  concurrency_limit: 1
+  settings:
+    # Pipelines come from main, so a merge request cannot change the checks on itself.
+    pipelinerun_provenance: default_branch
+  git_provider:
+    type: gitlab
+    secret:
+      name: gitlab-webhook
+      key: provider.token
+    webhook_secret:
+      name: gitlab-webhook
+      key: webhook.secret

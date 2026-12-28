@@ -1,0 +1,94 @@
+apiVersion: apps.gitlab.com/v1beta1
+kind: GitLab
+metadata:
+  name: gitlab
+  namespace: gitlab-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true,Prune=false,Delete=false
+spec:
+  chart:
+    # GitLab 19.7.0, the newest version that Operator 3.7.0 installs.
+    version: 10.7.0
+    # The deployment adds global.hosts.gitlab.name, the host of the Route. Git stays independent of the cluster.
+    values:
+      global:
+        edition: ce
+        # The Route handles external traffic and TLS.
+        gatewayApi:
+          enabled: false
+          installEnvoy: false
+          configureCertmanager: false
+        ingress:
+          tls:
+            enabled: false
+        psql:
+          host: gitlab-database
+          username: gitlab
+          database: gitlab
+          password:
+            secret: gitlab-database
+            key: password
+        # Only this namespace can reach the cache, so it has no password.
+        redis:
+          host: gitlab-cache
+          auth:
+            enabled: false
+        certificates:
+          customCAs:
+            - configMap: gitlab-trusted-ca
+        kas:
+          enabled: false
+        appConfig:
+          enableUsagePing: false
+          # Accounts come only from the OpenShift login below.
+          initialDefaults:
+            signupEnabled: false
+          object_store:
+            enabled: true
+            connection:
+              secret: gitlab-object-storage
+              key: connection
+          uploads:
+            bucket: gitlab-uploads
+          # Builds run in OpenShift Pipelines, and nothing here stores large files or packages.
+          artifacts:
+            enabled: false
+          lfs:
+            enabled: false
+          packages:
+            enabled: false
+          # Everyone who can sign in to OpenShift gets a GitLab account at the first sign-in.
+          omniauth:
+            enabled: true
+            allowSingleSignOn: [openid_connect]
+            blockAutoCreatedUsers: false
+            # An account that a project prepared belongs to the person with the same address in Keycloak.
+            autoLinkUser: [openid_connect]
+            providers:
+              - secret: gitlab-oidc
+                key: provider
+      # The platform already has cert-manager, monitoring and pipelines.
+      installCertmanager: false
+      prometheus:
+        install: false
+      gitlab-runner:
+        install: false
+      registry:
+        enabled: false
+      gitlab:
+        # A Route carries no SSH, so developers use Git over HTTPS.
+        gitlab-shell:
+          enabled: false
+        gitlab-exporter:
+          enabled: false
+        gitaly:
+          persistence:
+            size: 20Gi
+        # One replica of each is enough for a demonstration.
+        webservice:
+          minReplicas: 1
+          maxReplicas: 1
+        sidekiq:
+          minReplicas: 1
+          maxReplicas: 1

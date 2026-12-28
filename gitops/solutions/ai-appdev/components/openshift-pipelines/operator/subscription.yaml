@@ -1,0 +1,14 @@
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: openshift-pipelines-operator-rh
+  # The Operator serves all namespaces, so it uses the OperatorGroup that OpenShift provides here.
+  namespace: openshift-operators
+spec:
+  name: openshift-pipelines-operator-rh
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  channel: pipelines-1.25
+  installPlanApproval: Manual
+  # The approved build. OLM starts here, and a deployment approves an InstallPlan for this build only.
+  startingCSV: openshift-pipelines-operator-rh.v1.25.0

@@ -1,0 +1,10 @@
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: ai-appdev-pipelines
+    path: gitops/solutions/ai-appdev/components/openshift-pipelines/operator
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: ai-appdev-sonarqube
+    path: gitops/solutions/ai-appdev/components/sonarqube/instance

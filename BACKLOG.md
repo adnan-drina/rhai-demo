@@ -197,6 +197,31 @@ Keep these open until a clean installation and an upgrade have both been tested.
 
 None is implemented. Each starts only on a complete and validated Platform.
 
+### AI Development
+
+[AI Development Platform](gitops/solutions/ai-appdev/README.md) has its four stages in Git, with Dev Spaces, GitLab, Kilo Code, OpenShift Pipelines, SonarQube and Developer Hub. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md) is the sample project. Nothing is deployed.
+
+**APP-8 is decided.** On 2026-12-28 the owner approved that Argo CD deploys Coolstore from `coolstore/coolstore-gitops` in GitLab, limited by an AppProject. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md#what-argo-cd-may-do-here) describes the limits. The owner also approved that the deployment step applies this one Application, as an exception to ADR 0012.
+
+The Platform’s part is live since 2026-12-28: the [AppProject `coolstore`](deployment/bootstrap/README.md#the-project-of-coolstore) and the account `developer-hub` in Argo CD, which can only read its Applications.
+
+Its first deployment has to show:
+
+- **Address of GitLab** — Argo CD leaves the address alone that the deployment writes into the `GitLab` resource.
+- **Database** — The image creates the extension `amcheck` in the database of GitLab, and the migrations succeed.
+- **Operators** — The DevWorkspace Operator comes in the same InstallPlan as Dev Spaces.
+- **Private model only** — Kilo Code offers no other model, and its counted tokens match the answers. It must not send `continuous_usage_stats`.
+- **Model address** — Kilo Code trusts the certificate of the MaaS gateway inside the cluster.
+- **Pipelines** — GitLab reaches the public address of Pipelines as Code, and the tasks can share one volume.
+- **SonarQube** — The first merge request with untested code fails its quality gate.
+- **Argo CD and GitLab** — Argo CD can clone through the Service of GitLab, and refuses a kind that the AppProject does not allow.
+- **Developer Hub** — Its Kubernetes plugin works with the account of the pod. The Platform has already tested its account in Argo CD.
+- **Coding budget** — Measure what Kilo Code uses before anyone changes the limit of 60,000 tokens per minute.
+
+Deferred by the owner on 2026-12-28:
+
+- **Sign-in to SonarQube** — Developers would sign in through GitLab and see the results there. Until then they see the outcome in the merge request and the log of its pipeline. Take it up when a walkthrough needs the web page, or when SonarQube offers a public interface to set it up.
+
 ### AI Ops
 
 [AI Ops](gitops/solutions/ai-ops/README.md) owns the OpenShift Lightspeed lifecycle. The first stage is deployed since 2026-12-28. The second one is prepared.
@@ -248,6 +273,7 @@ Check each one at the next upgrade of its product.
 | **MAAS-4** · [Login of the page Usage](gitops/platform/components/openshift-ai/README.md#login-of-the-page-usage) | Repaired by an approved exception: the step of stage 13 writes the login into a generated data source. Its first run on a fresh cluster is open. | Cluster Observability brings the corrected converter, or OpenShift AI writes `v1alpha2`. Then remove that part of the step. |
 | **OBS-2** · GPU utilization on **LLM Utilization** | The panel shows `Bad Request`. Its request carries no project, and the metrics proxy refuses that. It probably leaves before the list of projects is loaded, because the later requests carry one. The metric exists for Qwen, and the [NVIDIA dashboard](gitops/platform/components/gpu-operator-certified/README.md#operations) of the OpenShift console shows GPU utilization. | A release sends the project with this panel |
 | **MAAS-3** · [No metrics from `maas-api` itself](gitops/platform/components/models-as-a-service/README.md#limitations) | No rate, errors or duration of that API. Token accounting works. The owner accepted the gap on 2026-12-28. | A release brings a monitor that the collectors accept |
+| **GITLAB-1** · GitLab calls its [installation through OLM](gitops/solutions/ai-appdev/components/gitlab/README.md#product-alignment) experimental | No vendor support for our GitLab. Exception for the demonstration, approved on 2026-12-28. | GitLab supports OLM, or an upgrade fails |
 | EvalHub [ends a model request after 300 seconds](gitops/platform/components/evalhub/README.md#limitations) | Limits the length of a benchmark answer | The Operator passes on the timeout that the EvalHub server already reads |
 | A model [reports Ready while it still loads](gitops/platform/models/qwen3-8-27b/README.md#limitations) | Our check looks at the pod as well | OpenShift AI reports it correctly |
 | OpenShift AI [does not record a llm-d deployment](gitops/platform/components/model-registry/README.md#limitations) in the registry | Labels link the two | It keeps the link itself |

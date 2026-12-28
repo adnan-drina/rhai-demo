@@ -1,0 +1,5 @@
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: enterprise-development-coolstore
+    path: demos/enterprise-development/gitops/coolstore/instance

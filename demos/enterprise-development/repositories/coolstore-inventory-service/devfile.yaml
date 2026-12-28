@@ -1,0 +1,58 @@
+schemaVersion: 2.2.0
+metadata:
+  name: coolstore-inventory-service
+  description: Coolstore inventory service with Kilo Code and the private model
+components:
+  - name: tools
+    container:
+      image: registry.redhat.io/devspaces/udi-rhel9@sha256:e751b475ebc0fac59aec6416329aef2689eabd6a0ff11c8538cd4458603f87ac # 3.32.1
+      sourceMapping: /projects
+      memoryRequest: 2Gi
+      memoryLimit: 6Gi
+      cpuRequest: 500m
+      cpuLimit: "2"
+      env:
+        - name: JAVA_HOME
+          value: /usr/lib/jvm/java-21-openjdk
+        - name: QUARKUS_HTTP_HOST
+          value: 0.0.0.0
+        - name: QUARKUS_ANALYTICS_DISABLED
+          value: "true"
+        - name: DEFAULT_EXTENSIONS
+          value: /tmp/kilo-code.vsix
+      endpoints:
+        - name: inventory
+          targetPort: 8080
+          exposure: public
+          protocol: https
+commands:
+  # The editor installs the extension from this file. The check makes sure that it is the reviewed build.
+  - id: get-kilo-code
+    exec:
+      component: tools
+      commandLine: |
+        cd /tmp
+        curl -fsSL --retry 3 --max-time 300 -o kilo-code.part 'https://open-vsx.org/api/kilocode/kilo-code/linux-x64/7.4.8/file/kilocode.kilo-code-7.4.8@linux-x64.vsix'
+        echo 'dabc0e79b98a80b946c222c968e367a71776273ce774a07a722687d3114b6a4f  kilo-code.part' | sha256sum --check && mv kilo-code.part kilo-code.vsix
+  # Without -ntp, the download of an empty Maven cache floods the terminal.
+  - id: test
+    exec:
+      label: 1. Run the tests
+      component: tools
+      workingDir: ${PROJECT_SOURCE}
+      commandLine: ./mvnw -ntp verify
+      group:
+        kind: test
+        isDefault: true
+  - id: start
+    exec:
+      label: 2. Start the application with live reload
+      component: tools
+      workingDir: ${PROJECT_SOURCE}
+      commandLine: ./mvnw -ntp quarkus:dev
+      group:
+        kind: run
+        isDefault: true
+events:
+  postStart:
+    - get-kilo-code

@@ -1,0 +1,11 @@
+apiVersion: objectbucket.io/v1alpha1
+kind: ObjectBucketClaim
+metadata:
+  name: gitlab-uploads
+  namespace: gitlab-system
+  annotations:
+    # Deleting the claim deletes every upload.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  bucketName: gitlab-uploads
+  storageClassName: openshift-storage.noobaa.io

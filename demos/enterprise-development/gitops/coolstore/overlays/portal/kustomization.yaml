@@ -1,0 +1,6 @@
+# Lets Developer Hub show the pipelines of Coolstore.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../delivery
+  - build-portal-view.yaml

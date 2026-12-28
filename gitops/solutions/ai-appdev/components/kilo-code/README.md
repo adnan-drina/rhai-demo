@@ -1,0 +1,78 @@
+# Kilo Code
+
+A coding assistant in the editor of every workspace. It explains code, changes files and runs commands, and it uses only the approved private model.
+
+> **Status, 2026-12-28** — Written and not deployed yet. No statement here is verified on a cluster.
+
+## Architecture
+
+[Kilo Code](https://kilo.ai/docs) is an open source extension for the editor. Nothing of it runs outside a workspace. [instance/](instance/) holds three ConfigMaps, which Dev Spaces applies to each workspace.
+
+| ConfigMap | What it does |
+| --- | --- |
+| [kilo-settings](instance/kilo-settings.yaml) | The only model is Qwen, through Models-as-a-Service. It is mounted at `/etc/kilo`, which Kilo Code reads last, so no project or personal setting replaces it. |
+| [service-certificates](instance/service-certificates.yaml) | Lets workspaces trust the certificates of services inside the cluster. OpenShift fills it. |
+| [vscode-editor-configurations](instance/editor-settings.yaml) | Selects Qwen in the editor and turns off completion while typing, which would use a model outside the platform. Kilo Code’s own usage reports are off as well. |
+
+- **The address of the model** is that of the MaaS gateway inside the cluster. It is the same on every cluster, so nothing runs at deployment. Keys, limits and usage work as they do on the public address.
+- **The key** belongs to each developer, so that usage and limits count for the right person. Developers [create it once](#operations). No step creates or reads it.
+- **The extension** itself comes with the devfile of a project, as in [Coolstore](../../../../../demos/enterprise-development/repositories/coolstore-inventory-service/devfile.yaml). It downloads one reviewed build and checks it before the editor installs it.
+
+## Dependencies
+
+[OpenShift Dev Spaces](../openshift-dev-spaces/README.md). The Platform provides the [approved model](../../../../platform/models/qwen3-8-27b/README.md) and the budget [Coding assistants](../../../../platform/models/model-publication/README.md) for the group `ai-developers`.
+
+## Deploy
+
+[Deploy the stage](../../README.md#deploy) `20-coding`.
+
+## Verify
+
+```bash
+./deployment/deploy.sh validate --component ai-appdev-kilo-code
+```
+
+This checks that the settings are deployed. To see it work, open Coolstore in a workspace as `ai-developer`, select the Kilo Code icon and ask which endpoints the service has.
+
+## Operations
+
+**Give yourself a key** — Each developer does this once:
+
+1. In the MaaS Portal, create an API key and choose the subscription **Coding assistants**. Without that choice the key gets the small budget for chat.
+2. Open a terminal in a workspace, run this command and paste the key. It is not shown.
+
+   ```bash
+   read -rs KEY && printf '%s' "$KEY" | jq -Rsc '{apiVersion: "v1", kind: "Secret", metadata: {name: "coding-model-key", labels: {"controller.devfile.io/mount-to-devworkspace": "true", "controller.devfile.io/watch-secret": "true"}, annotations: {"controller.devfile.io/mount-as": "env", "controller.devfile.io/mount-on-start": "true"}}, stringData: {CODING_MODEL_KEY: .}}' | oc create -f -; unset KEY
+   ```
+
+3. Restart the workspace.
+
+- **Replace a key** — Delete the Secret `coding-model-key` in your own project, repeat these steps and revoke the old key in the Portal.
+- **Requests are refused** — Status 429 means that the budget of this minute is used up. One large request can use most of it. Wait a minute, or start a new task with less context.
+- **Upgrade** — Change the build and its checksum in the devfiles together. Then check the names of the settings against the new release.
+
+## Recovery and removal
+
+The ConfigMaps hold no data of their own, so deploying the stage again restores them. Without the extension in a devfile, a workspace starts without the assistant. Removal needs owner approval.
+
+## Product alignment
+
+**Kilo Code 7.4.8** · Documentation reviewed 2026-12-28
+
+**Target** — Version 7.4.8 from the public registry `open-vsx.org`, approved by the owner on 2026-12-28. It is community software without support from Red Hat.
+
+| Setting | Official section | Design or version constraint | Verification needed | Status |
+| --- | --- | --- | --- | --- |
+| Settings for everyone | [Synchronize resources](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/configure-proc_configuring_a_user_namespace) | ConfigMaps in `openshift-devspaces` with the label `workspaces-config` | Both appear in the project of `ai-developer`. | Pending |
+| Editor | [Apply IDE settings](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_applying_editor_configurations) | The name `vscode-editor-configurations` is fixed | The model picker shows Qwen. | Pending |
+| Certificates | [Import certificates](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.28/html/administration_guide/assembly_configuring-networking_administration_guide) and [CA of services](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/secure-customize_certificates_add_service_serving_configmap) | The label `ca-bundle` and the annotation `inject-cabundle`. The first procedure is from the guide for 3.28, because the pages for 3.32 only refer to it. | Kilo Code reaches the model without a certificate warning. | Pending |
+| Extension | [Default extensions](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_configuring_default_extensions) | Downloaded when the workspace starts, with a checksum | The editor shows version 7.4.8. | Pending |
+| Key | [Mount Secrets](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/develop-proc_mounting_secrets) | An environment variable, added when a workspace starts | A request counts for `ai-developer` under **Coding assistants**. | Pending |
+| Managed settings | [Source of 7.4.8](https://github.com/Kilo-Org/kilocode/blob/v7.4.8/packages/opencode/src/config/managed.ts) | `/etc/kilo` overrides the other files. We found this in the source, not in the documentation. | No other provider can be selected. | Pending |
+
+## Limitations
+
+- **Budget** — 60,000 tokens a minute for each developer, less than one full context of 65,536 tokens. We measure a real session before anyone changes it.
+- **One GPU** — All developers and the chat share one model, so answers slow down when several assistants work at once.
+- **Not a network barrier** — The settings remove other models from Kilo Code. A workspace can still reach the internet, so a developer who installs another tool can use another service.
+- Any process in a workspace can read the key of its owner. It ends when the Portal says so, or when the owner revokes it.

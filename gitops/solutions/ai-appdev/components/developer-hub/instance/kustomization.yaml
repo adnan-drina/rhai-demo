@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - app-config.yaml
+  - argocd-access.yaml
+  - developer-hub.yaml
+  - namespace.yaml
+  - people.yaml
+  - plugins.yaml
+  - route.yaml
+  - service-account.yaml

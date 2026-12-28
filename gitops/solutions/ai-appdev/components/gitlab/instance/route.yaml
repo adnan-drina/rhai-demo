@@ -1,0 +1,18 @@
+# OpenShift assigns the host. The deployment copies it into the GitLab resource.
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: gitlab
+  namespace: gitlab-system
+  annotations:
+    # A large clone or push takes longer than the default of 30 seconds.
+    haproxy.router.openshift.io/timeout: 600s
+spec:
+  to:
+    kind: Service
+    name: gitlab-webservice-default
+  port:
+    targetPort: http-workhorse
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

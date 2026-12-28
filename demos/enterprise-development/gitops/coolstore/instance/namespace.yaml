@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: coolstore-dev
+  annotations:
+    openshift.io/display-name: Coolstore development
+    openshift.io/description: Runs what the team merged. Nobody deploys here by hand.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false

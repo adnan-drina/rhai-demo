@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: coolstore-build
+  annotations:
+    openshift.io/display-name: Coolstore pipelines
+    openshift.io/description: Tests every change and builds what the team merged. GitLab starts the pipelines.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false

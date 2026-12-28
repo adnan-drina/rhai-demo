@@ -1,0 +1,24 @@
+# Dev Spaces applies these settings to the editor of every workspace. The name is fixed.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vscode-editor-configurations
+  namespace: openshift-devspaces
+  labels:
+    app.kubernetes.io/part-of: che.eclipse.org
+    app.kubernetes.io/component: workspaces-config
+data:
+  # The completion while typing would use a model outside the platform, so it stays off.
+  settings.json: |
+    {
+      "kilo-code.new.model.providerID": "private",
+      "kilo-code.new.model.modelID": "qwen3-8-27b",
+      "kilo-code.new.autocomplete.enableAutoTrigger": false,
+      "kilo-code.new.autocomplete.enableSmartInlineTaskKeybinding": false,
+      "kilo-code.new.autocomplete.enableChatAutocomplete": false,
+      "telemetry.telemetryLevel": "off"
+    }
+  product.json: |
+    {
+      "trustedExtensionPublishers": ["redhat", "kilocode"]
+    }

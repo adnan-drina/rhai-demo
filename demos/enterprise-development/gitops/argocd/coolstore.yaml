@@ -1,0 +1,23 @@
+# Runs what the project coolstore-gitops in GitLab describes. The AppProject coolstore of the Platform limits it to that source and to coolstore-dev.
+# The deployment step of enterprise-development-coolstore applies it. No ApplicationSet can, because those deploy only from the repository of this demo.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: coolstore
+  namespace: openshift-gitops
+  labels:
+    app.kubernetes.io/managed-by: rhai-demo
+spec:
+  project: coolstore
+  source:
+    # The Service of GitLab inside the cluster. Anyone there can read the project, so Argo CD needs no credential.
+    repoURL: http://gitlab-webservice-default.gitlab-system.svc:8181/coolstore/coolstore-gitops.git
+    path: .
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: coolstore-dev
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true

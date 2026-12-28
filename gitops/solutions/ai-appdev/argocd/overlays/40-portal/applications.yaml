@@ -1,0 +1,5 @@
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: ai-appdev-developer-hub
+    path: gitops/solutions/ai-appdev/components/developer-hub/aggregate

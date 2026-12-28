@@ -38,6 +38,7 @@ Only the [owner](PROJECT.md#who-decides) decides these.
 | Other product capabilities under **Review** | None is approved for implementation. The [architecture](gitops/platform/ARCHITECTURE.md#product-capabilities) lists them. | When a use case needs one |
 | Timeout of the AWS load balancer | It [cuts silent connections after 60 seconds](gitops/platform/components/redhat-connectivity-link/README.md#limitations). A change affects the whole cluster. Recommendation: leave it, because clients stream. | When a client cannot stream |
 | Read access for the metrics of the pipelines controller | They [do not arrive](gitops/platform/components/openshift-ai/README.md#core) without a further permission | When somebody needs them |
+| **MAAS-3** · Metrics of `maas-api` | They [do not arrive](gitops/platform/components/models-as-a-service/README.md#limitations) in 3.6.0. Our own monitor would need a ServiceAccount, a permanent token and a permission. Recommendation: accept the gap and wait for the product, because accounting and usage dashboards work without them. | With the acceptance of MaaS |
 | Another name for the AI Ops demo | The demo and the solution would create an ApplicationSet of the same name | Before its first component |
 | **DEPLOY-1** · One start without approvals on the way | The owner wants a deployment that runs through by itself. Today it needs [approvals on the way](#one-start-without-approvals). The owner set the [scope and order](#scope-and-order) on 2026-12-28 and decides about the proposal after both profiles are accepted. It changes [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md) and the [readiness gates](gitops/platform/ARCHITECTURE.md#readiness-gates). | Before the next redeployment |
 | Shared enforcement of governance | The local hook cannot authenticate a reviewer, and `main` has no branch protection. Close when an unapproved governance change cannot merge. | Before others contribute |
@@ -91,11 +92,10 @@ Follow-up of Task 005. Close each item with live evidence.
 - **Inference priority** — [Configured, and requests are classified](gitops/platform/models/model-publication/README.md#two-kinds-of-priority) since 2026-12-28. The order under load stays unproven until the [owner](PROJECT.md#who-decides) approves a demonstration with a temporary lower threshold.
 - **Key of another subscription** — Show that the external model refuses it. The [test](gitops/platform/models/external-models/README.md#verify) reports it as pending until Qwen runs.
 - **HTTPS for the read-write MCP server** — [Recommended](gitops/platform/components/openshift-mcp-servers/README.md#limitations) before anyone else gets token-bearing access. Two questions about certificates are open.
-- **View without access** — On this cluster the promotion came first. On the fresh one, confirm between stages 10 and 11 that `ai-developer` finds no MaaS model under **AI asset endpoints**.
 - **Developer access after the promotion** — As `ai-developer`, find Qwen exactly once with its public address, create a Playground in `demo-sandbox`, and see its requests consume the subscription. Red Hat documents that `/v1/responses` is not counted, so check the counters.
 - **MAAS-1** — [Our own route rules](gitops/platform/models/qwen3-8-27b/README.md#limitations) open only the counted endpoint. Compare them with the product at every upgrade. Close when MaaS counts every endpoint or can close them itself.
 - **Further external models** — GPT-6 Luna needs its own qualification before any promotion. Claude and Nemotron come later.
-- **Mandatory tests** — Repeat them on the fresh environment and before the first solution starts.
+- **Mandatory tests** — They passed on the [fresh environment](demos/models-as-a-service/README.md#fresh-environment). Repeat them before the first solution starts.
 
 ### RHDP validation
 
@@ -133,8 +133,8 @@ The owner switched on 2026-12-28. A checked item is done and has its evidence in
 
 - [x] Stages 09 and 10 are deployed one by one, each with its [check](deployment/README.md#continue-with-models-as-a-service). [Before the Foundation was accepted](demos/enterprise-ai-platform/README.md#fresh-environment), which is a deviation from the order.
 - [x] Before stage 11, the [comparison with the approved Qwen](deployment/README.md#who-gets-access-at-stage-11) shows no difference. Otherwise stop, because stage 11 opens access for developers.
-- [ ] Right after stage 11, both mandatory tests pass: `platform-maas` and `platform-model-publication`.
-- [ ] Stages 12 and 13 are deployed with `apply models-as-a-service`, and both tests still pass.
+- [x] Right after stage 11, both mandatory tests pass: `platform-maas` and `platform-model-publication`.
+- [x] Stages 12 and 13 are deployed with `apply models-as-a-service`, and both tests still pass. Done on 2026-12-28 at [`ec16f9c`](demos/models-as-a-service/README.md#fresh-environment).
 - [ ] A person repeats the [developer checks](gitops/platform/components/openshift-ai/README.md#after-stage-13) as `ai-developer`: find Qwen, use a key, reach the 429, see only own usage, revoke the key.
 - [ ] The benchmark results are shown as [measured on the previous cluster](gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is). No benchmark is repeated.
 - [ ] The owner accepts the profile.
@@ -253,6 +253,8 @@ Check each one at the next upgrade of its product.
 | `default-monitoring` reports `COOVersionCompatible=False` for a supported build, because OpenShift AI counts the copies in every namespace | A warning only | A release counts correctly |
 | [Eight requests at a time](gitops/platform/components/redhat-connectivity-link/README.md#limitations) for each pod of the MaaS gateway | Further ones get 500. Enough for this demo. | Red Hat Support explains the limit, or a release changes it |
 | Uncounted [streaming output](gitops/platform/components/models-as-a-service/README.md#limitations), [accepted by the owner](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage) | Budgets miss the output of such clients | Red Hat answers our report, still to be sent, and such a request counts in full |
+| **MAAS-2** · The product’s [cleanup of API keys fails](gitops/platform/components/models-as-a-service/README.md#limitations) | Old records stay in the database. Expired and revoked keys are refused all the same. | A release calls `maas-api` by its full name, and a run of the job completes |
+| **MAAS-3** · [No metrics from `maas-api` itself](gitops/platform/components/models-as-a-service/README.md#limitations) | No rate, errors or duration of that API. Token accounting and usage dashboards work. | A release brings a monitor that the collectors accept |
 | EvalHub [ends a model request after 300 seconds](gitops/platform/components/evalhub/README.md#limitations) | Limits the length of a benchmark answer | The Operator passes on the timeout that the EvalHub server already reads |
 | A model [reports Ready while it still loads](gitops/platform/models/qwen3-8-27b/README.md#limitations) | Our check looks at the pod as well | OpenShift AI reports it correctly |
 | OpenShift AI [does not record a llm-d deployment](gitops/platform/components/model-registry/README.md#limitations) in the registry | Labels link the two | It keeps the link itself |

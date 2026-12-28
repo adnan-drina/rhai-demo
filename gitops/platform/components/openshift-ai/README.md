@@ -195,7 +195,7 @@ The owner approved these three previews on 2026-12-26. Saving agents (`agentConf
 
 ### Usage dashboards
 
-> **Status, 2026-12-26** — Stages 12 and 13 are deployed with a paused GPU. Loki, the collector and both dashboards are available. Requests to the [external model](../../models/external-models/README.md#verify) proved the records: account, subscription, model and tokens matched the answers. The proxy behind **My Usage** showed each account only its own records. In the browser, **Usage** showed `ai-admin` the 11 requests and 184 tokens of the last two days, and **My Usage** stayed empty, because that account had sent none. Qwen has made no record yet.
+> **Status, 2026-12-26** — Stages 12 and 13 are deployed with a paused GPU. Loki, the collector and both dashboards are available. Requests to the [external model](../../models/external-models/README.md#verify) proved the records: account, subscription, model and tokens matched the answers. The proxy behind **My Usage** showed each account only its own records. In the browser, **Usage** showed `ai-admin` the 11 requests and 184 tokens of the last two days, and **My Usage** stayed empty, because that account had sent none. On a [fresh cluster](../../../../demos/models-as-a-service/README.md#fresh-environment) on 2026-12-28, Loki held the requests to Qwen with account, subscription, model and result. The check account got only its own records through the proxy, an account without requests got none, and the store refused it all records with 403. The pages themselves still have to be opened there.
 
 [Stage 13](overlays/maas-usage/) turns on the [log-based usage dashboards](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability), which are [generally available in 3.6](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes). Only the [MaaS Portal](#maas-portal), which also shows them, is a Technology Preview. They replace the dashboard of 3.5, which was built from metrics and is now off unless someone turns it on. The gateway sends one record for each request to a collector, and Loki keeps it in a bucket of its own. OpenShift AI creates the collector, the store and both dashboards.
 
@@ -219,7 +219,7 @@ The owner approved these three previews on 2026-12-26. Saving agents (`agentConf
 
 ### MaaS Portal
 
-> **Status, 2026-12-28** — The owner approved this Technology Preview on 2026-12-26. The Portal went live at `42c7f33`. [Both demo users signed in](#after-stage-13). The developer used and revoked a key at `0772e99`.
+> **Status, 2026-12-28** — The owner approved this Technology Preview on 2026-12-26. The Portal went live at `42c7f33`. [Both demo users signed in](#after-stage-13). The developer used and revoked a key at `0772e99`. On a fresh cluster it is available since the same day, and both users still have to sign in there.
 
 The [MaaS Portal](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-access_models_with_maas) is the main place where consumers use governed models. They need no project, and no knowledge of OpenShift AI. Administrators keep working in the dashboard and in Git. [Stage 13](overlays/maas-usage/data-science-cluster.yaml) turns it on with one field, because it also shows the usage dashboards of that stage. The Foundation keeps it `Removed`.
 
@@ -374,7 +374,7 @@ On a fresh cluster on 2026-12-28, checks 1–9 passed at `f80bb57`, and the arch
 
 ### After stage 13
 
-Check the Portal once per cluster. The first part needs no GPU. On the reference cluster, steps 1–4 and 7 passed on 2026-12-26, along with step 6 for `ai-admin`. On 2026-12-28, `ai-developer` saw no model or subscription before promotion. After promotion, the developer found Qwen, called it through **Developers**, saw only personal usage and revoked the key. See the [walkthrough evidence](../../../../demos/models-as-a-service/README.md#profile-acceptance).
+Check the Portal once per cluster. The first part needs no GPU. On the reference cluster, steps 1–4 and 7 passed on 2026-12-26, along with step 6 for `ai-admin`. On 2026-12-28, `ai-developer` saw no model or subscription before promotion. After promotion, the developer found Qwen, called it through **Developers**, saw only personal usage and revoked the key. See the [walkthrough evidence](../../../../demos/models-as-a-service/README.md#profile-acceptance). On a fresh cluster on 2026-12-28, steps 1 and 2 passed. Without a login, the Portal led to the login page.
 
 1. The Portal is available. *Expect* `True`. The shared validation covers it only as a part of the ready `DataScienceCluster`.
 

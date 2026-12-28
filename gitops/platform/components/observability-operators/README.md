@@ -2,7 +2,7 @@
 
 These three Operators provide the building blocks for metrics, traces and dashboards in OpenShift AI. This component installs only the Operators. Nothing is collected until Core turns monitoring on.
 
-> **Status, 2026-12-24** — All three Operators installed on the reference cluster in under three minutes. Validation passes and a rerun changed nothing. [Red Hat support for OpenTelemetry and Tempo is unconfirmed](#support). Restart and upgrade still need live evidence. Since 2026-12-25 OpenShift AI runs its telemetry with them. A synthetic trace came back from Tempo, and Prometheus returned current metrics.
+> **Status, 2026-12-24** — All three Operators installed on the reference cluster in under three minutes. Validation passes and a rerun changed nothing. [Red Hat support for OpenTelemetry and Tempo is unconfirmed](#support). Restart and upgrade still need live evidence. Since 2026-12-25 OpenShift AI runs its telemetry with them. A synthetic trace came back from Tempo, and Prometheus returned current metrics. The Loki Operator of stage 12 was installed on 2026-12-26 on the reference cluster, and on 2026-12-28 on a fresh one.
 
 ## Architecture
 

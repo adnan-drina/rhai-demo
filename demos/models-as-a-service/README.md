@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and application developers.
 
-**Status** — The owner [approved Qwen for developer chat and demonstrations](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. On the reference cluster, `ai-developer` used the Playground and a personal API key without access to **Private models**. Step 1 follows the deployment. Steps 2–4 use the restricted candidate’s history. Steps 5–9 show the promoted service. See [profile acceptance](#profile-acceptance) for deployed revisions and checks to repeat on a fresh cluster.
+**Status** — The owner [approved Qwen for developer chat and demonstrations](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. On the reference cluster, `ai-developer` used the Playground and a personal API key without access to **Private models**. Step 1 follows the deployment. Steps 2–4 use the restricted candidate’s history. Steps 5–9 show the promoted service. See [profile acceptance](#profile-acceptance) for the evidence, and the [fresh environment](#fresh-environment) for what is deployed there and what its acceptance still needs.
 
 ## Why this matters
 
@@ -293,6 +293,28 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 | 7 | With Qwen | Key created off screen at `0772e99`. | [Captured as ai-developer](#step-7--discover-and-consume-ai-as-a-service) on 2026-12-28 at `5ef3faf`. One Ready model, one subscription, 6,000 tokens per minute and zero active keys. |
 | 8 | With Qwen | None for this cluster. | [Live response excerpt](#step-8--ask-qwen-from-an-application) at `0772e99`. The client reported 552 tokens. |
 | 9 | With recent traffic | Repeat with the new cluster’s users. | [Developer Portal](#step-9--understand-usage-and-cost) at `0772e99`. Personal usage, limit recovery and key revocation confirmed. [Before promotion](media/maas-usage.jpg), this developer had no usage. |
+
+### Fresh environment
+
+Stages 11–13 were deployed from Git on 2026-12-28 at `ec16f9c`, after the owner accepted the [Foundation](../enterprise-ai-platform/README.md#fresh-environment). **The owner has not accepted this profile on it yet.**
+
+**Before the publication** — Artifact, serving configuration, images, hardware, audience and budget were [the same as approved](../../deployment/README.md#who-gets-access-at-stage-11), so no benchmark was repeated.
+
+| Check | Result |
+| --- | --- |
+| Deployment | All 19 Applications Synced and Healthy. No check failed or stayed pending. |
+| Both [mandatory tests](../../gitops/platform/ARCHITECTURE.md#acceptance) | Passed right after stage 11 and again after stage 13 |
+| Limit | After 3,536 tokens the check account got 429, and the same key worked again a minute later |
+| Keys | A revoked key and an expired key are refused |
+| Former gateway | Answers 404 for Qwen |
+| Subscription **Developers** | Active for `ai-developers` with 6,000 tokens a minute |
+| Accounting | Prometheus counted the tokens for the subscription and the model |
+| Usage records | Loki holds account, subscription, model and result. An account got only its own records. |
+| MaaS Portal | Available. Without a login it leads to the login page. |
+
+**Two defects of the product** — The cleanup of old API keys fails, and `maas-api` delivers no metrics of its own. Neither affects access, limits or accounting. See the [limitations](../../gitops/platform/components/models-as-a-service/README.md#limitations).
+
+**Left for the walkthrough** — Everything that needs a signed-in person: Qwen and the Playground as `ai-developer`, a personal key with its limit and its revocation, **My Usage** next to **Usage**, and the Portal as both users.
 
 ## Explore more
 

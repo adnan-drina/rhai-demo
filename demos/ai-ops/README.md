@@ -116,7 +116,7 @@ Return to the order service. Who found the cause, who checked it and who may cha
 
 ## Optional scene — OpenShift Ops Assistant
 
-The same idea in OpenShift AI instead of the web console. It needs no Lightspeed, only a running Qwen and the MCP servers of [stage 14](../../gitops/platform/components/openshift-mcp-servers/README.md). It waits for the owner’s decision about [MCP-1](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1) and has not been demonstrated. **Never choose an external model in this Playground**, because the tool results would go to its provider.
+The same idea in OpenShift AI instead of the web console. It needs no Lightspeed, only a running Qwen and the [MCP servers of the Platform](../../gitops/platform/components/openshift-mcp-servers/README.md). It waits for the owner’s decision about [MCP-1](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1) and has not been demonstrated. **Never choose an external model in this Playground**, because the tool results would go to its provider.
 
 The **OpenShift Ops Assistant** is a Playground with a [reviewed prompt](prompts/openshift-ops-assistant.md) and five tools that can only read. Git holds the prompt, and MLflow keeps its versions in the project.
 

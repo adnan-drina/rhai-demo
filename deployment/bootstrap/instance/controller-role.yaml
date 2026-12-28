@@ -45,6 +45,9 @@ rules:
   - apiGroups: [observability.openshift.io]
     resources: [uiplugins]
     verbs: [create, update, patch]
+  - apiGroups: [perses.dev]
+    resources: [persesglobaldatasources]
+    verbs: [create, update, patch]
   # platform-mlflow, platform-model-registry and platform-evaluation, with their databases
   - apiGroups: [mlflow.opendatahub.io]
     resources: [mlflows]
@@ -70,4 +73,8 @@ rules:
     verbs: [create, update, patch]
   - apiGroups: [serving.kserve.io]
     resources: [llminferenceservices]
+    verbs: [create, update, patch]
+  # ai-ops-lightspeed
+  - apiGroups: [ols.openshift.io]
+    resources: [olsconfigs]
     verbs: [create, update, patch]

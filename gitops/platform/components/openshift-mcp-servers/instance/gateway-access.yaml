@@ -1,0 +1,66 @@
+# Who may pass the gateway: a caller with an OpenShift token who may also look at this MCP server in OpenShift. The token goes on to the server.
+# This opens the door only. What a tool returns depends on the permissions of the caller.
+apiVersion: kuadrant.io/v1
+kind: AuthPolicy
+metadata:
+  name: mcp-gateway
+  namespace: openshift-ingress
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: mcp-gateway
+  rules:
+    authentication:
+      openshift-user:
+        kubernetesTokenReview:
+          audiences: ["https://kubernetes.default.svc"]
+    authorization:
+      mcp-server-access:
+        kubernetesSubjectAccessReview:
+          user:
+            expression: auth.identity.user.username
+          authorizationGroups:
+            expression: auth.identity.user.groups
+          resourceAttributes:
+            verb:
+              value: get
+            group:
+              value: mcp.x-k8s.io
+            resource:
+              value: mcpservers
+            namespace:
+              value: mcp-servers
+            name:
+              value: openshift-mcp-readonly
+---
+# The functional test calls through the gateway with two accounts. One may read the private models, the other nothing at all.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: mcp-gateway-checks
+  namespace: mcp-servers
+rules:
+  - apiGroups: [mcp.x-k8s.io]
+    resources: [mcpservers]
+    resourceNames: [openshift-mcp-readonly]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mcp-gateway-checks
+  namespace: mcp-servers
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: mcp-gateway-checks
+subjects:
+  - kind: ServiceAccount
+    name: openshift-mcp
+    namespace: mcp-servers
+  - kind: ServiceAccount
+    name: openshift-mcp-readonly
+    namespace: mcp-servers

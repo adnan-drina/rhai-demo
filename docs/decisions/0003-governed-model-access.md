@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner as part of the founding baseline recorded on 2026-12-23.
 
-**Last amended** — 2026-12-26. The owner approved the first external model, GPT-6 Luna from OpenAI, for restricted evaluation, and that an approved revision may be deployed again with its approved access. On 2026-12-24 the owner approved restricted access to a private model before MaaS exists, and naming the evaluation boundary in ADR 0021.
+**Last amended** — 2026-12-28. The owner approved Claude from Anthropic and Nemotron from NVIDIA for restricted evaluation. On 2026-12-26 the owner approved the first external model, GPT-6 Luna from OpenAI, for restricted evaluation, and that an approved revision may be deployed again with its approved access. On 2026-12-24 the owner approved restricted access to a private model before MaaS exists, and naming the evaluation boundary in ADR 0021.
 
 ## Context
 

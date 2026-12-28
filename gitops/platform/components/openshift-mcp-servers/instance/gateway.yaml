@@ -1,0 +1,65 @@
+# The entry to the shared MCP servers for assistants that act for a signed-in user. It is apart from the gateways for models and reachable only inside the cluster.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: mcp-gateway
+  namespace: openshift-ingress
+  annotations:
+    # This component brings its own policy, so the model controller must not add one. Authorino is reached over TLS.
+    opendatahub.io/managed: "false"
+    security.opendatahub.io/authorino-tls-bootstrap: "true"
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  gatewayClassName: openshift-default
+  infrastructure:
+    parametersRef:
+      group: ""
+      kind: ConfigMap
+      name: mcp-gateway
+  listeners:
+    # No host name: OpenShift issues the certificate for the two names of the service. The gateway uses the short one, and its server the long one.
+    - name: mcp
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: mcp-gateway-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: mcp-servers
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-gateway
+  namespace: openshift-ingress
+data:
+  # Only an address inside the cluster: no load balancer, no route and no public host name.
+  service: |
+    metadata:
+      annotations:
+        service.beta.openshift.io/serving-cert-secret-name: mcp-gateway-tls
+    spec:
+      type: ClusterIP
+---
+# Lets the extension in mcp-servers use this gateway, and nothing else.
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: mcp-gateway
+  namespace: openshift-ingress
+spec:
+  from:
+    - group: mcp.kuadrant.io
+      kind: MCPGatewayExtension
+      namespace: mcp-servers
+  to:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: mcp-gateway

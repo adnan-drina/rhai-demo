@@ -140,7 +140,7 @@ check_operators() {
 
 # Argo CD judges the kinds of Kubernetes itself, and these others report no status, because they need none.
 NO_STATUS='["", "apps", "batch", "policy", "autoscaling", "networking.k8s.io", "rbac.authorization.k8s.io", "storage.k8s.io", "operators.coreos.com", "user.openshift.io", "route.openshift.io",
-    "ResourceFlavor", "HardwareProfile", "OdhDashboardConfig"]'
+    "ResourceFlavor", "HardwareProfile", "OdhDashboardConfig", "ReferenceGrant"]'
 # check_status <ID> [--deployed]: every custom resource reports that it is ready. Argo CD calls a resource healthy if it has no rule for its kind.
 # With --deployed, these may wait for paused GPU capacity: a stopped model, its reference in MaaS and a subscription that offers nothing else. Policies may not.
 # MaaS reports a stopped model by its missing route: BackendNotReady, NotFound in the subscription and PoolPending for its priority. Any other reason stays a finding.
@@ -153,8 +153,8 @@ check_status() {
         | (first(("Ready", "Available", "Programmed", "Active", "Accepted") as $type | $s.conditions[]? | select(.type == $type)) // null) as $main
         | (if any($s.conditions[]?; .type == "Degraded" and .status == "True") then "Degraded"
            elif $main != null then (if $main.status == "True" then empty else "\($main.type): \($main.reason // $main.status)" end)
-           elif ($s.phase // $s.state // "none" | ascii_downcase | IN("ready", "bound", "available", "active", "running", "succeeded")) then empty
-           else $s.phase // $s.state // "no status yet" end) as $reason | {kind, name: .metadata.name, id: "\(.metadata.namespace)/\(.metadata.name)", spec, status: $s, $reason}]
+           elif ($s.phase // $s.state // $s.chePhase // $s.overallStatus // "none" | ascii_downcase | IN("ready", "bound", "available", "active", "running", "succeeded")) then empty
+           else $s.phase // $s.state // $s.chePhase // $s.overallStatus // "no status yet" end) as $reason | {kind, name: .metadata.name, id: "\(.metadata.namespace)/\(.metadata.name)", spec, status: $s, $reason}]
         | [.[] | select(.kind == "MaaSModelRef" and .spec.modelRef.kind == "LLMInferenceService") | select("\(.id | split("/")[0])/\(.spec.modelRef.name)" | IN($stopped[])) | .id] as $refs
         | .[] | ((.kind == "LLMInferenceService" and .reason != "Degraded" and (.id | IN($stopped[]))) or (.kind == "MaaSModelRef" and (.id | IN($refs[])) and .reason == "Ready: BackendNotReady"
                 and all(.status.conditions[]?; .status != "False" or (.type | IN("Ready", "RuntimeReady"))))

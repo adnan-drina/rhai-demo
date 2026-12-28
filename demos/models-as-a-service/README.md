@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and application developers.
 
-**Status** — The owner [approved Qwen for developer chat and demonstrations](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. `ai-developer` used the Playground and a personal API key on the reference cluster and again on the fresh one. Step 1 follows the deployment. Steps 2–4 use the restricted candidate’s history. Steps 5–9 show the promoted service. See [profile acceptance](#profile-acceptance) for the evidence, and the [fresh environment](#fresh-environment) for the results there and the owner’s acceptance.
+**Status** — The owner [approved Qwen for developer chat and demonstrations](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. `ai-developer` used the Playground and a personal API key on the reference cluster and again on the fresh one. Step 1 follows the deployment. Steps 2–4 use the restricted candidate’s history. Steps 5–9 show the promoted service. Steps 10 and 11 add models of external providers and governed tools. Both are written and have not run on this environment. See [profile acceptance](#profile-acceptance) for the evidence, and the [fresh environment](#fresh-environment) for the results there and the owner’s acceptance.
 
 ## Why this matters
 
@@ -10,7 +10,7 @@ The order service still [leaks customer details](../README.md#start-with-the-dec
 
 ## What you'll do
 
-Follow one Qwen deployment from private inference to a shared service. First decide whether its speed, coding results and cost justify publication. Then change sides. Try the approved model as a developer, find it in the MaaS Portal, call it from an application, and track the tokens the application used.
+Follow one Qwen deployment from private inference to a shared service. First decide whether its speed, coding results and cost justify publication. Then change sides. Try the approved model as a developer, find it in the MaaS Portal, call it from an application, and track the tokens the application used. Finish with the wider offer: external models under the same rules, and tools that an administrator selected.
 
 ## The 15-minute path
 
@@ -27,7 +27,7 @@ One developer of the order service needs help today. Follow them from the public
 | 2 | **See the use** | Check how many tokens the application used. | [Step 9](#step-9--understand-usage-and-cost), My Usage |
 | 1 | **Take the key away** | Revoke the temporary key off screen when the demo ends. | [Step 9](#step-9--understand-usage-and-cost), Finish with the key |
 
-Everything else is optional. Steps 1–3 prove how the model was measured, step 5 shows the rules of the provider, and the provider can explain GPU costs in the optional discussion. Skip a page that has nothing to show, such as a usage page without records.
+Everything else is optional. Steps 1–3 prove how the model was measured, step 5 shows the rules of the provider, steps 10 and 11 widen the offer, and the provider can explain GPU costs in the optional discussion. Skip a page that has nothing to show, such as a usage page without records.
 
 ## Before you begin
 
@@ -38,15 +38,17 @@ Follow the [MaaS deployment guide](../../deployment/README.md#continue-with-mode
 - **Stage 10** — Verify enforcement and confirm that `ai-developer` sees no MaaS model in OpenShift AI. The Portal comes later.
 - **Stage 11** — Before publishing, [match the approved candidate](../../deployment/README.md#who-gets-access-at-stage-11). Current Git grants developer access. Run both mandatory MaaS tests immediately afterwards.
 - **Stage 13** — Confirm Portal and usage readiness. Prepare a shared Playground in **Demo sandbox** if needed, with storage approval. Use an approved synthetic request to populate **My Usage**. Revoke the temporary key after the session.
+- **Stage 14** — Completes the profile with the MCP servers for step 11.
+- **Stage 15** — Optional, for step 10. Set the [limits at each provider](../../gitops/platform/models/external-models/README.md#limit-the-spending) first.
 
 A new MLflow instance has no reference runs. For steps 2–4, use the [recorded results and decision](../../gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is) for the approved candidate. Do not repeat benchmarks to populate a demo. For a new candidate, stop before granting developer access and follow the [model lifecycle](../../gitops/platform/models/README.md#model-lifecycle).
 
 ### Presenter preparation
 
-- **On both clusters**, the developer completed steps 6–9, including personal usage and key revocation. Steps 1 and 5–8 need a running Qwen. Use the [readiness table](#profile-acceptance) to select scenes.
+- **On both clusters**, the developer completed steps 6–9, including personal usage and key revocation. Steps 1, 5–8 and 10 need a running Qwen. Use the [readiness table](#profile-acceptance) to select scenes.
 - **For the full session**, use [separate private sessions](../README.md#visuals-and-live-evidence) in dark mode for `ai-admin` and `ai-developer`. The administrator acts as evaluator under the restricted policy, the developer uses the **Developers** subscription. Only administrators can [start evaluations](../../gitops/platform/components/evalhub/README.md#architecture) in `model-evaluation`.
 - **Prepare the evidence** from the [model lifecycle](../../gitops/platform/models/README.md#model-lifecycle). Use the existing runs, decision and bounded quota test for the same candidate. Agree on the evaluation budget in advance. A presentation needs no new load test, gateway change or access grant.
-- **Keep the session private.** Use only approved synthetic prompts and public benchmark problems. Qwen processes them on the cluster. Tracing can retain prompts and answers in MLflow. Keep keys, addresses, raw traces and private data off screen. Send live requests only with approval.
+- **Keep the session private.** Use only approved synthetic prompts and public benchmark problems. Qwen processes them on the cluster. In step 10 the prompt goes to external providers. Tracing can retain prompts and answers in MLflow. Keep keys, addresses, raw traces and private data off screen. Send live requests only with approval.
 - **Preview features** include the [MaaS Portal](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-access_models_with_maas), the [MaaS governance flag](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference), the metrics dashboard and the Playground database. Confirm which views the presenter can open before the session.
 
 ## Step 1 — Follow Qwen from private inference to MaaS
@@ -56,7 +58,7 @@ Turning on Models-as-a-Service gave nobody access. From 2026-12-26 until the pro
 Follow the model across three views as `ai-admin`. You can show the three budgets in [step 5](#step-5--govern-access-and-consumption) alongside this step.
 
 1. In **AI hub → Models → Deployments**, select **Private models**. Find the single running **Qwen3.8 27B** deployment.
-2. In **Settings → MaaS governance → Overview**, expand Qwen. Point out the subscriptions **Evaluators**, **Platform checks** and **Developers**, the policy **Qwen3.8 27B, restricted** and the separate one for the developers.
+2. In **Settings → MaaS governance → Overview**, expand Qwen. Point out the subscriptions **Evaluators**, **Platform checks** and **Developers**, the policy **Qwen3.8 27B, restricted** and the separate one for the developers. The list also shows **Coding assistants** and **OpenShift Lightspeed** once these budgets are published.
 3. In **Gen AI studio → AI asset endpoints**, select **Demo sandbox**. Find Qwen once, marked **Ready**. The administrator can see the shared endpoint here without deploying another model.
 
 **What you should see** — One deployment in **Private models** and one entry for the same model in the administrator’s **Demo sandbox** view. Access depends on the signed-in user.
@@ -118,13 +120,28 @@ Use the [recorded scorecard](../../gitops/platform/models/qwen3-8-27b/README.md#
 | Does it match what Red Hat published? | [AIME 2025 and MATH-500](../../gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28). MATH-500 agrees. AIME is inconclusive, because our evaluation ends an answer at 11,000 tokens and an estimated 7 of 30 problems needed more. |
 | Can we afford it? | Estimated [GPU cost per million generated tokens](../../gitops/platform/models/qwen3-8-27b/README.md#qualification) at eight concurrent requests, $3.03 for the approved candidate. At maximum throughput, about $1.49 in the baseline. |
 
-Then show the [decision](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision): on 2026-12-28 the owner approved this artifact digest and serving configuration for chat and demonstrations by `ai-developers`. In the original MLflow instance, the [two runs behind it](../../gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is) carry the tag `promotion_decision`. Choose **Columns** and show `promotion_decision`, `promotion_decided_on` and `promotion_scope`. Match the eight-request and coding runs to the approved model. The two mathematics runs are supporting comparisons. For any other candidate, **stop here** while evidence is missing, failed or mismatched, or the owner has yet to approve, and keep it restricted. Advanced security evaluation and application guardrails belong to [later solution work](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion).
+Then show how the decision became access. These are three separate things, and a person made the second one.
 
-Show the separate Git change that opened access to the developer group, [commit `3b206c0`](https://github.com/adnan-drina/rhai-demo/commit/3b206c0). Review the [publication checks](../../gitops/platform/ARCHITECTURE.md#readiness-gates) for an approved consumer and a caller outside the group.
+| | What to show |
+| --- | --- |
+| **The evidence** | The two runs that decided, with eight users and with the coding problems. In the original MLflow instance [both carry](../../gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is) the tags `promotion_decision`, `promotion_decided_on` and `promotion_scope`. Choose **Columns** to see them. The two mathematics runs only support the comparison. |
+| **The decision** | The [record](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) of 2026-12-28 names one artifact digest, one serving configuration, one use and one audience. It also names what the owner knew: an estimated 22 cut problems count as unsolved. |
+| **The publication** | [Commit `3b206c0`](https://github.com/adnan-drina/rhai-demo/commit/3b206c0) adds the policy and the subscription for `ai-developers`. It changes nothing in the deployment of the model. |
 
-**What you should see** — Qwen stayed restricted until the approval. The visual compares two runs of the December 26 baseline, before the promotion. In **Compare Runs**, the eight-user baseline on the left costs about $3 per million output tokens. The maximum throughput run on the right costs $1.49 but includes 10 refusals. Ask whether the lower cost justifies that trade-off.
+For any other candidate, **stop here** while evidence is missing, failed or mismatched, or the owner has yet to approve, and keep it restricted. Advanced security evaluation and application guardrails belong to [later solution work](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion).
+
+**What you should see** — The commit names the approval, its scope and the budget. Before it, only evaluators and checks could call Qwen.
+
+![The commit that published Qwen. Its message says that the project owner approved the promotion on 2026-12-28, and that it adds one policy and one subscription for ai-developers with 6,000 tokens a minute.](media/qwen-promotion.jpg)
+
+<details>
+<summary>What the decision weighed: the cost per million output tokens in two baseline runs</summary>
+
+In **Compare Runs**, the eight-user baseline of December 26 on the left costs about $3 per million output tokens. The maximum throughput run on the right costs $1.49 but includes 10 refusals. Ask whether the lower cost justifies that trade-off.
 
 ![As ai-admin in Model evaluation, compare the cost per million output tokens for Qwen in the concurrent and throughput runs. Both runs use the same private model.](media/qwen-cost.jpg)
+
+</details>
 
 Close with the point of this step: the audience changed, and the deployment stayed the same.
 
@@ -157,7 +174,7 @@ As `ai-admin`, return to **Settings → MaaS governance**. This is the provider�
 Switch to `ai-developer`. Open **Projects** and confirm **Private models** is still absent. Developers who already work in OpenShift AI try the model where they build, in Gen AI Studio.
 
 1. Open **Gen AI studio → AI asset endpoints** in **Demo sandbox**. Find Qwen and select **Try in playground**. If the button is disabled and there is no shared Playground, select **Create playground** with approval, check that only Qwen is selected and choose **Create**.
-2. In **Settings → Model**, confirm **Qwen3.8 27B** and **Developers**. No API key is needed here. Send the prompt from Foundation, now as the developer.
+2. In **Settings → Model**, confirm **Qwen3.8 27B** and **Developers**. If **Coding assistants** is offered too, leave it to the assistants in an IDE. No API key is needed here. Send the prompt from Foundation, now as the developer.
 
 > Our orders API returns a stack trace with customer details when an order is missing. Suggest a safe HTTP response and explain it in three sentences.
 
@@ -177,14 +194,14 @@ Switch to `ai-developer`. Open **Projects** and confirm **Private models** is st
 The order service needs a model ID, an endpoint and an API key. Stay `ai-developer` and open the [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal), at `/maas-portal/` behind the address of the dashboard. The login is the same.
 
 1. **Discover** — Open [**Model endpoints**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-find_maas_models). Find Qwen with its address and model ID. There is no project, no GPU and no deployment on this page.
-2. **Know the budget** — Open **API keys** and its tab [**My subscriptions**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-maas_subscription_access_level). Find the developer subscription, its models and its token limit. Red Hat says that the Portal may not show every limit. If it is missing, take it from step 5.
-3. **Get a key** — Pause sharing and recording. Under [**API keys**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys), create a key for this subscription that expires tomorrow, the shortest time on offer. The Portal shows it once. For a shorter life, the dashboard offers a [key for one hour](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys) under **Gen AI studio → AI asset endpoints → View**. Put it straight into the terminal of the application, then resume:
+2. **Know the budget** — Open **API keys** and its tab [**My subscriptions**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-maas_subscription_access_level). Find **Developers**, its models and its token limit. Once [**Coding assistants**](../../gitops/platform/models/model-publication/README.md#coding-assistants) is published, the developer sees that second budget here too. Red Hat says that the Portal may not show every limit. If it is missing, take it from step 5.
+3. **Get a key** — Pause sharing and recording. Under [**API keys**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys), create a key for **Developers** that expires tomorrow, the shortest time on offer. The Portal shows it once. For a shorter life, the dashboard offers a [key for one hour](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys) under **Gen AI studio → AI asset endpoints → View**. Put it straight into the terminal of the application, then resume:
 
    ```bash
    read -rs MAAS_API_KEY && export MAAS_API_KEY
    ```
 
-**What you should see** — One ready Qwen endpoint and one subscription. Expand **Developers** to see the allowance of 6,000 tokens per minute. Keep your key private until you revoke it after step 9.
+**What you should see** — One ready Qwen endpoint and the subscription **Developers**. Expand **Developers** to see the allowance of 6,000 tokens per minute. Keep your key private until you revoke it after step 9.
 
 ![In My subscriptions, the developer expands Developers to see Qwen3.8 27B and the 6,000-token allowance for one minute. No key has been issued yet.](media/developers-subscription.jpg)
 
@@ -239,6 +256,45 @@ Stay signed in as `ai-developer`. What did that answer cost in tokens?
 
 **Optional provider discussion** — As `ai-admin`, open **Observe & monitor → Metrics → Usage** in OpenShift AI. Select the same time range and find the developer’s row for Qwen. Compare the tokens with [GPU showback](../../gitops/platform/cluster-configs/gpu-quotas/README.md#gpu-showback). On December 26 the project had held its GPU for 10.4 hours at about 10% average utilization. Who pays for idle capacity?
 
+## Step 10 — Compare private and external models
+
+Some tasks may need a model that the team cannot run itself. Do developers then need a second kind of key and a bill of their own? Sign in as `ai-admin`, who evaluates the external models. Developers have no access to them.
+
+**Before you start** — Stage 15 is optional. Present this step only with the [limits at each provider](../../gitops/platform/models/external-models/README.md#limit-the-spending) in place and approval for a few paid requests, less than a cent together. **Everything you type here leaves the cluster.** Use only the prompt below.
+
+1. **Find them in one place** — In **Gen AI studio → AI asset endpoints**, select **Demo sandbox**. Find Qwen beside **GPT-6 Luna (external)**, **Claude Sonnet 5.5 (external)** and **Nemotron 3 Ultra (external)**. Their descriptions say where each one runs.
+2. **Compare the rules** — In **Settings → MaaS governance**, open the subscription **External model evaluators**. Each model has its own budget for 24 hours. The policy **External models, restricted** admits evaluators and automated checks only.
+3. **Ask one of them** — Pause sharing. Under **AI asset endpoints → View**, create a key for **External model evaluators** that lasts one hour. Run the program of [step 8](#step-8--ask-qwen-from-an-application) with this key, the address and the ID of the external model, and this prompt in place of the one about the orders API:
+
+   > Explain in one sentence why a team would share one model service.
+
+4. **Find the tokens** — In **Observe & monitor → Metrics → Usage**, select the external model. Its tokens stand in the same place as those of Qwen.
+
+| | Private Qwen | External models |
+| --- | --- | --- |
+| Where the prompt goes | Stays on the cluster | To OpenAI, Anthropic or NVIDIA. NVIDIA’s trial may use it to improve its products. |
+| What it costs | The GPU, also while nobody asks | Each token, at the [price of the provider](../../gitops/platform/models/external-models/README.md) |
+| What the token budget does | Shares the GPU among the users | Slows the use down. Only the provider can limit its bill. |
+| Who has access today | Evaluators and developers | Evaluators only |
+
+**What you should see** — One catalog, one kind of key and one usage page for four models. The rules are the same, and the data boundary is not. Revoke the key at the end.
+
+*Visual pending* — The four models together in **AI asset endpoints**.
+
+## Step 11 — Find the tools that an administrator approved
+
+A model answers from what it knows. To look at the cluster it needs tools, and tools need rules of their own. Stay `ai-admin`.
+
+1. In **AI hub → MCP servers**, open the catalog. It holds servers that Red Hat offers. Being listed here gives nobody a tool.
+2. In **Gen AI studio → AI asset endpoints**, select **Private models** and open the **MCP** tab. Find the two servers for OpenShift that the Platform runs.
+3. Switch to `ai-developer` and open the same tab in **Demo sandbox**. It lists none.
+
+**What you should see** — The administrator finds the approved servers, and the developer finds none. The servers [offer only reading tools and no Secrets](../../gitops/platform/components/openshift-mcp-servers/README.md#architecture). In [AI Ops with OCP5](../ai-ops/README.md), an assistant reaches such tools through the MCP Gateway, and OpenShift checks the permissions of the person who asks.
+
+Never connect these tools to an external model, because their results describe the cluster. The catalog, the registry and this discovery are Technology Previews.
+
+*Visual pending* — The **MCP** tab of **Private models**.
+
 ## Profile acceptance
 
 | What to compare | [MaaS counter](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability) | What it can show |
@@ -287,12 +343,14 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 | 1 | With Qwen | None for this cluster. See steps 6 and 8. | Before the promotion. [Captured as ai-admin](#step-1--follow-qwen-from-private-inference-to-maas) on 2026-12-26 at `d997623`. One ready deployment, two subscriptions, one restricted policy and one listing in Demo sandbox. |
 | 2 | Now, from MLflow | None. The run with eight users was repeated on the candidate on 2026-12-28. | [Captured as ai-admin](#step-2--measure-inference-performance) on 2026-12-28 at `0a092d2`. The 2026-12-26 MLflow runs show 50.43 and 311 output tokens per second. |
 | 3 | Now | None. The run at `medium` scored 46% on 2026-12-28, with an estimated 22 of 50 problems cut. The visual shows the earlier run. | [Captured as ai-admin](#step-3--evaluate-coding-capabilities) on 2026-12-28 at `0a092d2`. The 2026-12-26 run scored 42% and recorded 56 truncated answers. |
-| 4 | Now. Approved on 2026-12-28 and published separately at `3b206c0`. | A visual of the decision and of the separate publication | Before the promotion. [Captured as ai-admin](#step-4--review-the-decision-to-approve-and-publish-qwen) on 2026-12-28 at `0a092d2`. MLflow shows the December 26 cost comparison only. |
+| 4 | Now. Approved on 2026-12-28 and published separately at `3b206c0`. | None. The MLflow tags exist on the reference cluster only. | [The public commit](#step-4--review-the-decision-to-approve-and-publish-qwen), captured on 2026-12-28 without a login. The cost comparison was captured as ai-admin on the same day at `0a092d2`. |
 | 5 | With Qwen | None for the budget comparison. Review enforcement separately. | [Captured as ai-admin](#step-5--govern-access-and-consumption) on 2026-12-28 after promotion. Two policies and three subscriptions. |
 | 6 | With Qwen | None for this cluster. | [Captured as ai-developer](#step-6--explore-the-approved-model) on 2026-12-28 at `5ef3faf`. Only Demo sandbox and Model evaluation appeared. Created the Playground in Demo sandbox. Before API traffic, Developers went from no Qwen series to one call and 349 tokens, matching Response metrics. |
 | 7 | With Qwen | Key created off screen at `0772e99`. | [Captured as ai-developer](#step-7--discover-and-consume-ai-as-a-service) on 2026-12-28 at `5ef3faf`. One Ready model, one subscription, 6,000 tokens per minute and zero active keys. |
 | 8 | With Qwen | None for this cluster. | [Live response excerpt](#step-8--ask-qwen-from-an-application) at `0772e99`. The client reported 552 tokens. |
 | 9 | With recent traffic | None for this cluster. | [Developer Portal](#step-9--understand-usage-and-cost) at `0772e99`. Personal usage, limit recovery and key revocation confirmed. [Before promotion](media/maas-usage.jpg), this developer had no usage. |
+| 10 | After stage 15, with Qwen | An answer of each provider, its usage record, and the four models in one list | Pending |
+| 11 | After stage 14 | The view of both users on the fresh environment. `ai-admin` found both servers on the reference cluster on 2026-12-26. The read-only one [showed an error](../../gitops/platform/components/openshift-mcp-servers/README.md#further-limitations). | Pending |
 
 ### Fresh environment
 
@@ -334,22 +392,9 @@ The four requests add up to 7,204 tokens. Loki holds exactly these four and the 
 
 **Known when accepting** — The [limitations MAAS-2 and MAAS-3](../../gitops/platform/components/models-as-a-service/README.md#limitations) stay, and the automated repair of **Usage** still has to prove itself on the next fresh deployment. The visuals of this guide come from the reference cluster.
 
-## Explore more
-
-**The same gateway for a model that runs elsewhere.** Only present this optional scene with explicit approval for a paid request and confirmed spending controls. It needs no GPU. It needs [external models](../../gitops/platform/models/external-models/README.md) and costs a fraction of a cent.
-
-1. As `ai-admin`, open **Settings → MaaS governance** and compare **GPT-6 Luna (external)** with Qwen. Both have a restricted policy and a budget. Say plainly that OpenAI processes every request to Luna.
-2. Create a key for the subscription **External model evaluators** with a short expiry and send one harmless request:
-
-   > Explain in one sentence why a team would share one model service.
-
-Keep the cross-subscription refusal check in [external model validation](../../gitops/platform/models/external-models/README.md). It was outside this session.
-
-**What you should see** — One address, one kind of key and one place for token budgets, wherever the model runs. A token budget is no limit on the bill of the provider, which needs [limits of its own](../../gitops/platform/models/external-models/README.md#limit-the-spending-at-openai). The private model keeps its data on the cluster, and the external one does not. Never use information about the cluster, credentials, source code or customer data here. The [status](../../gitops/platform/models/external-models/README.md) says whether this ran live. A visual is still to be captured.
-
 ## Wrap-up
 
-Ask the developer what changed. The same Qwen deployment now serves the team through a subscription. Which parts could they do themselves without access to the private project? The provider can explain the decision, the budget and the cost.
+Ask the developer what changed. The same Qwen deployment now serves the team through a subscription, and an external model would follow the same path. Which parts could they do themselves without access to the private project? The provider can explain the decision, the budget and the cost.
 
 Confirm that the temporary key of this session is revoked, close both sessions and preserve existing Playgrounds. Get owner approval before deleting even a session-created Playground. [Deletion removes shared resources](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_and_troubleshoot_a_playground), including the provisioned pgvector volume. Keep private evidence outside Git.
 

@@ -127,7 +127,8 @@ Start after the owner accepted the Foundation, with the model running. Review `p
 | `apply maas-enablement` | Follow [Red Hat’s verification](../gitops/platform/components/openshift-ai/README.md#after-stage-10). An unenforced policy blocks the next stage. |
 | `apply maas-publication` | **First read [who gets access at stage 11](#who-gets-access-at-stage-11).** Then run `test maas-publication`. |
 | `qualify` | Only for a new candidate: [measure the model](#qualify-a-model). A person decides about the [promotion](../gitops/platform/models/README.md#model-lifecycle). |
-| `apply models-as-a-service` | [Approve the Loki Operator](#deploy) in stage 12, then check the [usage dashboards](../gitops/platform/components/openshift-ai/README.md#usage-dashboards). |
+| `apply maas-usage` | [Approve the Loki Operator](#deploy) in stage 12, then check the [usage dashboards](../gitops/platform/components/openshift-ai/README.md#usage-dashboards). |
+| `apply models-as-a-service` | Run `test --component platform-mcp-servers`, then [check the refusals](../gitops/platform/components/openshift-mcp-servers/README.md#verify-the-refusals-by-hand) once |
 
 With a paused GPU these stages can still be deployed. The model and its subscriptions then wait, and the target is not ready. A usage record needs a request to a model.
 
@@ -141,8 +142,8 @@ Git decides this, not the command. Since the [promotion](../gitops/platform/mode
 
 | What | How to compare it before stage 11 |
 | --- | --- |
-| Artifact and serving configuration | The first command below prints nothing |
-| Audience and budget | The second command prints nothing |
+| Artifact and serving configuration | The first command below prints nothing except `versions.yaml`, which gained the products of two solutions on 2026-12-28 |
+| Audience and budget | The second command prints only the files for coding assistants and OpenShift Lightspeed and the `kustomization.yaml` that lists them. The owner approved both later on 2026-12-28. |
 | Running images | The third command prints the [recorded digests](../gitops/platform/models/qwen3-8-27b/README.md#what-ran-at-the-qualification) |
 | Hardware | The fourth command prints the [recorded GPU and machine type](../gitops/platform/models/qwen3-8-27b/README.md#what-ran-at-the-qualification) |
 | Intended use | A person confirms chat and demonstrations, with synthetic data |
@@ -167,25 +168,21 @@ oc get nodes -l nvidia.com/gpu.present=true -L nvidia.com/gpu.product,node.kuber
 
 The approval carries over, the evidence for access control does not. Right after stage 11 run both [mandatory tests](../gitops/platform/ARCHITECTURE.md#acceptance), and tell nobody about the service before they pass. If one fails, [close the access](../gitops/platform/models/model-publication/README.md#recovery-and-removal).
 
-### Add the Platform extensions
+### Add external models
 
-Stage 14 adds the [shared MCP servers](../gitops/platform/components/openshift-mcp-servers/README.md) and [external models](../gitops/platform/models/external-models/README.md). It needs no GPU and belongs to no profile. Set `OPENAI_API_KEY` in `.env` first, because every request to an external model costs money and leaves the cluster. [Limit the spending at OpenAI](../gitops/platform/models/external-models/README.md#limit-the-spending-at-openai) before you do.
-
-```bash
-./deployment/deploy.sh apply --stage platform-extensions
-```
+Stage 14 completes the profile. Stage 15 is optional and adds [models of external providers](../gitops/platform/models/external-models/README.md) for evaluators. It needs no GPU, and nothing depends on it. Every request to such a model leaves the cluster and can cost money, so [set the limits at each provider](../gitops/platform/models/external-models/README.md#limit-the-spending) and the three keys in `.env` first.
 
 ```bash
-./deployment/deploy.sh test --component platform-mcp-servers
+./deployment/deploy.sh apply --stage external-models
 ```
 
-The test of the external model sends one paid request, so it needs approval of the cost and the name of the component:
+The test sends one paid request to each provider, so it needs approval of the cost and the name of the component:
 
 ```bash
 ./deployment/deploy.sh test --component platform-external-models
 ```
 
-One refusal needs a running Qwen, and until then this test is pending. `test platform` covers stage 14 as well, but never sends the paid request. It shows the refusals and reports the answer as pending, so it ends with exit code 2.
+One refusal needs a running Qwen, and until then this test is pending. `test platform` covers stage 15 as well, but never sends a paid request. It shows the refusals and reports the answers as pending, so it ends with exit code 2.
 
 ## Return after a shutdown
 
@@ -302,8 +299,8 @@ Functional tests show a user outcome, so they write to the cluster. They run onl
 | `platform-model-qwen3-8-27b` | Nothing. It requests two tokens and sends three short synthetic prompts, which needs a running GPU. | The tokens expire after 10 minutes |
 | `platform-maas` | Two API keys. It sends a few short prompts and uses up the small budget of the check account, which needs a running GPU. | Both keys are revoked. The budget returns within about two minutes. |
 | `platform-model-publication` | One API key. It requests two tokens and sends a few short prompts, which needs a running GPU. | The key is revoked, and the tokens expire after 10 minutes |
-| `platform-mcp-servers` | Nothing. It requests two tokens and only reads. | The tokens expire after 10 minutes |
-| `platform-external-models` | Two API keys. It requests two tokens. Only if you name this component, it also sends one short prompt to OpenAI, which costs a fraction of a cent. One check needs a running GPU. | Both keys are revoked, and the tokens expire after 10 minutes |
+| `platform-mcp-servers` | Nothing. It requests three tokens and only reads, also through the MCP Gateway. | The tokens expire after 10 minutes |
+| `platform-external-models` | Two API keys. It requests two tokens. Only if you name this component, it also sends one short prompt to each provider, less than a cent in all. One check needs a running GPU. | Both keys are revoked, and the tokens expire after 10 minutes |
 
 ## Qualify a model
 
@@ -365,7 +362,8 @@ Everything else is declared in Git by [one owner](../docs/decisions/0012-modular
 | The demo users, and `ai-admin` as a member of `rhods-admins` | Git holds no passwords, and OpenShift AI creates the group |
 | Entries in the model registry, and their IDs as labels on the private model | The registry keeps its entries in a database and assigns the IDs. The component labels its own model. |
 | GPU MachineSets, their size and the pause of a model | They depend on the cluster’s zones and image, and a person decides about the cost |
-| Database credentials, the storage connections of `demo-sandbox` and the key of an external provider, once | Secrets stay out of Git |
+| Database credentials, the storage connections of `demo-sandbox` and the keys of the external providers, once | Secrets stay out of Git |
+| A copy of the public issuer certificate for the MCP Gateway | OpenShift creates it in a ConfigMap, and the gateway reads only a Secret |
 | The telemetry of the MaaS tenant, and the CA of the store for usage logs | OpenShift AI creates both resources and offers no setting that Git could own |
 | Entries in the MCP registry | MLflow keeps them in its database |
 

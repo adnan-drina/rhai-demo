@@ -1,0 +1,17 @@
+# Lets OpenShift Lightspeed call the private model with an identity of its own. The solution AI Ops owns the account and its API key.
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSAuthPolicy
+metadata:
+  name: qwen3-8-27b-lightspeed
+  namespace: models-as-a-service
+  annotations:
+    openshift.io/display-name: Qwen3.8 27B, OpenShift Lightspeed
+    openshift.io/description: The service account of OpenShift Lightspeed.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  modelRefs:
+    - name: qwen3-8-27b
+      namespace: private-models
+  subjects:
+    users:
+      - system:serviceaccount:openshift-lightspeed:lightspeed-model-access

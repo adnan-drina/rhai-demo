@@ -4,17 +4,18 @@ Outstanding work, open decisions and known limitations. Each item names the prob
 
 ## Current priorities
 
-The owner set this order on 2026-12-26 to finish the Platform. Reuse existing evidence and repeat only what a change made uncertain.
+The owner accepted both profiles on the [fresh environment](demos/models-as-a-service/README.md#fresh-environment) on 2026-12-28. Reuse that evidence and repeat only what a change made uncertain.
 
-1. **Walk through the dashboard and the Portal together.**
-   - Look at the newly enabled [capabilities](gitops/platform/components/openshift-ai/README.md#capability-maturity-and-defaults), the [usage dashboards](gitops/platform/components/openshift-ai/README.md#usage-dashboards) and the [GPU showback](gitops/platform/cluster-configs/gpu-quotas/README.md#gpu-showback).
-   - Inspect the [MCP servers](gitops/platform/components/openshift-mcp-servers/README.md#verify), their registry and their access limits, and look at the read-only server in Gen AI Studio again for MCP-3.
-   - List the visuals that the [walkthrough](demos/models-as-a-service/README.md#profile-acceptance) still misses.
-2. **Complete the qualification of Qwen.** The owner approved one GPU worker on 2026-12-28.
-   - The [results at `medium`](gitops/platform/models/qwen3-8-27b/README.md#results-at-medium-reasoning-2026-12-28) meet the agreed criteria, and the functional tests passed.
-   - The [comparison with Red Hat’s published scores](gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28) is done. MATH-500 agrees. AIME 2025 is inconclusive, because an estimated 7 of 30 problems ended at the limit for each answer. Repeat it when EvalHub allows longer answers.
+1. **Complete Models-as-a-Service.** Written on 2026-12-28 and approved in substance by the owner. Nothing of it is deployed.
+   - Review and publish the change, rerun the [bootstrap](deployment/bootstrap/README.md) for its permissions, then deploy stage 14 with the [MCP Gateway](gitops/platform/components/openshift-mcp-servers/README.md#mcp-gateway-for-assistants).
+   - Give AI Ops the [model connection of Lightspeed](gitops/platform/models/model-publication/README.md#openshift-lightspeed) first. It does not wait for the gateway.
+   - Set the [limits at each provider](gitops/platform/models/external-models/README.md#limit-the-spending), then deploy the three external models in stage 15.
+   - Run steps 10 and 11 of the [walkthrough](demos/models-as-a-service/README.md#step-10--compare-private-and-external-models) and capture their visuals.
+2. **Finish what the acceptance left open.**
+   - AIME 2025 is [inconclusive](gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28). Repeat it when EvalHub allows longer answers.
    - Try [documents](demos/enterprise-ai-platform/README.md#ground-the-answer-in-a-document) and images in a Playground.
-3. **Continue after the acceptance.** The owner accepted both profiles on the fresh environment on 2026-12-28. Next come the [coordinated improvement](#scope-and-order), Task 007, and stage 14 with the [extensions](deployment/README.md#add-the-platform-extensions), each when the owner starts it.
+   - Look at the [GPU showback](gitops/platform/cluster-configs/gpu-quotas/README.md#gpu-showback) and at the MCP servers in Gen AI Studio, for MCP-3.
+3. **Start the [coordinated improvement](#scope-and-order), Task 007**, when the owner starts it.
 
 Apart from this order, [OBS-1](#known-limitations) needs an answer of Red Hat Support before its exception ends on 2027-01-24.
 
@@ -24,12 +25,12 @@ Only the [owner](PROJECT.md#who-decides) decides these.
 
 | Decision | Why it matters | Needed |
 | --- | --- | --- |
-| **EXT-1** · Accounting gaps of the external model | Accepted for evaluators only, under the [conditions of ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage). `/v1/responses` [answers without counting tokens](gitops/platform/models/external-models/README.md#limitations), and one kind of streaming counts only its input. A restricted key at OpenAI might not close the endpoint, because the gateway translates requests. Verify that. | Before anyone but evaluators gets access |
-| Hard limit and restricted key at OpenAI | The token budget [does not limit the bill](gitops/platform/models/external-models/README.md#limit-the-spending-at-openai). The [exception](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage) for the external model depends on the limit. Only the owner of the account can set and confirm both. | Now, before the next request |
-| Entry of the read-write MCP server in `demo-sandbox` | Developers can [change its address](gitops/platform/components/openshift-mcp-servers/README.md#recovery-and-removal). Deleting it needs approval. | After the deployment of the restriction |
+| **EXT-1** · Accounting gaps of external models | Accepted for evaluators only, under the [conditions of ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage). `/v1/responses` [answers without counting tokens](gitops/platform/models/external-models/README.md#limitations), and one kind of streaming counts only its input. A restricted key might not close the endpoint, because the gateway translates requests. Verify that for each of the three providers. | Before anyone but evaluators gets access |
+| Spending limits at the providers | The token budget [does not limit the bill](gitops/platform/models/external-models/README.md#limit-the-spending). The [exception](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage) depends on the limit. Only the owner of an account can set and confirm it: the hard limit at OpenAI, the limit of a workspace at Anthropic. For NVIDIA no such setting was found. Its trial ends with its credits. | Before the first request to each provider |
 | **MCP-3** · Error of the read-only MCP server in Gen AI Studio | Both servers [keep sessions](gitops/platform/components/openshift-mcp-servers/README.md#further-limitations) since 2026-12-28, and the functional test passes. The browser still has to confirm that the error is gone. | Before the first session of the Ops Assistant |
 | **MCP-2** · Selection of write tools | The read-write server [offers only reads](gitops/platform/components/openshift-mcp-servers/README.md#limitations) today | With the first remediation scene |
-| **MCP-1** · A model that uses the MCP servers without a gateway | Reviewed with a [recommendation](gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1) to extend the exception under conditions | Before the first session of the Ops Assistant |
+| **MCP-1** · The two older servers without a gateway | The owner approved the gateway, and only the new server uses it. Decide whether it [replaces both older ones](gitops/platform/components/openshift-mcp-servers/README.md#limitations-of-the-mcp-gateway). Until then the [review](gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1) applies to a session with the older ones. | Once the gateway has proven itself |
+| Metrics as a tool for Lightspeed | The toolset is a [Technology Preview](gitops/platform/components/openshift-mcp-servers/README.md#limitations-of-the-mcp-gateway) and is left out | When a question in AI Ops needs it |
 | Project for the shared prompt library | Selecting one [lets every dashboard user read it](gitops/platform/components/openshift-ai/README.md#gen-ai-studio). Recommendation: a project of its own, `shared-prompts`, on the MLflow server that we have. | Before the library can be shown |
 | [Investigated capabilities](#investigated-capabilities) | The telemetry of EvalHub has to wait for the product. None of the others is recommended now. | With the next change of the Platform |
 | Other product capabilities under **Review** | None is approved for implementation. The [architecture](gitops/platform/ARCHITECTURE.md#product-capabilities) lists them. | When a use case needs one |
@@ -47,7 +48,6 @@ Read in the documentation of OpenShift AI 3.6 on 2026-12-26. Nothing was deploye
 | --- | --- | --- | --- |
 | Own subscriptions in the dashboard, `mySubscriptions` | Unconfirmed | Defer | The [MaaS Portal](gitops/platform/components/openshift-ai/README.md#maas-portal) has its own page |
 | vLLM without llm-d on MaaS, `vLLMDeploymentOnMaaS` | TP | Exclude for now | Our model uses llm-d and comes from Git |
-| MCP Gateway | GA in Connectivity Link, TP in OpenShift AI | Defer | One user and reading tools need none. It [does not replace guardrails](gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1). Reconsider before a write tool or a second consumer. |
 | Kubeflow Trainer v2 | [GA](https://access.redhat.com/articles/rhoai-supported-configs-3.x) | Defer | Needs the JobSet Operator, shared storage and GPU time. Start with a scenario of Enterprise Data. |
 | Audit log of requests | Unconfirmed | Defer | [Metadata only](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-audit_logging_overview). The usage logs already hold user, model, tokens and result. |
 | Autoscaling, also to zero | Unconfirmed with llm-d | Defer | [KEDA](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-llmd_autoscaling_approaches) changes the number of model pods and needs another Operator. It starts no machine. A GPU machine on AWS would start and stop only with a ClusterAutoscaler and a MachineAutoscaler, and we have neither. With both, any request could start a paid machine and wait about 25 minutes. Keep `gpu pause` and its limits. |
@@ -60,7 +60,7 @@ Read in the documentation of OpenShift AI 3.6 on 2026-12-26. Nothing was deploye
 
 ## Platform
 
-Tasks 005.1–005.5 delivered the Foundation, which the owner [accepted](demos/enterprise-ai-platform/README.md#foundation-acceptance) on 2026-12-25, and again without waivers on a [fresh environment](demos/enterprise-ai-platform/README.md#fresh-environment) on 2026-12-28. Tasks 006.1–006.6 delivered Models-as-a-Service with restricted access, and the extensions.
+Tasks 005.1–005.5 delivered the Foundation, which the owner [accepted](demos/enterprise-ai-platform/README.md#foundation-acceptance) on 2026-12-25, and again without waivers on a [fresh environment](demos/enterprise-ai-platform/README.md#fresh-environment) on 2026-12-28. Tasks 006.1–006.6 delivered Models-as-a-Service, which the owner accepted there on the same day.
 
 ### Component deployment
 
@@ -82,57 +82,26 @@ Follow-up of Task 005. Close each item with live evidence.
 ### Task 006: Models-as-a-Service
 
 - **Later for MaaS** — Consumers without an OpenShift account through an external identity provider, several tenants, and AI Grid. Each needs a decision about [trust boundaries](PROJECT.md#who-decides) first.
-- **MCP pages** — The catalog and the registry work as `ai-admin`. Use the servers with Qwen once MCP-3 is closed. As `ai-developer`, confirm that no server appears in `demo-sandbox`, and that `private-models` cannot be opened.
+- **MCP pages** — Use the servers with Qwen once MCP-3 is closed. As `ai-developer`, confirm that no server appears in `demo-sandbox`, and that `private-models` cannot be opened.
 - **Inference priority** — [Configured, and requests are classified](gitops/platform/models/model-publication/README.md#two-kinds-of-priority) since 2026-12-28. The order under load stays unproven until the [owner](PROJECT.md#who-decides) approves a demonstration with a temporary lower threshold.
-- **Key of another subscription** — Show that the external model refuses it. The [test](gitops/platform/models/external-models/README.md#verify) reports it as pending until Qwen runs.
+- **Key of another subscription** — Show that all external models refuse it. The [test](gitops/platform/models/external-models/README.md#verify) reports it as pending until Qwen runs.
 - **HTTPS for the read-write MCP server** — [Recommended](gitops/platform/components/openshift-mcp-servers/README.md#limitations) before anyone else gets token-bearing access. Two questions about certificates are open.
 - **MAAS-1** — [Our own route rules](gitops/platform/models/qwen3-8-27b/README.md#limitations) open only the counted endpoint. Compare them with the product at every upgrade. Close when MaaS counts every endpoint or can close them itself.
-- **Further external models** — GPT-6 Luna needs its own qualification before any promotion. Claude and Nemotron come later.
+- **Further use of external models** — Each needs its own qualification before any promotion.
+- **Budgets of assistants** — Measure a real coding assistant and OpenShift Lightspeed, then confirm or change the [60,000](gitops/platform/models/model-publication/README.md#coding-assistants) and [200,000 tokens a minute](gitops/platform/models/model-publication/README.md#openshift-lightspeed). The first is less than one full context of 65,536.
 - **Mandatory tests** — They passed on the [fresh environment](demos/models-as-a-service/README.md#fresh-environment). Repeat them before the first solution starts.
 
 ### RHDP validation
 
-- **Reproduce both Platform profiles** — Follow the [checklist](#checklist-for-the-fresh-environment). Close when both profiles pass without an undocumented step.
 - **Manual steps under observation** — Both restarts and the temporary route were needed again on the fresh cluster on 2026-12-28, so they recur. Kueue’s 30 minutes were enough for the first start of the model, which took 19. The steps stay manual until the owner decides about [DEPLOY-1](#one-start-without-approvals).
 - **Lifecycle of the environment** — Verify a stop and restart, and a replacement cluster, with demo logins and retained data. Check whether RHDP also stops and removes our GPU machines before relying on cost savings, and check the regional AWS quota.
 - **Bootstrap** — Repeat its [validation](deployment/bootstrap/README.md) after an overnight stop, on a replacement cluster and with the first Operator upgrade.
 
-#### Checklist for the fresh environment
+Open from the switch on 2026-12-28:
 
-The owner switched on 2026-12-28. A checked item is done and has its evidence in the linked guide. The [deployment guide](deployment/README.md#start-on-a-new-cluster) holds the commands. Record every difference and every step that it does not name.
-
-**Before the switch**
-
-- [x] The owner approved the deployment revision, and it is published on `main`. No new capability until both profiles are accepted.
-- [ ] The checks as `ai-developer` and the visuals on the reference cluster are done, or the owner gives them up.
-- [ ] The [private copy of the evidence](gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is) is complete and stored in a second place.
-- [ ] The AWS quota for the GPU machine and the end date of the new environment are known.
-- [ ] The old GPU is paused, so that only one is billed. This needs approval and stops Qwen there.
-- [x] `.env` names the new cluster, and a person signed in with `oc`.
-
-**Foundation, stages 01–08**
-
-- [x] [Preflight](deployment/environments/rhdp-aws/README.md#preflight) ends with exit code 0.
-- [x] The [GitOps bootstrap](deployment/bootstrap/README.md) is installed, validated and tested.
-- [x] Every [pinned Operator build](deployment/README.md#compare-the-operator-builds) is in the catalogs. If one is missing, stop.
-- [ ] Each [manual step](deployment/README.md#where-a-person-steps-in) is done and recorded: approval of each Operator build, two takeovers, two restarts, the temporary route.
-- [x] The owner approves the cost and zone of the GPU before stage 08.
-- [x] Once Qwen runs, the [temporary route](gitops/platform/components/redhat-connectivity-link/README.md#operations) is deleted, and authentication is checked again.
-- [x] All five [mandatory tests](gitops/platform/ARCHITECTURE.md#acceptance) pass at one revision.
-- [x] The complete [walkthrough](demos/enterprise-ai-platform/README.md#foundation-acceptance) is done, with the [acceptance session](demos/enterprise-ai-platform/README.md#acceptance-session). The three waivers of 2026-12-25 do not apply here.
-- [x] The owner accepts the Foundation. Done on 2026-12-28 at `c0b9a9e`, with the three earlier waivers resolved.
-
-**Models-as-a-Service, stages 09–13**
-
-- [x] Stages 09 and 10 are deployed one by one, each with its [check](deployment/README.md#continue-with-models-as-a-service). [Before the Foundation was accepted](demos/enterprise-ai-platform/README.md#fresh-environment), which is a deviation from the order.
-- [x] Before stage 11, the [comparison with the approved Qwen](deployment/README.md#who-gets-access-at-stage-11) shows no difference. Otherwise stop, because stage 11 opens access for developers.
-- [x] Right after stage 11, both mandatory tests pass: `platform-maas` and `platform-model-publication`.
-- [x] Stages 12 and 13 are deployed with `apply models-as-a-service`, and both tests still pass. Done on 2026-12-28 at [`ec16f9c`](demos/models-as-a-service/README.md#fresh-environment).
-- [x] A person repeats the [developer checks](gitops/platform/components/openshift-ai/README.md#after-stage-13) as `ai-developer`: find Qwen, use a key, reach the 429, see only own usage, revoke the key. [Done](demos/models-as-a-service/README.md#fresh-environment) on 2026-12-28.
-- [ ] The benchmark results are shown as [measured on the previous cluster](gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is). No benchmark is repeated.
-- [x] The owner accepts the profile. Done on 2026-12-28 at `d3514ad`.
-
-**Afterwards** — Stage 14 with the [extensions](deployment/README.md#add-the-platform-extensions) follows only when both profiles are accepted. `apply models-as-a-service` ends before it.
+- The [private copy of the evidence](gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is) is complete and stored in a second place.
+- The AWS quota for the GPU machine and the end date of the environment are known.
+- The GPU of the previous environment is paused, so that only one is billed. This needs approval.
 
 ### Improvements before the next redeployment
 
@@ -238,8 +207,15 @@ None is implemented. Each starts only on a complete and validated Platform.
 - **Product selection** — Propose a version and channel with lifecycle evidence before writing manifests.
 - **Model route** — Confirm that Lightspeed works through MaaS with authentication, streaming, tool calls and usage attribution. Close with an attributed request and a denied user.
 - **Data path** — Lightspeed sends chats and feedback to Red Hat while cluster telemetry is on. Decide whether synthetic prompts are a sufficient control.
-- **MCP-1** — Red Hat asks for an [MCP Gateway](gitops/platform/components/openshift-mcp-servers/README.md#limitations) in front of the servers. The exception names [when to review it](gitops/platform/components/openshift-mcp-servers/README.md#limitations). The first one is the first session of the Ops Assistant with Qwen, so the owner [decides](#decisions-required) before it.
+- **Tools** — The [MCP Gateway](gitops/platform/components/openshift-mcp-servers/README.md#mcp-gateway-for-assistants) offers them, and Lightspeed passes on the token of the person who asks. Verify it with two users of different permissions.
 - **Planned capabilities** — Agentic troubleshooting and human-approved remediation each need an architecture review.
+
+### AI Development
+
+What the Platform provides for this solution, approved on 2026-12-28.
+
+- **Coding assistants** — The [subscription](gitops/platform/models/model-publication/README.md#coding-assistants) is written and part of the next publication.
+- **Keycloak client for GitLab** — The shared function `keycloak_client` in [identity.sh](deployment/lib/platform/identity.sh) is written, and the step of GitLab calls it. Its reading part ran against the cluster on 2026-12-28 and found no such client. Verify the creation together with GitLab.
 
 ### Demonstration evidence
 
@@ -294,12 +270,13 @@ Keep the [current stages](gitops/platform/ARCHITECTURE.md#deployment-stages) for
 | --- | --- | --- |
 | OpenShift AI Platform | 01–06 | [Foundation steps 1–3](demos/enterprise-ai-platform/README.md#step-1--find-the-teams-projects). The early visit at 04 is optional. Storage connections arrive at 06. |
 | Private model inference | 07–08 | [Foundation steps 4–7](demos/enterprise-ai-platform/README.md#step-4--follow-one-model-through-ai-hub). Accept private inference before switching gateways. |
-| Models-as-a-Service | 09–13 | [MaaS steps 1–9](demos/models-as-a-service/README.md#step-1--follow-qwen-from-private-inference-to-maas). Show the approved service, Portal and personal usage. |
-| Platform extensions | 14 | Optional MCP servers and external models, outside profile acceptance. |
+| Models-as-a-Service | 09–14 | [MaaS steps 1–9 and 11](demos/models-as-a-service/README.md#step-1--follow-qwen-from-private-inference-to-maas). Show the approved service, Portal, personal usage and governed tools. |
+| External models | 15 | [MaaS step 10](demos/models-as-a-service/README.md#step-10--compare-private-and-external-models). Optional, outside profile acceptance. |
 
 - **09 and 12** — First candidate for consolidation. Prepare Loki and its bucket alongside the gateway and database. Keep Operator approvals and confirm the storage credentials are ready before enabling usage logs.
 - **03 and 04** — Check whether project access and infrastructure can reconcile independently, and whether waiting for storage would delay the first dashboard visit.
 - **10 and 13** — Investigate enabling MaaS, usage and the Portal together. Keep separate if telemetry needs resources created during activation. Aim to account for the first published request.
+- **13 and 14** — Stage 14 only adds the MCP servers. It is separate because the accepted cluster stands at 13, and a stage in use [never changes](deployment/README.md#another-stage). Join them for the next fresh environment.
 - **11** — Keep publication separate. Verify enforcement before access changes and retain the [approved candidate comparison](deployment/README.md#who-gets-access-at-stage-11).
 
 Keep the two [profile acceptance decisions](gitops/platform/ARCHITECTURE.md#acceptance), prerequisite checks and mandatory tests. No new gates. Before changing overlays, get owner approval and agree how [existing clusters will recognize their stage](deployment/README.md#another-stage).

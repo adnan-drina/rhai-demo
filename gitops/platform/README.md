@@ -9,9 +9,9 @@ Two profiles share the same components. Deploy the first one alone, or continue 
 | Profile | You get | See it |
 | --- | --- | --- |
 | `openshift-ai-foundation` | GPU infrastructure, storage, monitoring and OpenShift AI with a private model. Only administrators and automated checks can call it. | [Enterprise AI Platform](../../demos/enterprise-ai-platform/README.md) |
-| `models-as-a-service` | The same model through Models-as-a-Service (MaaS): restricted evaluation, human approval, subscriptions, token budgets and usage | [Models-as-a-Service](../../demos/models-as-a-service/README.md) |
+| `models-as-a-service` | The same model through Models-as-a-Service (MaaS): restricted evaluation, human approval, subscriptions, token budgets and usage, and shared tools for assistants | [Models-as-a-Service](../../demos/models-as-a-service/README.md) |
 
-A further stage adds shared tools for assistants and models of external providers. No profile depends on it.
+One optional stage adds models of external providers for evaluators. No profile depends on it.
 
 ### The Foundation in detail
 
@@ -28,12 +28,13 @@ A further stage adds shared tools for assistants and models of external provider
 
 ## Review status
 
-| Part | Reference cluster, 2026-12-28 |
+| Part | State on 2026-12-28 |
 | --- | --- |
 | Foundation | [Accepted by the owner](../../demos/enterprise-ai-platform/README.md#foundation-acceptance) on 2026-12-25, with three waived checks |
 | Models-as-a-Service | Deployed, and both mandatory tests passed. The owner [approved the promotion](models/qwen3-8-27b/README.md#promotion-decision) of Qwen on 2026-12-28. The [MaaS Portal](components/openshift-ai/README.md#maas-portal) is live, and `ai-developer` [verified access, metering and key revocation](../../demos/models-as-a-service/README.md#profile-acceptance) on the reference cluster. |
-| Extensions | Deployed. The functional test of the MCP servers passed. Gen AI Studio [shows an error](components/openshift-mcp-servers/README.md#further-limitations) for one of them. External inference is operational for evaluators, with authentication and usage verified. [Isolation between subscriptions and the spending restrictions at the provider](models/external-models/README.md#verify) are pending. |
+| MCP servers and external model on the reference cluster | Deployed. The functional test of the MCP servers passed. Gen AI Studio [shows an error](components/openshift-mcp-servers/README.md#further-limitations) for one of them. External inference is operational for evaluators, with authentication and usage verified. [Isolation between subscriptions and the spending restrictions at the provider](models/external-models/README.md#verify) are pending. |
 | Fresh environment | Deployed up to stage 13 on 2026-12-28. The five mandatory Foundation tests passed, and the architect [validated the Foundation independently](../../demos/enterprise-ai-platform/README.md#fresh-environment). The NVIDIA dashboard failed at first and works since a correction. The owner accepted the Foundation the same day at `c0b9a9e`, without waivers. Both mandatory tests of [Models-as-a-Service](../../demos/models-as-a-service/README.md#fresh-environment) passed at `ec16f9c`, and both users completed their checks. The owner accepted the profile the same day at `d3514ad`. |
+| Written, not deployed | The [MCP Gateway](components/openshift-mcp-servers/README.md#mcp-gateway-for-assistants) in stage 14, [three external providers](models/external-models/README.md) in stage 15, the subscriptions for [coding assistants](models/model-publication/README.md#coding-assistants) and [OpenShift Lightspeed](models/model-publication/README.md#openshift-lightspeed), and the [data source for charts](cluster-configs/monitoring/README.md) in the console |
 
 The README of each component holds its evidence.
 
@@ -72,8 +73,8 @@ Check the [environment](../../deployment/environments/rhdp-aws/README.md#preflig
 | Models and evidence | [Model registry](components/model-registry/README.md), [MLflow](components/mlflow/README.md) and [EvalHub](components/evalhub/README.md) | |
 | Private model | [Qwen3.8 27B](models/qwen3-8-27b/README.md) | [QWEN-1, MAAS-1](models/qwen3-8-27b/README.md#limitations) |
 | Governed access | [Connectivity Link](components/redhat-connectivity-link/README.md) with the gateways, [Models-as-a-Service](components/models-as-a-service/README.md) and [model publication](models/model-publication/README.md) | |
-| Extensions | [Shared MCP servers](components/openshift-mcp-servers/README.md) | [MCP-1, MCP-2, MCP-3](components/openshift-mcp-servers/README.md#limitations) |
-| | [External models](models/external-models/README.md) | [EXT-1](models/external-models/README.md#limitations) |
+| Tools for assistants | [MCP servers and MCP Gateway](components/openshift-mcp-servers/README.md) | [MCP-1, MCP-2, MCP-3](components/openshift-mcp-servers/README.md#limitations) |
+| Optional | [External models](models/external-models/README.md) | [EXT-1](models/external-models/README.md#limitations) |
 
 ## Learn more
 

@@ -1,0 +1,23 @@
+# The budget of OpenShift Lightspeed, shared by everyone who asks it. The number is provisional until its real consumption is measured.
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSSubscription
+metadata:
+  name: lightspeed
+  namespace: models-as-a-service
+  annotations:
+    openshift.io/display-name: OpenShift Lightspeed
+    openshift.io/description: Questions of administrators about the cluster, answered by the private model.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  priority: 2
+  # After a developer who chats, and before the benchmarks. One question can cause several requests.
+  inferencePriority: 75
+  owner:
+    users:
+      - system:serviceaccount:openshift-lightspeed:lightspeed-model-access
+  modelRefs:
+    - name: qwen3-8-27b
+      namespace: private-models
+      tokenRateLimits:
+        - limit: 200000
+          window: 1m

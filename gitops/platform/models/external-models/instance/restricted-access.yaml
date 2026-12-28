@@ -1,16 +1,20 @@
-# Who may call the candidate: evaluators, the account of the automated qualification and the automated checks. A caller also needs a subscription.
+# Who may call the candidates: evaluators, the account of the automated qualification and the automated checks. A caller also needs a subscription.
 apiVersion: maas.opendatahub.io/v1alpha1
 kind: MaaSAuthPolicy
 metadata:
-  name: gpt-6-luna-restricted
+  name: external-models-restricted
   namespace: models-as-a-service
   annotations:
-    openshift.io/display-name: GPT-6 Luna, restricted
-    openshift.io/description: Evaluators and automated checks only, until the model is approved.
+    openshift.io/display-name: External models, restricted
+    openshift.io/description: Evaluators and automated checks only, until a model is approved.
     argocd.argoproj.io/sync-wave: "1"
 spec:
   modelRefs:
     - name: gpt-6-luna
+      namespace: external-models
+    - name: claude-sonnet-5-5
+      namespace: external-models
+    - name: nemotron-3-ultra-550b-a55b
       namespace: external-models
   subjects:
     groups:

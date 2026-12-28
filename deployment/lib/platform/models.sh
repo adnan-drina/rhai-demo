@@ -242,30 +242,35 @@ validate_platform_model_publication() {
 }
 
 # ---- External models ----
-OPENAI_SECRET=openai-api-key
-provider_key() { read_resource Secret "$OPENAI_SECRET" external-models | jq -r 'if . == null then "absent" elif (.data["api-key"] // "") == "" then "empty" else "present" end'; }
-# Give OpenShift AI the key of the provider.
-# Reads OPENAI_API_KEY from .env, and only if the Secret does not exist yet. Side effects: creates that Secret. It is not a manifest, because Git holds no credentials.
+# providers: "<provider> <its Secret> <its setting in .env>", such as "openai openai-api-key OPENAI_API_KEY".
+providers() { desired platform-external-models | jq -r 'select(.kind == "ExternalProvider") | "\(.metadata.name) \(.spec.auth.secretRef.name) \(.metadata.name | ascii_upcase)_API_KEY"'; }
+provider_key() { read_resource Secret "$1" external-models | jq -r 'if . == null then "absent" elif (.data["api-key"] // "") == "" then "empty" else "present" end'; }
+# Give OpenShift AI the key of each provider.
+# Reads a key from .env, and only if its Secret does not exist yet. Side effects: creates that Secret. It is not a manifest, because Git holds no credentials.
 configure_platform_external_models() {
-    if [[ ${1:-} == --plan ]]; then report INFO "Would create the Secret $OPENAI_SECRET from OPENAI_API_KEY in .env if it does not exist"; finish; fi
-    state=$(provider_key) || stop FAIL "The key of the provider could not be checked" "Resolve access, then rerun."
-    if [[ $state != absent ]]; then report INFO "The Secret $OPENAI_SECRET exists and stays unchanged"; finish; fi
-    key=$(read_setting OPENAI_API_KEY)
-    [[ -n $key ]] || stop PENDING "OpenShift AI has no key for OpenAI, and .env has no OPENAI_API_KEY" "Set it as described in env.example, then rerun."
-    guard
-    # The key goes through a pipe, because arguments are visible to other processes.
-    printf '%s' "$key" | jq -Rsc --arg name "$OPENAI_SECRET" '{apiVersion: "v1", kind: "Secret", type: "Opaque", data: {"api-key": @base64},
-            metadata: {name: $name, namespace: "external-models", labels: {"inference.llm-d.ai/ipp-managed": "true", "app.kubernetes.io/managed-by": "rhai-demo"}}}' |
-        oc --request-timeout=15s create -f - >/dev/null 2>"$work/error" || stop FAIL "The Secret $OPENAI_SECRET could not be created" "Check permissions, then rerun."
-    report PASS "Created the Secret $OPENAI_SECRET"
+    while read -r provider secret setting; do
+        if [[ ${1:-} == --plan ]]; then report INFO "Would create the Secret $secret from $setting in .env if it does not exist"; continue; fi
+        state=$(provider_key "$secret") || stop FAIL "The key for $provider could not be checked" "Resolve access, then rerun."
+        if [[ $state != absent ]]; then report INFO "The Secret $secret exists and stays unchanged"; continue; fi
+        key=$(read_setting "$setting")
+        [[ -n $key ]] || { report PENDING "OpenShift AI has no key for $provider, and .env has no $setting" "Set it as described in env.example, then rerun."; continue; }
+        guard
+        # The key goes through a pipe, because arguments are visible to other processes.
+        printf '%s' "$key" | jq -Rsc --arg name "$secret" '{apiVersion: "v1", kind: "Secret", type: "Opaque", data: {"api-key": @base64},
+                metadata: {name: $name, namespace: "external-models", labels: {"inference.llm-d.ai/ipp-managed": "true", "app.kubernetes.io/managed-by": "rhai-demo"}}}' |
+            oc --request-timeout=15s create -f - >/dev/null 2>"$work/error" || stop FAIL "The Secret $secret could not be created" "Check permissions, then rerun."
+        report PASS "Created the Secret $secret"
+    done < <(providers)
     finish
 }
 
-# The key, and the limits of each external model. OpenShift AI creates the route of a model and generates its name.
+# The keys, and the limits of each external model. OpenShift AI creates the route of a model and generates its name.
 validate_platform_external_models() {
-    state=$(provider_key) || state=unreadable
-    if [[ $state == present ]]; then report PASS "OpenShift AI has a key for OpenAI"; else
-        report PENDING "The key for OpenAI is $state" "Set OPENAI_API_KEY in .env, then deploy the stage again."; fi
+    while read -r provider secret setting; do
+        state=$(provider_key "$secret") || state=unreadable
+        if [[ $state == present ]]; then report PASS "OpenShift AI has a key for $provider"; else
+            report PENDING "The key for $provider is $state" "Set $setting in .env, then deploy the stage again."; fi
+    done < <(providers)
     read_list HTTPRoute.v1.gateway.networking.k8s.io external-models >"$work/routes" &&
         missing=$(desired platform-external-models | jq -cs --argjson gateway "$GATEWAY_POLICIES" --slurpfile routes "$work/routes" '
         $gateway + map(select(.kind == "ExternalModel") | .metadata as $m

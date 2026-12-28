@@ -3,9 +3,14 @@ kind: Kustomization
 resources:
   - administrators.yaml
   - argocd-access.yaml
+  - gateway-access.yaml
+  - gateway-extension.yaml
+  - gateway.yaml
   - inspector.yaml
   - namespace.yaml
   - openshift-mcp-config.yaml
+  - openshift-mcp-readonly-config.yaml
+  - openshift-mcp-readonly.yaml
   - openshift-mcp-readwrite-config.yaml
   - openshift-mcp-readwrite.yaml
   - openshift-mcp.yaml

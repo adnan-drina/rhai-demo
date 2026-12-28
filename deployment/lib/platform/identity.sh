@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The demo users ai-admin and ai-developer, and the storage connections of demo-sandbox.
+# The demo users ai-admin and ai-developer, clients for the sign-in through Keycloak, and the storage connections of demo-sandbox.
 # Source it. A step carries the ID of its component, and commands/step.sh runs it. The README of the component says why it is needed.
 
 # sandbox_claims: the name of each bucket claim of demo-sandbox in Git, from stage 06 on. Object storage comes after the projects.
@@ -38,6 +38,54 @@ connect_sandbox() {
     report PASS "Created the connection to the bucket $claim"
 }
 
+# ---- Keycloak of RHDP ----
+REALM=sso
+# keycloak <script> [<argument>...]: run a script in the Keycloak pod, signed in as its bootstrap administrator. The pod already holds those
+# credentials, so nobody has to supply them. RHDP serves Keycloak over HTTPS only, with a certificate for its service from the CA that
+# OpenShift mounts into every pod. The password of the store that holds this CA protects nothing secret. The session is removed at the end.
+keycloak() {
+    local script=$1
+    shift
+    oc --request-timeout=60s exec -i -n keycloak statefulset/keycloak -- bash -c '
+        set -euo pipefail
+        session=$(mktemp -d); trap "rm -rf $session" EXIT
+        admin() { /opt/keycloak/bin/kcadm.sh "$@" --config "$session/config"; }
+        { keytool -importcert -noprompt -alias service-ca -file /var/run/secrets/kubernetes.io/serviceaccount/service-ca.crt -keystore "$session/ca" -storepass changeit
+          admin config truststore --trustpass changeit "$session/ca"
+          KC_CLI_PASSWORD=$KC_BOOTSTRAP_ADMIN_PASSWORD admin config credentials --server https://keycloak.keycloak.svc:8443 --realm master \
+            --user "$KC_BOOTSTRAP_ADMIN_USERNAME"; } </dev/null >/dev/null
+        '"$script" keycloak "$@" 2>"$work/error"
+}
+# keycloak_client <client ID> <callback address>: give an application a client for the sign-in through Keycloak. A step of a solution calls it.
+# Prints {issuer, secret} and nothing else, so send the output through a pipe. Findings go to stderr, and any problem returns 1.
+# The client allows the authorization code flow with PKCE and this one callback only. Side effect: creates it if it does not exist.
+#   Stops if it exists with other settings. Never changes a client, and never touches another one.
+keycloak_client() {
+    local wanted found state issuer
+    issuer=$(read_resource OAuth.v1.config.openshift.io cluster | jq -re 'first(.spec.identityProviders[]? | select(.type == "OpenID") | .openID.issuer)') ||
+        { report FAIL "OpenShift names no address for the sign-in through Keycloak" "Inspect: oc get oauth cluster" >&2; return 1; }
+    wanted=$(jq -nc --arg id "$1" --arg callback "$2" '{clientId: $id, enabled: true, protocol: "openid-connect", publicClient: false, clientAuthenticatorType: "client-secret",
+        standardFlowEnabled: true, implicitFlowEnabled: false, directAccessGrantsEnabled: false, serviceAccountsEnabled: false, redirectUris: [$callback],
+        attributes: {"pkce.code.challenge.method": "S256", "id.token.signed.response.alg": "RS256"}}')
+    # client_state: absent, current or different. $found holds the client with its secret, so never print it.
+    client_state() {
+        # shellcheck disable=SC2016 # The pod expands it.
+        found=$(keycloak 'admin get clients --target-realm "$1" --query clientId="$2"' "$REALM" "$1" </dev/null) &&
+            state=$(printf '%s\n' "$wanted" "$found" | jq -sr '.[0] as $wanted | first(.[1][] | select(.clientId == $wanted.clientId)) // null
+                | if . == null then "absent" elif . as $found | all($wanted | paths(type != "object" and type != "array") as $p | getpath($p) == ($found | getpath($p)); .)
+                    and ($found.redirectUris | length) == 1 then "current" else "different" end')
+    }
+    client_state "$1" || { report FAIL "The clients of Keycloak could not be read" "Run: oc get pods,services -n keycloak" >&2; return 1; }
+    if [[ $state == absent ]]; then
+        guard >&2
+        # shellcheck disable=SC2016
+        printf '%s' "$wanted" | keycloak 'admin create clients --target-realm "$1" --file -' "$REALM" >/dev/null && client_state "$1" ||
+            { report FAIL "The Keycloak client $1 could not be created" "Open the realm $REALM in the Keycloak console, then rerun." >&2; return 1; }
+    fi
+    [[ $state == current ]] || { report FAIL "The Keycloak client $1 has other settings and stays unchanged" "Compare its flows, PKCE and callback in the Keycloak console. Decide who owns it." >&2; return 1; }
+    printf '%s' "$found" | jq -ce --arg id "$1" --arg issuer "$issuer" 'first(.[] | select(.clientId == $id)) | select((.secret // "") != "") | {issuer: $issuer, secret}'
+}
+
 # Create the demo users in the Keycloak that RHDP provides, and the connections to the buckets of demo-sandbox.
 # Reads RHOAI_ADMIN_PASSWORD and RHOAI_DEVELOPER_PASSWORD from .env, and only for a user that does not exist yet. Git fixes the names of the users,
 # because groups and permissions use them. RHOAI_ADMIN_USER and RHOAI_DEVELOPER_USER in .env must agree with it and cannot choose others.
@@ -45,24 +93,6 @@ connect_sandbox() {
 #   the realm, the OAuth configuration or the RHDP administrator. Creates one Secret for each bucket of demo-sandbox if it does not exist.
 #   None is a manifest, because Git holds no credentials.
 configure_platform_access() {
-    REALM=sso
-
-    # keycloak <script> [<argument>...]: run a script in the Keycloak pod, signed in as its bootstrap administrator. The pod already holds those
-    # credentials, so nobody has to supply them. RHDP serves Keycloak over HTTPS only, with a certificate for its service from the CA that
-    # OpenShift mounts into every pod. The password of the store that holds this CA protects nothing secret. The session is removed at the end.
-    keycloak() {
-        local script=$1
-        shift
-        oc --request-timeout=60s exec -i -n keycloak statefulset/keycloak -- bash -c '
-            set -euo pipefail
-            session=$(mktemp -d); trap "rm -rf $session" EXIT
-            admin() { /opt/keycloak/bin/kcadm.sh "$@" --config "$session/config"; }
-            { keytool -importcert -noprompt -alias service-ca -file /var/run/secrets/kubernetes.io/serviceaccount/service-ca.crt -keystore "$session/ca" -storepass changeit
-              admin config truststore --trustpass changeit "$session/ca"
-              KC_CLI_PASSWORD=$KC_BOOTSTRAP_ADMIN_PASSWORD admin config credentials --server https://keycloak.keycloak.svc:8443 --realm master \
-                --user "$KC_BOOTSTRAP_ADMIN_USERNAME"; } </dev/null >/dev/null
-            '"$script" keycloak "$@" 2>"$work/error"
-    }
     for item in ai-admin:RHOAI_ADMIN_USER ai-developer:RHOAI_DEVELOPER_USER; do
         name=$(read_setting "${item#*:}")
         [[ -z $name || $name == "${item%%:*}" ]] || stop FAIL "${item#*:} in .env is not ${item%%:*}, the demo user that Git defines" "Correct .env, then rerun."

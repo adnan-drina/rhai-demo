@@ -1,4 +1,4 @@
-# This budget counts tokens and is no spending limit, because MaaS does not count every request. The hard limit belongs to the project at OpenAI. See the README.
+# This budget counts tokens and is no spending limit, because MaaS does not count every request. Only a provider can limit what it charges. See the README.
 apiVersion: maas.opendatahub.io/v1alpha1
 kind: MaaSSubscription
 metadata:
@@ -6,7 +6,7 @@ metadata:
   namespace: models-as-a-service
   annotations:
     openshift.io/display-name: External model evaluators
-    openshift.io/description: Qualification of external models. Every request leaves the cluster and costs money.
+    openshift.io/description: Qualification of external models. Every request leaves the cluster and can cost money.
     argocd.argoproj.io/sync-wave: "1"
 spec:
   priority: 5
@@ -18,6 +18,17 @@ spec:
       - system:serviceaccount:private-models:model-checks
   modelRefs:
     - name: gpt-6-luna
+      namespace: external-models
+      tokenRateLimits:
+        - limit: 100000
+          window: 24h
+    # Smaller, because a token costs twenty times as much as with GPT-6 Luna.
+    - name: claude-sonnet-5-5
+      namespace: external-models
+      tokenRateLimits:
+        - limit: 20000
+          window: 24h
+    - name: nemotron-3-ultra-550b-a55b
       namespace: external-models
       tokenRateLimits:
         - limit: 100000

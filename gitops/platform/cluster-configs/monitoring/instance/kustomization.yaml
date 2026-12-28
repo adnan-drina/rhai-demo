@@ -3,5 +3,6 @@ kind: Kustomization
 resources:
   - cluster-monitoring.yaml
   - console-dashboards.yaml
+  - console-data-source.yaml
   - console-traces.yaml
   - user-workload-monitoring.yaml

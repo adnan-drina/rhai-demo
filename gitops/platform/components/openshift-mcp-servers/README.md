@@ -1,10 +1,14 @@
 # OpenShift MCP servers
 
-Gives assistants tools to inspect the cluster through the Model Context Protocol (MCP). It runs Red Hat’s MCP server for OpenShift twice, once with a restricted account of its own and once with the permissions of the caller, and registers both for Gen AI Studio.
+Gives assistants tools to inspect the cluster through the Model Context Protocol (MCP). It runs Red Hat’s MCP server for OpenShift for two kinds of users: Playgrounds in Gen AI Studio, and assistants that act for a signed-in user, which come through an MCP Gateway.
 
 > **Status, 2026-12-26** — Deployed on the reference cluster, and the [functional test](#verify) passed. The owner approved it without an [MCP Gateway](#limitations). No assistant has used it yet. The catalog and the registry work in the browser, but Gen AI Studio [shows an error](#further-limitations) for the read-only server. Since `d0dfa34` the read-write server accepts only `private-models` and the dashboard. Its old entry in `demo-sandbox` still has to be [deleted](#recovery-and-removal).
 
+> **MCP Gateway, 2026-12-28** — The gateway and its server OpenShift-MCP-ReadOnly are written and not deployed. The owner approved both the gateway and its Technology Preview in OpenShift AI. The two older servers and [MCP-1](#limitations) stay as they are until the gateway has proven itself.
+
 ## Architecture
+
+### Servers for Gen AI Studio
 
 | | OpenShift-MCP | OpenShift-MCP-ReadWrite |
 | --- | --- | --- |
@@ -30,24 +34,55 @@ Gives assistants tools to inspect the cluster through the Model Context Protocol
 
 **Why only administrators register it** — A caller sends this server an OpenShift token. Whoever can change a registry entry can point it at another address and collect such tokens. Developers can change every entry of `demo-sandbox`, but none of `private-models`. A server that takes a token is therefore registered only where administrators alone control the entry.
 
+### MCP Gateway for assistants
+
+An assistant such as [OpenShift Lightspeed](../../../solutions/ai-ops/README.md) calls the tools for the person who asks. It passes that person’s OpenShift token on, and OpenShift decides about every call.
+
+| Part | What it does |
+| --- | --- |
+| [Gateway](instance/gateway.yaml) `mcp-gateway` | HTTPS inside the cluster, apart from the gateways for models. No load balancer, no Route. |
+| [AuthPolicy](instance/gateway-access.yaml) `mcp-gateway` | Admits a caller whose OpenShift token is valid and who may `get` the server in `mcp-servers`. That is `rhods-admins` and cluster administrators. |
+| [MCPGatewayExtension](instance/gateway-extension.yaml) `mcp-gateway` | Lets Connectivity Link run the broker that collects the tools and passes the calls on |
+| [MCPServer](instance/openshift-mcp-readonly.yaml) `openshift-mcp-readonly` | Reads with the token of the caller. Its own account has no permission. |
+| [MCPVirtualServer](instance/gateway-extension.yaml) `lightspeed` | The selection of tools that Lightspeed sees |
+
+**What a caller needs to know**
+
+| Setting | Value |
+| --- | --- |
+| Address | `https://mcp-gateway-openshift-default.openshift-ingress.svc/mcp`, with a certificate from OpenShift’s own issuer for services |
+| Header `Authorization` | `Bearer` and the OpenShift token of the user |
+| Header `X-Mcp-Virtualserver` | `mcp-servers/lightspeed` |
+| Tools | `openshift_resources_list`, `openshift_resources_get`, `openshift_pods_list_in_namespace`, `openshift_pods_get`, `openshift_pods_log`, `openshift_events_list` |
+
+- **Three layers decide** — The gateway checks who may enter. The [configuration of the server](instance/openshift-mcp-readonly-config.yaml) offers six reading tools and refuses Secrets to everyone. OpenShift applies the permissions of the caller to each request.
+- **The virtual server is no permission** — It selects what is listed. A caller can still name a tool that is not in the list. So the server itself must never offer more than any caller may use.
+- **Native registration** — `spec.gateway` of the server names the provider `kuadrant`. The MCP Lifecycle Operator then creates the route and the registration, and nobody edits them.
+- **One listener without a host name** — Red Hat’s example uses a wildcard host name, which needs a certificate that OpenShift does not issue for services. This listener takes both names of its service instead, as our two gateways for models do. The broker answers under the short name and the server under the long one. A second server behind this gateway therefore needs a wildcard certificate first.
+- **Trust in its own certificate** — For the present version of the protocol the gateway calls itself to open a session. A [step](../../../../deployment/lib/platform/mcp.sh) copies the issuer from OpenShift’s ConfigMap into the Secret `mcp-gateway-ca`, because the gateway reads only a Secret. It holds a public certificate and no key.
+- **Not in the registry** — Gen AI Studio does not offer this server, so the registry has no entry for it.
+- **No guardrails** — Red Hat’s configuration guide calls them optional, while the release notes describe a dependency of the dashboard. We declare the server in Git and use none. The deployment has to show that this works.
+
+### What both share
+
 **Shared parts** — `platform-rhoai-core` turns on the MCP Lifecycle Operator, the MCP Catalog and the MCP Registry in its [AI hub overlay](../openshift-ai/README.md#mcp-servers). [MLflow](../mlflow/README.md) stores the registry. This component brings the servers and their entries. Assistants that use them belong to a [solution](../../../README.md#solutions).
 
 **Why a step registers them** — The registry is a database, and OpenShift AI has no resource for an entry. The annotation `rhai-demo/registered-in` names the projects of a server. A small [step](../../../../deployment/lib/platform/mcp.sh) creates a missing entry and changes no existing one. The older ConfigMap `gen-ai-aa-mcp-servers` would show each server to everyone, so we do not use it.
 
 ## Dependencies
 
-[OpenShift AI Core](../openshift-ai/README.md) with the MCP Lifecycle Operator, [MLflow](../mlflow/README.md), and the projects `private-models` and `models-as-a-service`. No GPU and no model. Nothing of Models-as-a-Service depends on this component.
+[OpenShift AI Core](../openshift-ai/README.md) with the MCP Lifecycle Operator, [Connectivity Link](../redhat-connectivity-link/README.md) with the class `openshift-default` and TLS for Authorino, [MLflow](../mlflow/README.md), and the projects `private-models` and `models-as-a-service`. No GPU and no model. No model and no subscription depends on this component. [External models](../../models/external-models/README.md) neither need it nor are reachable through it.
 
 ## Deploy
 
-It is the first component of [stage 14](../../ARCHITECTURE.md#deployment-stages). [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes. The commit that adds it also turns on the MCP Lifecycle Operator in Core, so wait until Core is ready again.
+It completes the profile Models-as-a-Service in [stage 14](../../ARCHITECTURE.md#deployment-stages). [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
 
 ```bash
-./deployment/deploy.sh plan platform-extensions
+./deployment/deploy.sh plan models-as-a-service
 ```
 
 ```bash
-./deployment/deploy.sh apply --stage platform-extensions
+./deployment/deploy.sh apply models-as-a-service
 ```
 
 ## Verify
@@ -56,9 +91,9 @@ It is the first component of [stage 14](../../ARCHITECTURE.md#deployment-stages)
 ./deployment/deploy.sh validate --component platform-mcp-servers
 ```
 
-The [step](../../../../deployment/lib/platform/mcp.sh) adds whether each registry entry still leads to our server. `Verified` with the reason `AuthSkipped` is normal for the read-write server, because the operator has no token.
+The [step](../../../../deployment/lib/platform/mcp.sh) adds whether the gateway enforces its policy, knows its server and has no address outside the cluster, and whether each registry entry still leads to our server. `Verified` with the reason `AuthSkipped` is normal for the read-write server, because the operator has no token.
 
-The [functional test](../../../../deployment/tests/functional/platform-mcp-servers.sh) shows the tools, a permitted read through each server, and the refusal of a caller without a token. It uses short tokens of two restricted accounts and never your own. It also asks for what must stay closed and fails if it gets an answer. An error there proves nothing, because a tool reports every problem as an error without a code. The test then says **inconclusive**, and a person [verifies the refusal](#verify-the-refusals-by-hand).
+The [functional test](../../../../deployment/tests/functional/platform-mcp-servers.sh) shows the tools, a permitted read through each server, and the refusal of a caller without a token. Through the gateway it repeats the call of an assistant: refused without a token (401) and for an account outside the audience (403), the tools of the virtual server, and a permitted read. It uses short tokens of three restricted accounts and never your own. It also asks for what must stay closed and fails if it gets an answer. An error there proves nothing, because a tool reports every problem as an error without a code. The test then says **inconclusive**, and a person [verifies the refusal](#verify-the-refusals-by-hand).
 
 ```bash
 ./deployment/deploy.sh test --component platform-mcp-servers
@@ -88,6 +123,8 @@ After the first deployment and after each change of the permissions or the serve
 
 **Evidence, 2026-12-26** — The three lists were as expected, and both configurations block Secrets.
 
+**At the gateway** — Do this once after its first deployment. Ask Lightspeed the same question as `ai-admin` and as an administrator with more permissions. *Expect* that each sees what `oc` shows to that person. The [log of the server](#operations) names the reason of a refusal.
+
 ### Network and dashboard
 
 The test uses a forwarded port, which passes the network policies. Check those once from a pod in `demo-sandbox` with the label `app: ogx`, which Playgrounds carry. *Expect* a timeout for both servers.
@@ -99,6 +136,9 @@ The test uses a forwarded port, which passes the network policies. Check those o
 - **Use them** — Open **Gen AI studio → AI asset endpoints → MCP servers** in the project, then choose the server in a Playground. The [Ops Assistant](../../../../demos/ai-ops/README.md) shows how.
 - **Token for the read-write server** — Gen AI Studio asks each user for a token and keeps it for the session. Use a token of a restricted account. Enter it in `private-models` only, and only while the validation reports the entry as registered. Never use the token of a cluster administrator.
 - **Offer a server in another project** — Add the project to the annotation and to the network policy. That needs approval of the owner. For the read-write server it also needs [HTTPS](#limitations) and a project whose registry only administrators can change.
+- **Look into a refused call** — `oc logs deployment/openshift-mcp-readonly -n mcp-servers`. A refusal by OpenShift names the account, the verb and the resource.
+- **New certificate issuer** — When OpenShift renews the issuer of its service certificates, deploy the stage again, so that the gateway trusts the new one. The step replaces the copy.
+- **Change the gateway in Git only** — Saving the server in the dashboard uses an older version of the resource, which knows no `spec.gateway` and would remove the registration.
 - **Upgrade** — Compare the catalog entry, change both digests and `MCP_VERSION` in the step together, then run the test. The tools and their names can change.
 
 ## Recovery and removal
@@ -109,7 +149,7 @@ The test uses a forwarded port, which passes the network policies. Check those o
 
 **Stop a server** — Set `runtime.replicas` to 0 in Git. Argo CD [never prunes](../../../../deployment/README.md), so removing a file stops nothing.
 
-**Remove the component** — Not tested yet. Remove it from Git with approval, delete the registry entries, then the two `MCPServer` resources and the Roles and RoleBindings `rhai-demo-model-inspector` in `private-models` and `models-as-a-service`. Those in `external-models` belong to [external models](../../models/external-models/README.md#recovery-and-removal). Take them out of Git there, or leave them, because they have no effect without this server. The namespace has to be deleted on purpose.
+**Remove the component** — Not tested yet. Remove it from Git with approval, delete the registry entries, then the `MCPVirtualServer`, the three `MCPServer` resources, the `MCPGatewayExtension`, the policy, the grant and the gateway `mcp-gateway` in `openshift-ingress`, and the Roles and RoleBindings `rhai-demo-model-inspector` in `private-models` and `models-as-a-service`. Those in `external-models` belong to [external models](../../models/external-models/README.md#recovery-and-removal). Take them out of Git there, or leave them, because they have no effect without this server. The namespace has to be deleted on purpose.
 
 ## Product alignment
 
@@ -122,6 +162,7 @@ The test uses a forwarded port, which passes the network policies. Check those o
 | Lifecycle | [Deploy and manage MCP servers](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers) | `mcp.x-k8s.io/v1beta1`, declared in Git instead of the dashboard. The operator is generally available for this. | `Accepted`, `Available` and `Verified` are true | Observed on 2026-12-26 |
 | Gateway for this server | The same page | Red Hat asks for a ready MCP Gateway. See [MCP-1](#limitations). | Approved by the owner on 2026-12-26 | Deviation MCP-1 |
 | Configuration | [Upstream reference of release 1.1](https://github.com/openshift/openshift-mcp-server/blob/release-1.1/docs/configuration.md) | Keys as documented for that release | Functional test | Passed on 2026-12-26 |
+| MCP Gateway | [Registration by the MCP Lifecycle Operator](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers), the [listener](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/install-proc_config_mcp_gateway_listener) and the [reference](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/reference-ref_mcp_gateway_install_gateway_ext_api) of Connectivity Link | Connectivity Link 1.5 supports the gateway. Its integration into OpenShift AI is a Technology Preview, approved by the owner on 2026-12-28. The API server accepted every resource in a dry run on that day. | Functional test, then a question in Lightspeed | Not deployed |
 | Registry and discovery | [Dashboard options](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) | Technology Previews, approved by the owner for the Catalog, the Registry and discovery on 2026-12-26 | `ai-admin` finds both servers in `private-models`, and `ai-developer` finds none | Pending in the browser |
 
 ## Limitations
@@ -148,6 +189,14 @@ Due before the first session with a model. Reviewed on 2026-12-26 against the in
 - a person reviews every proposed remediation
 
 Ask again before one of them changes, before a second consumer, and at every upgrade.
+
+### Limitations of the MCP Gateway
+
+- **MCP-1 stays open** — The gateway stands in front of the new server only. Close MCP-1 once it has proven itself and the two older servers are behind it or gone.
+- **Plain HTTP on the last stretch** — The gateway takes the token over HTTPS and hands it to the server over HTTP on port 8080, inside the cluster network. The MCP Lifecycle Operator creates that route and offers no TLS for it. Only the gateway and its broker may reach the server. See the [same limitation](#further-limitations) of the read-write server.
+- **No user in the log of the gateway** — An OpenShift token is not a JSON Web Token, so the gateway cannot name the user. The audit log of OpenShift does.
+- **Metrics are not offered** — The server can query Prometheus with the token of the caller. Red Hat documents that toolset as a Technology Preview, and the owner has not decided about it.
+- **Could replace both older servers** — The new server reads what they read, with the permissions of the caller, and the read-write one [changes nothing today](#further-limitations). Decide after the first sessions through the gateway. Gen AI Studio would then need a way to send the token of its user through the gateway, which is not tested.
 
 ### Further limitations
 

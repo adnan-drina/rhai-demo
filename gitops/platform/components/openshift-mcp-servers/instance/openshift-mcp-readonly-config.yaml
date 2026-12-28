@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openshift-mcp-readonly
+  namespace: mcp-servers
+data:
+  config.toml: |
+    port = "8080"
+    stateless = false
+    list_output = "yaml"
+
+    read_only = true
+    toolsets = ["core"]
+    enabled_tools = ["resources_list", "resources_get", "pods_list_in_namespace", "pods_get", "pods_log", "events_list"]
+
+    # Always the token of the caller. The API of the cluster checks it and applies the permissions of its owner.
+    # The gateway lists the tools without a token, so the server asks for none. A call without one has no permission.
+    cluster_auth_mode = "passthrough"
+
+    [[denied_resources]]
+    group = ""
+    version = "v1"
+    kind = "Secret"
+---
+# How the MCP Lifecycle Operator registers the server at the gateway. The prefix comes before the name of every tool.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openshift-mcp-readonly-gateway
+  namespace: mcp-servers
+data:
+  extension-name: mcp-gateway
+  extension-namespace: mcp-servers
+  section-name: mcp
+  route-hostname: mcp-gateway-openshift-default.openshift-ingress.svc.cluster.local
+  prefix: openshift_

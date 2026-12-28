@@ -41,3 +41,23 @@ products:
   # The image of the shared MCP servers. It has no Operator or channel of its own, so the manifests pin its digest.
   openshift-mcp-server:
     version: "1.1"
+
+  # Solutions. Each approved for its solution by the owner on 2026-12-28.
+  openshift-lightspeed:
+    version: "2.0"
+    channel: "stable"
+  openshift-dev-spaces:
+    version: "3.32"
+    channel: "stable"
+  gitlab-operator:
+    version: "3.7"
+    channel: "stable"
+  openshift-pipelines:
+    version: "1.25"
+    channel: "pipelines-1.25"
+  developer-hub:
+    version: "2.1"
+    channel: "fast-2.1"
+  # An image without an Operator or channel, so the manifests pin its digest.
+  sonarqube-community:
+    version: "26.9"

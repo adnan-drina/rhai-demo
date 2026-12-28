@@ -1,0 +1,24 @@
+# The budget of each developer for a coding assistant in an IDE, which sends far more than a chat. The limit is provisional until real use is measured.
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSSubscription
+metadata:
+  name: coding-assistants
+  namespace: models-as-a-service
+  annotations:
+    openshift.io/display-name: Coding assistants
+    openshift.io/description: Coding assistants in an IDE with the approved private model.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  # Lower than Developers, so a key whose owner names no subscription still gets the small budget.
+  priority: 3
+  # After people who chat, which have 100, and before the benchmarks of the evaluators, which have 50.
+  inferencePriority: 75
+  owner:
+    groups:
+      - name: ai-developers
+  modelRefs:
+    - name: qwen3-8-27b
+      namespace: private-models
+      tokenRateLimits:
+        - limit: 60000
+          window: 1m

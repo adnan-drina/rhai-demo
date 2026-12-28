@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-28. The owner approved two [exceptions](#exceptions-for-uncounted-usage) for usage that Models-as-a-Service does not count. On that day the owner also decided how to read benchmark answers that end at a [generation limit](#model-evaluation-and-promotion). On 2026-12-26 the owner approved inline RAG with files in one Playground as a simple example of the Platform. Enterprise retrieval stays with Enterprise Data. On that day the owner also extended the Platform with shared MCP infrastructure and approved the Technology Previews that it needs: the MCP Catalog, the MCP Registry and the discovery of registered servers. Developer Previews stay off. On 2026-12-25 the owner made model qualification proportional to the intended use and the demonstrated risks, and left advanced security evaluation to later solution work. On that day the owner also placed Gen AI Studio and the OGX Operator in the Foundation. Models-as-a-Service extends both with governed consumption. On 2026-12-24 the owner approved two layers, Platform and Solutions, with governed model inference as an integrated part of the Platform. This replaces five peer modules. The complete, validated Platform is the prerequisite of every solution. ADR 0001 on the shared Platform is consolidated here.
+**Last amended** — 2026-12-28. The owner made the MCP services a part of the profile Models-as-a-Service, approved an MCP Gateway with its Technology Preview in OpenShift AI, and approved Claude from Anthropic and Nemotron from NVIDIA as further external models for evaluators. On that day the owner also approved two [exceptions](#exceptions-for-uncounted-usage) for usage that Models-as-a-Service does not count. On that day the owner also decided how to read benchmark answers that end at a [generation limit](#model-evaluation-and-promotion). On 2026-12-26 the owner approved inline RAG with files in one Playground as a simple example of the Platform. Enterprise retrieval stays with Enterprise Data. On that day the owner also extended the Platform with shared MCP infrastructure and approved the Technology Previews that it needs: the MCP Catalog, the MCP Registry and the discovery of registered servers. Developer Previews stay off. On 2026-12-25 the owner made model qualification proportional to the intended use and the demonstrated risks, and left advanced security evaluation to later solution work. On that day the owner also placed Gen AI Studio and the OGX Operator in the Foundation. Models-as-a-Service extends both with governed consumption. On 2026-12-24 the owner approved two layers, Platform and Solutions, with governed model inference as an integrated part of the Platform. This replaces five peer modules. The complete, validated Platform is the prerequisite of every solution. ADR 0001 on the shared Platform is consolidated here.
 
 ## Context
 
@@ -14,7 +14,7 @@ The demonstrations share infrastructure and controls, and every team needs gover
 
 | Layer | What it is | Selection |
 | --- | --- | --- |
-| **Platform** | The shared foundation, including integrated enterprise model inference | Both profiles are mandatory. Its extensions are optional. |
+| **Platform** | The shared foundation, including integrated enterprise model inference | Both profiles are mandatory. External models are optional. |
 | **Solutions** | Enterprise AI capabilities built on the Platform | Each one by itself |
 
 [Bootstrap](../../deployment/bootstrap/README.md) sets up the GitOps infrastructure that delivers both layers. It belongs to neither and has [its own lifecycle](0009-bash-first-automation.md). Where a rule applies to the Platform and to every solution, these records say **module**.
@@ -32,7 +32,7 @@ Governed model inference is the first solution, and the Platform delivers it. It
 - the model catalog and registry
 - private model serving, starting with Qwen3.8, and the integration of approved external models
 - Gen AI Studio with AI asset endpoints and the Playground, and the OGX Operator behind it
-- the MCP Lifecycle Operator, the MCP Catalog and Registry, and shared MCP servers for OpenShift
+- the MCP Lifecycle Operator, the MCP Catalog and Registry, shared MCP servers for OpenShift, and an MCP Gateway for assistants that act for a signed-in user
 - the prompt registry of MLflow
 - shared evaluation and experiment tracking
 - model onboarding, qualification for the intended use and controlled promotion
@@ -41,11 +41,11 @@ Governed model inference is the first solution, and the Platform delivers it. It
 Two deployment profiles deliver it. They share the same components and owners, and the [Platform architecture](../../gitops/platform/ARCHITECTURE.md#deployment-stages) names their stages.
 
 1. **`openshift-ai-foundation`** leads from infrastructure to a working private model that administrators can discover, operate and try in a Playground. It includes the first registered and privately hosted model, the shared evaluation infrastructure, Gen AI Studio and the OGX Operator. Only administrators and automated checks can call the model.
-2. **`models-as-a-service`** leads from private inference to governed consumption by authorized developers, applications and agents. It adds publication and authorization, subscriptions, API keys, token limits, inference priority, usage reporting and qualification for the intended use. Developers then use the Playground through a subscription.
+2. **`models-as-a-service`** leads from private inference to governed consumption by authorized developers, applications and agents. It adds publication and authorization, subscriptions, API keys, token limits, inference priority, usage reporting, shared MCP services and qualification for the intended use. Developers then use the Playground through a subscription.
 
 MaaS extends the same OpenShift AI configuration, the same OGX Operator and the same model deployment. It adds no second copy and no other route. A Playground is created during a demonstration and never delivered by Git. Trying a model there is operational verification and qualifies nothing. A person may add files to one Playground to show grounded answers. Shared knowledge sources, permissions for documents and measured retrieval belong to Enterprise Data, and saved or deployed agents to Agentic AI.
 
-Together they are the complete Platform, on which every solution builds. External models and shared MCP servers extend it in a further stage. Neither is a condition for accepting a profile or for starting a solution that does not use it. This describes the target. The [Platform guide](../../gitops/platform/README.md#review-status) records what is implemented and validated.
+Together they are the complete Platform, on which every solution builds. External models extend it in a further, optional stage. They are no condition for accepting a profile or for starting a solution, and they need no MCP service. No MCP service needs them. This describes the target. The [Platform guide](../../gitops/platform/README.md#review-status) records what is implemented and validated.
 
 ### Solutions
 
@@ -60,7 +60,7 @@ Together they are the complete Platform, on which every solution builds. Externa
 - **Every solution builds on the complete Platform.** It is deployed and validated only on a Platform whose two profiles are ready and validated, because it needs governed model access. It reaches models through MaaS and reuses the shared services without a second copy or owner.
 - **Solutions are independent.** Each has its own ApplicationSet and can be deployed without any other solution. A dependency between two solutions needs explicit [owner approval](0007-architectural-authority.md).
 - **The Platform depends on no solution and no demonstration.**
-- **The Platform shares tools, a solution decides how to use them.** Platform owns the MCP servers, their permissions and their registration. An assistant or an agent that calls them, its prompt and its evaluation belong to the solution. An MCP Gateway or guardrails for tool calls need their own approval.
+- **The Platform shares tools, a solution decides how to use them.** Platform owns the MCP servers, the MCP Gateway, their permissions and their registration. An assistant or an agent that calls them, its prompt and its evaluation belong to the solution. Tools read only, and an assistant reads with the OpenShift permissions of the person who asks. Write tools and guardrails for tool calls need their own approval.
 - **`gitops/solutions/` only groups directories.** It adds no layer, shared ApplicationSet or order of deployment.
 
 Ownership is not a deployment sequence. A module says who is responsible for a capability. The dependency graph and the [stages](0012-modular-component-and-deployment-contract.md) say when it is deployed.
@@ -92,11 +92,11 @@ The right-hand column is later solution work. A first model does not wait for it
 
 OpenShift AI does not count every kind of request. The owner accepted these two gaps on 2026-12-28 for demonstrations with synthetic data. Authentication, authorization and isolation have no exception.
 
-| | Private model Qwen | External model of OpenAI |
+| | Private model Qwen | External models |
 | --- | --- | --- |
 | **Accepted gap** | The output of a client that streams with [`continuous_usage_stats`](../../gitops/platform/components/models-as-a-service/README.md#limitations) | The same, and every request to [`/v1/responses`](../../gitops/platform/models/external-models/README.md#limitations) |
 | **Audience** | The developer group of the demo, once the owner has approved the promotion | Evaluators only |
-| **Condition** | Our own applications use a setting that counts in full | The owner has confirmed a [hard limit at OpenAI](../../gitops/platform/models/external-models/README.md#limit-the-spending-at-openai). Until then nobody sends a request. Harmless demonstration text only. |
+| **Condition** | Our own applications use a setting that counts in full | The owner has confirmed the [limit at the provider](../../gitops/platform/models/external-models/README.md#limit-the-spending): a hard limit at OpenAI, a spend limit of the workspace at Anthropic, and at NVIDIA a trial account without purchased credits, because no limit is offered there. Until then nobody sends a request to that provider. Harmless demonstration text only. |
 | **Ends** | When the product counts such requests, or before real users or real data | The same, and before anyone but evaluators gets access |
 
 Neither exception promotes a model or approves a cost. Test both gaps again at every upgrade.

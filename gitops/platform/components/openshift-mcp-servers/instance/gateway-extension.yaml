@@ -1,0 +1,36 @@
+# Turns the gateway into an MCP Gateway. Connectivity Link runs the broker for it in this project.
+apiVersion: mcp.kuadrant.io/v1
+kind: MCPGatewayExtension
+metadata:
+  name: mcp-gateway
+  namespace: mcp-servers
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  targetRef:
+    name: mcp-gateway
+    namespace: openshift-ingress
+    sectionName: mcp
+  publicHost: mcp-gateway-openshift-default.openshift-ingress.svc
+  # The gateway calls itself to open a session. It needs its address and has to trust the issuer of its own certificate. The deployment creates this Secret.
+  privateHost: https://mcp-gateway-openshift-default.openshift-ingress.svc.cluster.local:443
+  caCertBundleRef:
+    name: mcp-gateway-ca
+---
+# What OpenShift Lightspeed finds. A selection for one consumer, and no permission: the server offers nothing else, and OpenShift decides about each call.
+apiVersion: mcp.kuadrant.io/v1
+kind: MCPVirtualServer
+metadata:
+  name: lightspeed
+  namespace: mcp-servers
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  description: Read-only tools of OpenShift for OpenShift Lightspeed
+  tools:
+    - openshift_events_list
+    - openshift_pods_get
+    - openshift_pods_list_in_namespace
+    - openshift_pods_log
+    - openshift_resources_get
+    - openshift_resources_list

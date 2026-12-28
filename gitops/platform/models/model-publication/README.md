@@ -6,7 +6,7 @@ Decides which private models people reach through Models-as-a-Service (MaaS), wh
 
 ## Architecture
 
-Argo CD owns six resources in [instance/](instance/):
+Argo CD owns nine resources in [instance/](instance/):
 
 | Resource | What it says |
 | --- | --- |
@@ -14,7 +14,10 @@ Argo CD owns six resources in [instance/](instance/):
 | [MaaSAuthPolicy](instance/restricted-access.yaml) `qwen3-8-27b-restricted` | `rhods-admins` and the accounts `model-evaluator` and `model-checks` may call Qwen |
 | [MaaSAuthPolicy](instance/developers-access.yaml) `qwen3-8-27b-developers` | `ai-developers` may call Qwen |
 | [MaaSSubscription](instance/developers-subscription.yaml) `developers` | 6,000 tokens a minute for each developer |
+| [MaaSSubscription](instance/coding-assistants-subscription.yaml) `coding-assistants` | 60,000 tokens a minute for each developer, for a [coding assistant in an IDE](#coding-assistants) |
 | [MaaSSubscription](instance/evaluators-subscription.yaml) `evaluators` | 1,000,000 tokens a minute for `rhods-admins` and the account of the [automated qualification](../../components/evalhub/README.md#architecture), more than one GPU delivers, so no limit distorts a benchmark |
+| [MaaSAuthPolicy](instance/lightspeed-access.yaml) `qwen3-8-27b-lightspeed` | The service account of [OpenShift Lightspeed](#openshift-lightspeed) may call Qwen |
+| [MaaSSubscription](instance/lightspeed-subscription.yaml) `lightspeed` | 200,000 tokens a minute for that account, a [provisional number](#openshift-lightspeed) |
 | [MaaSSubscription](instance/platform-checks-subscription.yaml) `platform-checks` | 3,000 tokens a minute for `model-checks`, so a test can reach the limit with one request |
 
 A caller needs both: a policy that allows the model and a subscription with a budget for it. Without them the gateway [refuses every request](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_authorization_policies). OpenShift AI turns these resources into the policies that Connectivity Link enforces.
@@ -45,18 +48,47 @@ The owner approved this design and then the [promotion](../qwen3-8-27b/README.md
 - **Lifetime of keys** — The person who creates a key chooses it, and the product accepts [up to 90 days](#limitations). The [walkthrough](../../../../demos/models-as-a-service/README.md#step-7--discover-and-consume-ai-as-a-service) uses the shortest.
 - **Uncounted output** — The [exception of ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage) stays. Endpoints that count nothing stay [closed](../qwen3-8-27b/README.md#limitations).
 
+### Coding assistants
+
+> **Status, 2026-12-28** — Prepared, not deployed.
+
+The owner approved this subscription and the [use in an IDE](../qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. It adds to **Developers** and changes nothing there.
+
+| Setting | Agreed value |
+| --- | --- |
+| Name and display name | `coding-assistants`, **Coding assistants** |
+| OpenShift group | `ai-developers`, whose [policy](instance/developers-access.yaml) already allows Qwen |
+| Token limit | 60,000 tokens a minute for each developer. Provisional, until the use of a real assistant is measured. |
+| Inference priority | 75 |
+| Subscription priority | 3, below **Developers**, so that a key without a named subscription keeps the small budget |
+
+- **Choose it when creating the key** — A developer has two budgets now. The key of the assistant belongs to **Coding assistants**, everything else to **Developers**.
+- **Streaming that counts** — The assistant must not send `continuous_usage_stats`, because its output would then [not be counted](../../components/models-as-a-service/README.md#limitations). That is a condition of the [exception](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage). Compare the counted tokens once with an answer of the assistant.
+- **One GPU for everyone** — The budget [reserves nothing](#limitations). Several assistants at once can fill the model, and requests then wait or are refused.
+
+### OpenShift Lightspeed
+
+> **Status, 2026-12-28** — Prepared, not deployed.
+
+The solution AI Ops connects OpenShift Lightspeed to Qwen. It calls the model with a service account of its own, `lightspeed-model-access` in the project `openshift-lightspeed`, and an API key that AI Ops creates and renews.
+
+- **One identity for all questions** — MaaS sees the account and not the person who asks. The usage pages therefore show what Lightspeed uses in total. Who may ask is decided in OpenShift and belongs to AI Ops.
+- **The number is provisional** — One question causes several requests, each with the whole conversation, the instructions and the results of tools. With a context of up to 65,536 tokens a single question can use more than 200,000. Measure real questions, then set the budget here.
+- **It can wait** — Its inference priority of 75 is below that of a developer in a chat and above a benchmark.
+- **It works without the MCP servers** — Those add tools. The connection to the model does not depend on them.
+
 ### Two kinds of priority
 
 A subscription has two fields with similar names. They have nothing to do with each other.
 
 | Field | Question that it answers | Here |
 | --- | --- | --- |
-| `priority` | Which subscription does a new key get if its owner names none? | **Evaluators** 10, **Developers** 5, **Platform checks** 1 |
-| `inferencePriority` | Which waiting request does the model answer first? | **Developers** 100, **Evaluators** 50, **Platform checks** unset, which counts as 0 |
+| `priority` | Which subscription does a new key get if its owner names none? | **Evaluators** 10, **Developers** 5, **Coding assistants** 3, **OpenShift Lightspeed** 2, **Platform checks** 1 |
+| `inferencePriority` | Which waiting request does the model answer first? | **Developers** 100, **Coding assistants** and **OpenShift Lightspeed** 75, **Evaluators** 50, **Platform checks** unset, which counts as 0 |
 
 [Inference priority](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_subscriptions_dashboard) is a Technology Preview that the owner approved. A higher number goes first, and a negative one goes last. It orders only requests that have to wait. It reserves no capacity, promises no speed and changes no token budget. OpenShift AI writes it into an `InferenceObjective` for the scheduler of the model. That alone changes nothing, because the scheduler lets requests wait only with [flow control](../qwen3-8-27b/README.md#access-through-models-as-a-service), which is off by default.
 
-- **Developers** — They have the highest value, so that people at work go before a benchmark.
+- **Developers** — They have the highest value, so that people at work go before a benchmark. Their coding assistants come next.
 - **External models** — They have no scheduler here. Their status says `NotApplicable`.
 - **In effect since 2026-12-28** — At `ea7e8a9` the **Evaluators** report `ObjectiveReconciled` and the **Platform checks** `PriorityUnset`. The scheduler counted their requests with the priorities 50 and 0. That a higher priority goes first under load is not shown.
 
@@ -122,11 +154,11 @@ An interrupted deployment continues with the same command. While the GPU is paus
 
 **In an emergency** — `./deployment/deploy.sh gpu pause` stops the model for everyone. The access itself stays, so close it before anyone resumes the GPU. To close only one audience, take only its policy:
 
-1. Remove the policies of the [developers](instance/developers-access.yaml) and of the [evaluators and checks](instance/restricted-access.yaml) from Git and publish the change. Otherwise Argo CD creates them again.
+1. Remove the policies of the [developers](instance/developers-access.yaml), of [Lightspeed](instance/lightspeed-access.yaml) and of the [evaluators and checks](instance/restricted-access.yaml) from Git and publish the change. Otherwise Argo CD creates them again.
 2. When the Application is at that commit, an administrator deletes them.
 
    ```bash
-   oc delete maasauthpolicy qwen3-8-27b-developers qwen3-8-27b-restricted -n models-as-a-service
+   oc delete maasauthpolicy qwen3-8-27b-developers qwen3-8-27b-lightspeed qwen3-8-27b-restricted -n models-as-a-service
    ```
 
 3. Confirm that no policy for Qwen is left. The one of the [external model](../external-models/README.md) may remain.
@@ -174,11 +206,11 @@ Both moves were tested live on 2026-12-26, with `c112f27` back and `198acb2` for
 2. When the Application is at that commit, an administrator deletes them by name. Deleting a subscription also revokes its API keys.
 
    ```bash
-   oc delete maassubscription developers evaluators platform-checks -n models-as-a-service
+   oc delete maassubscription coding-assistants developers evaluators lightspeed platform-checks -n models-as-a-service
    ```
 
    ```bash
-   oc delete maasauthpolicy qwen3-8-27b-developers qwen3-8-27b-restricted -n models-as-a-service
+   oc delete maasauthpolicy qwen3-8-27b-developers qwen3-8-27b-lightspeed qwen3-8-27b-restricted -n models-as-a-service
    ```
 
    ```bash

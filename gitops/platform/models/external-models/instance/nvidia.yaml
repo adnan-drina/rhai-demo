@@ -1,0 +1,14 @@
+apiVersion: inference.opendatahub.io/v1alpha1
+kind: ExternalProvider
+metadata:
+  name: nvidia
+  namespace: external-models
+spec:
+  # The hosted API of NVIDIA speaks the protocol of OpenAI.
+  provider: openai
+  endpoint: integrate.api.nvidia.com
+  auth:
+    type: apikey
+    # The deployment creates it from .env. Git holds no credential.
+    secretRef:
+      name: nvidia-api-key

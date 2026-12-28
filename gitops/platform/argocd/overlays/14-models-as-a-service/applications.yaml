@@ -3,8 +3,3 @@
   value:
     name: platform-mcp-servers
     path: gitops/platform/components/openshift-mcp-servers/instance
-- op: add
-  path: /spec/generators/0/list/elements/-
-  value:
-    name: platform-external-models
-    path: gitops/platform/models/external-models/instance

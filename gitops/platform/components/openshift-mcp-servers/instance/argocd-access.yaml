@@ -10,6 +10,9 @@ rules:
   - apiGroups: [mcp.x-k8s.io]
     resources: [mcpservers]
     verbs: [create, update, patch]
+  - apiGroups: [mcp.kuadrant.io]
+    resources: [mcpgatewayextensions, mcpvirtualservers]
+    verbs: [create, update, patch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -22,6 +25,38 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: rhai-demo-gitops-mcp-servers
+subjects:
+  - kind: ServiceAccount
+    name: openshift-gitops-argocd-application-controller
+    namespace: openshift-gitops
+---
+# The gateway stands where OpenShift runs its proxies. Argo CD may write the policy and the grant there, and no other policy of that project is in Git.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: rhai-demo-gitops-mcp-gateway
+  namespace: openshift-ingress
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+rules:
+  - apiGroups: [kuadrant.io]
+    resources: [authpolicies]
+    verbs: [create, update, patch]
+  - apiGroups: [gateway.networking.k8s.io]
+    resources: [referencegrants]
+    verbs: [create, update, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rhai-demo-gitops-mcp-gateway
+  namespace: openshift-ingress
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: rhai-demo-gitops-mcp-gateway
 subjects:
   - kind: ServiceAccount
     name: openshift-gitops-argocd-application-controller

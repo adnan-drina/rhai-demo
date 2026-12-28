@@ -1,0 +1,78 @@
+# The account of the server. It gets no permission, so nothing is left to fall back to.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: openshift-mcp-readonly
+  namespace: mcp-servers
+---
+# OpenShift-MCP-ReadOnly: reads with the token of the caller and has no permission of its own. Assistants reach it through the MCP Gateway only.
+apiVersion: mcp.x-k8s.io/v1beta1
+kind: MCPServer
+metadata:
+  name: openshift-mcp-readonly
+  namespace: mcp-servers
+  annotations:
+    openshift.io/display-name: OpenShift-MCP-ReadOnly
+    openshift.io/description: Reads with the OpenShift permissions of the caller, logs of pods included. Changes nothing and reads no Secret.
+spec:
+  source:
+    type: ContainerImage
+    containerImage:
+      # Red Hat’s catalog entry com.redhat/openshift-mcp-server 1.1.0
+      ref: registry.redhat.io/openshift-mcp/openshift-mcp-server-rhel9@sha256:aa9f92d7c542cc11bb7d5ac9a18f9bf52bf1305f2f75cf2f44382914b42037ac
+  config:
+    port: 8080
+    path: /mcp
+    arguments: [--config, /etc/mcp-config/config.toml]
+    storage:
+      - path: /etc/mcp-config
+        permissions: ReadOnly
+        source:
+          type: ConfigMap
+          configMap:
+            name: openshift-mcp-readonly
+  mcp:
+    # Keep it equal to the configuration of the server.
+    stateless: false
+  gateway:
+    provider: kuadrant
+    configRef: openshift-mcp-readonly-gateway
+  runtime:
+    replicas: 1
+    security:
+      serviceAccountName: openshift-mcp-readonly
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+  network:
+    # This list replaces the defaults, so it names every caller, including the operator that checks the server.
+    ingressFrom:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: redhat-ods-applications
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: mcp-lifecycle-operator
+            control-plane: controller-manager
+      # The broker of the gateway lists the tools.
+      - podSelector:
+          matchLabels:
+            app.kubernetes.io/name: mcp-gateway
+      # The gateway passes the calls on.
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: openshift-ingress
+        podSelector:
+          matchLabels:
+            gateway.networking.k8s.io/gateway-name: mcp-gateway
+    # Only the API of the cluster and its DNS. The operator adds port 53, but the DNS pods of OpenShift listen on 5353.
+    egressPorts:
+      - port: 6443
+        protocol: TCP
+      - port: 5353
+        protocol: UDP
+      - port: 5353
+        protocol: TCP

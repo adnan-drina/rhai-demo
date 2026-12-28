@@ -3,9 +3,12 @@ kind: Kustomization
 resources:
   - argocd-access.yaml
   - argocd-model-references.yaml
+  - coding-assistants-subscription.yaml
   - developers-access.yaml
   - developers-subscription.yaml
   - evaluators-subscription.yaml
+  - lightspeed-access.yaml
+  - lightspeed-subscription.yaml
   - platform-checks-subscription.yaml
   - qwen3-8-27b.yaml
   - restricted-access.yaml

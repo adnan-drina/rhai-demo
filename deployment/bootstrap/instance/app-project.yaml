@@ -35,8 +35,13 @@ spec:
       kind: ResourceFlavor
     - group: observability.openshift.io
       kind: UIPlugin
+    - group: perses.dev
+      kind: PersesGlobalDatasource
     - group: user.openshift.io
       kind: Group
+    # ai-ops-lightspeed
+    - group: ols.openshift.io
+      kind: OLSConfig
     # platform-access. Only these names, because any other role or binding could widen permissions across the cluster.
     - group: rbac.authorization.k8s.io
       kind: ClusterRole
@@ -50,3 +55,7 @@ spec:
     - group: rbac.authorization.k8s.io
       kind: ClusterRoleBinding
       name: ai-administrators-traces
+    # ai-ops-lightspeed. Who may ask the assistant.
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: ai-administrators-lightspeed

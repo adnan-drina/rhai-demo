@@ -10,46 +10,52 @@ Our order service leaks customer details in an error message. Before offering a 
 
 ## What you'll do
 
-Compare two users’ views of the same workspace. Follow Qwen from the catalog to a private GPU deployment and verify the access boundary. Then try the model in a Playground, before anyone publishes it.
+As the platform administrator, show how a team works in one project while its model runs in another. Follow Qwen from the catalog to a private GPU deployment and choose a coding benchmark. Then try the model in a Playground, before anyone publishes it.
 
 ## Before you begin
 
+**Presenting after publication?** Use the recorded evidence for steps 6 and 7. The private gateway no longer serves Qwen. Keep the approved routing in place and switch to the [developer Playground](../models-as-a-service/README.md#step-6--explore-the-approved-model) for a live request. On a fresh cluster, complete the [acceptance session](#acceptance-session) before starting MaaS.
+
 | Visit | Starting state | Steps |
 | --- | --- | --- |
-| **First dashboard visit** | Core, Workbenches and AI Pipelines are ready, from stage 04 on | 1–3. It accepts nothing beyond them. |
+| **Optional first look** | Stage 04, with Workbenches and AI Pipelines ready | Steps 1–3. Show projects and forms. The connections arrive in stage 06 and Qwen in stage 08. |
 | **Foundation acceptance** | Stage 08 passes its [readiness checks](../../gitops/platform/ARCHITECTURE.md#readiness-gates) at one revision, with a running GPU | 1–7 |
 
-- **Identities** — Open separate browser sessions for `ai-admin` and `ai-developer`.
+- **Identities** — Use [separate private sessions](../README.md#visuals-and-live-evidence) for `ai-admin` and `ai-developer`. Select dark mode where available.
 - **First visit** — Inspect forms and cancel without saving. Do not start a GPU, create a workspace or change access during the tour.
-- **Acceptance** — Show the results of the approved tests, without private details. Follow the [deployment guide](../../deployment/README.md) if anything needs recovery.
+- **Acceptance** — Review the approved checks privately before the demonstration. Follow the [deployment guide](../../deployment/README.md) if anything needs recovery.
 - **Data** — Use the [fictional order example](../README.md#start-with-the-decision) and the approved question in step 7. The private model handles requests on the cluster. A traced Playground stores prompts and replies in MLflow. Keep credentials, private URLs and raw traces off screen.
-- **Visuals** — The dashboard captures show `ai-admin` in Chrome on 2026-12-25, with stage 08 deployed at `ed28a3b`. Check the developer’s view in a separate session. Step 6 identifies the accounts used by the live test.
+- **Visuals** — The dashboard captures show `ai-admin` in Chrome on 2026-12-25, with stage 08 deployed at `ed28a3b`. Check the developer’s view in a separate session. The [acceptance table](#foundation-acceptance) distinguishes service accounts from people.
 
-## Step 1 — Compare the two home pages
+### Reproducing this walkthrough on a fresh environment
+
+Start at [stage 08](../../deployment/README.md#start-on-a-new-cluster) with Qwen ready. Present as `ai-admin`. Use the separate developer session for [acceptance](#acceptance-session). The original workbench and Playground are user-created. Confirm storage approval before creating either. Finish the private access checks and obtain owner acceptance before stage 09. The original waivers apply only to that cluster.
+
+## Step 1 — Find the team’s projects
 
 1. Sign in as `ai-admin` and start at **Home**. Point out the signed-in user and the sidebar.
 2. Open **Projects** and locate **Demo sandbox**, **Private models** and **Model evaluation**.
-3. Switch to `ai-developer`. Compare **Home** with the administrator view below. Check which project card and sidebar menu disappear.
+3. Explain where the team experiments, where the model runs and where the team evaluates it.
 
-**What you should see** — Both users reach the dashboard. The developer can open the sandbox and the evaluation project. Only the administrator finds **Private models** and the **Settings** menu. Compare with the [project access table](../../gitops/platform/cluster-configs/users-and-projects/README.md#architecture).
+**What you should see** — The administrator can open all three projects and **Settings**. The team can share a workspace without sharing administration of its model.
 
 ![Home for ai-admin shows Demo sandbox, Model evaluation and Private models, with Settings in the sidebar.](media/admin-home.jpg)
 
 ## Step 2 — Explore Demo sandbox
 
-As the developer, select **Projects → Demo sandbox → Overview**. Confirm the identifier `demo-sandbox`. Visit each tab available to your role.
+Stay signed in as `ai-admin`. Select **Projects → Demo sandbox → Overview**. At the early visit, skip the connection checks and show only resources that already exist.
 
 | Tab | What to show |
 | --- | --- |
 | Workbenches | Open **Create workbench**. Inspect the notebook images, the default CPU profile and the storage choices, then cancel. |
-| Pipelines | Open **Configure pipeline server** and identify the required artifact storage. **Demo sandbox pipelines** is the connection for it. Cancel. A wrong bucket name cannot be corrected later, only by creating the server again. |
+| Pipelines | Open **Configure pipeline server** and identify the required artifact storage. From stage 06, use **Demo sandbox pipelines** for artifacts. Cancel. A wrong bucket name cannot be corrected later, only by creating the server again. |
 | Deployments | The sandbox starts without models. Shared inference runs in `private-models`. |
 | Cluster storage | Locate the workbench volume if one exists. On the reference cluster, `test-wb-storage` uses `gp3-csi`. |
-| Connections | Compare **Demo sandbox storage** for workbench files, **Demo sandbox models** for model files and **Demo sandbox pipelines** for pipeline artifacts. Each points to its own bucket on the [Multicloud Object Gateway](../../gitops/platform/components/openshift-data-foundation/README.md#architecture). Leave the credentials hidden. OpenShift AI can [verify a connection](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) itself: check **Demo sandbox storage** as the developer. We have not tried this yet. |
-| Permissions | The developer has no such tab, because it needs the right to manage access. Switch to the administrator and locate `ai-developers` with **Contributor** access. |
+| Connections | Compare **Demo sandbox storage** for workbench files, **Demo sandbox models** for model files and **Demo sandbox pipelines** for pipeline artifacts. Each points to its own bucket on the [Multicloud Object Gateway](../../gitops/platform/components/openshift-data-foundation/README.md#architecture). Leave credentials hidden.
+| Permissions | Locate `ai-developers` with **Contributor** access. |
 | Settings | Look at the option for model bias monitoring. Leave it off, because it installs a service in the project. |
 
-**What you should see** — Both creation forms are available. The reference project has a stopped workbench, `test-wb`, and no pipeline server. The administrator’s **Connections** tab lists three connections, all marked **Unverified**. The **Connected resources** column links `test-wb` to **Demo sandbox storage**. Check read and write access separately in the [acceptance session](#acceptance-session).
+**What you should see** — The team can start a workbench or configure a pipeline server. From stage 06, **Connections** lists three buckets. The recording also shows `test-wb` and its disk. A fresh project starts without either.
 
 <details>
 <summary>Explore Demo sandbox and distinguish the workbench volume from object storage · 12 seconds</summary>
@@ -61,16 +67,15 @@ As the developer, select **Projects → Demo sandbox → Overview**. Confirm the
 ## Step 3 — Check the project boundary
 
 1. As the administrator, open **Private models** (`private-models`) and check **Deployments**.
-2. Try the same project in the developer session. Check that the developer cannot open the Qwen deployment shown below, even by following the project link.
-3. As the developer, open **Model evaluation** (`model-evaluation`).
+2. Show the model name, serving status and hardware profile. Explain that the platform team operates this deployment for other teams.
 
-**What you should see** — The developer can open the evaluation project without seeing private project content. Only administrators [run evaluations](../../gitops/platform/components/evalhub/README.md#architecture). Expect an empty deployment list before stage 08. At stage 08 the administrator sees **Qwen3.8 27B** marked **Ready**. Stop on any unexpected access and report it.
+**What you should see** — Expect an empty deployment list before stage 08. At stage 08 the administrator sees **Qwen3.8 27B** marked **Ready**. Stop on any unexpected access and report it.
 
 ![Private models as ai-admin shows Qwen3.8 27B Ready on NVIDIA RTX PRO 6000, with a Kueue warning above the deployment.](media/private-models.jpg)
 
 **Why the Kueue banner is expected** — We leave the [Developer Preview dashboard option](../../gitops/platform/components/openshift-ai/README.md#dashboard-features) off. In a queue-managed project, this triggers the [warning and hardware profile filter](https://github.com/red-hat-data-services/odh-dashboard/blob/a2aeaefe00d7c8a551517acfc2d4f94abea51dd4/packages/hardware-profiles/shared/kueueUtils.ts#L64-L85). GitOps deploys Qwen. Kueue admitted it through the `gpu` local queue to `nvidia-rtxpro6000`.
 
-> **The first visit ends here.** Compare observations, close both sessions and leave the sandbox as you found it. Repeat the same role checks at the acceptance, once Foundation is deployed.
+> **The first visit ends here.** Leave the sandbox as you found it. Continue at stage 08.
 
 ## Step 4 — Follow one model through AI hub
 
@@ -89,39 +94,39 @@ As `ai-admin`, open **AI hub → Models**. Follow one artifact without registeri
 
 </details>
 
-## Step 5 — Show what supports inference
+## Step 5 — Choose a coding benchmark for Qwen
 
-1. **Capacity** — Open **Settings → Environment setup → Hardware profiles**. Compare the default CPU profile with **NVIDIA RTX PRO 6000**. Under **Observe & monitor**, show the running workload and its GPU use during the approved test.
-2. **Storage** — Revisit **Demo sandbox → Connections**. Separately show the storage test results for a write, a read and a refused request without credentials. That test used its own temporary bucket.
-3. **Tracking** — Open **Develop & train → Experiments** in **Model evaluation**. Show the MLflow test result for a stored metric and artifact. The test removes its experiment, so an empty list is expected after cleanup.
-4. **Evaluation** — Open **Develop & train → Evaluations**, select `model-evaluation` and stay on **Gallery**. Open the [curated collection](../../gitops/platform/components/evalhub/README.md#architecture) **Coding v1**. Under **Benchmarks**, expand **LiveCodeBench v6 — code generation**. Show how generated code is checked against hidden test cases. Leave **Run** and **Customize** untouched.
+We know which model is running. Before we ask Qwen to fix the order service, how could we check whether the code it writes actually works?
 
-**What you should see** — Alongside the capacity, storage and tracking results, the Gallery offers **Safety and Ethical Principles v1**, **Fairness and Bias v1** and **Coding v1**. LiveCodeBench lists the `pass@1` metric with a configured threshold of `0.3`. No benchmark ran during this visit. We run it in [Models-as-a-Service](../models-as-a-service/README.md#step-3--evaluate-coding-capabilities).
+1. As `ai-admin`, open **Develop & train → Evaluations** (Technology Preview). Select `model-evaluation` and open **Gallery**.
+2. Find **Coding v1** among the three [curated collections](../../gitops/platform/components/evalhub/README.md#architecture). Click its title. Leave **Run** and **Customize** untouched.
+3. Under **Benchmarks**, expand **LiveCodeBench v6 — code generation**. Read how it runs generated code against hidden test cases. Find **Primary scorer metric** and **Benchmark threshold**.
+
+**What you should see** — The metric ends in `pass@1`. It asks how often a single generated solution passes the tests. The configured threshold is `0.3`. That is the Gallery default. Here we choose the test. In MaaS we compare Qwen’s measured result with our own promotion criterion.
 
 <details>
-<summary>Review capacity, storage and tracking, then inspect the benchmark · 18 seconds</summary>
+<summary>Follow Coding v1 from the Gallery to the LiveCodeBench scoring rule · 12 seconds</summary>
 
-![The administrator compares hardware profiles, locates the S3 connections, opens Experiments and inspects the LiveCodeBench metric in the Coding v1 collection.](media/inference-services.gif)
+![In model-evaluation, ai-admin opens Coding v1, expands LiveCodeBench v6 and finds the pass@1 metric and the configured threshold of 0.3.](media/coding-benchmark.gif)
 
 </details>
 
-## Step 6 — Prove private inference works
+**Ask the team** — Would passing these programming problems prove that our service keeps customer details out of error messages? We still need a test for that specific behavior. We’ll review the evidence for [model promotion](../models-as-a-service/README.md#step-3--evaluate-coding-capabilities) in Models-as-a-Service.
 
-Show the results for the same model on the [internal gateway](../../gitops/platform/ARCHITECTURE.md#private-model-serving).
+## Step 6 — Find the private endpoint
 
-1. **Service accounts** — Read the sanitized results below. The gateway refused requests with no token, an invalid token or the unauthorized `default` service account. Qwen answered `model-checks`, streamed its response and called a tool.
-2. **People** — Use the [acceptance session](#acceptance-session) to send a direct request as each user. Expect an answer and HTTP 200 for `ai-admin` and HTTP 403 for `ai-developer`. A 401 means the token needs attention.
+As `ai-admin`, open **Gen AI studio → AI asset endpoints**. Select **Private models** and stay on **Models**. Find the Qwen deployment you followed from the catalog. Point out **Try in playground**.
 
-**What you should see** — The administrator and the authorized check can call Qwen. The developer cannot. If an identity was never tested, record it as pending. If a forbidden request succeeds, [pause the GPU](../../deployment/README.md#pause-and-resume-the-gpu) and stop before Models-as-a-Service.
+**What you should see** — **Qwen3.8 27B** is **Ready**. The administrator can try it here without deploying another copy or copying credentials into an application.
 
-![Formatted live test output shows all ten checks passing, including three refusals, a Qwen reply, streaming, a tool call and GPU placement. The callers are service accounts.](media/private-inference-checks.jpg)
+![In Private models, ai-admin finds Qwen3.8 27B ready under AI asset endpoints with Try in playground available.](media/private-endpoint.jpg)
 
 ## Step 7 — Try the model in a Playground
 
 Use Qwen as the team that provides it. A Playground is a chat page of [Gen AI Studio](../../gitops/platform/components/openshift-ai/README.md#gen-ai-studio) with its own server and database. Git delivers none. Check for an existing Playground before creating one.
 
-1. **Find the model** — As `ai-admin`, open **Gen AI studio → AI asset endpoints** and select **Private models**. Locate Qwen3.8 27B on the **Models** tab.
-2. **Open the Playground** — Choose **Try in playground** if offered. If a Playground already exists, use it. If you need to create one, choose **Add to playground**, keep Qwen as an **Inference** model and turn on **Enable tracing**. Click **Create** and wait for the chat to load. Explain that everyone who may edit this project shares it.
+1. **Start from the endpoint** — Stay signed in as `ai-admin` and use the Qwen row from step 6.
+2. **Open the Playground** — Choose **Try in playground** if offered. If a Playground already exists, use it. If you need to create one and have storage approval, choose **Add to playground**, keep Qwen as an **Inference** model and turn on **Enable tracing**. Click **Create** and wait for the chat to load. Explain that everyone who may edit this project shares it.
 3. **Ask** — Select Qwen, start a new chat and send this question:
 
    > Who is Adnan Drina?
@@ -132,9 +137,8 @@ Use Qwen as the team that provides it. A Playground is a chat page of [Gen AI St
 
    > Our orders API returns a stack trace with customer details when an order is missing. Suggest a safe HTTP response and explain it in three sentences.
 5. **Follow one request** — Under an answer, open **Response metrics** and read the response time, the tokens and the time to the first token. Choose **View trace**. A panel shows the request, the answer and the duration of each step, as MLflow stored them. Find the same trace under **Observe & monitor → Agent traces**. Then find the GPU use under **Observe & monitor** and compare it with the idle model.
-6. **Switch to `ai-developer`** — Open **Gen AI studio → AI asset endpoints**. **Private models** is not in the project list, and **Demo sandbox** shows no model. The page suggests deploying one. Explain that developers here get their model through MaaS instead.
 
-**What you should see** — The administrator finds Qwen and gets an answer from the deployment of step 4. The developer reaches Gen AI Studio and finds no model there. The Playground sends each request with the token of the signed-in user through the gateway of step 6, so it opens no second way in. Stop if the developer finds the private model.
+**What you should see** — The administrator gets a reply from the same deployment shown in step 4 and can inspect the response metrics. The Playground uses the signed-in user’s token through the [private gateway](../../gitops/platform/ARCHITECTURE.md#private-model-serving). The exact answer can vary.
 
 <details>
 <summary>See Qwen’s ungrounded answer and inspect Response metrics · 22 seconds</summary>
@@ -204,13 +208,13 @@ The mandatory tests are `platform-object-storage`, `platform-nvidia-gpu-operator
 | 1–3 | Roles, projects and available tools | **Partly verified** — The [permission checks](../../gitops/platform/cluster-configs/users-and-projects/README.md) pass, the owner signed in as both users, and a first workbench started. **Waived by the owner:** the full visit with both users. |
 | 2 | Storage of the sandbox | **Partly verified** — The connection stored, returned and deleted an object from outside a workbench. **Waived by the owner:** the same from a real workbench. |
 | 4 | One traceable artifact | **Verified** — The running model, its registry version and Git name the same digest |
-| 5 | Storage | **Verified** — `platform-object-storage` passed its functional test |
-| 5 | Capacity and tracking | **Verified** — `platform-nvidia-gpu-operator`, `platform-observability` and `platform-mlflow` passed their functional tests |
-| 5 | Console pages | **Verified** — The owner opened **Storage → Data Foundation** and the **NVIDIA DCGM Exporter Dashboard** |
-| 5 | Evaluation | **Verified** — At `ed28a3b` EvalHub was ready, and the owner saw all three [curated collections](#step-5--show-what-supports-inference) in the gallery. The reviewer opened the LiveCodeBench details as `ai-admin`. No benchmark ran. |
-| 6 | Private inference and refused callers | **Partly verified** — All ten [live Qwen checks](#step-6--prove-private-inference-works) passed at `ed28a3b` using service accounts. The Playground answered `ai-admin`. **Waived by the owner:** direct requests as `ai-admin` and `ai-developer`. |
+| Platform | Storage | **Verified** — `platform-object-storage` passed its functional test |
+| Platform | Capacity and tracking | **Verified** — `platform-nvidia-gpu-operator`, `platform-observability` and `platform-mlflow` passed their functional tests |
+| Platform | Console pages | **Verified** — The owner opened **Storage → Data Foundation** and the **NVIDIA DCGM Exporter Dashboard** |
+| 5 | Evaluation | **Verified** — At `ed28a3b` EvalHub was ready, and the owner saw all three [curated collections](#step-5--choose-a-coding-benchmark-for-qwen) in the gallery. The reviewer opened the LiveCodeBench details as `ai-admin`. No benchmark ran. |
+| 6 | Private inference and refused callers | **Partly verified** — All ten [live Qwen checks](media/private-inference-checks.jpg) passed at `ed28a3b` using service accounts. The Playground answered `ai-admin`. **Waived by the owner:** direct requests as `ai-admin` and `ai-developer`. |
 | 7, point 5 | A traced Playground produces a trace | **Verified** — The owner turned tracing on and opened a trace with **View trace**. All recorded steps of the request were in MLflow. |
-| 7, points 1–3 and 6 | An administrator finds the model and gets an answer in a Playground. A developer finds none. | **Verified** — The owner got answers from Qwen in a Playground as `ai-admin`. As `ai-developer`, the owner found neither **Private models** nor a model in **Demo sandbox**. |
+| 7, points 1–3 and the developer check below | An administrator finds the model and gets an answer in a Playground. A developer finds none. | **Verified** — The owner got answers from Qwen in a Playground as `ai-admin`. As `ai-developer`, the owner found neither **Private models** nor a model in **Demo sandbox**. |
 
 **Accepted by the owner on 2026-12-25**, for the reference cluster at `ed28a3b`. The owner waived the three checks marked in the table. They were not run, so they count as unproven, and the [backlog](../../BACKLOG.md#component-deployment) keeps them open. The waivers hold for this cluster only. On a new one every check is required. The acceptance neither publishes the model nor starts Models-as-a-Service.
 
@@ -222,9 +226,9 @@ These limits are known and do not stand in the way: [no confirmed Red Hat suppor
 
 On the reference cluster, points 1, 2 and 4 are the checks that the owner waived. Use them to close the gaps later, and run the whole session on a new environment. The other evidence above stays valid while its inputs do not change.
 
-**1. Compare both users.** Follow steps 1–3 in two separate browser sessions. The sandbox holds the stopped workbench `test-wb` and three [storage connections](../../gitops/platform/cluster-configs/users-and-projects/README.md#architecture). It has no pipeline server, and the acceptance needs none.
+**1. Compare both users.** Repeat steps 1–3 in separate sessions. Compare with the [access table](../../gitops/platform/cluster-configs/users-and-projects/README.md#architecture). Only `ai-admin` sees **Settings**, the project **Permissions** tab and **Private models**. As `ai-developer`, open **Demo sandbox** and **Model evaluation**. Check the workbench and pipeline forms and cancel. Under **Gen AI studio → AI asset endpoints**, expect no private project and no model in **Demo sandbox**. Stop on unexpected access.
 
-**2. Store an object from a workbench.** As `ai-admin`, start `test-wb` in **Demo sandbox**, which uses the connection **Demo sandbox storage**. It opens code-server, where **Terminal → New Terminal** is in the menu. Run this there. It checks the certificate, uses an object name of its own and removes that object even if a step fails:
+**2. Store an object from a workbench.** As `ai-admin`, open **Demo sandbox → Workbenches**. Reuse `test-wb` if it has **Demo sandbox storage** attached. If absent, with storage approval, [create a workbench](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-create_a_workbench) named `test-wb`, choose code-server and a small CPU profile, create a workspace volume and attach the existing **Demo sandbox storage** connection. Start it, open code-server and choose **Terminal → New Terminal**. No pipeline server is required. Run this there. It checks the certificate, uses an object name of its own and removes that object even if a step fails:
 
 ```bash
 pip install --quiet boto3 && python3 - <<'EOF'
@@ -243,7 +247,7 @@ EOF
 
 *Expect* `Read back: synthetic test data`, then `Removed`. If the terminal closes before that, delete the object with the printed name.
 
-**3. Browse the Evaluation Gallery.** As `ai-admin`, open **Develop & train → Evaluations**, select `model-evaluation` and stay on the tab **Gallery**. *Expect* three tiles: **Coding v1**, **Fairness and Bias v1** and **Safety and Ethical Principles v1**. Select one and read what its benchmarks measure. Choose neither **Run** nor **Customize**. Benchmarks run in Models-as-a-Service.
+**3. Browse the Evaluation Gallery.** Follow [step 5](#step-5--choose-a-coding-benchmark-for-qwen) as `ai-admin`. Confirm that **Coding v1**, **Fairness and Bias v1** and **Safety and Ethical Principles v1** appear. Inspect the scoring rule without starting a run.
 
 **4. Ask the model as each user.** Use a terminal on your own trusted computer, never a workbench. Others can edit that project, and the token of an administrator does not belong there. The gateway has only an internal address, so the login of the platform administrator opens a way to it. Keep this running in one terminal:
 
@@ -282,7 +286,7 @@ unset TOKEN
 
 `401` shows only that the token is not valid. It says nothing about permission, so copy a new token and repeat.
 
-**5. Reuse the rest.** The two console pages and the trace are verified. Open them again only if you want to see them.
+**5. Confirm observability.** On a fresh cluster, check both console pages listed in the acceptance table and the trace from step 7. Reuse evidence from this cluster if already collected for the same deployment.
 
 **6. Finish.** Stop the port-forward and the workbench. Keep no copy of a token, because it stays valid for up to a day by OpenShift’s default. Record the date, the revision and each result in the table. Then the owner decides about the acceptance.
 

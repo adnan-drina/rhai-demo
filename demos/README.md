@@ -1,11 +1,11 @@
 # Demo walkthroughs
 
-Start with the Platform. Each of its two [profiles](../gitops/platform/ARCHITECTURE.md#deployment-stages) has its own walkthrough, which shows and confirms that the profile was delivered. Everything after them is planned, and each solution walkthrough can stand alone.
+Start with the Platform. Each of its two [profiles](../gitops/platform/ARCHITECTURE.md#deployment-stages) has its own walkthrough, which shows what users can do with the deployed profile. Everything after them is planned, and each solution walkthrough can stand alone.
 
-1. [Enterprise AI Platform](enterprise-ai-platform/README.md) shows `openshift-ai-foundation` from the side of the team that provides a model. Complete its first three steps together at the first dashboard visit. Return for the rest after stage 08, which ends with a Playground for the administrator.
-2. [Models-as-a-Service](models-as-a-service/README.md) shows `models-as-a-service` with the same Qwen model, from its qualification as a coding assistant to a developer who finds it in the MaaS Portal and uses it within a budget.
+1. [Enterprise AI Platform](enterprise-ai-platform/README.md) shows `openshift-ai-foundation` from the side of the team that provides a model. An early dashboard visit is optional. Present the full walkthrough at stage 08, before the move to MaaS.
+2. [Models-as-a-Service](models-as-a-service/README.md) shows `models-as-a-service` with the same Qwen model, from the decision to share it to the developer who finds it in the MaaS Portal and uses it within a budget. Present the full walkthrough at stage 13, after the approved model is available to developers.
 
-A walkthrough complements the [functional tests](../deployment/README.md#validate) of its profile and replaces none of them. Both profiles are finally confirmed in a [fresh environment](../BACKLOG.md#rhdp-validation).
+Show how someone completes a task in the product. The [validation scripts and functional tests](../deployment/README.md#validate) cover system health, enforcement, failure and recovery. Keep those results and any required manual checks in the acceptance section, outside the presentation. Both profiles are finally confirmed in a [fresh environment](../BACKLOG.md#rhdp-validation).
 
 ## Which solution each demonstration shows
 
@@ -20,7 +20,7 @@ A walkthrough complements the [functional tests](../deployment/README.md#validat
 
 ## Walkthrough style
 
-Write each walkthrough in `demos/<scenario>/README.md`. Use [Enterprise AI Platform](enterprise-ai-platform/README.md) as the example. Write directly to the presenter in plain language. Keep the sequence usable from the text alone.
+Write each walkthrough in `demos/<scenario>/README.md`. Use [Enterprise AI Platform](enterprise-ai-platform/README.md) as the example. Follow the happy path. Give each scene one user, one product feature and one visible outcome. Write directly to the presenter in plain language. Keep the sequence usable from the text alone.
 
 | Section | What to include |
 | --- | --- |
@@ -28,7 +28,7 @@ Write each walkthrough in `demos/<scenario>/README.md`. Use [Enterprise AI Platf
 | Why this matters | Open with the decision the audience faces and a concrete example. |
 | What you'll do | Describe the outcome in one or two sentences. |
 | Before you begin | Name the starting state, roles, synthetic inputs, permissions and prerequisites. Explain what data leaves the platform. Link setup and recovery to the owning guide. |
-| Step 1 — Action | Give each numbered step a short verb-led heading. Use **bold** for UI labels, `code` for resource names and blockquotes for reusable prompts. Say when to switch identity. End with **What you should see** and an observable result. Identify stop conditions and any action that needs approval. |
+| Step 1 — Action | Give each numbered step a short verb-led heading. Use **bold** for UI labels, `code` for resource names and blockquotes for reusable prompts. Name the signed-in role and project. Begin a separate scene when the role changes. End with **What you should see** and an observable result. Identify stop conditions and any action that needs approval. |
 | Wrap-up | Return to the opening question. Describe the evidence, what remains unproven and how to leave the demo ready for another session. |
 | References | Link the owning component and release-specific Red Hat guidance for product behavior. Label illustrative upstream examples. |
 | Next demo | Offer a related walkthrough or return to this index. Presentation order creates no deployment dependency. |
@@ -37,11 +37,17 @@ Write each walkthrough in `demos/<scenario>/README.md`. Use [Enterprise AI Platf
 
 Use [Enterprise AI Platform](enterprise-ai-platform/README.md) as the reference. Each numbered walkthrough step gets **one visual**, either a screenshot or a captioned GIF. This applies to the walkthrough itself, separate from setup, acceptance checklists and optional scenes.
 
+Start each scenario in a fresh **Incognito** or **Private** session in an available browser. Confirm the environment, signed-in user and project before rehearsing or recording. For a second identity, use another browser’s private session or a separate Guest profile. Two private windows in one browser can share a login. Close only the demo sessions you opened. Leave other sessions intact.
+
+**Sign in without waiting for the owner.** Use the demo account for the scene from the project’s local `.env`. For `ai-admin` read `RHOAI_ADMIN_USER` and `RHOAI_ADMIN_PASSWORD`. For `ai-developer` read `RHOAI_DEVELOPER_USER` and `RHOAI_DEVELOPER_PASSWORD`. Verify the intended cluster and sign-in page first. Read only the required fields, pass the password privately to the sign-in form and confirm the signed-in identity before capture. Keep credentials out of chat, logs, screenshots and Git. If the target or account is uncertain, credentials are missing or sign-in fails, pause that scene and report the blocker. Never substitute a more privileged account.
+
+Select **dark mode** in each dashboard that offers it. Keep the viewport, zoom and theme consistent across steps. If the product has no theme control, keep its native appearance. Use the exact product labels on screen and explain what the user accomplished in the caption.
+
 Work one step at a time. Identify what the audience should learn, perform the step live, then capture, process and review its visual before moving on. Keep an existing capture if it still shows the right result. If evidence is missing, say what remains to capture. Never simulate a result.
 
 - Use a **screenshot** for a visible state, such as [Qwen ready in Private models](enterprise-ai-platform/README.md#step-3--check-the-project-boundary). Name the role and project so readers know whose view they are seeing.
 - Use a **short, captioned GIF** for a sequence, such as [finding a model in AI hub](enterprise-ai-platform/README.md#step-4--follow-one-model-through-ai-hub). Use real frames in order and give each caption time to read. Put the animation in a collapsed `<details>` block with a descriptive summary so readers can choose when to view it.
-- Capture only the relevant view. For the dashboard, use the Chrome tab with consistent viewport, zoom and theme. For an access check, show only the sanitized results and identify the caller type. Keep addresses, tokens, credentials, private data, chat history and raw traces out of every frame. Show only prompts explicitly approved for the demo. Treat generated claims as unverified.
+- Capture only the relevant view. Frame the active tab around the feature and its outcome. Keep login, key creation, diagnostics, negative tests and validation output off screen. Preserve real responses, including model mistakes, and explain their limits. Keep addresses, tokens, credentials, private data, chat history and raw traces out of every frame. Show only prompts explicitly approved for the demo. Treat generated claims as unverified.
 - Place the visual directly after **What you should see**. Use descriptive alt text and a relative link into the walkthrough’s own `media/` directory. Keep the steps complete without images. Refresh a visual when the relevant screen or behavior changes.
 - Record the date, deployed revision and observed result in the walkthrough. A visible deployment can confirm its displayed status. Only a request tests whether a particular user can call it. Record untested roles and actions separately and keep owner acceptance explicit.
 
@@ -73,10 +79,10 @@ Before presenting, follow the [environment lifecycle checks](../deployment/envir
 
 | Scene | What to show | Question for the audience |
 | --- | --- | --- |
-| [Offer a model](models-as-a-service/README.md) | Show a developer’s allowed request through MaaS, a denied request and the usage of the test team’s subscription. | Who can use the service and how much capacity is available? |
+| [Offer a model](models-as-a-service/README.md) | Find Qwen in the Portal, ask from an application and see personal usage. | Who can use the service and how much capacity is available? |
 | [Develop](enterprise-development/README.md) | Compare a coding suggestion with a tested migration using the same acceptance criteria. | Did faster inference produce an acceptable change at lower cost? |
-| [Retrieve](enterprise-rag/README.md) | Ask where the error contract came from. Inspect the authorized passage and repeat with a restricted identity. | Can the team explain and reproduce the answer? |
-| [Delegate](enterprise-agents/README.md) | Let one agent propose the change and a second review it. Show a denied action and a human decision. | Can the operator trace and withdraw access? |
+| [Retrieve](enterprise-rag/README.md) | Ask where the error contract came from. Follow a citation to the authorized passage. | Can the team explain and reproduce the answer? |
+| [Delegate](enterprise-agents/README.md) | Follow a proposal through agent review to a human decision. | Can the operator trace and withdraw access? |
 
 Close with the proposed diff, test results, source revision, policy decisions and cost estimate side by side. Ask the human reviewer to accept or reject the change and explain why.
 
@@ -88,7 +94,7 @@ The sequence is for presentation. Each standalone demo starts with its own synth
 
 ## Compare runs fairly
 
-Before each run, agree on the expected outcome and failure cases. Keep a baseline, change one variable and repeat with the same test cases. Use a fresh test session for each identity. A faster response that violates an access rule fails the comparison.
+For a benchmark or acceptance check outside the presentation, agree on the expected outcome and failure cases. Keep a baseline, change one variable and repeat with the same test cases. Use a fresh test session for each identity. A faster response that violates an access rule fails the comparison.
 
 | Record per run | What to capture |
 | --- | --- |

@@ -15,8 +15,8 @@ The owner set this order on 2026-12-26 to finish the Platform. Reuse existing ev
    - The [results at `medium`](gitops/platform/models/qwen3-8-27b/README.md#results-at-medium-reasoning-2026-12-28) meet the agreed criteria, and the functional tests passed.
    - The [comparison with Red Hat’s published scores](gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28) is done. MATH-500 agrees. AIME 2025 is inconclusive, because an estimated 7 of 30 problems ended at the limit for each answer. Repeat it when EvalHub allows longer answers.
    - Try [documents](demos/enterprise-ai-platform/README.md#ground-the-answer-in-a-document) and images in a Playground.
-3. **Verify the developer access.** The owner [approved the promotion](gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. Check as `ai-developer` that Qwen answers, that the budget throttles, that the Portal shows only own usage, and that **Private models** stays closed.
-4. **Finish the MaaS walkthrough.** Go through [steps 6–9](demos/models-as-a-service/README.md#step-6--explore-the-approved-model) as `ai-developer`, from finding the model to the revoked key, and capture one visual for each step.
+3. **Developer access confirmed on the reference cluster.** The [live checks](demos/models-as-a-service/README.md#profile-acceptance) cover both the Playground and the API, including personal usage, the limit and key revocation.
+4. **Review the MaaS walkthrough.** [Steps 6–9](demos/models-as-a-service/README.md#step-6--explore-the-approved-model) each have a developer visual. Repeat the user journey on the fresh cluster.
 5. **Accept both profiles.** Compare them with their [criteria](gitops/platform/ARCHITECTURE.md#acceptance), and separate what blocks from what is optional or deferred. The next milestone is a deployment on a [fresh environment](#checklist-for-the-fresh-environment). Until it is validated, no new capability is added and no release can be tagged.
 
 Apart from this order, [OBS-1](#known-limitations) needs an answer of Red Hat Support before its exception ends on 2027-01-24.
@@ -84,7 +84,7 @@ Follow-up of Task 005. Close each item with live evidence.
 
 ### Task 006: Models-as-a-Service
 
-- **MaaS Portal** — Live and [checked with both users](gitops/platform/components/openshift-ai/README.md#after-stage-13), except for keys and usage of `ai-developer`. Close when `ai-developer` sees only their own usage, and a key works and can be revoked. That key needs a running Qwen and the promotion.
+- **MaaS Portal** — [Checked with both users](gitops/platform/components/openshift-ai/README.md#after-stage-13) on the reference cluster. Repeat on the fresh cluster.
 - **Later for MaaS** — Consumers without an OpenShift account through an external identity provider, several tenants, and AI Grid. Each needs a decision about [trust boundaries](PROJECT.md#who-decides) first.
 - **Usage dashboards** — [Work for `ai-admin`](gitops/platform/components/openshift-ai/README.md#usage-dashboards) with all users. Close when `ai-developer` sees only their own requests in the browser.
 - **MCP pages** — The catalog and the registry work as `ai-admin`. Use the servers with Qwen once MCP-3 is closed. As `ai-developer`, confirm that no server appears in `demo-sandbox`, and that `private-models` cannot be opened.
@@ -203,9 +203,26 @@ GPU-1, GPU-2, OGX-1 and QWEN-1 are documented with their [components](gitops/pla
 - **Upgrades** — Replace our checks between stages with [progressive syncs](deployment/README.md#what-the-scripts-add) once they leave Technology Preview.
 - **Observability Operators** — Consider one component for each. The owner kept them together on 2026-12-24. A fresh environment is the easiest moment, because no ownership has to move.
 - **One PostgreSQL base** — MLflow, the model registry and EvalHub each have a `database.yaml` of 86 lines that differs only in names, with a similar Service and network policy. A shared Kustomize base would hold them once, and each component would keep its own instance. The database of MaaS adds TLS. Do this after the fresh deployment, and only if the rendered resources stay identical. Needs owner approval as a refactoring.
-- **Fewer stages** — Stage 12 needs only the object storage, the observability Operators and Core, so it could become a part of stage 09. That saves one stop for approval. Decide after the fresh deployment, because a cluster [cannot follow a changed stage](deployment/README.md#another-stage).
 - **Database credentials** — The External Secrets Operator could replace their creation. It would be another component.
 - **Hybrid infrastructure and provider choice** — Replay the same synthetic task across approved locations or providers through MaaS, and compare data destinations, policy enforcement, quality, latency and cost. Review [ADR 0003](docs/decisions/0003-governed-model-access.md) and get [approval](PROJECT.md#who-decides) before adding a target or data path. Until then, describe portability as a design goal.
+
+### Stage consolidation after the fresh deployment
+
+Keep the [current stages](gitops/platform/ARCHITECTURE.md#deployment-stages) for the fresh deployment. After both profiles are accepted, use the actual waits, approvals and failures to decide which stages can safely run together. These four milestones group the existing work for presenters.
+
+| Milestone | Current stages | Walkthrough |
+| --- | --- | --- |
+| OpenShift AI Platform | 01–06 | [Foundation steps 1–3](demos/enterprise-ai-platform/README.md#step-1--find-the-teams-projects). The early visit at 04 is optional. Storage connections arrive at 06. |
+| Private model inference | 07–08 | [Foundation steps 4–7](demos/enterprise-ai-platform/README.md#step-4--follow-one-model-through-ai-hub). Accept private inference before switching gateways. |
+| Models-as-a-Service | 09–13 | [MaaS steps 1–9](demos/models-as-a-service/README.md#step-1--follow-qwen-from-private-inference-to-maas). Show the approved service, Portal and personal usage. |
+| Platform extensions | 14 | Optional MCP servers and external models, outside profile acceptance. |
+
+- **09 and 12** — First candidate for consolidation. Prepare Loki and its bucket alongside the gateway and database. Keep Operator approvals and confirm the storage credentials are ready before enabling usage logs.
+- **03 and 04** — Check whether project access and infrastructure can reconcile independently, and whether waiting for storage would delay the first dashboard visit.
+- **10 and 13** — Investigate enabling MaaS, usage and the Portal together. Keep separate if telemetry needs resources created during activation. Aim to account for the first published request.
+- **11** — Keep publication separate. Verify enforcement before access changes and retain the [approved candidate comparison](deployment/README.md#who-gets-access-at-stage-11).
+
+Keep the two [profile acceptance decisions](gitops/platform/ARCHITECTURE.md#acceptance), prerequisite checks and mandatory tests. No new gates. Before changing overlays, get owner approval and agree how [existing clusters will recognize their stage](deployment/README.md#another-stage).
 
 ### Inference optimization
 

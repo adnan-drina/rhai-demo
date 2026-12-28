@@ -59,7 +59,7 @@ completed() { ((passed == 0)) || incomplete=""; finish; }
 bad_usage() { echo "These options do not fit together. See: ./deployment/deploy.sh help" >&2; finished=true; exit 1; }
 
 step_name() { echo "$1_${2//-/_}"; }
-# has_step <preflight|configure|validate|test> <ID>: a functional test has a file with the ID of its component. Any other step is a function under lib/platform.
+# has_step <preflight|configure|validate|test> <ID>: a functional test has a file with the ID of its component. Any other step is a function under lib/platform or lib/<solution>.
 has_step() { if [[ $1 == test ]]; then [[ -f $root/deployment/tests/functional/$2.sh ]]; else declare -F "$(step_name "$1" "$2")" >/dev/null; fi; }
 
 guard() {

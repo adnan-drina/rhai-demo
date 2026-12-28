@@ -116,14 +116,14 @@ Approval applies to the specific change the owner authorized. A task assignment,
 3. **Update the decision at its source.** Follow [ADR 0007](docs/decisions/0007-architectural-authority.md). Amend or consolidate an existing ADR when a decision changes. Create a file under `docs/decisions/` only for a new subject. Move a retired record to `docs/decisions/retired/`. Keep the index above current. Include status, context, decision and consequences. Preserve the original acceptance date and record the latest owner approval date and a non-sensitive description of its scope.
 4. **Align and verify.** Update affected guidance, implementation and checks. Report the approval scope, changed files and validation. If records and implementation disagree, surface the conflict to the owner.
 
-See [AGENTS.md](AGENTS.md) for the local check. The local Git hook compares staged files with a baseline for this checkout. It protects `versions.yaml`, `PROJECT.md`, `gitops/platform/ARCHITECTURE.md`, `AGENTS.md` and any other agent instruction file that appears, `docs/decisions/`, `.agents/`, the tool configuration, `.gitignore`, `CONTRIBUTING.md`, `env.example` and the cluster guard in `deployment/lib/guard.sh`. It cannot verify a person's identity or detect design changes hidden in implementation code.
+See [AGENTS.md](AGENTS.md) for the local check. The local Git hook compares staged files with one baseline, which all worktrees of the repository share. It protects `versions.yaml`, `PROJECT.md`, `gitops/platform/ARCHITECTURE.md`, `AGENTS.md` and any other agent instruction file that appears, `docs/decisions/`, `.agents/`, the tool configuration, `.gitignore`, `CONTRIBUTING.md`, `env.example` and the cluster guard in `deployment/lib/guard.sh`. It cannot verify a person's identity or detect design changes hidden in implementation code.
 
 Run `python3 .agents/tools/check-governance.py` at the repository root before acceptance.
 
-- **Full review** for the founding baseline, a new checkout or a missing, invalid or untrusted baseline. Review every protected file, including the checker and untracked files. Use `--full-review` if you doubt the baseline. Verify removals against trusted history where available.
+- **Full review** for the founding baseline, a new clone or a missing, invalid or untrusted baseline. Review every protected file, including the checker and untracked files. Use `--full-review` if you doubt the baseline. Verify removals against trusted history where available.
 - **Incremental review** for later updates with a trusted baseline. Review the content and impact of every added, modified and removed protected file listed by the checker. Inspect staged and unstaged changes and read new files directly. The baseline stores hashes. Use the last accepted Git contents for comparison. If you cannot establish what changed, repeat the full review.
 
-Only the owner runs the following command after reviewing the exact working copy. It records the entire protected set and installs the local hook.
+Only the owner runs the following command, in the primary checkout, after reviewing the exact working copy. It records the entire protected set and installs the local hook.
 
 ```bash
 python3 .agents/tools/check-governance.py --accept-reviewed

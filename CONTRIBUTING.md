@@ -74,10 +74,25 @@ People review the rest, including the order of the stages against the [Platform 
 
 [ADR 0017](docs/decisions/0017-git-workflow-and-demo-releases.md) keeps `main` as the only long-lived branch. Pull requests are optional.
 
-1. **Start cleanly.** Check the branch, status, remote and upstream. Fetch when configured. Fast-forward a clean, behind-only `main`. Stop on divergence or overlapping edits. Work in the primary checkout, with one agent at a time. Linked worktrees share hooks and are unsupported.
-2. **Choose the scope.** Commit small isolated changes locally on `main`. Use `feat/<name>`, `fix/<name>` or `upgrade/<name>` for larger or parallel changes. Keep each commit to one logical change with its documentation. Use a short `type(scope): description` such as `fix(platform): correct GPU readiness check`.
+1. **Start cleanly.** Check the branch, status, remote and upstream. Fetch when configured. Fast-forward a clean, behind-only `main`. Stop on divergence or overlapping edits. Develop in a [worktree](#work-in-parallel).
+2. **Choose the scope.** Commit directly on `main` only what belongs to an integration or a deployment, such as a small fix or its evidence. Use `feat/<name>`, `fix/<name>` or `upgrade/<name>` for larger changes and in every worktree. Keep each commit to one logical change with its documentation. Use a short `type(scope): description` such as `fix(platform): correct GPU readiness check`.
 3. **Review and integrate.** Stage explicit paths, inspect the staged diff and run the [light checks](#validation). Obtain owner approval to squash a temporary branch into `main`. Remove only your own temporary branch after verifying integration. If Git refuses safe deletion after a squash, leave it for owner review.
 4. **Publish deliberately.** Review all outgoing commits, the destination and the affected Applications. With explicit owner approval, name the verified GitHub remote and exactly one ref per push, for example `git push origin main` or `git push origin refs/tags/rhocp-5.0-rhoai-3.6-r1`. Confirm the remote SHA and report any remaining local changes. Use `git revert` for published mistakes and follow the [recovery procedure](#platform-lifecycle) for stateful changes.
+
+### Work in parallel
+
+Each agent develops in a Git worktree of its own. The primary checkout stays on `main` and clean.
+
+```bash
+git worktree add -b feat/<name> <directory> main
+```
+
+Choose a directory outside the repository, or let your tool create the worktree in one that Git ignores, such as `.claude/worktrees/`.
+
+- **Protected files** — Every worktree uses the baseline that the owner accepted in the primary checkout. If the check reports files that you did not change, `main` has moved on. Rebase your unpublished branch. Prepare a change of protected files in the primary checkout, because only there can the owner accept it.
+- **Cluster** — A worktree has no `.env`. Never copy one. Integrate first, then deploy and verify in the primary checkout.
+- **One at a time** — Before you integrate, push, deploy or test live, make sure that no other agent is doing so. A push during a deployment moves Argo CD to another commit. All agents share the `oc` login, so nobody changes it.
+- **Clean up** — After integration, remove your own worktree with `git worktree remove <directory>`.
 
 ### Argo CD revisions
 

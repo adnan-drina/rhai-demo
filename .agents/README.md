@@ -18,7 +18,7 @@ The [project MCP configuration](../.mcp.json) and [Cursor configuration](../.cur
 
 [check-harness.sh](tools/check-harness.sh) runs all light checks in seconds and without a cluster: [the repository structure](tools/check-structure.rb) with its links, syntax, the [component check](../deployment/commands/check-components.sh), which renders every component, and governance. Products are validated by [deploying them](../CONTRIBUTING.md#validation). The [owner approval procedure](../PROJECT.md#changing-a-decision) applies even when these checks pass.
 
-Before live work, the operator configures this checkout’s ignored `.env` from [env.example](../env.example) and selects the intended login outside the agent. Set the complete API server URL in `OPENSHIFT_API_URL` and the exact username in `OPENSHIFT_ADMIN_USER`. Every checkout needs its own file. Keep the existing login unchanged between checks and commands. From the root, run the following in the same shell as the intended operation.
+Before live work, the operator configures this checkout’s ignored `.env` from [env.example](../env.example) and selects the intended login outside the agent. Set the complete API server URL in `OPENSHIFT_API_URL` and the exact username in `OPENSHIFT_ADMIN_USER`. Every clone needs its own file. A worktree gets none, because [live work](../CONTRIBUTING.md#work-in-parallel) runs in the primary checkout. Keep the existing login unchanged between checks and commands. From the root, run the following in the same shell as the intended operation.
 
 ```bash
 source deployment/lib/guard.sh && load_env && check_oc_logged_in

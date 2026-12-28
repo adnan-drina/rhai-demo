@@ -143,7 +143,7 @@ Found while stages 01–10 were deployed on a fresh cluster on 2026-12-28. Nothi
 
 #### Scope and order
 
-The owner set this scope on 2026-12-28. **It starts only after both profiles are accepted on the fresh environment.** Until then the current rules apply.
+The owner set this scope on 2026-12-28. **It starts only after both profiles are accepted on the fresh environment.** The owner moved the [worktrees](#several-agents-at-once) of part 5 ahead on the same day. For the rest, the current rules apply until then.
 
 > Approve the intent and boundaries once. Delegate execution. Intervene only when a decision falls outside those boundaries or an unexpected material risk arises.
 
@@ -153,7 +153,7 @@ One coordinated improvement, Task 007, covers five parts:
 2. **Fewer stages** — The [four milestones and the candidates](#stage-consolidation-after-the-fresh-deployment). Publication of a model stays a separate operation.
 3. **Acceptance by kind of release** — A new or materially changed release needs the relevant tests, the walkthroughs, human acceptance, and approval of its models and audiences. A release that was already qualified deploys both profiles without approvals in between. The Foundation tests run before Qwen moves to MaaS, and the MaaS tests after the publication. It stops only at failures, unexpected differences or decisions outside the scope. Tests with service accounts never count as evidence for real users. The direct requests to Qwen as `ai-admin` and `ai-developer` belong to a delivery of the Foundation alone. A run that continues to MaaS does not need them.
 4. **Simpler governance** — No approval is requested twice, approved tasks cover the Git operations they name, and run evidence stays out of protected documents. Review [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md), [ADR 0017](docs/decisions/0017-git-workflow-and-demo-releases.md), the [Platform architecture](gitops/platform/ARCHITECTURE.md), [AGENTS.md](AGENTS.md) and the [deployment guide](deployment/README.md). The owner still decides about architecture, products, upgrades, model promotion and material exceptions.
-5. **Several agents at once** — Ownership, autonomy and [worktrees for parallel work](#several-agents-at-once).
+5. **Several agents at once** — [Ownership and autonomy](#several-agents-at-once). The worktrees came first, as Task 007.1.
 
 **Limits** — Use `deploy.sh`, and prefer removing code. No simulations, regression or deployment frameworks, approval tracking, state database, custom controllers, permanent recovery automation or further governance tools.
 
@@ -186,46 +186,24 @@ One coordinated improvement, Task 007, covers five parts:
 
 #### Several agents at once
 
-Assessed on 2026-12-28 at `a4a2c71`, partly in a temporary worktree that was removed again. **Nothing is implemented, and the current rules apply until the owner approves the proposal.**
+**Worktrees are in place** since Task 007.1, which the owner approved on 2026-12-28. [CONTRIBUTING.md](CONTRIBUTING.md#work-in-parallel) holds the procedure and [ADR 0017](docs/decisions/0017-git-workflow-and-demo-releases.md) the decision. The rest of this section is a proposal for Task 007.
 
 > Agents own their outcomes. Architecture defines their boundaries. Within those boundaries, they are expected to exercise independent engineering judgment.
 
 | Agent | Owns |
 | --- | --- |
 | Architect | Architecture, governance, alignment and independent reviews |
-| Platform | `gitops/platform/`, shared infrastructure, `deployment/` and both Platform walkthroughs |
-| AI Development | `gitops/solutions/ai-appdev/` and `demos/enterprise-development/` |
-| AI Ops | `gitops/solutions/ai-ops/` and `demos/ai-ops/` |
+| Platform | `gitops/platform/`, shared infrastructure, the shared part of `deployment/` and both Platform walkthroughs |
+| AI Development | `gitops/solutions/ai-appdev/`, `deployment/lib/ai-appdev/` and `demos/enterprise-development/` |
+| AI Ops | `gitops/solutions/ai-ops/`, `deployment/lib/ai-ops/` and `demos/ai-ops/` |
 
 Agentic AI and Enterprise Data have no agent yet. Recommendation: they stay with the architect until one is named.
 
-**Worktrees are practical after one small correction.**
+**Shared files** — The Platform agent makes the entries that a solution needs in the [AppProject](deployment/bootstrap/README.md) and in the shared part of `deployment/`, including functional tests. In this file, each agent edits its own section. Protected files change only through the owner’s review.
 
-| What | In a worktree today | Proposed |
-| --- | --- | --- |
-| Governance check and commit hook | Refuse every commit. The hook is shared, but each worktree looks for a baseline of its own. The files themselves equal the accepted baseline. | [check-governance.py](.agents/tools/check-governance.py) reads the one baseline of the repository. The owner still accepts it in the primary checkout only, and the script already refuses it elsewhere. |
-| Light checks | Pass, apart from the baseline | No change |
-| Branch `main` | Git refuses to check it out twice | No change. The primary checkout keeps `main`. |
-| Cluster | No access, because there is no `.env` | No change, and never copy it. Live work runs from the primary checkout. |
-| Deployment | `apply` compares its checkout with the published commit, so unfinished edits of others in a shared checkout can stop it | Solved when the primary checkout stays clean |
+**Still to decide** — Whether an approved task also covers the Git operations that it names, and whether `main` is fast-forwarded instead of squashed. After a squash, Git refuses the safe deletion of a branch, which is one reason why 24 old local branches are left. Both change [ADR 0017](docs/decisions/0017-git-workflow-and-demo-releases.md).
 
-**Workflow**
-
-1. The primary checkout stays on `main` and clean. It is for integration, deployment and live checks.
-2. For parallel work, an agent creates a worktree with its own short-lived branch from `main`. Small changes may still land directly on `main` while nobody else works there.
-3. Before integration, it rebases its unpublished branch, runs the light checks, and fast-forwards `main` in the primary checkout. Then `git worktree remove` and `git branch -d` clean up without force.
-4. One agent at a time integrates, pushes or changes the cluster. **Nobody pushes while a deployment runs**, because Argo CD then moves to another commit and the checks of the deployment stay pending. Reads can run at any time, except tests that use up a shared token budget.
-5. Nobody changes the `oc` login or its project, because all agents share them.
-
-**Shared files** — The Platform agent makes the entries that a solution needs in the [AppProject](deployment/bootstrap/README.md) and in `deployment/`. In this file, each agent edits its own section. Protected files change only through the owner’s review.
-
-**Already works** — Separate directories and Applications for each solution, the cluster guard, explicit staging, and the ban on force pushes.
-
-**Can go** — The rule of one agent at a time, the ban on worktrees, the full review for each further worktree, a second approval for Git operations that a task already covers, and squashing. After a squash, Git refuses the safe deletion of a branch, which is one reason why 24 old local branches are left.
-
-**Smallest changes** — The ownership table, the principle and the coordination rules in [AGENTS.md](AGENTS.md). The workflow in [CONTRIBUTING.md](CONTRIBUTING.md#git-workflow). In [ADR 0017](docs/decisions/0017-git-workflow-and-demo-releases.md), who authorizes merges and pushes, and fast-forward instead of squash. The matching row in [PROJECT.md](PROJECT.md#who-decides). A few lines in `check-governance.py`.
-
-**Remaining limits** — Nothing enforces the order of integration and deployment. The agents have to tell each other. After a change of protected files on `main`, an older branch cannot commit until it is rebased.
+**Remaining limit** — Nothing enforces the order of integration and deployment. The agents have to tell each other.
 
 #### Fewer stops and shorter waits
 

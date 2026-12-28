@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Check protected files against this checkout's reviewed baseline.
+"""Check protected files against the reviewed baseline of this repository.
 
 Follow PROJECT.md for full and incremental reviews. Only the owner may
-record the complete working copy after reviewing the applicable files:
+record the complete working copy, in the primary checkout, after reviewing the applicable files:
 
     python3 .agents/tools/check-governance.py --accept-reviewed
 
 This records the working files locally and installs a pre-commit check from
-this script. Stage the reviewed governance files together. A local check can detect
+this script. Linked worktrees share both. Stage the reviewed governance files together. A local check can detect
 drift but cannot authenticate the reviewer or enforce remote merge policy.
 """
 import argparse
@@ -119,9 +119,13 @@ def main():
         args.staged = True
     if git("rev-parse", "--show-prefix").strip():
         sys.exit("Run from the root of rhai-demo.")
-    baseline = Path(git("rev-parse", "--git-path", "rhai-governance.json").decode().strip())
+    # Every linked worktree reads the one baseline of the repository. Only the primary checkout can change it.
+    shared = git("rev-parse", "--git-common-dir").decode().strip()
+    baseline = Path(shared, "rhai-governance.json")
     current = snapshot(args.staged)
     if args.accept_reviewed and not args.staged:
+        if git("rev-parse", "--git-dir").decode().strip() != shared:
+            sys.exit("Only the owner accepts the baseline, and only in the primary checkout.")
         if "versions.yaml" not in current:
             sys.exit("Missing versions.yaml release catalog.")
         if not {"AGENTS.md", "PROJECT.md", PLATFORM_ARCH} <= current.keys():
@@ -131,7 +135,7 @@ def main():
         if git("rev-parse", "--git-path", "hooks").decode().strip() != ".git/hooks":
             sys.exit("Custom or shared hook directory. Review integration first.")
         if hook.is_symlink() or (hook.exists() and not hook.read_text().startswith(
-                "#!/usr/bin/env python3\n\"\"\"Check protected files against this checkout's reviewed baseline.")):
+                "#!/usr/bin/env python3\n\"\"\"Check protected files against th")):
             sys.exit("Existing pre-commit hook found. Review hook integration first.")
         hook.parent.mkdir(parents=True, exist_ok=True)
         hook.write_text(body)

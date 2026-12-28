@@ -14,7 +14,7 @@ library=gitops
 # shellcheck source=../lib/gitops.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/$library.sh"
 begin
-has_step "$kind" "$id" || stop FAIL "$id has no step $kind" "See deployment/lib/platform/ and deployment/tests/functional/."
+has_step "$kind" "$id" || stop FAIL "$id has no step $kind" "See deployment/lib/ and deployment/tests/functional/."
 if [[ $kind == test ]]; then
     # shellcheck source=/dev/null
     source "$root/deployment/tests/functional/$id.sh"

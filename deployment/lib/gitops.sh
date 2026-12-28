@@ -5,7 +5,7 @@
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 MARKER=rhai-demo
 # The steps that some components need beside their manifests. A step is a function with the ID of its component, such as configure_platform_mlflow.
-for file in "$root"/deployment/lib/platform/*.sh; do
+for file in "$root"/deployment/lib/*/*.sh; do
     # shellcheck disable=SC1090 # They only define functions and names.
     source "$file"
 done

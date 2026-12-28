@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-24. The owner approved consolidating ADR 0004 on demonstrations into this record, separating desired state from operational automation, and the layout with `platform/`, `solutions/` and the bootstrap under `deployment/`.
+**Last amended** — 2026-12-28. The owner approved that the agents of AI Development and AI Ops own the automation of their solution. On 2026-12-24 the owner approved consolidating ADR 0004 on demonstrations into this record, separating desired state from operational automation, and the layout with `platform/`, `solutions/` and the bootstrap under `deployment/`.
 
 ## Context
 
@@ -34,6 +34,8 @@ The three parts with a lifecycle of their own are visible in the paths:
 **Desired state is separate from operational automation.**
 
 > GitOps components are declarative and self-contained. Each component owns its desired state and documentation. Deployment, operational automation and testing belong under `deployment/`. Shared tooling provides a consistent interface across all modules. Component-specific automation is exceptional and must be justified.
+
+The automation of one solution is in `deployment/lib/<solution>/`. The agent of that solution owns it, today for `ai-appdev` and `ai-ops`. The Platform owns `deploy.sh`, the shared functions and everything else under `deployment/`.
 
 The same separation applies to the GitOps components of a demo. The checks and tools for contributors and agents stay in `.agents/`. `deployment/` never repeats the hierarchy of components.
 

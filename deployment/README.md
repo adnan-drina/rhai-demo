@@ -337,7 +337,8 @@ It measures and records. The approved Qwen [needs no new run](#who-gets-access-a
 | [environments/](environments/) | Where to deploy and what the provider supplies, one directory each |
 | [commands/](commands/) | One file for each command, and the [component check](commands/check-components.sh) of the files in Git |
 | [lib/](lib/) | Shared functions: the cluster [guard](lib/guard.sh), [reporting and cluster reads](lib/common.sh), [stages and components](lib/gitops.sh) and the [bootstrap](lib/bootstrap.sh) |
-| [lib/platform/](lib/platform/) | The few steps that single Platform components need beside their manifests, grouped by topic. A solution would get a directory of its own name. |
+| [lib/platform/](lib/platform/) | The few steps that single Platform components need beside their manifests, grouped by topic |
+| `lib/<solution>/` | The same for a solution, such as `lib/ai-ops/`. Its [agent](../docs/decisions/0020-repository-layout-and-component-ownership.md#decision) owns it and creates it with the first step. |
 | [tests/functional/](tests/functional/) | One file for each component with a functional test, named after its ID |
 
 ## What the scripts add
@@ -397,7 +398,7 @@ A component needs none. Before adding one, show that neither a manifest nor the 
 | `validate_…` | What no status shows. Read-only. |
 | `test_…` | A user outcome. Document its identity, side effects and cleanup. Its last line is `completed`. A deployment never runs it unasked. |
 
-Keep the special case of a component out of the shared functions. A function that a second owner needs moves to `lib/`.
+The files of all modules are loaded together, so they only define functions. Put the name of the solution into every helper. Keep the special case of a component out of the shared functions. A function that a second owner needs moves to `lib/`.
 
 ### Write it
 

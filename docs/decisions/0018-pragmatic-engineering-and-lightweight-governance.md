@@ -32,7 +32,7 @@ This rules out imitations of a cluster or product, fake clients, synthetic envir
 
 Evidence stays valid while its relevant inputs stay the same. A handover, an independent review or a local commit alone is no reason to repeat a check.
 
-The owner reviews all protected files for the founding baseline, each new checkout and any missing, invalid or untrusted baseline. For subsequent updates with a trusted baseline, the owner reviews every protected addition, modification and removal since the last acceptance. Follow the [review procedure](../../PROJECT.md#changing-a-decision).
+The owner reviews all protected files for the founding baseline, each new clone and any missing, invalid or untrusted baseline. For subsequent updates with a trusted baseline, the owner reviews every protected addition, modification and removal since the last acceptance. Follow the [review procedure](../../PROJECT.md#changing-a-decision).
 
 ## Consequences
 

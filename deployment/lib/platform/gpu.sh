@@ -15,6 +15,15 @@ gpu_paused() {
     local all
     all=$(read_list MachineSet.v1beta1.machine.openshift.io "$MACHINES") && gpu_sets "$all" | jq -e 'length > 0 and all((.spec.replicas // 0) == 0)' >/dev/null
 }
+# stopped_models: a JSON list of "<namespace>/<name>" of the models that a person stopped, as gpu pause does, and that report nothing else as the reason.
+# Empty while a GPU is requested. A model that nobody stopped or that has another problem is never in it, so it stays a finding.
+stopped_models() {
+    local models
+    if gpu_paused && models=$(read_list LLMInferenceService.v1alpha2.serving.kserve.io); then
+        jq -c '[.items[] | select(.metadata.annotations["serving.kserve.io/stop"] == "true" and any(.status.conditions[]?; .type == "Ready" and .reason == "Stopped"))
+            | "\(.metadata.namespace)/\(.metadata.name)"]' <<<"$models"
+    else echo '[]'; fi
+}
 
 # wanted_sets <MachineSet list>: one MachineSet per line for each zone that has base workers, always with zero replicas.
 # Network, image, identity and tags come from the base workers, because they differ for each cluster and must stay out of Git.

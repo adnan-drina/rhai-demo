@@ -167,7 +167,29 @@ Run `gpu pause` before the environment stops. After the restart:
 ./deployment/deploy.sh validate openshift-ai-foundation --deployed
 ```
 
-Argo CD restores the desired state by itself, so nothing has to be deployed again. Then [resume the GPU](#pause-and-resume-the-gpu) and validate without `--deployed`. Follow the [environment lifecycle](environments/rhdp-aws/README.md#lifecycle) for a rebuild.
+Argo CD restores the desired state by itself, so nothing has to be deployed again.
+
+**If the Model Catalog is scaled to zero** — Its controller takes containers that the restart ended for a failed start, and does not try again. This showed as `DataImageInitializationFailed` on 2026-12-28. Ask it for a new attempt, with a value that was not used before, such as the date:
+
+```bash
+oc annotate catalogs.aihub.opendatahub.io catalog -n rhoai-model-registries aihub.opendatahub.io/retry-activation="restart-$(date +%F)" --overwrite
+```
+
+That took half a minute, and the catalog needed about two more to load the models. The retry comes from the [documentation of the controller](https://github.com/red-hat-data-services/model-registry-operator/blob/rhoai-3.6/docs/catalog-image-activation.md#failure-and-recovery). Red Hat’s product documentation does not mention it.
+
+**If OpenShift AI reports `ogx` as degraded** — First check that the Playground server it names is ready. The OGX module does not notice when a server recovers, but it checks again after any change to its own resource. Add an annotation and remove it:
+
+```bash
+oc annotate ogxs.components.platform.opendatahub.io default-ogx rhai-demo/refresh=now --overwrite
+```
+
+```bash
+oc annotate ogxs.components.platform.opendatahub.io default-ogx rhai-demo/refresh-
+```
+
+On 2026-12-28 the status was correct seconds later, and OpenShift AI was ready. This follows from the source of the module. Red Hat does not document it.
+
+Then [resume the GPU](#pause-and-resume-the-gpu) and validate without `--deployed`. Follow the [environment lifecycle](environments/rhdp-aws/README.md#lifecycle) for a rebuild.
 
 ## Deploy
 
@@ -217,7 +239,7 @@ The command answers one of [three questions](../docs/decisions/0012-modular-comp
 | `validate <target>` | **Ready.** All services and all required capacity work. No functional test ran. |
 | `test <target>` | **Tested.** Everything is ready, and every functional test that Git has for the target ran and passed. A person decides whether that [accepts a profile](#test). |
 
-**Paused** means that nobody requests a GPU worker, as after `gpu pause`. If one is requested but missing, or offers no GPU, that is a problem of the infrastructure. It stays pending, also with `--deployed`.
+**Paused** means that nobody requests a GPU worker, as after `gpu pause`. If one is requested but missing, or offers no GPU, that is a problem of the infrastructure. It stays pending, also with `--deployed`. Only a model that somebody stopped may wait, together with its reference and the subscriptions that offer nothing else. To continue after the first deployment of a model without a GPU, run `gpu pause`, which also stops the model.
 
 Validation is read-only. It reads what the products report:
 
@@ -255,7 +277,7 @@ Functional tests show a user outcome, so they write to the cluster. They run onl
 
 This runs the four [benchmarks](../gitops/platform/components/evalhub/README.md#architecture) one after the other through Models-as-a-Service. Name one or more to run only those, for example `qualify latency`. It needs a running GPU and stage 11, and can take more than an hour. Keep the terminal open.
 
-- **One candidate** — It starts only if the model and its publication are ready at the published commit. It compares the artifact and the configuration of the model again after each run. If they changed, it stops, and that run is no evidence.
+- **One candidate** — It starts only if this checkout is the published commit and the model and its publication are ready there. It compares the artifact and the configuration of the model again after each run. If they changed, it stops, and that run is no evidence.
 - **No key to handle** — The service account `model-evaluator` gets a key of the subscription `evaluators` for at most four hours. The command hands it to EvalHub as the Secret `model-access`, checks one real answer first, and never shows it.
 - **Cleanup** — At the end, after a failure and after Ctrl+C, it cancels the open run, revokes the key and removes the Secret. If the computer stops, the key ends by itself and the next `qualify` removes the rest.
 - **Limits** — It does not start while another evaluation is running, and leaves a Secret `model-access` that someone else created alone.

@@ -75,7 +75,14 @@ application_status() {
 generated() {
     live=$(live_application "$1") && jq -e --arg path "$(component_path "$1")" --arg revision "$revision" '.spec.source? | .path == $path and .targetRevision == $revision' <<<"$live" >/dev/null
 }
-# check_application <ID> [--deployed]: with --deployed, a model that a person stopped together with the GPU is accepted. Argo CD calls it Suspended.
+# only_models_stopped <ID>: all its models are stopped with the GPU, and nothing else of it is suspended. Argo CD calls every such case Suspended.
+only_models_stopped() {
+    local stopped
+    stopped=$(stopped_models) && [[ $stopped != "[]" ]] && delivered "$1" | jq -e --argjson stopped "$stopped" '
+        [.[] | select(.kind == "LLMInferenceService") | "\(.metadata.namespace)/\(.metadata.name)"] as $models
+        | $models != [] and $models - $stopped == [] and all(.[]; .spec.paused != true and .spec.suspend != true)' >/dev/null
+}
+# check_application <ID> [--deployed]: with --deployed, a model that a person stopped together with the GPU is accepted.
 check_application() {
     local live sync health at errors look="Inspect: oc describe applications.argoproj.io $1 -n $INSTANCE_NS"
     if ! generated "$1"; then
@@ -84,7 +91,7 @@ check_application() {
         return
     fi
     read -r sync health at errors < <(application_status <<<"$live")
-    if [[ "$sync $health $at$errors" == "Synced Suspended $expected" ]] && gpu_paused; then
+    if [[ "$sync $health $at$errors" == "Synced Suspended $expected" ]] && only_models_stopped "$1"; then
         if [[ ${2:-} == --deployed ]]; then report INFO "Application $1 is Synced at ${at:0:12}. Its model is stopped, because GPU capacity is paused"; else
             report PENDING "The model of $1 is stopped, because GPU capacity is paused" "Start it with ./deployment/deploy.sh gpu resume, after approval of the cost."; fi
     elif [[ $health == Degraded ]]; then report "${degraded:-FAIL}" "Application $1 is Degraded" "$look"
@@ -135,26 +142,27 @@ check_operators() {
 NO_STATUS='["", "apps", "batch", "policy", "autoscaling", "networking.k8s.io", "rbac.authorization.k8s.io", "storage.k8s.io", "operators.coreos.com", "user.openshift.io", "route.openshift.io",
     "ResourceFlavor", "HardwareProfile", "OdhDashboardConfig"]'
 # check_status <ID> [--deployed]: every custom resource reports that it is ready. Argo CD calls a resource healthy if it has no rule for its kind.
-# With --deployed, these may wait for paused GPU capacity: a private model, its reference in MaaS and a subscription that offers nothing else. Policies may not.
+# With --deployed, these may wait for paused GPU capacity: a stopped model, its reference in MaaS and a subscription that offers nothing else. Policies may not.
 check_status() {
-    local waiting
-    waiting=$(delivered "$1" | jq -r --argjson none "$NO_STATUS" '[.[] | (.apiVersion | if contains("/") then split("/")[0] else "" end) as $group
+    local resources waiting stopped="[]"
+    resources=$(delivered "$1") || { report PENDING "The resources of $1 could not be read" "Resolve access, then rerun."; return; }
+    [[ $resources != *LLMInferenceService* ]] || stopped=$(stopped_models) || stopped="[]"
+    waiting=$(jq -r --argjson none "$NO_STATUS" --argjson stopped "$stopped" '[.[] | (.apiVersion | if contains("/") then split("/")[0] else "" end) as $group
         | select(([$group, .kind] - $none) == [$group, .kind]) | .status as $s
         | (first(("Ready", "Available", "Programmed", "Active", "Accepted") as $type | $s.conditions[]? | select(.type == $type)) // null) as $main
-        | (if .metadata.annotations["serving.kserve.io/stop"] == "true" then "stopped"
-           elif any($s.conditions[]?; .type == "Degraded" and .status == "True") then "Degraded"
+        | (if any($s.conditions[]?; .type == "Degraded" and .status == "True") then "Degraded"
            elif $main != null then (if $main.status == "True" then empty else "\($main.type): \($main.reason // $main.status)" end)
            elif ($s.phase // $s.state // "none" | ascii_downcase | IN("ready", "bound", "available", "active", "running", "succeeded")) then empty
-           else $s.phase // $s.state // "no status yet" end) as $reason | {kind, name: .metadata.name, spec, $reason}]
-        | [.[] | select(.kind == "MaaSModelRef" and .spec.modelRef.kind == "LLMInferenceService") | .name] as $models
-        | .[] | (.kind == "LLMInferenceService" or (.kind == "MaaSModelRef" and (.name | IN($models[])))
-            or (.kind == "MaaSSubscription" and ([.spec.modelRefs[]?.name] | . != [] and . - $models == []))) as $model
-        | "\(if $model then "model" else "other" end) \(.kind) \(.name) \(.reason)"') ||
-        { report PENDING "The resources of $1 could not be read" "Resolve access, then rerun."; return; }
+           else $s.phase // $s.state // "no status yet" end) as $reason | {kind, name: .metadata.name, id: "\(.metadata.namespace)/\(.metadata.name)", spec, $reason}]
+        | [.[] | select(.kind == "MaaSModelRef" and .spec.modelRef.kind == "LLMInferenceService") | select("\(.id | split("/")[0])/\(.spec.modelRef.name)" | IN($stopped[])) | .id] as $refs
+        | .[] | ((.kind == "LLMInferenceService" and .reason != "Degraded" and (.id | IN($stopped[]))) or (.kind == "MaaSModelRef" and (.id | IN($refs[])))
+            or (.kind == "MaaSSubscription" and ([.spec.modelRefs[]? | "\(.namespace)/\(.name)"] | . != [] and . - $refs == []))) as $model
+        | "\(if $model then "model" else "other" end) \(.kind) \(.name) \(.reason)"' <<<"$resources") ||
+        { report PENDING "The status of $1 could not be judged" "Rerun."; return; }
     if [[ -z $waiting ]]; then report PASS "Its custom resources report that they are ready"
-    elif ! grep -qv '^model ' <<<"$waiting" && gpu_paused; then
+    elif ! grep -qv '^model ' <<<"$waiting"; then
         if [[ ${2:-} == --deployed ]]; then report INFO "Deployed and waiting, because GPU capacity is paused: $(cut -d ' ' -f 2,3 <<<"$waiting" | paste -sd ',' -)"; else
-            report PENDING "The model is not ready, because GPU capacity is paused" "Start it with ./deployment/deploy.sh gpu resume, after approval of the cost."; fi
+            report PENDING "The model is stopped, because GPU capacity is paused" "Start it with ./deployment/deploy.sh gpu resume, after approval of the cost."; fi
     else report PENDING "Not ready: $(cut -d ' ' -f 2- <<<"$waiting" | paste -sd ',' -)" "Inspect: oc describe <kind> <name>"; fi
 }
 

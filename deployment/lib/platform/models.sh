@@ -226,14 +226,15 @@ validate_platform_model_publication() {
         report FAIL "These give access and are not in Git: $others" "Ask who added them. Publication needs the approval of the owner."; fi
     # Besides the two policies of the gateway, each model has its own limits, on its route. OpenShift AI removes the route of a stopped model, so nobody can
     # reach it and it has no limits either. With --deployed only that is accepted. A route without limits never is.
-    routes=null
-    if [[ ${1:-} == --deployed ]] && gpu_paused; then
+    routes="[]" stopped="[]"
+    [[ ${1:-} != --deployed ]] || stopped=$(stopped_models) || stopped="[]"
+    if [[ $stopped != "[]" ]]; then
         routes=$(read_list HTTPRoute.v1.gateway.networking.k8s.io | jq -c '[.items[] | "\(.metadata.namespace)/\(.metadata.name)"]') || stop PENDING "The routes of the models could not be read" "Resolve access, then rerun."
         report INFO "GPU capacity is paused. A stopped model has no route, so its limits are checked once it runs"
     fi
-    missing=$(desired platform-model-publication | jq -cs --argjson gateway "$GATEWAY_POLICIES" --argjson routes "$routes" '
-        $gateway + (map(select(.kind == "MaaSModelRef") | "\(.metadata.namespace)/\(.spec.modelRef.name)-kserve-route")
-            | map(select($routes == null or IN($routes[]?)) | "TokenRateLimitPolicy \(.)"))') &&
+    missing=$(desired platform-model-publication | jq -cs --argjson gateway "$GATEWAY_POLICIES" --argjson stopped "$stopped" --argjson routes "$routes" '
+        $gateway + (map(select(.kind == "MaaSModelRef") | "\(.metadata.namespace)/\(.spec.modelRef.name)" | select((IN($stopped[]) | not) or ("\(.)-kserve-route" | IN($routes[])))
+            | "TokenRateLimitPolicy \(.)-kserve-route"))') &&
         missing=$(unenforced "$missing") || missing=unreadable
     if [[ -z $missing ]]; then report PASS "The policies for authentication and token limits are enforced for each published model that has a route. This does not show that every token is counted"; else
         report PENDING "Not enforced: $missing" "Allow a minute after a deployment. Inspect: oc get authpolicy,tokenratelimitpolicy -A"; fi

@@ -56,7 +56,10 @@ trap remove_credentials EXIT
 trap 'exit 1' HUP
 guard
 for run in "${runs[@]}"; do [[ -f $root/$definitions/$run.json ]] || stop FAIL "Git has no benchmark $run" "See $definitions/"; done
-[[ -z $(git -C "$root" status --porcelain -- "$definitions") ]] || stop FAIL "The benchmarks in this checkout are not committed" "Commit them, so that the results name their revision."
+# What Argo CD deploys is what gets measured. A setting or a benchmark that only this checkout has must not look measured.
+follow
+check_published FAIL
+((failed == 0)) || stop FAIL "This checkout differs from what the cluster runs, so nothing was measured" "Resolve the finding above, then rerun."
 # candidate: what is measured. The generation changes with every setting of the model, so equal lines before and after a run mean the same configuration.
 candidate() {
     read_resource LLMInferenceService.v1alpha2.serving.kserve.io "$MODEL" private-models |

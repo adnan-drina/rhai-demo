@@ -47,7 +47,8 @@ Lightspeed sees the gateway as one MCP server, as [Red Hat documents](https://do
 
 - **Which tools** — Six: list resources, list the pods of a project, list events, read one resource, read one pod, and read the log of a pod. The Platform keeps the list. Tools for metrics follow with the charts.
 - **Why a step writes the Secret** — It holds a name and no credential, but Argo CD has no right to create Secrets. One header does not justify that right for the whole cluster, so the [step](../../../../../deployment/lib/ai-ops/lightspeed.sh) writes it.
-- **Whose permissions apply** — Those of the person who asks. The MCP server hands the token on to OpenShift, and [its own account has no permission](../../../../platform/components/openshift-mcp-servers/README.md#architecture). So each successful read shows that the token of the person arrived.
+- **Whose permissions apply** — Those of the person who asks. The MCP server hands the token on to OpenShift, and [its own account has no permission](../../../../platform/components/openshift-mcp-servers/README.md#architecture). So each successful read shows that the token of the person arrived. `ai-admin` sees every project through [`cluster-reader`](../../../../platform/cluster-configs/users-and-projects/README.md#architecture), which includes no Secrets.
+- **When a person has to approve a call** — By its source code, Lightspeed runs a tool without asking only if the tool is marked as read-only. All six were, read through the gateway on 2026-12-28. For any other tool, the chat shows **Approve** and waits for up to 10 minutes.
 - **What a virtual server does not do** — It [shortens the list of tools](https://docs.redhat.com/en/documentation/red_hat_ai_gateway/3.6/administer-con_virt_mcp_server_auth_tool_filtering). It is not a permission. The server behind it is therefore set to read only, offers just these six tools and denies Secrets. The functional test of the Platform calls a tool outside the list.
 - **Who gets in** — The gateway admits a user who may read the `MCPServer` in `mcp-servers`, which `rhods-admins` may.
 - **Certificate** — By the source code, the CA of `additionalCAConfigMapRef` counts for MCP servers as well. The gateway has a certificate of the OpenShift service CA, so it needs no further setting.
@@ -58,6 +59,11 @@ Before Qwen reads the result of a tool, Lightspeed asks Qwen in a [separate requ
 
 - **It fails closed.** Lightspeed stops when the inspection finds an instruction. It also stops when the inspection itself fails three times, for example because the request is refused, runs out of budget or returns something else than the expected JSON.
 - **The message does not tell which.** Red Hat documents one message for both cases. The audit record in the log of the service does, in `inspection.outcome`: `malicious` is an intended rejection, `classifier_error` a failure of the inspection, and `benign` a result that passed.
+  This prints only the outcomes and no conversation. It has not shown one yet, because no tool result was inspected before the second stage:
+
+  ```bash
+  oc logs deployment/lightspeed-app-server -c lightspeed-service-api -n openshift-lightspeed --since=10m | grep '^{"resourceSpans' | jq -r '.resourceSpans[].scopeSpans[].spans[].attributes[]? | select(.key | startswith("inspection.")) | "\(.key) \(.value.stringValue)"'
+  ```
 - **What Qwen must be able to do** — By the source code, the request asks for JSON of a fixed schema and sets no limit of its own, so the reasoning of Qwen and the JSON share our [14,336 tokens](#limitations). Too much reasoning would therefore end in a `classifier_error`. Large results are inspected in parts, with one request for each.
 - **What to verify** — A normal tool result passes, MaaS counts these requests for Lightspeed, and their share of the tokens is known. After a `classifier_error`, look for the answer of the provider in the same log. Red Hat describes a short test with the inspection off. **Ask the owner before that**, use the synthetic application only and turn it on again.
 
@@ -67,7 +73,7 @@ Before Qwen reads the result of a tool, Lightspeed asks Qwen in a [separate requ
 - **No other solution.**
 - **Space** — The documentation server requests 2 CPUs and 2 GiB of memory, and its files may take up to 75 GiB on the disk of a node.
 
-The Platform provides the following, on `main` since 2026-12-28. Confirm it on the cluster before the first deployment.
+The Platform provides the following. On a new cluster, confirm it before the first deployment.
 
 | Provided | Where |
 | --- | --- |
@@ -203,8 +209,8 @@ An interrupted deployment continues with the same command. If the step cannot st
 | Certificate | [OLSConfig reference](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/develop-ols_olsconfig_api_specifications) | `additionalCAConfigMapRef` names the CA that OpenShift puts into every project | Live, 2026-12-28. Lightspeed reaches the gateway. | Aligned |
 | Access | [Role-based access](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/administer-ols_about_lightspeed_and_role_based_access_control) | The role of the Operator, bound to one group | Live, 2026-12-28 for the allowed user. The refused one is open. | Pending |
 | Data collection | [Protect user privacy](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/secure-con_protect_user_privacy) | Feedback and transcripts off from the start | Live, 2026-12-28. No exporter runs, and the console offers no feedback. | Aligned |
-| Cluster tools | [Connect to an MCP gateway](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-connect_openshift_lightspeed_to_an_mcp_gateway) | One gateway, the token of the user, one read-only virtual server, built-in tools off | A read as the user, and a refused read | Prepared, pending until the gateway runs |
-| Tool results | [Safety inspection](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-tool_result_safety_inspection) | On | An instruction in a resource is not followed | Pending until MCP |
+| Cluster tools | [Connect to an MCP gateway](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-connect_openshift_lightspeed_to_an_mcp_gateway) | One gateway, the token of the user, one read-only virtual server, built-in tools off | A read as the user, and a refused read. The gateway is ready and lists the six tools, live on 2026-12-28. | Prepared |
+| Tool results | [Safety inspection](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-tool_result_safety_inspection) | On | An instruction in a resource is [rejected](#qualify-qwen-for-cluster-operations) | Pending until the second stage |
 
 ## Limitations
 

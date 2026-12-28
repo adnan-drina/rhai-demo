@@ -46,7 +46,7 @@ oc get endpointslices -n order-service -l kubernetes.io/service-name=orders
 
 ## Recovery and removal
 
-Deploy again after an interruption. To remove it, take it out of Git with approval of the owner and delete its ApplicationSet and Application as described in [Deployment](../../../../deployment/README.md#what-the-controller-must-allow), then the namespace `order-service`. Nothing else depends on it. Not tested yet.
+Deploy again after an interruption. To remove it, take it out of Git with approval of the owner and delete its ApplicationSet and Application as described in [Deployment](../../../../deployment/README.md#what-the-controller-must-allow), then the namespaces `order-service` and `order-notes`. Nothing else depends on them. Not tested yet.
 
 ## Product alignment
 

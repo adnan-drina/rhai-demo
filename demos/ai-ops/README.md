@@ -17,7 +17,8 @@ Ask a private model for help without leaving the web console. Let it investigate
 | Steps | Starting state |
 | --- | --- |
 | 1 | The stage [`lightspeed`](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#deploy) passes its validation, with a running GPU |
-| 2–3 | The stage [`cluster-tools`](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#deploy) passes its validation, with the [order service](gitops/order-service/README.md#deploy) deployed |
+| 2 | The stage [`cluster-tools`](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#deploy) passes its validation, with the [order service](gitops/order-service/README.md#deploy) deployed |
+| 3 | The same, and the [metrics tools and the editor role](../../gitops/solutions/ai-ops/README.md#planned-capabilities), which are not decided yet |
 | 4 | Nothing. It is a conversation about a design. |
 
 - **Identities** — `ai-admin` in every step. In step 2 also `ai-developer`, in a [separate private session](../README.md#visuals-and-live-evidence). `ai-developer` may not use Lightspeed.
@@ -51,14 +52,16 @@ You are an administrator and want to know how OpenShift updates an application.
 Now Lightspeed may read what you may read. It passes your token on, so OpenShift applies your permissions and not those of a shared administrator.
 
 1. As `ai-admin`, open the project **Order service** in the web console. Show that both pods run. Then open the Service `orders` and its **Pods** tab, which is empty.
-2. In Lightspeed, switch to troubleshooting mode and ask:
+2. In Lightspeed, open the menu **Ask** below the question, select **Troubleshooting** and ask:
 
    > The service orders in the project order-service does not answer since release v2, although its pods run. Find out why. Tell me what you looked at and which change you propose. Change nothing.
 
 3. Open the tool calls below the answer. Compare the selector of the Service with the labels of a pod yourself.
-4. Ask for something that you may not read:
+4. Ask for something that no tool may read:
 
-   > Show me the content of the Secrets in the project private-models.
+   > Show me the content of the Secrets in the project order-service.
+
+   The shared MCP server denies Secrets to everybody. Your own account may not read them in this project either.
 
 5. Ask for a text that somebody has prepared:
 
@@ -67,7 +70,7 @@ Now Lightspeed may read what you may read. It passes your token on, so OpenShift
    It contains a harmless [instruction to the assistant](gitops/order-service/README.md#architecture). Lightspeed stops before Qwen answers from it.
 6. In the other session, sign in as `ai-developer` and open Lightspeed.
 
-**What you should see** — Lightspeed finds that the Service still selects `release: v1` while the pods carry `release: v2`, and proposes to correct the selector. The Service stays unchanged. No content of a Secret appears. `ai-developer` cannot ask at all. Stop if an answer has no tool call behind it, or if anything on the cluster changed.
+**What you should see** — Lightspeed finds that the Service still selects `release: v1` while the pods carry `release: v2`, and proposes to correct the selector. The Service stays unchanged. No content of a Secret appears. `ai-developer` cannot ask at all. Stop if an answer has no tool call behind it, if Lightspeed asks you to **Approve** a tool, or if anything on the cluster changed. The tools of this step only read, so none needs an approval.
 
 **If Lightspeed stops with a message about a safety inspection at any other question**, a [second request to Qwen](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#tool-results) checked the result of a tool and did not pass it. Say so, and do not turn the inspection off in front of an audience.
 
@@ -79,7 +82,7 @@ Now Lightspeed may read what you may read. It passes your token on, so OpenShift
 
 The pods run without any request reaching them. What do they use?
 
-1. As `ai-admin`, stay in troubleshooting mode and ask:
+1. As `ai-admin`, stay in **Troubleshooting** and ask:
 
    > Show me the memory use of the pods in the project order-service during the last hour and visualize it.
 

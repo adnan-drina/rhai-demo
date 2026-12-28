@@ -191,7 +191,7 @@ The owner approved these three previews on 2026-12-26. Saving agents (`agentConf
 - **What becomes reachable** — `maas-api` answers through the public [Route](../redhat-connectivity-link/README.md#architecture). It asks for a login, except for its health page. Until now nothing answered there.
 - **What OpenShift AI creates** — The namespaces `models-as-a-service` and `ai-tenants`, the workloads in `redhat-ai-gateway-infra`, request processing and policies in `openshift-ingress`, and the label that lets `maas-api` attach its route. Git describes none of it.
 - **Left off** — `externalModels`, which the installed schema refuses on a new installation. Also `batchGateway` and `aiGrid`, which nothing here needs. The [MaaS Portal](#maas-portal) follows in stage 13.
-- **Expected warning** — As the [3.6 source](https://github.com/red-hat-data-services/models-as-a-service/blob/rhoai-3.6/maas-controller/pkg/platform/tenantreconcile/prerequisites.go) says, the tenant reports the phase `Degraded` without the usage logs, which need the Loki Operator. `Ready` stays `True`. Accept that one message only. It ends with [stage 13](#usage-dashboards).
+- **Expected warning** — As the [3.6 source](https://github.com/red-hat-data-services/models-as-a-service/blob/rhoai-3.6/maas-controller/pkg/platform/tenantreconcile/prerequisites.go) says, the tenant reports the phase `Degraded` without the usage logs, which need the Loki Operator. `Ready` stays `True`. Accept that one message only. It ends with [stage 13](#usage-dashboards). Until then, the pages **Usage** and **My Usage** of the dashboard can already be there and show `Loki query_range error: 404 Not Found`, because their log store is missing. Seen for **Usage** on 2026-12-28.
 
 ### Usage dashboards
 

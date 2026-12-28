@@ -241,7 +241,7 @@ A new cluster with OpenShift 5.0.6 was deployed from Git on 2026-12-28. **The ow
 | 6 | Direct request to Qwen | HTTP 200 with an answer as `ai-admin`, HTTP 403 as `ai-developer`. Waived before. |
 | 7 | Playground answer and its trace in MLflow | Passed |
 | Platform | Console page of Data Foundation | Passed |
-| Platform | NVIDIA dashboard | **Pending.** The charts returned `Bad Request` with **All Projects**, and selecting the project hid the dashboard. [Both causes](../../gitops/platform/components/gpu-operator-certified/README.md#operations) are known. Git now sets a label that was missing, and `ai-admin` selects the project. The page still has to be seen as `ai-admin` once it is deployed. |
+| Platform | NVIDIA dashboard | **Pending, six of eight charts.** At first all charts returned `Bad Request`. At `3b08914`, with a label that was missing and the project selected, six show data for `ai-admin`. The two panels with a single value still fail. The [cause](../../gitops/platform/components/gpu-operator-certified/README.md#operations) is known, and the owner [decides](../../BACKLOG.md#decisions-required) about the solution. |
 | Before stage 11 | No access through MaaS, and nothing visible for developers | Passed |
 | Before stage 11 | Configuration and hardware equal the approved Qwen | Passed |
 

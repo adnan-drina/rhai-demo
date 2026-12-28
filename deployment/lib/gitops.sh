@@ -60,7 +60,7 @@ follow() {
 # check_published <FAIL|INFO>: this checkout and the commit that Argo CD reads must be the same.
 check_published() {
     local files
-    files=$(changed_since "$expected" gitops deployment)
+    files=$(changed_since "$expected" gitops deployment ":(glob)demos/*/gitops/**" ":(glob)demos/*/repositories/**")
     [[ -z $files ]] || report "$1" "This checkout differs from commit ${expected:0:12}, which Argo CD reads: $files" "Publish the change or check out that commit."
 }
 

@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-28. The owner asked to clarify when a stage counts as deployed and what paused GPU capacity excuses. On 2026-12-25 the owner approved expressing deployment order only through the stages in Git, leaving permissions, reconciliation and API checks to the products, requiring functional tests of a profile as a gate that a person passes, and a narrow exception for the dependencies that OpenShift Data Foundation manages.
+**Last amended** — 2026-12-28. The owner asked to clarify when a stage counts as deployed and what paused GPU capacity excuses. The same day the owner approved the exception for the Application of Coolstore. On 2026-12-25 the owner approved expressing deployment order only through the stages in Git, leaving permissions, reconciliation and API checks to the products, requiring functional tests of a profile as a gate that a person passes, and a narrow exception for the dependencies that OpenShift Data Foundation manages.
 
 ## Context
 
@@ -32,6 +32,7 @@ Never change another component’s resource with a hook, a Job, a script or a se
 
 Each module has one ApplicationSet. Kustomize overlays select its components in cumulative stages, and the ApplicationSet generates their Applications. Nobody writes an Application by hand.
 
+- **One exception: Coolstore.** The AI Development demo shows a team that delivers its own application, so Argo CD follows that team’s repository in GitLab. A deployment step applies this one Application from Git. Its [AppProject](../../deployment/bootstrap/README.md#the-project-of-coolstore) limits it to that repository, the namespace `coolstore-dev` and three kinds. The Platform owns the AppProject. Another such Application needs owner approval.
 - **A stage keeps everything from the earlier ones.** It adds components or gives an earlier one another configuration, through ordinary Kustomize patches or overlays inside that component. The component keeps its Application, its resources and its owner. The change is intentional, visible in review and affects only clusters at that stage.
 - **Applications and resources never disappear by accident.** Neither the ApplicationSet nor an Application deletes or prunes. Changing the sync policy, finalizer or generator that ensure this needs owner approval. Leaving something out never authorizes its removal.
 - **A profile is complete at a named stage.** The two Platform profiles share one ApplicationSet.

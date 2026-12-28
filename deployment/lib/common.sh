@@ -133,7 +133,7 @@ render() {
     cat "$saved"
 }
 
-approved_repository() { render "$root/deployment/bootstrap/instance" | jq -r 'select(.kind == "AppProject") | .spec.sourceRepos[0]'; }
+approved_repository() { render "$root/deployment/bootstrap/instance" | jq -r 'select(.kind == "AppProject" and .metadata.name == "rhai-demo") | .spec.sourceRepos[0]'; }
 # published <targetRevision>: the commit that Argo CD should report, or nothing if GitHub cannot be read.
 published() {
     if [[ $1 =~ ^[0-9a-f]{40}$ ]]; then echo "$1"; else git ls-remote "$(approved_repository)" "$1" 2>/dev/null | cut -f1 || true; fi

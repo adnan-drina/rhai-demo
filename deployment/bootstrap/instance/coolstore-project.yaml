@@ -1,0 +1,30 @@
+# What Argo CD may deploy for the demo Coolstore: only the kinds below, only into coolstore-dev, only from its repository in GitLab.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: coolstore
+  namespace: openshift-gitops
+spec:
+  description: Coolstore of the Enterprise Development demo, deployed from GitLab inside this cluster.
+  sourceRepos:
+    # The Service of GitLab. The traffic stays inside the cluster.
+    - http://gitlab-webservice-default.gitlab-system.svc:8181/coolstore/coolstore-gitops.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: coolstore-dev
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: Service
+    - group: apps
+      kind: Deployment
+    - group: route.openshift.io
+      kind: Route
+  roles:
+    - name: portal
+      description: Developer Hub shows the state of Coolstore and changes nothing.
+      groups:
+        # The local account in argocd.yaml. It has no permission outside this project.
+        - developer-hub
+      policies:
+        - p, proj:coolstore:portal, applications, get, coolstore/*, allow

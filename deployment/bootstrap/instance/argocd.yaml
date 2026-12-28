@@ -7,6 +7,15 @@ metadata:
 spec:
   installationID: rhai-demo
   resourceTrackingMethod: annotation
+  # Developer Hub reads the state of Coolstore with this account. The role portal in coolstore-project.yaml is its only permission.
+  # The Operator creates its token. The token does not expire, because Developer Hub keeps a copy that nothing renews.
+  # It cannot log in. That is the default, and the Operator removes a login that is set to false.
+  localUsers:
+    - name: developer-hub
+      enabled: true
+      apiKey: true
+      tokenLifetime: "0h"
+      autoRenewToken: false
   # Argo CD has no health rule for this resource. platform-rhoai-core needs one, because later sync waves use APIs that its components bring.
   resourceHealthChecks:
     - group: datasciencecluster.opendatahub.io

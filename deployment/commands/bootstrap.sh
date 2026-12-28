@@ -5,7 +5,7 @@
 #   --approve-install-plan  Approve the pending InstallPlan, only if it installs exactly this build and Git pins the same one.
 #
 # Side effects: creates the Operator’s namespace, OperatorGroup and Subscription, then sets its own fields on the default Argo CD instance, creates the
-#   rhai-demo AppProject and adds gitops-plugin to the web console’s enabled plugins. Never deletes, forces or adopts anything.
+#   two AppProjects and adds gitops-plugin to the web console’s enabled plugins. Never deletes, forces or adopts anything.
 # Reruns are safe and continue an interrupted run. Exit codes: 0 ready, 1 failed, 2 waiting for a person or a rerun.
 set -euo pipefail
 # shellcheck source=../lib/bootstrap.sh
@@ -57,7 +57,7 @@ report PASS "$pin is installed"
 available() { read_resource ArgoCD.v1beta1.argoproj.io "$INSTANCE_NS" "$INSTANCE_NS" | jq -e '.status.phase? == "Available"' >/dev/null; }
 wait_for available || stop FAIL "The default Argo CD instance is not available" "Inspect: oc describe argocd -n $INSTANCE_NS"
 apply "$work/instance" "Argo CD"
-report PASS "The Argo CD instance and AppProject match Git"
+report PASS "The Argo CD instance and its AppProjects match Git"
 enable_plugin
 
 # Pods restart with the new settings, so validation can be pending for a while. A failure does not improve by waiting.

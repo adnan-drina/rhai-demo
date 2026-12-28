@@ -6,6 +6,7 @@ labels:
 resources:
   - argocd.yaml
   - app-project.yaml
+  - coolstore-project.yaml
   - controller-role.yaml
   - controller-role-binding.yaml
   - route-role.yaml

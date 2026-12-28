@@ -13,7 +13,7 @@ The owner set this order on 2026-12-26 to finish the Platform. Reuse existing ev
    - List the visuals that the [walkthrough](demos/models-as-a-service/README.md#profile-acceptance) still misses.
 2. **Complete the qualification of Qwen.** The owner approved one GPU worker on 2026-12-28.
    - The [results at `medium`](gitops/platform/models/qwen3-8-27b/README.md#results-at-medium-reasoning-2026-12-28) meet the agreed criteria, and the functional tests passed.
-   - The [comparison with Red Hat’s published scores](gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28) is done. MATH-500 agrees. AIME 2025 is lower, mostly because of the limit for each answer.
+   - The [comparison with Red Hat’s published scores](gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28) is done. MATH-500 agrees. AIME 2025 is inconclusive, because 7 of 30 problems ended at the limit for each answer. Repeat it when EvalHub allows longer answers.
    - Try [documents](demos/enterprise-ai-platform/README.md#ground-the-answer-in-a-document) and images in a Playground.
 3. **Verify the developer access.** The owner [approved the promotion](gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. Check as `ai-developer` that Qwen answers, that the budget throttles, that the Portal shows only own usage, and that **Private models** stays closed.
 4. **Finish the MaaS walkthrough.** Go through [steps 6–9](demos/models-as-a-service/README.md#step-6--explore-the-approved-model) as `ai-developer`, from finding the model to the revoked key, and capture one visual for each step.

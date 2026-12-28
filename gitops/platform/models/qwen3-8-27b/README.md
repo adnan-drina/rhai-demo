@@ -52,7 +52,8 @@ The candidate is the artifact `sha256:302ea228a61d6338cea42dbc224928763adb62d8b2
 | GPU cost per million generated tokens | At most $4.00 | $3.00 | $3.03 | Pass |
 
 - **Coding score** — The 95% interval reaches from 0.32 to 0.60, so the two scores do not differ reliably. Both runs used the same problems and the temperature 0.
-- **Answers cut at the limit** — LightEval asks once more when an answer has no visible text. Qwen gave 83 answers to the 50 problems, so 33 problems were asked twice, almost certainly because Qwen was still thinking at 11,000 tokens. After the second try, 22 problems still ended at the limit. Of the 28 with a complete answer, 23 were solved. The numbers come from the counters of vLLM and the [retry in LightEval](https://github.com/huggingface/lighteval/blob/v0.13.0/src/lighteval/models/endpoints/litellm_model.py), because no record of single problems remains.
+- **Answers cut at the limit** — LightEval asks once more when an answer has no visible text. Qwen gave 83 answers to the 50 problems, so 33 problems were asked twice, almost certainly because Qwen was still thinking at 11,000 tokens. After the second try, 22 problems still ended at the limit. The numbers come from the counters of vLLM and the [retry in LightEval](https://github.com/huggingface/lighteval/blob/v0.13.0/src/lighteval/models/endpoints/litellm_model.py), because no record of single problems remains.
+- **What the score shows** — The 22 cut problems count as unsolved. If Qwen had solved them all, the score would be 90%. The score therefore meets the threshold either way, but says little about how well Qwen codes when it has time to finish.
 - **Tokens** — 619,540 generated, about 7,500 for each answer, against 8,200 before. `medium` hardly shortens the answers to these hard problems. The run took 35 minutes at 305 tokens per second, with the GPU at 97%.
 - **What a person waits for** — The first token above is the first token of thinking. Visible text began after 4.1 to 6.7 seconds, and 78 of the 217 answers showed none within their 256 tokens.
 - **Flow control** — 57 of the 226 requests of the evaluators waited in the scheduler, at most half a second. The latency did not change noticeably.
@@ -69,14 +70,15 @@ Red Hat tested the same artifact and published the scores on its [model card](ht
 | Red Hat | 95.00% | 84.27% |
 | Our run | 70%, 21 of 30 | 88%, 88 of 100 |
 | 95% interval of our run | 52% to 83% | 80% to 93% |
-| Problems with a complete answer | 23, of which 21 solved | 99, of which 88 solved |
 | Problems cut at 11,000 tokens | 7 | 1 |
+| Score if all cut problems were solved | 93% | 89% |
+| Reading | **Inconclusive**, constrained by the generation limit | Usable |
 | Answers, second tries included | 39, of which 16 cut | 102, of which 3 cut |
 | Generated tokens | 292,075, about 7,500 for each answer | 161,885, about 1,600 for each answer |
 | Duration | 19 minutes | 10 minutes |
 
 - **MATH-500 agrees with the card.** Its score lies inside our interval. With 100 problems the higher number does not show that our deployment is better.
-- **AIME 2025 is lower, mostly because of our limit.** Seven of the nine unsolved problems ended at 11,000 tokens, and two were answered wrongly. Red Hat allowed 65,536 tokens. Even if all seven had been solved, the score would be 93%. We cannot tell how many of them Qwen would have solved.
+- **AIME 2025 is inconclusive.** Qwen could not finish 7 of the 30 problems within 11,000 tokens. Red Hat allowed 65,536. We cannot tell how many of the seven it would have solved, so 70% does not measure what the model can do and is not compared with the card. It does show that our evaluation path is too short for such problems.
 - **The method follows the card where it can** — LightEval, no examples in the prompt, temperature 1.0, `top_p` 0.95, `top_k` 20 and seed 1234.
 - **It differs in** the tokens for each answer, [five minutes](../../components/evalhub/README.md#limitations) instead of an hour for each request, 8 requests at a time instead of 32, one run instead of 8 for AIME and 3 for MATH-500, 100 of the 500 MATH problems, `medium` reasoning, the GPU, and the way through Models-as-a-Service. The card names no reasoning effort.
 - **Not repeated** — GPQA Diamond, IFEval and SWE-Bench are deferred.
@@ -156,7 +158,7 @@ Missing or inconclusive evidence leaves a criterion pending.
 | Audience | The group `ai-developers`, with [6,000 tokens a minute](../model-publication/README.md#developer-access) for each person |
 
 - **Not included** — Coding assistants in an IDE, for which the budget is too small, and real users or real data, where the [exception for uncounted usage](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage) ends.
-- **Known when deciding** — The coding score is a rough lower bound, the order under load is not shown, and the GPU is [not on the tested list](#limitations) for this model.
+- **Known when deciding** — The coding score meets the threshold although 22 cut problems count as unsolved. It does not measure the full ability of the model. The owner confirmed the approval with this in mind. Also, the order under load is not shown, and the GPU is [not on the tested list](#limitations) for this model.
 - **A new decision is needed** for another artifact, a material change of the configuration, another use or a wider audience.
 
 Advanced security evaluation is [later solution work](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) and not part of this.

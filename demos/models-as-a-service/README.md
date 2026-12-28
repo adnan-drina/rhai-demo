@@ -326,11 +326,13 @@ Stages 11–13 were deployed from Git on 2026-12-28 at `ec16f9c`, after the owne
 
 The four requests add up to 7,204 tokens. Loki holds exactly these four and the refusal for `ai-developer`. In the same hours the check account used 3,590 tokens, which the developer’s Portal did not include.
 
+**As `ai-admin`** — Checked on 2026-12-28 at `d3514ad`. In the dashboard, **Usage** over six hours showed 11K tokens, 20 requests and 13 refusals of both accounts. Filtered for `ai-developer`, it showed 7.2K tokens, four successful requests and one refusal. The Portal offered only Qwen with the subscription **Evaluators**, and **My Usage** was empty, because this account had sent nothing.
+
 **One repair after the deployment** — **Usage** showed an error in every panel, because its data source had [lost its login](../../gitops/platform/components/openshift-ai/README.md#login-of-the-page-usage). It answers since a repair by hand on 2026-12-28. Stage 13 now does the same by itself, but that has not run on a fresh cluster yet.
 
 **Two further defects of the product** — The cleanup of old API keys fails, and `maas-api` delivers no metrics of its own. Neither affects access, limits or accounting. See the [limitations](../../gitops/platform/components/models-as-a-service/README.md#limitations).
 
-**Still open** — The owner’s acceptance, and **Usage** in the browser as `ai-admin` with the records of `ai-developer`. The visuals of this guide come from the reference cluster.
+**Still open** — The owner’s acceptance. The visuals of this guide come from the reference cluster.
 
 ## Explore more
 

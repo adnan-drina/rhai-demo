@@ -7,7 +7,6 @@ Outstanding work, open decisions and known limitations. Each item names the prob
 The owner set this order on 2026-12-26 to finish the Platform. Reuse existing evidence and repeat only what a change made uncertain.
 
 1. **Walk through the dashboard and the Portal together.**
-   - `ai-developer` is done on both clusters. On the fresh one, sign in as `ai-admin` as well and look at the [Portal](gitops/platform/components/openshift-ai/README.md#after-stage-13): subscriptions, usage and what stays closed.
    - Look at the newly enabled [capabilities](gitops/platform/components/openshift-ai/README.md#capability-maturity-and-defaults), the [usage dashboards](gitops/platform/components/openshift-ai/README.md#usage-dashboards) and the [GPU showback](gitops/platform/cluster-configs/gpu-quotas/README.md#gpu-showback).
    - Inspect the [MCP servers](gitops/platform/components/openshift-mcp-servers/README.md#verify), their registry and their access limits, and look at the read-only server in Gen AI Studio again for MCP-3.
    - List the visuals that the [walkthrough](demos/models-as-a-service/README.md#profile-acceptance) still misses.
@@ -15,7 +14,7 @@ The owner set this order on 2026-12-26 to finish the Platform. Reuse existing ev
    - The [results at `medium`](gitops/platform/models/qwen3-8-27b/README.md#results-at-medium-reasoning-2026-12-28) meet the agreed criteria, and the functional tests passed.
    - The [comparison with Red Hat’s published scores](gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28) is done. MATH-500 agrees. AIME 2025 is inconclusive, because an estimated 7 of 30 problems ended at the limit for each answer. Repeat it when EvalHub allows longer answers.
    - Try [documents](demos/enterprise-ai-platform/README.md#ground-the-answer-in-a-document) and images in a Playground.
-3. **Accept Models-as-a-Service on the fresh environment.** The Foundation is accepted there, and `ai-developer` completed the [walkthrough](demos/models-as-a-service/README.md#fresh-environment). Compare the profile with its [criteria](gitops/platform/ARCHITECTURE.md#acceptance). Until it is accepted, no new capability is added and no release can be tagged.
+3. **Accept Models-as-a-Service on the fresh environment.** The Foundation is accepted there, and both users completed their part of the [walkthrough](demos/models-as-a-service/README.md#fresh-environment). Compare the profile with its [criteria](gitops/platform/ARCHITECTURE.md#acceptance). Until it is accepted, no new capability is added and no release can be tagged.
 
 Apart from this order, [OBS-1](#known-limitations) needs an answer of Red Hat Support before its exception ends on 2027-01-24.
 
@@ -82,9 +81,7 @@ Follow-up of Task 005. Close each item with live evidence.
 
 ### Task 006: Models-as-a-Service
 
-- **MaaS Portal** — [Checked with both users](gitops/platform/components/openshift-ai/README.md#after-stage-13) on the reference cluster, and as `ai-developer` on the fresh one. Open it there as `ai-admin`.
 - **Later for MaaS** — Consumers without an OpenShift account through an external identity provider, several tenants, and AI Grid. Each needs a decision about [trust boundaries](PROJECT.md#who-decides) first.
-- **Usage dashboards** — [Work for `ai-admin`](gitops/platform/components/openshift-ai/README.md#usage-dashboards) with all users. Close when `ai-admin` sees the records of `ai-developer` under **Usage** on the fresh cluster.
 - **MCP pages** — The catalog and the registry work as `ai-admin`. Use the servers with Qwen once MCP-3 is closed. As `ai-developer`, confirm that no server appears in `demo-sandbox`, and that `private-models` cannot be opened.
 - **Inference priority** — [Configured, and requests are classified](gitops/platform/models/model-publication/README.md#two-kinds-of-priority) since 2026-12-28. The order under load stays unproven until the [owner](PROJECT.md#who-decides) approves a demonstration with a temporary lower threshold.
 - **Key of another subscription** — Show that the external model refuses it. The [test](gitops/platform/models/external-models/README.md#verify) reports it as pending until Qwen runs.

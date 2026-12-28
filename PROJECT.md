@@ -34,7 +34,7 @@ Each subject has one source. Other documents summarize it in a sentence and link
 | Component contract | [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md) |
 | Platform stages, product capabilities, component inventory, resource ownership, dependency graph and readiness | [Platform architecture](gitops/platform/ARCHITECTURE.md) |
 | Introduction to the Platform, with navigation and first steps | [Platform guide](gitops/platform/README.md) |
-| Product targets and channels | [versions.yaml](versions.yaml) |
+| Product versions, channels and builds | The Subscriptions and pinned images in Git, under [ADR 0015](docs/decisions/0015-product-version-management-and-controlled-upgrades.md) |
 | Implementation, configuration, product alignment, deviations, lifecycle and evidence of a component | Its README |
 | Deployment procedures, the command interface and automation conventions | [deployment/README.md](deployment/README.md) |
 | Contributor workflow, lifecycle review and validation | [CONTRIBUTING.md](CONTRIBUTING.md) |
@@ -60,7 +60,7 @@ Each active ADR describes the current owner-approved decision on one subject. Gi
 - [0011 · Red Hat product alignment and lifecycle management](docs/decisions/0011-red-hat-product-alignment-and-lifecycle-management.md)
 - [0012 · Modular component and deployment contract](docs/decisions/0012-modular-component-and-deployment-contract.md)
 - [0013 · Protect the Platform architecture and shared resource ownership](docs/decisions/0013-protected-platform-architecture.md)
-- [0015 · Product version management and controlled upgrades](docs/decisions/0015-product-version-management-and-controlled-upgrades.md)
+- [0015 · Product lifecycle and version management through GitOps](docs/decisions/0015-product-version-management-and-controlled-upgrades.md)
 - [0016 · Demo environment ownership, reproducibility and lifecycle](docs/decisions/0016-demo-environment-ownership-and-lifecycle.md)
 - [0017 · Git workflow and demo releases](docs/decisions/0017-git-workflow-and-demo-releases.md)
 - [0018 · Pragmatic engineering and lightweight governance](docs/decisions/0018-pragmatic-engineering-and-lightweight-governance.md)
@@ -104,7 +104,7 @@ The **project owner** is the human responsible for this repository. Only the own
 | Implement an approved capability, fix a bug or refactor within its boundary | Adopt a product capability, change a [capability decision](gitops/platform/ARCHITECTURE.md#product-capabilities) or use a preview. Change scope, a principle, the boundary of the Platform or a solution, or resource ownership |
 | Use an existing dependency or compose already approved capabilities | Add a solution, a dependency between solutions, a platform component or a technology |
 | Improve walkthroughs, live checks and functional tests without changing requirements | Change a trust boundary, weaken a control or introduce an exception |
-| Assess an upgrade and report compatibility and recovery options | Change the release catalog, product versions, channels or automatic update behavior |
+| Assess an upgrade and report compatibility and recovery options | Change the OpenShift release, product versions, channels or automatic update behavior |
 | Review a design and propose alternatives in conversation | Change this charter, Platform architecture, decision records, agent rules, skills or enforcement mechanisms |
 
 Approval applies to the specific change the owner authorized. A task assignment, silence, another agent’s recommendation or a passing check cannot authorize a different decision. Apply the same rule to changes made indirectly through manifests, scripts, profiles or documentation.
@@ -116,7 +116,7 @@ Approval applies to the specific change the owner authorized. A task assignment,
 3. **Update the decision at its source.** Follow [ADR 0007](docs/decisions/0007-architectural-authority.md). Amend or consolidate an existing ADR when a decision changes. Create a file under `docs/decisions/` only for a new subject. Move a retired record to `docs/decisions/retired/`. Keep the index above current. Include status, context, decision and consequences. Preserve the original acceptance date and record the latest owner approval date and a non-sensitive description of its scope.
 4. **Align and verify.** Update affected guidance, implementation and checks. Report the approval scope, changed files and validation. If records and implementation disagree, surface the conflict to the owner.
 
-See [AGENTS.md](AGENTS.md) for the local check. The local Git hook compares staged files with one baseline, which all worktrees of the repository share. It protects `versions.yaml`, `PROJECT.md`, `gitops/platform/ARCHITECTURE.md`, `AGENTS.md` and any other agent instruction file that appears, `docs/decisions/`, `.agents/`, the tool configuration, `.gitignore`, `CONTRIBUTING.md`, `env.example` and the cluster guard in `deployment/lib/guard.sh`. It cannot verify a person's identity or detect design changes hidden in implementation code.
+See [AGENTS.md](AGENTS.md) for the local check. The local Git hook compares staged files with one baseline, which all worktrees of the repository share. It protects `PROJECT.md`, `gitops/platform/ARCHITECTURE.md`, `AGENTS.md` and any other agent instruction file that appears, `docs/decisions/`, `.agents/`, the tool configuration, `.gitignore`, `CONTRIBUTING.md`, `env.example` and the cluster guard in `deployment/lib/guard.sh`. It cannot verify a person's identity or detect design changes hidden in implementation code.
 
 Run `python3 .agents/tools/check-governance.py` at the repository root before acceptance.
 

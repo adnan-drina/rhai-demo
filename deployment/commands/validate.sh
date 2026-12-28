@@ -59,18 +59,17 @@ if [[ -n $functional ]]; then
     for id in $ids; do
         if ! has_step test "$id"; then without="$without $id"; continue; fi
         echo "$id · functional test"
-        before="$failed $pending"
         # Nobody asked for this one by name, so a test must not spend money at an external provider.
         count_step test "$id" ${stage:+--unasked}
-        case "$failed $pending" in "$before") succeeded="$succeeded $id" ;; "${before% *} "*) unfinished="$unfinished $id" ;; *) unsuccessful="$unsuccessful $id" ;; esac
+        case $step_code in 0) succeeded="$succeeded $id" ;; 2) unfinished="$unfinished $id" ;; *) unsuccessful="$unsuccessful $id" ;; esac
     done
     echo "Functional tests"
-    [[ -z $succeeded ]] || report PASS "Ran and passed:$succeeded"
-    [[ -z $unsuccessful ]] || report FAIL "Ran and failed:$unsuccessful"
-    [[ -z $unfinished ]] || report PENDING "Started but not completed:$unfinished"
+    [[ -z $succeeded ]] || report PASS "Passed:$succeeded"
+    [[ -z $unsuccessful ]] || report FAIL "Failed:$unsuccessful"
+    [[ -z $unfinished ]] || report PENDING "Not completed:$unfinished"
     [[ -z $without ]] || report INFO "Nothing ran, because there is no test:$without"
     [[ -n $succeeded$unsuccessful$unfinished ]] || stop FAIL "No functional test covers this target, so nothing was tested" "See deployment/tests/functional/."
-    report INFO "This accepts no profile. A person compares these results with its mandatory tests in gitops/platform/ARCHITECTURE.md"
+    report INFO "Still open for a person: the acceptance of the profile in gitops/platform/ARCHITECTURE.md. No command decides it"
 elif [[ -n $mode ]]; then report PASS "Deployed. Paused GPU capacity is accepted, so this does not show that it can be used"
 else report PASS "Ready. No functional test ran, so this does not show that users get what they need"; fi
 finish

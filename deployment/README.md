@@ -142,14 +142,14 @@ Git decides this, not the command. Since the [promotion](../gitops/platform/mode
 
 | What | How to compare it before stage 11 |
 | --- | --- |
-| Artifact and serving configuration | The first command below prints nothing except `versions.yaml`, which gained the products of two solutions on 2026-12-28 |
+| Artifact and serving configuration | The first command below prints nothing. It also covers the versions of the products. |
 | Audience and budget | The second command prints only the files for coding assistants and OpenShift Lightspeed and the `kustomization.yaml` that lists them. The owner approved both later on 2026-12-28. |
 | Running images | The third command prints the [recorded digests](../gitops/platform/models/qwen3-8-27b/README.md#what-ran-at-the-qualification) |
 | Hardware | The fourth command prints the [recorded GPU and machine type](../gitops/platform/models/qwen3-8-27b/README.md#what-ran-at-the-qualification) |
 | Intended use | A person confirms chat and demonstrations, with synthetic data |
 
 ```bash
-git diff --stat ea7e8a9 HEAD -- gitops/platform/models/qwen3-8-27b gitops/platform/cluster-configs/hardware-profiles gitops/platform/cluster-configs/gpu-workers versions.yaml ':(exclude)*.md'
+git diff --stat ea7e8a9 HEAD -- gitops/platform/models/qwen3-8-27b gitops/platform/cluster-configs/hardware-profiles gitops/platform/cluster-configs/gpu-workers ':(glob)gitops/platform/components/**/*subscription.yaml' ':(exclude)*.md'
 ```
 
 ```bash
@@ -272,13 +272,13 @@ The command answers one of [three questions](../docs/decisions/0012-modular-comp
 | `validate <target>` | **Ready.** All services and all required capacity work. No functional test ran. |
 | `test <target>` | **Tested.** Everything is ready, and every functional test that Git has for the target ran and passed. A person decides whether that [accepts a profile](#test). |
 
-**Paused** means that nobody requests a GPU worker, as after `gpu pause`. If one is requested but missing, or offers no GPU, that is a problem of the infrastructure. It stays pending, also with `--deployed`. Only a model that somebody stopped may wait, together with its reference and the subscriptions that offer nothing else. To continue after the first deployment of a model without a GPU, run `gpu pause`, which also stops the model.
+**Paused** means that nobody requests a GPU worker, as after `gpu pause`. If one is requested but missing, or offers no GPU, that is a problem of the infrastructure. It stays pending, also with `--deployed`. Only a model that somebody stopped may wait, together with its reference and its subscriptions. To continue after the first deployment of a model without a GPU, run `gpu pause`, which also stops the model.
 
 Validation is read-only. It reads what the products report:
 
 - **Argo CD** — The ApplicationSet and each Application follow the intended revision, are Synced and Healthy, and have no error.
 - **OLM** — The pinned build is installed and `Succeeded`.
-- **Custom resources** — Each reports that it is ready. Argo CD calls a kind healthy if it has no rule for it. A resource without a known status stays pending.
+- **Custom resources** — None reports a problem. Argo CD calls a kind healthy if it has no rule for it, so the command reads the status itself. A kind that never reports one is no finding. The functional tests show whether it works.
 - **What no status shows** — The component’s own step, if it has one
 
 A failure needs a person. Something that is still starting, or that cannot be read, is pending.
@@ -287,7 +287,7 @@ A failure needs a person. Something that is still starting, or that cannot be re
 
 Functional tests show a user outcome, so they write to the cluster. They run only with `test` or `apply --test`, and `test <target>` first checks that everything is ready. Use them after the first deployment and after an upgrade.
 
-**A missing or skipped test is never a pass.** The [Platform architecture](../gitops/platform/ARCHITECTURE.md#acceptance) names the mandatory tests of each profile. A test ends with `completed`. One that ends earlier counts as pending. The command ends with a list of the tests that passed, failed or did not complete, and of the components without one. It does not know which tests are mandatory, so whoever accepts a profile compares the two lists. If no test covers a target, the command fails. No result is stored.
+**A missing or skipped test is never a pass.** The [Platform architecture](../gitops/platform/ARCHITECTURE.md#acceptance) names the mandatory tests of each profile. A test ends with `completed`. One that ends earlier counts as pending. The command ends with a list of the tests that passed, failed or did not complete, and of the components without one. The acceptance of a profile stays open for a person, who compares the list with the mandatory tests. If no test covers a target, the command fails. No result is stored.
 
 | Test | Writes | Cleanup |
 | --- | --- | --- |

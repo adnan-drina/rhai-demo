@@ -455,7 +455,7 @@ The Operator supplies the APIs. Core is the sole GitOps owner of `DSCInitializat
 
 The [readiness gates](../../ARCHITECTURE.md#readiness-gates) make Core wait for the Connectivity Link and Kueue Operators. Verify controller integration here and perform final Kuadrant and enforcement checks on the MaaS path.
 
-**Target** — [versions.yaml](../../../../versions.yaml) selects OpenShift AI 3.6 on `stable-3.6`. On 2026-12-23 the reference cluster’s catalog offered 3.6.0, and Red Hat’s [support matrix](https://access.redhat.com/kb/rhoai-supported-configs) listed OpenShift 5.0 for this release. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists OpenShift 5.0 support, full support until 2027-09-17 with no Extended Update Support. Next support deadline 2027-09-17. Git pins `rhods-operator.3.6.0`, with manual approval of each build. The reference cluster runs that build.
+**Target** — The project selects OpenShift AI 3.6 on `stable-3.6`. On 2026-12-23 the reference cluster’s catalog offered 3.6.0, and Red Hat’s [support matrix](https://access.redhat.com/kb/rhoai-supported-configs) listed OpenShift 5.0 for this release. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists OpenShift 5.0 support, full support until 2027-09-17 with no Extended Update Support. Next support deadline 2027-09-17. Git pins `rhods-operator.3.6.0`, with manual approval of each build. The reference cluster runs that build.
 
 ### Operator settings
 

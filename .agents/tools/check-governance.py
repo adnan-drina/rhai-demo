@@ -39,7 +39,8 @@ PLATFORM_ARCH = "gitops/platform/ARCHITECTURE.md"
 def snapshot(staged):
     # AGENTS.md is the only instruction file (ADR 0010). The patterns also catch any other
     # file that a supported tool would load, so that none can appear without owner review.
-    paths = ["versions.yaml", "PROJECT.md", PLATFORM_ARCH, "AGENTS.md",
+    # Every ARCHITECTURE.md is protected wherever it is (ADR 0013).
+    paths = ["PROJECT.md", ":(glob)**/ARCHITECTURE.md", "AGENTS.md",
              *(f":(glob,icase)**/{name}" for name in ("AGENTS.md", "AGENTS.*.md", "CLAUDE.md", "CLAUDE.*.md",
                                                       ".cursorrules", ".claude/**", ".codex/**", ".cursor/**")),
              "docs/decisions/", ".agents/", "CONTRIBUTING.md", ".gitignore",
@@ -85,8 +86,8 @@ def review(current, baseline, full):
         require_review("Missing or invalid local governance baseline. Full owner review required.\n"
                        + "\n".join(sorted(current)))
 
-    # A baseline without these files gets a full review.
-    full = full or not {"versions.yaml", PLATFORM_ARCH} <= approved.keys()
+    # A baseline without this file gets a full review.
+    full = full or PLATFORM_ARCH not in approved
     if current == approved and not full:
         print(f"Governance check passed for {len(current)} protected files.")
         return
@@ -126,8 +127,6 @@ def main():
     if args.accept_reviewed and not args.staged:
         if git("rev-parse", "--git-dir").decode().strip() != shared:
             sys.exit("Only the owner accepts the baseline, and only in the primary checkout.")
-        if "versions.yaml" not in current:
-            sys.exit("Missing versions.yaml release catalog.")
         if not {"AGENTS.md", "PROJECT.md", PLATFORM_ARCH} <= current.keys():
             sys.exit("Missing project charter, Platform architecture or agent instructions.")
         hook = Path(git("rev-parse", "--git-path", "hooks/pre-commit").decode().strip())

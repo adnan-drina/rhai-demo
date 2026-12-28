@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-24. The owner approved removing provider installation of Lightspeed from the RHDP prerequisites.
+**Last amended** — 2026-12-28. The owner approved recording the expected OpenShift release in the environment definition. On 2026-12-24 the owner approved removing provider installation of Lightspeed from the RHDP prerequisites.
 
 ## Context
 
@@ -10,7 +10,7 @@ Our first cluster arrived without the requested Lightspeed installation. Managin
 
 ## Decision
 
-Use [rhdp-aws](../../deployment/environments/rhdp-aws/README.md) as the primary validation environment. Its [definition](../../deployment/environments/rhdp-aws/environment.yaml) describes expected inputs and operating patterns. Profiles select capabilities. [versions.yaml](../../versions.yaml) holds product targets.
+Use [rhdp-aws](../../deployment/environments/rhdp-aws/README.md) as the primary validation environment. Its [definition](../../deployment/environments/rhdp-aws/environment.yaml) describes the expected OpenShift release, inputs and operating patterns. Profiles select capabilities.
 
 - **Consume** the RHDP cluster, base nodes and supplied administrator access. Discover the actual identity provider and installed services before writing.
 - **Provision** additional GPU capacity and the demo identities, groups and permissions through Platform. Preserve existing administrative access.

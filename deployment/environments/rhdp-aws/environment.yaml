@@ -1,9 +1,11 @@
-# Expected RHDP inputs and operating pattern. Descriptive only.
+# Expected RHDP inputs and operating pattern. The preflight compares the release and the nodes with the cluster.
+# Another OpenShift release needs owner approval, ADR 0015.
 name: rhdp-aws
 provider: rhdp
 cloud: aws
 cluster:
   preinstalled: true
+  openshiftVersion: "5.0"
   controlPlaneNodes: 3
   baseWorkers:
     count: 4

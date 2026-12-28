@@ -1,6 +1,6 @@
 # Enterprise AI Platform
 
-This is the protected architecture of the Platform: what it consists of, which product capabilities it adopts, who owns what, in which order it is deployed and when it is ready. It is the only source for these subjects under [ADR 0013](../../docs/decisions/0013-protected-platform-architecture.md) and [ADR 0011](../../docs/decisions/0011-red-hat-product-alignment-and-lifecycle-management.md). Every change needs explicit [owner approval](../../PROJECT.md#who-decides). It names no product versions. Those are in [versions.yaml](../../versions.yaml), and the README of each component holds its configuration and evidence.
+This is the protected architecture of the Platform: what it consists of, which product capabilities it adopts, who owns what, in which order it is deployed and when it is ready. It is the only source for these subjects under [ADR 0013](../../docs/decisions/0013-protected-platform-architecture.md) and [ADR 0011](../../docs/decisions/0011-red-hat-product-alignment-and-lifecycle-management.md). Every change needs explicit [owner approval](../../PROJECT.md#who-decides). It names no product versions. Those are in the manifests of each component, and its README holds the configuration and evidence.
 
 ## Architecture overview
 

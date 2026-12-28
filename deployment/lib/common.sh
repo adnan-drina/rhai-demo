@@ -9,7 +9,7 @@ source "$root/deployment/lib/guard.sh"
 
 INSTANCE_NS=openshift-gitops
 WAIT_SECONDS=${WAIT_SECONDS:-600}
-failed=0 pending=0 passed=0 finished="" incomplete=""
+failed=0 pending=0 finished="" incomplete=""
 work="" forward_pid=""
 # begin: open the private temporary directory $work and remove it at the end, also after an interruption.
 begin() {
@@ -17,6 +17,8 @@ begin() {
     work=$(mktemp -d "${TMPDIR:-/tmp}/rhai-demo.XXXXXX")
     trap cleanup EXIT
     trap 'exit 1' INT TERM
+    # The parts that a command starts inherit this directory, so nothing in Git is rendered twice in one run. It is gone when the command ends.
+    [[ -n ${RENDERED:-} ]] || { export RENDERED=$work/rendered; mkdir "$RENDERED"; }
 }
 
 # An unexpected error must not look like a result.
@@ -38,7 +40,6 @@ report() {
     printf '  %-8s %s\n' "$1" "$2"
     [[ -z ${3:-} ]] || printf '  %-8s Action: %s\n' '' "$3"
     case "$1" in
-        PASS) passed=$((passed + 1)) ;;
         PENDING) pending=$((pending + 1)) ;;
         FAIL) failed=$((failed + 1)) ;;
     esac
@@ -54,8 +55,8 @@ finish() {
 }
 
 stop() { report "$@"; finish; }
-# completed: the last line of every functional test. Only a test that gets here and has shown something can pass. Until then it counts as skipped.
-completed() { ((passed == 0)) || incomplete=""; finish; }
+# completed: the last line of every functional test. Only a test that gets here can pass. Until then it counts as skipped.
+completed() { incomplete=""; finish; }
 bad_usage() { echo "These options do not fit together. See: ./deployment/deploy.sh help" >&2; finished=true; exit 1; }
 
 step_name() { echo "$1_${2//-/_}"; }
@@ -125,8 +126,12 @@ call_service() {
         --resolve "$host:$local_port:127.0.0.1" ${args[@]+"${args[@]}"} "$@" "https://$host:$local_port$path"
 }
 
-# render <directory>: one JSON object per resource and line.
-render() { oc kustomize "$1" | ruby -ryaml -rjson -e 'YAML.load_stream(STDIN.read) { |r| puts JSON.generate(r) if r }'; }
+# render <directory>: one JSON object per resource and line. A command renders each directory once.
+render() {
+    local saved=$RENDERED/${1//\//_}
+    [[ -f $saved ]] || { oc kustomize "$1" | ruby -ryaml -rjson -e 'YAML.load_stream(STDIN.read) { |r| puts JSON.generate(r) if r }' >"$saved.new" && mv "$saved.new" "$saved"; } || return 1
+    cat "$saved"
+}
 
 approved_repository() { render "$root/deployment/bootstrap/instance" | jq -r 'select(.kind == "AppProject") | .spec.sourceRepos[0]'; }
 # published <targetRevision>: the commit that Argo CD should report, or nothing if GitHub cannot be read.

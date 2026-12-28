@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-28. The owner approved that the agents of AI Development and AI Ops own the automation of their solution. On 2026-12-24 the owner approved consolidating ADR 0004 on demonstrations into this record, separating desired state from operational automation, and the layout with `platform/`, `solutions/` and the bootstrap under `deployment/`.
+**Last amended** — 2026-12-28. The owner approved that the agents of AI Development and AI Ops own the automation of their solution, and retired the version catalog in the root. On 2026-12-24 the owner approved consolidating ADR 0004 on demonstrations into this record, separating desired state from operational automation, and the layout with `platform/`, `solutions/` and the bootstrap under `deployment/`.
 
 ## Context
 
@@ -10,7 +10,7 @@ A single GitOps directory makes reusable desired state easy to find. People and 
 
 ## Decision
 
-Use four visible root directories. Any other root file or directory needs explicit owner approval, apart from the project guides, the version catalog, the environment template and hidden tooling.
+Use four visible root directories. Any other root file or directory needs explicit owner approval, apart from the project guides, the environment template and hidden tooling.
 
 | Directory | Responsibility |
 | --- | --- |

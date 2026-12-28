@@ -14,7 +14,7 @@ abort "Run this check inside the Git checkout" if files.empty?
 
 # ---- Layout, ADR 0020. A new root entry needs the project owner’s approval. ----
 ROOT_ENTRIES = %w[gitops deployment demos docs .agents .claude .codex .cursor
-                  .gitignore .mcp.json AGENTS.md BACKLOG.md CONTRIBUTING.md PROJECT.md README.md env.example versions.yaml].freeze
+                  .gitignore .mcp.json AGENTS.md BACKLOG.md CONTRIBUTING.md PROJECT.md README.md env.example].freeze
 (files.map { |p| p[%r{\A[^/]+}] }.uniq - ROOT_ENTRIES).each do |entry|
   check(false, "#{entry} is not an approved root entry. Place it under gitops/, deployment/, demos/ or docs/")
 end
@@ -51,8 +51,6 @@ skills.each do |dir|
 end
 
 # ---- Local links, which also find a guide that is gone ----
-# A move must not take the architecture out of its protection, ADR 0013.
-files.grep(%r{/ARCHITECTURE\.md\z}).each { |path| check(File.read(".agents/tools/check-governance.py").include?("\"#{path}\""), "#{path} is not protected. Name it in .agents/tools/check-governance.py") }
 headings = Hash.new do |known, path|
   titles = File.read(path).gsub(/^```.*?^```/m, "").scan(/^#+ (.+)$/).flatten
   known[path] = titles.map { |t| t.gsub(/\[([^\]]*)\]\([^)]*\)/, '\1').downcase.gsub(/[^\p{L}\p{N} _-]/, "").strip.tr(" ", "-") }

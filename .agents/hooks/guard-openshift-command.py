@@ -21,109 +21,62 @@ LIVE = re.compile(
 )
 OVERRIDE = re.compile(r"(?:^|\s)(?:KUBECONFIG=|--(?:kubeconfig|context|cluster|user|server|token|as|as-group)(?:=|\s)|-s(?:=|\s))")
 
-HEREDOC_BODY = re.compile(r"<<-?\s*['\"](\w+)['\"]\s*\n.*?^\s*\1\s*$", re.M | re.S)
-HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+HEREDOC_BODY = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?^\s*\2\s*$", re.M | re.S)
+QUOTED_HEREDOC = re.compile(r"<<-?\s*['\"](\w+)['\"]\s*\n.*?^\s*\1\s*$", re.M | re.S)
+COMMENT_LINE = re.compile(r"^\s*#.*$", re.M)  # An apostrophe there would look like an open quote.
 # Options before the Git subcommand that take a separate value.
 GIT_VALUE_OPTIONS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"}
 
 
 def git_invocations(text: str) -> Iterable[list[str]]:
-    """Recognize direct Git calls, including quoted arguments and shell lists."""
-    delimiter = ""
-    for line in text.replace("\\\n", "").splitlines():
-        if delimiter:
-            if line.strip() == delimiter:
-                delimiter = ""
-            continue
-        heredoc = HEREDOC.search(line)
-        if heredoc:
-            delimiter = heredoc.group(2)
-        if "git" not in line:
-            continue
-        lexer = shlex.shlex(line, posix=True, punctuation_chars=";&|()")
-        lexer.whitespace_split = True
-        words = []
-        try:
-            for word in lexer:
-                if re.fullmatch(r"[;&|()]+", word):
-                    yield from git_args(words)
-                    words = []
-                else:
-                    words.append(word)
-        except ValueError:
-            pass  # Keep complete tokens before a multiline quote.
-        yield from git_args(words)
+    """The arguments of each direct Git call. A quoted text such as a commit message stays one word."""
+    text = COMMENT_LINE.sub("", HEREDOC_BODY.sub("", text.replace("\\\n", "")))
+    lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|()\n")
+    lexer.whitespace = " \t\r"
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    words = []
+    try:
+        for word in lexer:
+            if word.strip(";&|()\n"):
+                words.append(word)
+            else:
+                yield words
+                words = []
+    except ValueError:
+        pass  # An open quote. What came before it is complete.
+    yield words
 
 
-def git_args(words: list[str]) -> Iterable[list[str]]:
-    for i, word in enumerate(words):
-        if word == "git" or word.endswith("/git"):
-            args = words[i + 1:]
-            while args and args[0].startswith("-"):
-                args = args[2 if args[0] in GIT_VALUE_OPTIONS else 1:]
-            if args:
-                yield args
-            return
-
-
-def git_options(command: str, params: list[str]):
-    # Short options such as -m consume the rest of the token or the next
-    # argument. In -sm"notes", only -s and -m are flags.
-    short_values = {"commit": "mFcCt", "tag": "mFu", "push": "o"}.get(command, "")
-    long_values = {
-        "commit": {"--message", "--file", "--reuse-message", "--reedit-message", "--template"},
-        "tag": {"--message", "--file", "--local-user"},
-        "push": {"--push-option", "--receive-pack", "--exec", "--recurse-submodules"},
-    }
-    options = set()
-    positional = []
-    remaining = iter(params)
-    for arg in remaining:
-        if arg == "--":
-            positional.extend(remaining)
-            break
-        if arg.startswith("--"):
-            name, equals, value = arg.partition("=")
-            options.add(name)
-            if command == "push" and name == "--repo":
-                positional.insert(0, value if equals else next(remaining, ""))
-            elif not equals and name in long_values.get(command, ()):
-                next(remaining, None)
-        elif arg.startswith("-") and arg != "-":
-            for i, letter in enumerate(arg[1:], 1):
-                options.add("-" + letter)
-                if letter in short_values:
-                    if i == len(arg) - 1:
-                        next(remaining, None)
-                    break
-        else:
-            positional.append(arg)
-    return options, positional
-
-
-def git_guard(args: list[str]) -> None:
+def git_guard(words: list[str]) -> None:
+    calls = [i for i, word in enumerate(words) if word == "git" or word.endswith("/git")]
+    if not calls:
+        return
+    args = words[calls[0] + 1:]
+    while args and args[0].startswith("-"):
+        args = args[2 if args[0] in GIT_VALUE_OPTIONS else 1:]
+    if not args:
+        return
     command, *params = args
-    options, positional = git_options(command, params)
-    if command == "commit" and options & {"-s", "--signoff"}:
+    long = {word.partition("=")[0] for word in params if word.startswith("--")}
+    # Short options can be combined. A value can follow -m, -F and the like in the same word.
+    short = {letter for word in params if re.match(r"-[A-Za-z]", word) for letter in re.split(r"[mFCcuot]", word[1:])[0]}
+    refs = [word for word in params if not word.startswith("-")]
+    if command == "commit" and ("s" in short or "--signoff" in long):
         block("Leave sign-off to the human reviewer.")
-    if (command == "commit" and options & {"-n", "--no-verify"}
-            or command == "push" and "--no-verify" in options):
+    if "--no-verify" in long and command in {"commit", "push"} or command == "commit" and "n" in short:
         block("Do not bypass Git hooks.")
     if command == "push":
-        # Git also accepts "tag <name>" as one refspec.
-        refs = positional[2:] if positional[1:2] == ["tag"] else positional[1:]
-        if (options & {"-f", "--force", "--force-with-lease", "--force-if-includes", "--mirror"}
-                or any(ref.startswith("+") for ref in refs)):
+        if "f" in short or long & {"--force", "--force-with-lease", "--force-if-includes", "--mirror"} or any(ref.startswith("+") for ref in refs):
             block("Force-pushing any ref is prohibited.")
-        if (options & {"-d", "--delete", "--prune", "--all", "--branches", "--tags", "--follow-tags"}
-                or not positional or not positional[0] or len(refs) != 1 or not refs[0]
-                or refs[0].startswith(":") or "*" in refs[0]):
+        if ("d" in short or long & {"--delete", "--prune", "--all", "--branches", "--tags", "--follow-tags"}
+                or len(refs) != 2 or refs[1].startswith(":") or "*" in refs[1]):
             block("Name the remote and exactly one approved ref. Leave remote deletions to the owner.")
-    if command == "tag" and options & {"-f", "--force", "-d", "--delete"}:
+    if command == "tag" and (short & {"f", "d"} or long & {"--force", "--delete"}):
         block("Do not replace or delete tags.")
-    if (command == "reset" and "--hard" in options
-            or command == "clean" and not options & {"-n", "--dry-run", "-h", "--help"}
-            or command == "branch" and options & {"-D", "--force", "-f"}):
+    if (command == "reset" and "--hard" in long
+            or command == "clean" and not ("n" in short or long & {"--dry-run", "--help"})
+            or command == "branch" and (short & {"D", "f"} or "--force" in long)):
         block("Preserve local work. Review changes and use non-destructive Git commands.")
 
 
@@ -151,9 +104,9 @@ def main():
         block("Invalid agent hook input.")
     if not text or text.lstrip().startswith("*** Begin Patch"):
         return
-    for args in git_invocations(text):
-        git_guard(args)
-    if not LIVE.search(HEREDOC_BODY.sub("", text)):
+    for words in git_invocations(text):
+        git_guard(words)
+    if not LIVE.search(QUOTED_HEREDOC.sub("", text)):
         return
     if OVERRIDE.search(text):
         block("Use the verified OpenShift context without inline target or identity overrides.")

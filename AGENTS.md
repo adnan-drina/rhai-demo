@@ -12,7 +12,7 @@ The project shows how an enterprise serves private models, connects them to its 
 | Change shared resources, dependencies or stages of the Platform | [Platform architecture](gitops/platform/ARCHITECTURE.md) |
 | Change anything that runs, or use a cluster | [deployment/README.md](deployment/README.md) |
 | Write or change a demonstration | [demos/README.md](demos/README.md) |
-| Install, upgrade or remove a product | [Lifecycle review](CONTRIBUTING.md#platform-lifecycle) and [versions.yaml](versions.yaml) |
+| Install, upgrade or remove a product | [Lifecycle review](CONTRIBUTING.md#platform-lifecycle) and [ADR 0015](docs/decisions/0015-product-version-management-and-controlled-upgrades.md) |
 | Commit, validate or publish | [CONTRIBUTING.md](CONTRIBUTING.md#git-workflow) |
 
 Use the matching skill, even if your tool does not list it: [module boundaries](.agents/skills/review-module-boundaries/SKILL.md), [GitOps and lifecycle changes](.agents/skills/review-gitops-change/SKILL.md), [documentation](.agents/skills/project-documentation-authoring/SKILL.md), [rules, hooks and checks](.agents/skills/maintain-rules-and-skills/SKILL.md), [writing a skill](.agents/skills/agentskills-authoring/SKILL.md), [pull request summary](.agents/skills/prepare-pr-summary/SKILL.md).

@@ -79,6 +79,6 @@ Check the [environment](../../deployment/environments/rhdp-aws/README.md#preflig
 ## Learn more
 
 - [Architecture](ARCHITECTURE.md) — stages, owners, dependencies, readiness, and which [product capabilities](ARCHITECTURE.md#product-capabilities) we adopt
-- [Approved versions](../../versions.yaml) and the [lifecycle review](../../CONTRIBUTING.md#platform-lifecycle) for upgrades
+- [Lifecycle review](../../CONTRIBUTING.md#platform-lifecycle) for upgrades
 - [GitOps guide](../README.md#place-a-component) — add or change a component
 - [Backlog](../../BACKLOG.md) — open work, decisions and known limitations

@@ -26,7 +26,7 @@ if [[ -n $plan_only && -n $approve ]]; then bad_usage; fi
 echo "OpenShift GitOps bootstrap${plan_only:+ · plan only}"
 # ---- Before the first write ----
 # Bootstrap applies these files itself, so they must come from a commit that someone can review and return to.
-changed=$(changed_since HEAD deployment versions.yaml)
+changed=$(changed_since HEAD deployment)
 [[ -z $changed ]] || if [[ -n $plan_only ]]; then report INFO "Not committed as shown here: $changed"; else
     stop FAIL "The bootstrap in this checkout is not committed: $changed" "Commit the reviewed change. Nothing was changed."; fi
 render "$bootstrap/operator" >"$work/operator" && render "$bootstrap/instance" >"$work/instance" || stop FAIL "The bootstrap manifests did not render" "Run: oc kustomize deployment/bootstrap/operator"

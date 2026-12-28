@@ -8,6 +8,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 begin
 if (($#)); then bad_usage; fi
 
+environment=deployment/environments/rhdp-aws/environment.yaml
 RERUN="Resolve access, then rerun."
 WAIT="After a restart, allow a few minutes and rerun."
 from() { ruby -ryaml -rjson -e 'puts JSON.generate(YAML.safe_load(File.read(ARGV[0])))' "$root/$1" | jq -er "$2"; }
@@ -25,10 +26,10 @@ if [[ $(oc --request-timeout=15s auth can-i '*' '*' --all-namespaces 2>/dev/null
     report FAIL "The user is no cluster administrator" "Log in as the administrator that RHDP supplied."; fi
 
 # ---- Release, health and capacity ----
-target=$(from versions.yaml .products.openshift.version)
+target=$(from "$environment" .cluster.openshiftVersion)
 version=$(read_resource ClusterVersion.v1.config.openshift.io version | jq -r '.status.desired.version // "unknown"') || version=unreadable
-if [[ $version == "$target".* ]]; then report PASS "OpenShift $version matches the approved release $target"; else
-    report FAIL "OpenShift is $version, and versions.yaml approves $target" "Order the approved release, or ask the project owner to review the target."; fi
+if [[ $version == "$target".* ]]; then report PASS "OpenShift $version matches the expected release $target"; else
+    report FAIL "OpenShift is $version, and environment.yaml expects $target" "Order the expected release, or ask the project owner to approve another one."; fi
 check_ready "The cluster version" ClusterVersion.v1.config.openshift.io version "" Available
 # These include the network, the ingress, storage and the API servers.
 if bad=$(read_list ClusterOperator.v1.config.openshift.io | jq -r '[.items[] | select(any(.status.conditions[]?; (.type == "Available" and .status != "True")
@@ -38,7 +39,7 @@ else report PENDING "The cluster Operators could not be read" "$RERUN"; fi
 if found=$(read_list Node | jq -r '[.items[] | select(any(.status.conditions[]; .type == "Ready" and .status == "True") and (.spec.unschedulable | not))
         | .metadata.labels | {control: has("node-role.kubernetes.io/control-plane"), gpu: has("cluster-api/accelerator")}]
         | "\(map(select(.control)) | length) \(map(select((.control or .gpu) | not)) | length)"'); then
-    wanted=$(from deployment/environments/rhdp-aws/environment.yaml '.cluster | "\(.controlPlaneNodes) \(.baseWorkers.count)"')
+    wanted=$(from "$environment" '.cluster | "\(.controlPlaneNodes) \(.baseWorkers.count)"')
     if ((${found% *} >= ${wanted% *} && ${found#* } >= ${wanted#* })); then report PASS "${found% *} control-plane nodes and ${found#* } base workers are Ready"; else
         report PENDING "Ready are ${found% *} control-plane nodes and ${found#* } base workers, expected ${wanted% *} and ${wanted#* }" "$WAIT Otherwise raise it with RHDP."; fi
 else report PENDING "The nodes could not be read" "$RERUN"; fi

@@ -1,12 +1,12 @@
 # Red Hat Demo Platform on AWS
 
-Our primary test environment starts with a preinstalled, multi-node OpenShift cluster. Leave **Enable OpenShift Lightspeed** and **pre-created users** unchecked. [environment.yaml](environment.yaml) records the expected starting state and schedule. It does not provision infrastructure or trigger power operations.
+Our primary test environment starts with a preinstalled, multi-node OpenShift cluster. Leave **Enable OpenShift Lightspeed** and **pre-created users** unchecked. [environment.yaml](environment.yaml) records the expected OpenShift release, starting state and schedule. It does not provision infrastructure or trigger power operations.
 
 ## Handoff
 
 | Responsibility | What to verify |
 | --- | --- |
-| RHDP supplies the cluster | Compare the three control-plane nodes and four `m5a.4xlarge` base workers with the request. Count project GPU workers separately. Check the actual release against [versions.yaml](../../../versions.yaml). |
+| RHDP supplies the cluster | Compare the three control-plane nodes and four `m5a.4xlarge` base workers with the request. Count project GPU workers separately. Check the actual release against [environment.yaml](environment.yaml). |
 | Platform provisions access and GPUs | Expect one supplied administrator with cluster-admin privileges. Verify the login name. It may differ from `kubeadmin`. Check the configured [identity providers](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/secure-identity_provider_overview_2). Preserve admin access and let `platform-access` establish missing demo identities, groups and permissions. Confirm GPU capacity before provisioning separate workers. |
 | AI Ops provisions Lightspeed | Expect no installation. [AI Ops](../../../gitops/solutions/ai-ops/README.md) owns it under [ADR 0021](../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md). If the Operator or an `OLSConfig` already exists, find out what installed it and agree a handoff before AI Ops writes anything. |
 
@@ -20,10 +20,10 @@ Run the [preflight](../../commands/preflight.sh) before GitOps bootstrap, after 
 ./deployment/deploy.sh preflight
 ```
 
-It needs `oc`, `jq`, Ruby, `curl`, Git, `openssl`, this checkout’s `.env` and the supplied administrator login. It compares the cluster with [environment.yaml](environment.yaml) and the release in [versions.yaml](../../../versions.yaml):
+It needs `oc`, `jq`, Ruby, `curl`, Git, `openssl`, this checkout’s `.env` and the supplied administrator login. It compares the cluster with [environment.yaml](environment.yaml):
 
 - The configured server and user match, and the user is a cluster administrator.
-- OpenShift is the approved release, all cluster Operators have settled, and the ordered nodes are Ready.
+- OpenShift is the expected release, all cluster Operators have settled, and the ordered nodes are Ready.
 - One default storage class exists, and the Red Hat and certified catalogs are ready.
 - No Argo CD or OpenShift AI is installed that this project did not install. It adopts nothing.
 
@@ -61,7 +61,7 @@ On 2026-12-24 the cluster had just restarted. The first run blocked bootstrap be
 
 | Area | Observation | Consequence |
 | --- | --- | --- |
-| Cluster | OpenShift 5.0.5 on `stable-5.0`. All cluster operators healthy. Node counts and base worker type match the request. Control-plane nodes also accept workloads. | Matches the approved target. |
+| Cluster | OpenShift 5.0.5 on `stable-5.0`. All cluster operators healthy. Node counts and base worker type match the request. Control-plane nodes also accept workloads. | Matches the expected release. |
 | GPUs | No GPU nodes or MachineSets. | Verify regional AWS quota before provisioning workers. |
 | Lightspeed | **Not installed**, although it was selected in the RHDP order. A second check the same day found no Operator, API or install attempt. | AI Ops now owns the installation. Confirm RHDP does not add one to this cluster. |
 | cert-manager | Operator 1.21.1 on `stable-v1` with automatic updates and ready issuers, supplied by RHDP. | Meets the Kueue prerequisite here. Published life cycle data did not list 1.21, so confirm its support dates. |

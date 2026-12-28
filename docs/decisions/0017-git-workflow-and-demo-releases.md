@@ -14,7 +14,7 @@ One maintainer works with multiple agents, some of them at the same time. Develo
 - Agents may make validated local commits within approved scope. Only the owner authorizes merges into `main`, pushes and the creation and publication of release tags. [Architecture approval](0007-architectural-authority.md) remains separate.
 - Agents develop in parallel in native Git worktrees, each with its own short-lived branch. The primary checkout stays on `main` for integration, publication and live deployment. Only one integration or deployment runs at a time.
 - All worktrees share the accepted [governance baseline](../../PROJECT.md#changing-a-decision). Only the owner accepts changes to it, in the primary checkout.
-- Derive immutable annotated tags from both product targets in the validated commit’s [version catalog](0015-product-version-management-and-controlled-upgrades.md). Use `rhocp-<ocp>-rhoai-<ai>-r<N>` with a revision sequence per pair. Require successful live validation of that exact commit.
+- Derive immutable annotated tags from the OpenShift and OpenShift AI releases that the [validated commit declares](0015-product-version-management-and-controlled-upgrades.md). Use `rhocp-<ocp>-rhoai-<ai>-r<N>` with a revision sequence per pair. Require successful live validation of that exact commit.
 - Argo CD tracks `main` for development. For a release, resolve the approved tag to one commit and pin the ApplicationSet of every selected module to it, which pins all of its Applications. Mixed revisions are never a release. Preserve [single ownership](0012-modular-component-and-deployment-contract.md#ownership) and [readiness gates](0012-modular-component-and-deployment-contract.md#dependencies-and-readiness).
 
 ### Temporary pins

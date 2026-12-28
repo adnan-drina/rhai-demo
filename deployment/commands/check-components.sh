@@ -20,7 +20,6 @@ def render(paths)
   paths.uniq.each_slice(8).flat_map { |some| some.map { |path| Thread.new { [path, *Open3.capture3("oc", "kustomize", path)] } }.map(&:value) }
        .map { |path, out, error, status| [path, check(status.success?, "#{path} does not render. #{error.lines.first}") ? YAML.load_stream(out).compact : []] }.to_h
 end
-products = YAML.load_file("versions.yaml").fetch("products")
 
 # ---- Stages. Each one includes the earlier ones and adds or reconfigures a component. No ApplicationSet may delete anything. ----
 stages = Dir["{gitops/platform,gitops/solutions/*,demos/*/gitops}/argocd/overlays/*"].sort
@@ -60,9 +59,8 @@ owners = {}
     next unless r["kind"] == "Subscription" && r["apiVersion"].start_with?("operators.coreos.com/")
 
     spec = r["spec"]
-    approved = products.each_value.any? { |target| target["channel"] == spec["channel"] && spec["startingCSV"].to_s.match?(/\.v?#{Regexp.escape(target["version"].to_s)}\.\d/) }
-    check(spec["installPlanApproval"] == "Manual" && !spec["channel"].nil? && approved,
-          "The Subscription for #{spec["name"]} must use a channel and version that versions.yaml approves together, Manual approval and a pinned build")
+    check(spec["installPlanApproval"] == "Manual" && !spec["channel"].to_s.empty? && spec["startingCSV"].to_s.match?(/\.v?\d+\.\d+\.\d+/),
+          "The Subscription for #{spec["name"]} must name its channel, pin an exact build in startingCSV and use Manual approval")
   end
 end
 Dir["{gitops,demos/*/gitops,deployment/bootstrap}/**/*"].select { |file| File.file?(file) && (file.end_with?(".sh", ".py", ".rb") || File.executable?(file)) }.each do |file|

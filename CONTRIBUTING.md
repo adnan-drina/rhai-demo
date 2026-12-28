@@ -4,7 +4,7 @@ Read [PROJECT.md](PROJECT.md) first. The owner approves architectural changes, i
 
 ## Platform lifecycle
 
-Compare [approved targets](versions.yaml) with the actual deployment pins and observed versions. Follow [ADR 0015](docs/decisions/0015-product-version-management-and-controlled-upgrades.md) before changing releases or channels.
+Git holds the approved versions, in the places that [ADR 0015](docs/decisions/0015-product-version-management-and-controlled-upgrades.md) names. Compare them with the observed versions, and follow the ADR before changing a release or channel.
 
 Use this review for every component, including supporting Operators. Record the evidence in the owning component README and the change review. For a profile, verify the combination as well as each component. The review steps are project policy.
 
@@ -65,7 +65,7 @@ Update a row in the same change as its configuration. Mark it aligned only when 
 
 - Stages are cumulative, and an ApplicationSet never deletes or prunes.
 - Every resource has one owner, and the shared OpenShift AI configuration belongs to one component.
-- Every Subscription pins a build of the approved target with manual approval.
+- Every Subscription names its channel and pins an exact build with manual approval.
 - Nothing in a GitOps directory runs, and no resource uses a hook or hides differences.
 
 People review the rest, including the order of the stages against the [Platform architecture](gitops/platform/ARCHITECTURE.md#dependency-graph).
@@ -109,7 +109,7 @@ Keep temporary branches and implicit `HEAD` out of deployed Applications. A loca
 ### Demo releases
 
 1. Validate the exact published `main` commit on [RHDP](deployment/environments/rhdp-aws/README.md). For the complete Platform, this is a successful deployment into a freshly provisioned environment. Record the commit, profiles, observed builds and successful live results. Resolve pending checks for the release scope before tagging.
-2. Read `products.openshift.version` and `products.openshift-ai.version` from that commit’s [versions.yaml](versions.yaml). Use `rhocp-<ocp>-rhoai-<ai>-r<N>`. Start each pair at `r1`, then increment its highest revision. For example, `rhocp-5.0-rhoai-3.6-r1` and `rhocp-5.0-rhoai-3.6-r2` identify two demo releases on the same pair.
+2. Read the OpenShift release from that commit’s [environment.yaml](deployment/environments/rhdp-aws/environment.yaml) and the OpenShift AI release from its [Subscription](gitops/platform/components/openshift-ai/operator/subscription.yaml). Use `rhocp-<ocp>-rhoai-<ai>-r<N>`. Start each pair at `r1`, then increment its highest revision. For example, `rhocp-5.0-rhoai-3.6-r1` and `rhocp-5.0-rhoai-3.6-r2` identify two demo releases on the same pair.
 3. Check local and remote tags for collisions. Obtain owner approval for the tag name, commit and publication. Create an [annotated tag](https://git-scm.com/docs/git-tag) on that SHA with the validation summary. Push only that tag and verify the remote tag resolves to the same commit. Never replace or delete a release tag.
 
 ## Work and review

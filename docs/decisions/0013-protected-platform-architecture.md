@@ -31,6 +31,6 @@ Any change to that file needs explicit owner approval under [ADR 0007](0007-arch
 
 ## Consequences
 
-The governance check protects the file. If it moves, the structure check requires that the protection moves with it. Routine evidence stays in the [Platform guide](../../gitops/platform/README.md#review-status) and component READMEs, so it can change without a review of the architecture. Verify exact builds and supporting Operators against the [approved targets](../../versions.yaml) under [ADR 0011](0011-red-hat-product-alignment-and-lifecycle-management.md). Repeat the readiness and enforcement tests after a clean installation and after an upgrade.
+The governance check protects every file named `ARCHITECTURE.md`, wherever it is. Routine evidence stays in the [Platform guide](../../gitops/platform/README.md#review-status) and component READMEs, so it can change without a review of the architecture. Verify exact builds and supporting Operators against the pins in Git under [ADR 0015](0015-product-version-management-and-controlled-upgrades.md) and [ADR 0011](0011-red-hat-product-alignment-and-lifecycle-management.md). Repeat the readiness and enforcement tests after a clean installation and after an upgrade.
 
 [Current decisions and approval process](../../PROJECT.md)

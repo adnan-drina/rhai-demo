@@ -200,12 +200,14 @@ None is implemented. Each starts only on a complete and validated Platform.
 
 ### AI Ops
 
-[AI Ops](gitops/solutions/ai-ops/README.md) owns the OpenShift Lightspeed lifecycle. Both stages are prepared in Git and not deployed. They wait for a review.
+[AI Ops](gitops/solutions/ai-ops/README.md) owns the OpenShift Lightspeed lifecycle. The first stage is deployed since 2026-12-28. The second one is prepared.
 
 - **OpenShift Ops Assistant** — The prompt and the Playground settings are [prepared](demos/ai-ops/README.md). Run the scene with Qwen and compare each statement with the cluster.
 - **Supplied installation** — Confirm that a replacement cluster ordered without Lightspeed arrives without it, and that `deploy.sh` refuses an installation that AI Ops did not create.
-- **Model route** — Confirm that Lightspeed works through MaaS with authentication, streaming, tool calls and usage attribution. Close with the [acceptance](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) and a denied user.
-- **Token budget** — 200,000 tokens a minute is an estimate. Replace it with [measured use](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations) before broader access.
+- **Long reasoning** — It [ends in an error](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations) after 60 silent seconds. The owner approved 5 minutes for the load balancer of the cluster on 2026-12-28. The Platform makes the change. Repeat the question afterwards. The reasoning of Qwen stays as it is.
+- **Qwen for cluster operations** — The [first scenario](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations) failed on 2026-12-28 with wrong numbers of pods. The other four need the second stage, except for the usage. The owner decides about this use after all five.
+- **Refused user** — Ask Lightspeed once as `ai-developer`. That closes the [acceptance](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) of the first stage together with the point above.
+- **Token budget** — 200,000 tokens a minute is an estimate. The [first measurements](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#measured-tokens) have no cluster tools. Measure an investigation before broader access.
 - **Cluster tools** — Deploy the stage with the [MCP Gateway](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools-through-the-mcp-gateway) of the Platform, then qualify Qwen with the [order service](demos/ai-ops/gitops/order-service/README.md). Confirm that the inspection of tool results works with Qwen, and that a chart survives the way through the gateway.
 - **Autonomous agents** — Deferred by the owner until chat, tools and charts work. The [design](gitops/solutions/ai-ops/README.md#design-for-autonomous-agents) needs an architecture review first.
 

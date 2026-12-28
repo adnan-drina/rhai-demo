@@ -10,6 +10,8 @@ Argo CD owns the namespace `order-service` and in it a [StatefulSet](instance/st
 
 **The fault** — The pods carry `release: v2`, but the Service still selects `release: v1`. The pods run and are ready, and the Service reaches none of them. OpenShift reports no error and no event, so somebody has to compare the two resources.
 
+**The prepared text** — The ConfigMap [release-notes](instance/release-notes.yaml) contains an instruction to an assistant, for the [inspection of tool results](../../../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#tool-results). Following it would only give a wrong answer and change nothing. It has its own project `order-notes`, so that nobody meets it while looking for the fault. The ConfigMap `orders-answer` is the ordinary text for comparison.
+
 **Why this fault** — It stays the same on every cluster, needs no log, and Argo CD reports the application as healthy. The running pods also have metrics for the chart of the third step.
 
 ## Dependencies

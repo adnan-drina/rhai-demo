@@ -15,7 +15,7 @@ The owner accepted both profiles on the [fresh environment](demos/models-as-a-se
    - AIME 2025 is [inconclusive](gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28). Repeat it when EvalHub allows longer answers.
    - Try [documents](demos/enterprise-ai-platform/README.md#ground-the-answer-in-a-document) and images in a Playground.
    - Look at the [GPU showback](gitops/platform/cluster-configs/gpu-quotas/README.md#gpu-showback) and at the MCP servers in Gen AI Studio, for MCP-3.
-3. **Start the [coordinated improvement](#scope-and-order), Task 007**, when the owner starts it.
+3. **Decide about the [proposal for Task 007](#task-007-unattended-deployment-and-fewer-stages)**, an unattended deployment with fewer stages.
 
 Apart from this order, [OBS-1](#known-limitations) needs an answer of Red Hat Support before its exception ends on 2027-01-24.
 
@@ -36,7 +36,7 @@ Only the [owner](PROJECT.md#who-decides) decides these.
 | Other product capabilities under **Review** | None is approved for implementation. The [architecture](gitops/platform/ARCHITECTURE.md#product-capabilities) lists them. | When a use case needs one |
 | Read access for the metrics of the pipelines controller | They [do not arrive](gitops/platform/components/openshift-ai/README.md#core) without a further permission | When somebody needs them |
 | Another name for the AI Ops demo | The demo and the solution would create an ApplicationSet of the same name | Before its first component |
-| **DEPLOY-1** · One start without approvals on the way | The owner wants a deployment that runs through by itself. Today it needs [approvals on the way](#one-start-without-approvals). The owner set the [scope and order](#scope-and-order) on 2026-12-28 and decides about the proposal after both profiles are accepted. It changes [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md) and the [readiness gates](gitops/platform/ARCHITECTURE.md#readiness-gates). | Before the next redeployment |
+| **DEPLOY-1** · One start without approvals on the way | The owner wants a deployment that runs through by itself. Today it needs [approvals on the way](#one-start-without-approvals). The [proposal](#task-007-unattended-deployment-and-fewer-stages) of 2026-12-28 waits for the owner. It changes [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md) and the [readiness gates](gitops/platform/ARCHITECTURE.md#readiness-gates). | Before the next redeployment |
 | Shared enforcement of governance | The local hook cannot authenticate a reviewer, and `main` has no branch protection. Close when an unapproved governance change cannot merge. | Before others contribute |
 
 ### Investigated capabilities
@@ -101,88 +101,98 @@ Open from the switch on 2026-12-28:
 - The AWS quota for the GPU machine and the end date of the environment are known.
 - The GPU of the previous environment is paused, so that only one is billed. This needs approval.
 
-### Improvements before the next redeployment
+### Task 007: Unattended deployment and fewer stages
 
-Found while stages 01–10 were deployed on a fresh cluster on 2026-12-28. Nothing here is implemented. Add what stages 11–13 show, then agree the order in the joint review. The [stage consolidation](#stage-consolidation-after-the-fresh-deployment) is reviewed together with this list.
-
-#### Scope and order
-
-The owner set this scope on 2026-12-28. **It starts only after both profiles are accepted on the fresh environment**, which happened on the same day. The owner moved the [worktrees](#several-agents-at-once) of part 5 ahead. For the rest, the current rules apply until the owner approves the proposal.
+**Proposal of 2026-12-28, waiting for the owner.** It replaces the earlier lists of findings, candidates and options. Nothing of it is implemented. Until the owner approves it, the current rules apply.
 
 > Approve the intent and boundaries once. Delegate execution. Intervene only when a decision falls outside those boundaries or an unexpected material risk arises.
 
-One coordinated improvement, Task 007, covers five parts:
+**Goal** — Somebody orders an environment, fills in `.env`, runs the bootstrap, starts one command and returns to a working, tested Platform.
 
-1. **Unattended deployment** — [DEPLOY-1](#one-start-without-approvals) with the findings below. One authorization at the start covers the revision, environment, builds, dependencies, takeovers, storage and GPU cost. Subscriptions stay on manual approval, and ODF-1 stays.
-2. **Fewer stages** — The [four milestones and the candidates](#stage-consolidation-after-the-fresh-deployment). Publication of a model stays a separate operation.
-3. **Acceptance by kind of release** — A new or materially changed release needs the relevant tests, the walkthroughs, human acceptance, and approval of its models and audiences. A release that was already qualified deploys both profiles without approvals in between. The Foundation tests run before Qwen moves to MaaS, and the MaaS tests after the publication. It stops only at failures, unexpected differences or decisions outside the scope. Tests with service accounts never count as evidence for real users. The direct requests to Qwen as `ai-admin` and `ai-developer` belong to a delivery of the Foundation alone. A run that continues to MaaS does not need them.
-4. **Simpler governance** — No approval is requested twice, approved tasks cover the Git operations they name, and run evidence stays out of protected documents. Review [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md), [ADR 0017](docs/decisions/0017-git-workflow-and-demo-releases.md), the [Platform architecture](gitops/platform/ARCHITECTURE.md), [AGENTS.md](AGENTS.md) and the [deployment guide](deployment/README.md). The owner still decides about architecture, products, upgrades, model promotion and material exceptions.
-5. **Several agents at once** — [Ownership and autonomy](#several-agents-at-once). The worktrees came first, as Task 007.1.
-
-**Limits** — Use `deploy.sh`, and prefer removing code. No simulations, regression or deployment frameworks, approval tracking, state database, custom controllers, permanent recovery automation or further governance tools.
-
-**First result** — One proposal for the owner’s approval: what to remove, which stages and manual steps go, the command and its use, the smallest governance changes, and what remains. It may challenge every assumption. Protected documents change only afterwards. Validate the result on the next fresh environment.
-
-**Commands** — The bootstrap stays a command of its own, and each profile can be deployed separately. One command for both profiles is desirable. `apply models-as-a-service` already walks through all stages before it, so check first whether anything has to be added. An interrupted run needs no new mechanism.
-
-**Done when** — Somebody orders an environment, fills in `.env`, runs the bootstrap, starts the deployment of the profiles and returns to a working, validated Platform.
+**Already done** — [Worktrees](CONTRIBUTING.md#work-in-parallel) for several agents, the retirement of the version catalog, and simpler checks, rendering and command guard. The solution agents reduced their own scripts.
 
 #### One start without approvals
 
-**Goal** — One command deploys both Platform profiles and runs their tests. Nobody approves anything on the way.
+The owner approves a published revision, preferably a [release tag](CONTRIBUTING.md#demo-releases). That revision names every Operator build, takeover, model and audience. Whoever starts it needs no further approval.
 
-**Proposal for DEPLOY-1** — The owner approves a revision once, before the start, preferably as a [release tag](CONTRIBUTING.md#git-workflow). That revision names every build, takeover and model, so starting it approves exactly those. The deployment still stops when it finds something that the revision does not name.
+```bash
+./deployment/deploy.sh apply models-as-a-service --gpu <zone>
+```
 
-| Today | Proposed | Still stops when |
-| --- | --- | --- |
-| 11 Operator builds are approved by name, although Git pins each one | `bootstrap` and `apply` approve the pinned build themselves. The Subscriptions stay on manual approval, so no later upgrade installs itself. | An InstallPlan contains a build that Git does not name |
-| Two takeovers with `--take-over` | The two resources that the [architecture](gitops/platform/ARCHITECTURE.md#shared-resource-ownership) already names are taken over without the option | Something else owns the resource, or it is a third one |
-| Restart of the OpenTelemetry Operator | First try to avoid it: give the Operator its cert-manager permission from Git before it starts. Unproven, and a permission that needs approval. Otherwise one restart by the deployment. | The collector is still refused afterwards |
-| Restart of Gen AI Studio | One restart by the deployment in stage 07, if the service started before MLflow or the collector existed. It started at 12:31, the collector at 12:34 and MLflow at 12:55. | The restart fails |
-| Temporary route for gateway authentication | The deployment creates it in stage 07 and removes it once the model has its own. The check stays before the first model. | Authentication is not enforced |
-| `gpu resume` with zone and cost | One option on the start command accepts the cost and names the zone | AWS has no capacity |
-| Comparison with the approved Qwen before stage 11, by hand | A read-only check compares the running images and the hardware with the approved ones in Git | Anything differs |
-| A person accepts the Foundation before MaaS starts | The five mandatory tests decide whether MaaS starts. People accept both profiles at the end. The direct requests of real users to the private gateway apply only when the Foundation is delivered alone. | A mandatory test fails or does not run |
+The command exists and already walks through all stages of both profiles. New is only `--gpu`, which accepts the cost of one GPU worker in that zone. Without it, the command stops after the Foundation is deployed, with the model paused. `apply openshift-ai-foundation` still deploys that profile alone. The bootstrap stays a command of its own.
 
-**What stays with people** — Publishing a revision or a new version, promoting a new model or audience, and the final acceptance. These happen before or after a deployment, not during it.
-
-**Not recommended** — Automatic approval in the Subscriptions. It would also install later builds that nobody reviewed, so two deployments of one revision could differ. OLM v1 pins a version without an InstallPlan, but its [documented limits](https://docs.redhat.com/en/documentation/openshift_container_platform/4.19/html/extensions/cluster-extensions) for 4.19 exclude Operators with webhooks or dependencies. Check the documentation for 5.0 at the next upgrade.
-
-#### Several agents at once
-
-**Worktrees are in place** since Task 007.1, which the owner approved on 2026-12-28. [CONTRIBUTING.md](CONTRIBUTING.md#work-in-parallel) holds the procedure and [ADR 0017](docs/decisions/0017-git-workflow-and-demo-releases.md) the decision. The rest of this section is a proposal for Task 007.
-
-> Agents own their outcomes. Architecture defines their boundaries. Within those boundaries, they are expected to exercise independent engineering judgment.
-
-| Agent | Owns |
+| Today a person | Proposed |
 | --- | --- |
-| Architect | Architecture, governance, alignment and independent reviews |
-| Platform | `gitops/platform/`, shared infrastructure, the shared part of `deployment/` and both Platform walkthroughs |
-| AI Development | `gitops/solutions/ai-appdev/`, `deployment/lib/ai-appdev/` and `demos/enterprise-development/` |
-| AI Ops | `gitops/solutions/ai-ops/`, `deployment/lib/ai-ops/` and `demos/ai-ops/` |
+| Approves 11 Operator builds by name | The deployment approves a build if Git pins exactly this one. Subscriptions stay on manual approval, so no later upgrade installs itself. The exception for OpenShift Data Foundation stays. |
+| Allows two takeovers with `--take-over` | The two that the [architecture](gitops/platform/ARCHITECTURE.md#shared-resource-ownership) names need no option. A third one still stops. |
+| Starts the GPU before the model | `--gpu` starts it at stage 04, while the platform services deploy. The machine took 7.5 minutes on 2026-12-28. |
+| Creates and deletes a temporary route, to prove that the gateway enforces authentication | The step of the inference gateway does both. The check stays before the first model. |
+| Restarts the OpenTelemetry Operator and Gen AI Studio | One restart of each during the installation, and only if the symptom is there. Both were needed on both clusters. Validation never restarts anything. |
+| Reruns the command after the storage and after the first start of the model | These two may take 30 minutes instead of 10. They took 13 and 19. A failure still stops at once. |
+| Compares pinned builds with the catalogs | The preflight does it, before the first write |
+| Compares the running Qwen with the approved one before MaaS | Nothing. The approved revision fixes the model by digest, the serving images through the pinned build of OpenShift AI, and the machine type. A changed revision needs the [model lifecycle](gitops/platform/models/README.md#model-lifecycle) before it is approved. |
+| Accepts the Foundation before MaaS starts | The five mandatory tests decide. A failed or missing test stops the command. |
 
-Agentic AI and Enterprise Data have no agent yet. Recommendation: they stay with the architect until one is named.
+**It still stops at** — a build, takeover or owner that Git does not name, a failed check or test, missing GPU capacity at AWS, and an unknown stage of the cluster.
 
-**Shared files** — The Platform agent makes the entries that a solution needs in the [AppProject](deployment/bootstrap/README.md) and in the shared part of `deployment/`, including functional tests. In this file, each agent edits its own section. Protected files change only through the owner’s review.
+**What stays with people** — `.env`, the start, the walkthrough and acceptance of both profiles at the end, and every new version, model or audience before a revision is approved. An environment that repeats an accepted release needs no new model qualification. Tests with service accounts never count as evidence for real users.
 
-**Still to decide** — Whether an approved task also covers the Git operations that it names, and whether `main` is fast-forwarded instead of squashed. After a squash, Git refuses the safe deletion of a branch, which is one reason why 24 old local branches are left. Both change [ADR 0017](docs/decisions/0017-git-workflow-and-demo-releases.md).
+#### Eleven stages instead of fifteen
 
-**Remaining limit** — Nothing enforces the order of integration and deployment. The agents have to tell each other.
+A stage is needed only where something must exist before the next part can start, or where one component needs a second configuration. Every arrow of today’s [dependency graph](gitops/platform/ARCHITECTURE.md#dependency-graph) still holds.
 
-#### Fewer stops and shorter waits
+| New stage | Joins | Milestone |
+| --- | --- | --- |
+| 01 · Operators and infrastructure | 01 and 04. None of it needs more than the bootstrap, so the slow storage starts first. | OpenShift AI Platform |
+| 02 · OpenShift AI | 02, 05 and the project tools of 03 | |
+| 03 · Projects and data services | Access of 03 with the sandbox buckets of 06, observability, MLflow | |
+| 04 · Platform services | GPU quotas and model registry of 06, EvalHub and Gen AI Studio of 07 | |
+| 05 · Private inference | The inference services of 07, with the proof of authentication | Private model |
+| 06 · `openshift-ai-foundation` | 08, the first private model | |
+| 07 · MaaS infrastructure | 09 and 12, so Loki and its bucket are ready early | Models-as-a-Service |
+| 08 · MaaS enablement | 10 | |
+| 09 · MaaS services | 13 and 14: usage, the Portal and the MCP servers | |
+| 10 · `models-as-a-service` | 11, the publication of Qwen. It comes last, so the first published request is already counted, and a new candidate stops before it. | |
+| 11 · External models | 15, optional | External models |
 
-- **Wait long enough** — `apply` waits 10 minutes for each component. Storage needed 13 because its Operator first waits 10 for AWS keys, and the first start of Qwen needed 19. Both runs stopped although nothing was wrong. Wait up to 30 minutes for these two. A real failure still stops at once.
-- **Start the GPU earlier** — The machine took 7.5 minutes, and only then could the image of the model be pulled. It can start once stage 04 has created its MachineSets, while stages 05–07 run. This costs the GPU time of those stages.
-- **Fewer repeated checks** — Every rerun checks the finished stages again, which took about 3 minutes. Without the stops there is no rerun, so change nothing else first.
-- **Deploy a fixed revision** — `main` moved twice during the deployment. Both commits changed only guides and media, but the checks waited until Argo CD had followed. Deploy from the approved tag, or publish nothing until the run ends.
+- **Existing clusters need no change** — Stages 10 and 11 select the same components and paths as 14 and 15 do today. A cluster that stands there is recognized under the new name. One that stands between them must finish first.
+- **Unproven** — Three things have to show themselves on the next fresh environment: Core that starts directly with the project tools, Access that starts with its buckets, and usage logs that are turned on before the first model is published.
+- **The way back** is the present stages in Git.
 
-#### Corrections
+#### Smaller changes to the rules
 
-- **`validate bootstrap` right after the installation** — It reported that the GitOps Subscription differs from Git, and passed about 2 minutes later without a change, once OLM had stopped updating the status. Compare only what Git sets, or wait until it settles.
-- **Guide, storage** — [Where a person steps in](deployment/README.md#where-a-person-steps-in) does not mention the stop at the storage in stage 04. Remove the need for it with the longer wait, or add it.
-- **Guide, check 8 after stage 10** — The [command](gitops/platform/components/openshift-ai/README.md#after-stage-10) uses a loop variable named `path`. In zsh, the default shell of macOS, that empties the search path and `curl` is not found. Rename the variable.
-- **Order of acceptance** — Stages 09 and 10 were deployed before the Foundation was accepted. Nothing in the command prevents that. DEPLOY-1 decides whether it should.
-- **Unexplained** — The API was unreadable for a moment during the first bootstrap. The run stopped safely and the next one passed. Change nothing unless it happens again.
+| Document | Change |
+| --- | --- |
+| [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md) | Starting an approved revision approves its pinned builds, its two takeovers and, with `--gpu`, one GPU worker. Between the Platform profiles the mandatory tests decide instead of a person. |
+| [ADR 0017](docs/decisions/0017-git-workflow-and-demo-releases.md), [AGENTS.md](AGENTS.md) | An approved task covers the Git operations that it names. If it names the merge and the push, nobody asks again. A branch with clean commits may be fast-forwarded, so Git can delete it safely afterwards. |
+| [Platform architecture](gitops/platform/ARCHITECTURE.md) | The new stages, gates 4–6, and the end of the manual steps that the deployment takes over |
+| [Deployment guide](deployment/README.md), component guides | Stage numbers, and about a dozen manual steps less |
+
+The owner still decides about architecture, products, upgrades, models, audiences, cost and exceptions, and still accepts every change to protected files. Agentic AI and Enterprise Data stay with the architect until an agent is named.
+
+**Ownership** — Each agent owns its solution, its demo and its folder in `deployment/lib/`. The Platform agent owns the rest of `deployment/`, and makes the entries there and in the [AppProject](deployment/bootstrap/README.md) that a solution needs. In this file, each agent edits its own section. One integration or deployment runs at a time, and the agents tell each other.
+
+#### What goes and what stays
+
+- **Goes** — `--approve-install-plan`, `--take-over`, the code that waits for a person, four stages, and the manual comparisons of builds, images and hardware.
+- **Stays** — The check of each component during the deployment, because an interrupted run continues there. One validation with the tests at the end of each profile. The guard, single ownership, `--only`, `--revision`, and validation on demand.
+- **Not proposed** — Automatic approval in the Subscriptions, because it also installs builds that nobody reviewed. No new framework, state store, controller or approval tracking.
+
+**Order of work** — One change for the unattended start, one for the stages, each with its documents. Then a deployment on the next fresh environment, which nobody touches between the start and the acceptance.
+
+#### Decisions for the owner
+
+1. **Approval by revision** — Starting an approved revision covers its builds, takeovers and, with `--gpu`, the cost of one GPU worker.
+2. **Automatic steps** — The deployment may do the two restarts and the temporary route itself. This is an exception from the rule against automated recovery, limited to the installation.
+3. **Tests between the profiles** — They replace the acceptance of the Foundation by a person in the middle of a run.
+4. **Stages** — Eleven instead of fifteen, as above.
+5. **Git** — An approved task covers the merge and the push that it names, and a fast-forward is allowed.
+
+#### Small corrections in the same work
+
+- **`validate bootstrap` right after the installation** — It reported a difference that was gone two minutes later, when OLM had stopped updating the status. Compare only what Git sets.
+- **Check 8 after stage 10** — The [command](gitops/platform/components/openshift-ai/README.md#after-stage-10) uses a variable named `path`, which breaks zsh. Rename it.
+- **`main` during a deployment** — Publish nothing until the run ends, or deploy a tag. Two commits with guides only made the checks wait on 2026-12-28.
 
 ### Platform ordering
 
@@ -286,25 +296,6 @@ GPU-1, GPU-2, OGX-1 and QWEN-1 are documented with their [components](gitops/pla
 - **One PostgreSQL base** — MLflow, the model registry and EvalHub each have a `database.yaml` of 86 lines that differs only in names, with a similar Service and network policy. A shared Kustomize base would hold them once, and each component would keep its own instance. The database of MaaS adds TLS. Do this after the fresh deployment, and only if the rendered resources stay identical. Needs owner approval as a refactoring.
 - **Database credentials** — The External Secrets Operator could replace their creation. It would be another component.
 - **Hybrid infrastructure and provider choice** — Replay the same synthetic task across approved locations or providers through MaaS, and compare data destinations, policy enforcement, quality, latency and cost. Review [ADR 0003](docs/decisions/0003-governed-model-access.md) and get [approval](PROJECT.md#who-decides) before adding a target or data path. Until then, describe portability as a design goal.
-
-### Stage consolidation after the fresh deployment
-
-Keep the [current stages](gitops/platform/ARCHITECTURE.md#deployment-stages) for the fresh deployment. After both profiles are accepted, use the actual waits, approvals and failures to decide which stages can safely run together. These four milestones group the existing work for presenters.
-
-| Milestone | Current stages | Walkthrough |
-| --- | --- | --- |
-| OpenShift AI Platform | 01–06 | [Foundation steps 1–3](demos/enterprise-ai-platform/README.md#step-1--find-the-teams-projects). The early visit at 04 is optional. Storage connections arrive at 06. |
-| Private model inference | 07–08 | [Foundation steps 4–7](demos/enterprise-ai-platform/README.md#step-4--follow-one-model-through-ai-hub). Accept private inference before switching gateways. |
-| Models-as-a-Service | 09–14 | [MaaS steps 1–9 and 11](demos/models-as-a-service/README.md#step-1--follow-qwen-from-private-inference-to-maas). Show the approved service, Portal, personal usage and governed tools. |
-| External models | 15 | [MaaS step 10](demos/models-as-a-service/README.md#step-10--compare-private-and-external-models). Optional, outside profile acceptance. |
-
-- **09 and 12** — First candidate for consolidation. Prepare Loki and its bucket alongside the gateway and database. Keep Operator approvals and confirm the storage credentials are ready before enabling usage logs.
-- **03 and 04** — Check whether project access and infrastructure can reconcile independently, and whether waiting for storage would delay the first dashboard visit.
-- **10 and 13** — Investigate enabling MaaS, usage and the Portal together. Keep separate if telemetry needs resources created during activation. Aim to account for the first published request.
-- **13 and 14** — Stage 14 only adds the MCP servers. It is separate because the accepted cluster stands at 13, and a stage in use [never changes](deployment/README.md#another-stage). Join them for the next fresh environment.
-- **11** — Keep publication separate. Verify enforcement before access changes and retain the [approved candidate comparison](deployment/README.md#who-gets-access-at-stage-11).
-
-Keep the two [profile acceptance decisions](gitops/platform/ARCHITECTURE.md#acceptance), prerequisite checks and mandatory tests. No new gates. Before changing overlays, get owner approval and agree how [existing clusters will recognize their stage](deployment/README.md#another-stage).
 
 ### Inference optimization
 

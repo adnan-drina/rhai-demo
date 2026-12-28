@@ -198,17 +198,17 @@ None is implemented. Each starts only on a complete and validated Platform.
 
 ### AI Development
 
-[AI Development Platform](gitops/solutions/ai-appdev/README.md) has its four stages in Git, with Dev Spaces, GitLab, Kilo Code, OpenShift Pipelines, SonarQube and Developer Hub. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md) is the sample project. Nothing is deployed.
+[AI Development Platform](gitops/solutions/ai-appdev/README.md) has its four stages in Git, with Dev Spaces, GitLab, Kilo Code, OpenShift Pipelines, SonarQube and Developer Hub. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md) is the sample project. Stage `10-workspaces` is live since 2026-12-28 and passes validation. The other stages are not deployed.
+
+**Next** — Deploy `20-coding`, which the owner approved together with the first stage. It needs the running GPU, a sign-in as `ai-developer` and a key of that user for **Coding assistants**. Kilo Code comes with the devfile of a project, and Coolstore is not deployed yet, so the check needs a small temporary project in GitLab. Stop after this stage for the joint review.
 
 **APP-8 is decided.** On 2026-12-28 the owner approved that Argo CD deploys Coolstore from `coolstore/coolstore-gitops` in GitLab, limited by an AppProject. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md#what-argo-cd-may-do-here) describes the limits. The owner also approved that the deployment step applies this one Application, as an exception to ADR 0012.
 
 The Platform’s part is live since 2026-12-28: the [AppProject `coolstore`](deployment/bootstrap/README.md#the-project-of-coolstore) and the account `developer-hub` in Argo CD, which can only read its Applications.
 
-Its first deployment has to show:
+Still to show:
 
-- **Address of GitLab** — Argo CD leaves the address alone that the deployment writes into the `GitLab` resource.
-- **Database** — The image creates the extension `amcheck` in the database of GitLab, and the migrations succeed.
-- **Operators** — The DevWorkspace Operator comes in the same InstallPlan as Dev Spaces.
+- **Sign-in** — `ai-developer` signs in to GitLab and Dev Spaces, starts a workspace and pushes a branch.
 - **Private model only** — Kilo Code offers no other model, and its counted tokens match the answers. It must not send `continuous_usage_stats`.
 - **Model address** — Kilo Code trusts the certificate of the MaaS gateway inside the cluster.
 - **Pipelines** — GitLab reaches the public address of Pipelines as Code, and the tasks can share one volume.
@@ -239,7 +239,7 @@ Deferred by the owner on 2026-12-28:
 What the Platform provides for this solution, approved on 2026-12-28.
 
 - **Coding assistants** — The [subscription](gitops/platform/models/model-publication/README.md#coding-assistants) is Active since 2026-12-28. No assistant has used it yet.
-- **Keycloak client for GitLab** — The shared function `keycloak_client` in [identity.sh](deployment/lib/platform/identity.sh) is written, and the step of GitLab calls it. Its reading part ran against the cluster on 2026-12-28 and found no such client. Verify the creation together with GitLab.
+- **Keycloak client for GitLab** — The shared function `keycloak_client` in [identity.sh](deployment/lib/platform/identity.sh) is written, and the step of GitLab calls it. It created the client on 2026-12-28, and GitLab opens the sign-in page of Keycloak with it. A complete sign-in is not verified.
 
 ### Demonstration evidence
 

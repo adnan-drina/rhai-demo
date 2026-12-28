@@ -2,7 +2,7 @@
 
 Gives every developer a ready workspace in the browser, with an editor, a terminal and the tools of the project. Nothing has to be installed on a laptop.
 
-> **Status, 2026-12-28** — Written and not deployed yet. No statement here is verified on a cluster.
+> **Status, 2026-12-28** — Deployed on the reference cluster. The Operator and Dev Spaces 3.32.1 run on OpenShift 5.0.6, and validation passes. Nobody has started a workspace yet, and the login at GitLab comes with the next stage.
 
 ## Architecture
 
@@ -54,7 +54,7 @@ An interrupted deployment continues with the same command. Work that was not pus
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
-| Installation | [Deploy with GitOps](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/install-proc_deploying_devspaces_using_gitops) | Subscription in `openshift-operators` and one `CheCluster` named `devspaces` | The pinned builds run, and both come in one InstallPlan. | Pending |
+| Installation | [Deploy with GitOps](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/install-proc_deploying_devspaces_using_gitops) | Subscription in `openshift-operators` and one `CheCluster` named `devspaces` | The pinned builds run, and both come in one InstallPlan. | Verified 2026-12-28 |
 | Storage | [Workspace storage](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/configure-proc_configuring_storage_sizes) | `per-workspace` with 20Gi and a persistent home, in [checluster.yaml](instance/checluster.yaml) | A setting in the home directory survives a restart. | Pending |
 | Extensions | [Disable the managed Open VSX registry](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_disabling_the_managed_open_vsx_registry) | `openVSXURL` names the public registry | An extension installs in a workspace. | Pending |
 | Login at GitLab | [GitLab application](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/integrate-proc_setting_up_the_gitlab_authorized_application) and [its Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/integrate-proc_applying_the_gitlab_authorized_application_secret) | Confidential, with the scopes `api`, `write_repository` and `openid` | `ai-developer` starts a workspace from GitLab and pushes a branch. | Pending |

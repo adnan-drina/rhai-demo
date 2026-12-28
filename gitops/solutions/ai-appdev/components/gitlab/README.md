@@ -2,7 +2,7 @@
 
 Keeps the source code of the AI Development Platform and shows every change as a merge request, which a person reviews.
 
-> **Status, 2026-12-28** — Written and not deployed yet. No statement here is verified on a cluster.
+> **Status, 2026-12-28** — Deployed on the reference cluster with OpenShift 5.0.6. GitLab 19.7.0 runs and validation passes. The button **OpenShift login** leads to the sign-in page of Keycloak, but nobody has signed in yet.
 
 ## Architecture
 
@@ -31,6 +31,8 @@ A [deployment step](../../../../../deployment/lib/ai-appdev/gitlab.sh) adds what
 
 [Deploy the stage](../../README.md#deploy) `10-workspaces`. It asks for the approval of `gitlab-operator-kubernetes.v3.7.0`. The first start prepares the database and can take longer than the deployment waits. In that case run the same command again.
 
+On the reference cluster, GitLab was available about six minutes after its database could start the migration.
+
 ## Verify
 
 ```bash
@@ -49,6 +51,12 @@ oc get route gitlab -n gitlab-system
 - **Setup of projects** — The steps of this solution use a temporary token of `root`, named `rhai-demo`. They revoke it at the end, after a failure and after Ctrl+C. If GitLab does not answer or the computer stops, the token ends within a day.
 - **Git access** — Over HTTPS only. A Route carries no SSH.
 - **Replace a credential** — Needed if the bucket or the address is new. Delete its Secret and deploy the stage again. For the sign-in, also delete the client `gitlab` in Keycloak.
+- **The first migration failed** — The Operator does not repeat a failed Job, so GitLab stays at **Preparing**. Find the cause in the log of the Job’s pod and correct it. Then delete only the failed Job, and the Operator creates it again:
+
+  ```bash
+  oc get jobs -n gitlab-system -l app=migrations
+  ```
+
 - **Upgrade** — Follow [ADR 0015](../../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). Upgrade one minor release at a time, the Operator first and then `spec.chart.version`. Check the versions of PostgreSQL and Valkey that the new release needs.
 - **Backup** — None is configured. Take volume snapshots of the database and the repositories before an upgrade.
 
@@ -66,13 +74,14 @@ Argo CD never prunes GitLab, its database, its cache or its bucket. Deleting the
 
 | Setting | Official section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
-| Platform | [Supported versions](https://docs.gitlab.com/operator/installation/) | Operator 3.7.0 is the first that supports OpenShift 5.0 | The pinned build runs. | Pending |
+| Platform | [Supported versions](https://docs.gitlab.com/operator/installation/) | Operator 3.7.0 is the first that supports OpenShift 5.0 | The pinned build runs. | Verified 2026-12-28 on 5.0.6 |
 | Installation | [Operator installation](https://docs.gitlab.com/operator/installation/) | Through OLM, with cert-manager for the webhook | See GITLAB-1. | Deviation GITLAB-1 |
-| Address | [OpenShift Routes](https://docs.gitlab.com/operator/openshift_ingress/) | GitLab documents Routes that OpenShift derives from an Ingress. Our [Route](instance/route.yaml) points to the same Service and needs no domain in Git. | GitLab opens at the address, and Argo CD leaves the address in the `GitLab` resource alone. | Pending |
-| Database | [Requirements](https://docs.gitlab.com/install/requirements/) | PostgreSQL 17 or 18 with `amcheck`, `btree_gist` and `pg_trgm`. The [Red Hat image](instance/database.yaml) creates them. | GitLab’s migrations succeed. | Pending |
+| Address | [OpenShift Routes](https://docs.gitlab.com/operator/openshift_ingress/) | GitLab documents Routes that OpenShift derives from an Ingress. Our [Route](instance/route.yaml) points to the same Service and needs no domain in Git. | GitLab opens at the address, and Argo CD leaves the address in the `GitLab` resource alone. | Verified 2026-12-28. The Application stays Synced. |
+| Database | [Requirements](https://docs.gitlab.com/install/requirements/) | PostgreSQL 17 or 18 with `amcheck`, `btree_gist` and `pg_trgm`. The [Red Hat image](instance/database.yaml) creates them. The first migration needs [more locks](instance/database-options.yaml) than the image allows. | GitLab’s migrations succeed. | Verified 2026-12-28, after the first try ended with `out of shared memory` |
+| Database size | [Required settings](https://docs.gitlab.com/administration/postgresql/tune/) | GitLab asks for 400 connections and 2 GB of shared buffers. The image sets 100 and 512 MB, which we keep for one replica and a few users. | GitLab does not run out of connections during the walkthrough. | Pending |
 | Cache | [Requirements](https://docs.gitlab.com/install/requirements/) | Valkey 7.2 or later. We run Red Hat’s image of Valkey 8. | Sign-in and background jobs work. | Pending |
 | Object storage | [Consolidated form](https://docs.gitlab.com/administration/object_storage/) | One connection for all types, which GitLab recommends. Only uploads are on. | An uploaded image appears again after a restart. | Pending |
-| Sign-in | [OpenID Connect](https://docs.gitlab.com/administration/auth/oidc/) | Discovery, `sub` as identifier and PKCE. A [prepared account](https://docs.gitlab.com/integration/omniauth/) is linked by its address, which only Keycloak’s administrators set. | `ai-developer` signs in and gets an account. | Pending |
+| Sign-in | [OpenID Connect](https://docs.gitlab.com/administration/auth/oidc/) | Discovery, `sub` as identifier and PKCE. A [prepared account](https://docs.gitlab.com/integration/omniauth/) is linked by its address, which only Keycloak’s administrators set. | `ai-developer` signs in and gets an account. | Pending. The Keycloak client exists and its sign-in page opens. |
 
 **Deviation GITLAB-1, approved by the owner on 2026-12-28** — GitLab calls the [installation through OLM](https://docs.gitlab.com/operator/installation/) experimental and does not support problems of instances installed this way.
 

@@ -312,7 +312,9 @@ Stages 11–13 were deployed from Git on 2026-12-28 at `ec16f9c`, after the owne
 | Usage records | Loki holds account, subscription, model and result. An account got only its own records. |
 | MaaS Portal | Available. Without a login it leads to the login page. |
 
-**Two defects of the product** — The cleanup of old API keys fails, and `maas-api` delivers no metrics of its own. Neither affects access, limits or accounting. See the [limitations](../../gitops/platform/components/models-as-a-service/README.md#limitations).
+**Usage pages do not work yet** — **Usage** shows an error in every panel, because the [secret of its data source is missing](../../gitops/platform/components/openshift-ai/README.md#usage-pages-without-a-secret). The same is expected of **My Usage** and the Portal. The records themselves are complete.
+
+**Two further defects of the product** — The cleanup of old API keys fails, and `maas-api` delivers no metrics of its own. Neither affects access, limits or accounting. See the [limitations](../../gitops/platform/components/models-as-a-service/README.md#limitations).
 
 **Left for the walkthrough** — Everything that needs a signed-in person: Qwen and the Playground as `ai-developer`, a personal key with its limit and its revocation, **My Usage** next to **Usage**, and the Portal as both users.
 

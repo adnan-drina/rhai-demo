@@ -2,7 +2,7 @@
 
 Lets administrators ask questions in the OpenShift web console. The approved private model answers through Models-as-a-Service (MaaS), so nothing they type has to leave the cluster.
 
-> **Status, 2026-12-28** — The first stage is deployed at `eb572d7`, and Lightspeed answers with Qwen through MaaS. Its [acceptance](#verify) has two open points: long reasoning ends in an error, and the refused user is not tried yet. The [second stage](#cluster-tools-through-the-mcp-gateway) is prepared and **not deployed**.
+> **Status, 2026-12-28** — The first stage is deployed at `eb572d7`, and Lightspeed answers with Qwen through MaaS. Its [acceptance](#verify) has two open points: long reasoning can end without an answer, and the refused user is not tried yet. The [second stage](#cluster-tools-through-the-mcp-gateway) is prepared and **not deployed**.
 
 ## Architecture
 
@@ -58,7 +58,7 @@ Before Qwen reads the result of a tool, Lightspeed asks Qwen in a [separate requ
 
 - **It fails closed.** Lightspeed stops when the inspection finds an instruction. It also stops when the inspection itself fails three times, for example because the request is refused, runs out of budget or returns something else than the expected JSON.
 - **The message does not tell which.** Red Hat documents one message for both cases. The audit record in the log of the service does, in `inspection.outcome`: `malicious` is an intended rejection, `classifier_error` a failure of the inspection, and `benign` a result that passed.
-- **What Qwen must be able to do** — By the source code, the request asks for JSON of a fixed schema and sets no limit of its own, so the reasoning of Qwen and the JSON share our 4,096 tokens. Large results are inspected in parts, with one request for each.
+- **What Qwen must be able to do** — By the source code, the request asks for JSON of a fixed schema and sets no limit of its own, so the reasoning of Qwen and the JSON share our 4,096 tokens. Too much reasoning would therefore end in a `classifier_error`. Large results are inspected in parts, with one request for each.
 - **What to verify** — A normal tool result passes, MaaS counts these requests for Lightspeed, and their share of the tokens is known. After a `classifier_error`, look for the answer of the provider in the same log. Red Hat describes a short test with the inspection off. **Ask the owner before that**, use the synthetic application only and turn it on again.
 
 ## Dependencies
@@ -115,7 +115,7 @@ The [shared validation](../../../../../deployment/README.md#validate) covers Arg
 | --- | --- | --- |
 | `ai-admin` asks a question about OpenShift | The answer appears while it is written, is complete and links to the documentation | Passed. In 48 seconds the text grew in more than 50 steps, with five sources. The content was [partly wrong](#qualify-qwen-for-cluster-operations), and the source that was opened led to the [start page of the documentation](#limitations). |
 | `ai-developer` asks the same | Refused | **Open.** Only `rhods-admins` is bound to the role. Nobody has tried it as `ai-developer`. |
-| A question that makes Qwen reason for long | The answer is not cut off at 4,096 tokens | **Failed** with a [network error](#limitations) in the browser. Qwen used 3,348 tokens, so the limit was not the reason. |
+| A question that makes Qwen reason for long | The answer arrives complete | **Failed**, although the connection now holds. Asked twice, the stream stayed silent for more than 80 seconds and ended normally after 82.5, without the former network error. But the answer was empty, because Qwen [used all 4,096 tokens for reasoning](#limitations). |
 | Usage in MaaS before and after each question | The tokens count for the account of Lightspeed, input **and** output | Passed. MaaS and vLLM [agree to the token](#measured-tokens). |
 | A question about the state of the cluster | Lightspeed says that it cannot see the cluster | Passed. It named no pod. |
 | Feedback in the conversation | Not offered | Passed. The only button is **Copy**. |
@@ -154,7 +154,8 @@ Live, 2026-12-28, as `ai-admin` in the web console, without cluster tools. MaaS 
 | About a rolling update, with one search in the documentation | 2 | 20,801 | 981 |
 | The [qualification question](#qualify-qwen-for-cluster-operations), with one search | 2 | 20,953 | 2,230 |
 | Which pods are failing | 1 | 1,928 | 439 |
-| With long reasoning | 1 | 2,328 | 3,348 |
+| With long reasoning, cut off by the former timeout | 1 | 2,328 | 3,348 |
+| The same with the longer timeout, twice with the same result | 1 | 1,460 | 4,096 |
 
 The highest minute was about 23,200 tokens, mostly the result of the search. The [budget](#dependencies) stays provisional until an investigation with cluster tools is measured. Recommend a permanent one from its highest minute, times the administrators who work at once.
 
@@ -208,7 +209,8 @@ An interrupted deployment continues with the same command. If the step cannot st
 ## Limitations
 
 - **MaaS is not a documented provider for Lightspeed.** Red Hat documents vLLM on OpenShift AI, and MaaS offers the same API in front of it. Both work together here since 2026-12-28.
-- **Long reasoning ends in “network error”** — Lightspeed sends nothing to the browser while Qwen reasons. The load balancer in front of the web console [cuts connections after 60 silent seconds](../../../../platform/components/redhat-connectivity-link/README.md#limitations). It happened twice on 2026-12-28. The second time was measured in the browser: status 200 and the first 95 bytes after 0.3 seconds, then silence, and the end after 59.9 seconds. Qwen finishes the answer, and MaaS counts its tokens. The owner approved a [longer timeout](../../../../../BACKLOG.md#ai-ops).
+- **Long reasoning can end without an answer** — Lightspeed asks for at most 4,096 tokens (`maxTokensForResponse`), and the reasoning of Qwen counts too. On 2026-12-28 a long question used them all. vLLM reported the end as `length`, and the web console showed “Loading message” for good, without any error. MaaS counts the tokens. Ask a narrower question. A higher limit [waits for the owner](../../../../../BACKLOG.md#ai-ops).
+- **Silence of more than 5 minutes** — Lightspeed sends nothing to the browser while Qwen reasons. The load balancer cut the connection after 60 silent seconds until the Platform [raised that to 5 minutes](../../../../platform/components/redhat-connectivity-link/README.md#architecture) on 2026-12-28. At about 50 tokens a second, that is enough for 15,000 tokens.
 - **Links of an answer** — They use an address of the documentation that led to its start page on 2026-12-28. Search there for the title of the source.
 - **A warning in the console** — `TargetDown` for `lightspeed-rhokp` appears since the installation. The Operator lets the monitoring read `/solr/admin/metrics` from the documentation server, which answers 404. Answers are not affected. The Operator owns this monitor, so report it to Red Hat instead of changing it.
 - **The log holds conversations** — The log of the service contained the text of a question and of an answer. It stays on the cluster unless somebody forwards it.

@@ -4,7 +4,7 @@ Gives assistants tools to inspect the cluster through the Model Context Protocol
 
 > **Status, 2026-12-26** — Deployed on the reference cluster, and the [functional test](#verify) passed. The owner approved it without an [MCP Gateway](#limitations). No assistant has used it yet. The catalog and the registry work in the browser, but Gen AI Studio [shows an error](#further-limitations) for the read-only server. Since `d0dfa34` the read-write server accepts only `private-models` and the dashboard. Its old entry in `demo-sandbox` still has to be [deleted](#recovery-and-removal).
 
-> **MCP Gateway, 2026-12-28** — The gateway and its server OpenShift-MCP-ReadOnly are written and not deployed. The owner approved both the gateway and its Technology Preview in OpenShift AI. The two older servers and [MCP-1](#limitations) stay as they are until the gateway has proven itself.
+> **MCP Gateway, 2026-12-28** — Deployed at `cb58fa9` on the fresh environment with its server OpenShift-MCP-ReadOnly. The [functional test](#verify) passed, and it works [without guardrails](#mcp-gateway-for-assistants). The owner approved both the gateway and its Technology Preview in OpenShift AI. No assistant has used it yet, so the two older servers and [MCP-1](#limitations) stay as they are.
 
 ## Architecture
 
@@ -61,7 +61,7 @@ An assistant such as [OpenShift Lightspeed](../../../solutions/ai-ops/README.md)
 - **One listener without a host name** — Red Hat’s example uses a wildcard host name, which needs a certificate that OpenShift does not issue for services. This listener takes both names of its service instead, as our two gateways for models do. The broker answers under the short name and the server under the long one. A second server behind this gateway therefore needs a wildcard certificate first.
 - **Trust in its own certificate** — For the present version of the protocol the gateway calls itself to open a session. A [step](../../../../deployment/lib/platform/mcp.sh) copies the issuer from OpenShift’s ConfigMap into the Secret `mcp-gateway-ca`, because the gateway reads only a Secret. It holds a public certificate and no key.
 - **Not in the registry** — Gen AI Studio does not offer this server, so the registry has no entry for it.
-- **No guardrails** — Red Hat’s configuration guide calls them optional, while the release notes describe a dependency of the dashboard. We declare the server in Git and use none. The deployment has to show that this works.
+- **No guardrails** — Red Hat’s configuration guide calls them optional, while the release notes describe a dependency of the dashboard. We declare the server in Git and use none. On 2026-12-28 the server registered itself and answered through the gateway without them.
 
 ### What both share
 
@@ -123,11 +123,15 @@ After the first deployment and after each change of the permissions or the serve
 
 **Evidence, 2026-12-26** — The three lists were as expected, and both configurations block Secrets.
 
+**Evidence, 2026-12-28, fresh environment** — After the test, the log of each server named missing permissions as the reason for the refusals. No account of `mcp-servers` may read Secrets in `private-models` or `demo-sandbox`, or pods in `demo-sandbox`.
+
 **At the gateway** — Do this once after its first deployment. Ask Lightspeed the same question as `ai-admin` and as an administrator with more permissions. *Expect* that each sees what `oc` shows to that person. The [log of the server](#operations) names the reason of a refusal.
 
 ### Network and dashboard
 
-The test uses a forwarded port, which passes the network policies. Check those once from a pod in `demo-sandbox` with the label `app: ogx`, which Playgrounds carry. *Expect* a timeout for both servers.
+The test uses a forwarded port, which passes the network policies. Check those once from a pod in `demo-sandbox` with the label `app: ogx`, which Playgrounds carry. *Expect* a timeout for each server and for the broker on port 8080, and 401 from the gateway.
+
+**Evidence, 2026-12-28, fresh environment** — A temporary pod got exactly that: four timeouts, and 401 from the gateway. The gateway has no address outside the cluster. Reading the log of a pod through the gateway was not tried. Neither were two users with different permissions, which waits for Lightspeed.
 
 **Evidence, 2026-12-26** — The functional test passed. OpenShift confirmed that `ai-developer` cannot read or change the registry of `private-models`, but can change the one of `demo-sandbox`. Gen AI Studio [lists servers](https://github.com/red-hat-data-services/odh-dashboard/blob/rhoai-3.6/packages/gen-ai/bff/internal/api/middleware.go) only to callers who may list the Playgrounds of the project. It answered 403 at its public address to an account without that permission, and `ai-developer` lacks it in `private-models`. The sign-in of `ai-developer` in the browser is pending. Before the restriction, a temporary pod in `demo-sandbox` got a timeout from `openshift-mcp` and 401 from `openshift-mcp-readwrite`. Repeat that after the deployment. The assistant’s kinds of requests for models, access and events returned results. In the browser, `ai-admin` found both servers in the registry of `private-models` and in Gen AI Studio. There the read-write server shows **Token Required**, as intended, and the read-only one ends in **Error**.
 
@@ -162,7 +166,7 @@ The test uses a forwarded port, which passes the network policies. Check those o
 | Lifecycle | [Deploy and manage MCP servers](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers) | `mcp.x-k8s.io/v1beta1`, declared in Git instead of the dashboard. The operator is generally available for this. | `Accepted`, `Available` and `Verified` are true | Observed on 2026-12-26 |
 | Gateway for this server | The same page | Red Hat asks for a ready MCP Gateway. See [MCP-1](#limitations). | Approved by the owner on 2026-12-26 | Deviation MCP-1 |
 | Configuration | [Upstream reference of release 1.1](https://github.com/openshift/openshift-mcp-server/blob/release-1.1/docs/configuration.md) | Keys as documented for that release | Functional test | Passed on 2026-12-26 |
-| MCP Gateway | [Registration by the MCP Lifecycle Operator](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers), the [listener](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/install-proc_config_mcp_gateway_listener) and the [reference](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/reference-ref_mcp_gateway_install_gateway_ext_api) of Connectivity Link | Connectivity Link 1.5 supports the gateway. Its integration into OpenShift AI is a Technology Preview, approved by the owner on 2026-12-28. The API server accepted every resource in a dry run on that day. | Functional test, then a question in Lightspeed | Not deployed |
+| MCP Gateway | [Registration by the MCP Lifecycle Operator](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers), the [listener](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/install-proc_config_mcp_gateway_listener) and the [reference](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/reference-ref_mcp_gateway_install_gateway_ext_api) of Connectivity Link | Connectivity Link 1.5 supports the gateway. Its integration into OpenShift AI is a Technology Preview, approved by the owner on 2026-12-28. The Operator never writes a status for `MCPVirtualServer`, so only the functional test shows that it works. | Functional test, then a question in Lightspeed | Functional test passed on 2026-12-28 |
 | Registry and discovery | [Dashboard options](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) | Technology Previews, approved by the owner for the Catalog, the Registry and discovery on 2026-12-26 | `ai-admin` finds both servers in `private-models`, and `ai-developer` finds none | Pending in the browser |
 
 ## Limitations

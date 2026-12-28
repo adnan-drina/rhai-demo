@@ -58,7 +58,7 @@ Turning on Models-as-a-Service gave nobody access. From 2026-12-26 until the pro
 Follow the model across three views as `ai-admin`. You can show the three budgets in [step 5](#step-5--govern-access-and-consumption) alongside this step.
 
 1. In **AI hub → Models → Deployments**, select **Private models**. Find the single running **Qwen3.8 27B** deployment.
-2. In **Settings → MaaS governance → Overview**, expand Qwen. Point out the subscriptions **Evaluators**, **Platform checks** and **Developers**, the policy **Qwen3.8 27B, restricted** and the separate one for the developers. The list also shows **Coding assistants** and **OpenShift Lightspeed** once these budgets are published.
+2. In **Settings → MaaS governance → Overview**, expand Qwen. Point out the subscriptions **Evaluators**, **Platform checks** and **Developers**, the policy **Qwen3.8 27B, restricted** and the separate one for the developers. The list also shows **Coding assistants** and **OpenShift Lightspeed** as budgets of their own.
 3. In **Gen AI studio → AI asset endpoints**, select **Demo sandbox**. Find Qwen once, marked **Ready**. The administrator can see the shared endpoint here without deploying another model.
 
 **What you should see** — One deployment in **Private models** and one entry for the same model in the administrator’s **Demo sandbox** view. Access depends on the signed-in user.
@@ -194,7 +194,7 @@ Switch to `ai-developer`. Open **Projects** and confirm **Private models** is st
 The order service needs a model ID, an endpoint and an API key. Stay `ai-developer` and open the [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal), at `/maas-portal/` behind the address of the dashboard. The login is the same.
 
 1. **Discover** — Open [**Model endpoints**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-find_maas_models). Find Qwen with its address and model ID. There is no project, no GPU and no deployment on this page.
-2. **Know the budget** — Open **API keys** and its tab [**My subscriptions**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-maas_subscription_access_level). Find **Developers**, its models and its token limit. Once [**Coding assistants**](../../gitops/platform/models/model-publication/README.md#coding-assistants) is published, the developer sees that second budget here too. Red Hat says that the Portal may not show every limit. If it is missing, take it from step 5.
+2. **Know the budget** — Open **API keys** and its tab [**My subscriptions**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-maas_subscription_access_level). Find **Developers**, its models and its token limit. The second budget, [**Coding assistants**](../../gitops/platform/models/model-publication/README.md#coding-assistants), appears here too. Red Hat says that the Portal may not show every limit. If it is missing, take it from step 5.
 3. **Get a key** — Pause sharing and recording. Under [**API keys**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys), create a key for **Developers** that expires tomorrow, the shortest time on offer. The Portal shows it once. For a shorter life, the dashboard offers a [key for one hour](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys) under **Gen AI studio → AI asset endpoints → View**. Put it straight into the terminal of the application, then resume:
 
    ```bash

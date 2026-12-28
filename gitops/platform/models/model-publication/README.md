@@ -50,7 +50,7 @@ The owner approved this design and then the [promotion](../qwen3-8-27b/README.md
 
 ### Coding assistants
 
-> **Status, 2026-12-28** — Prepared, not deployed.
+> **Status, 2026-12-28** — Deployed at `cb58fa9` and Active. No coding assistant has used it yet.
 
 The owner approved this subscription and the [use in an IDE](../qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. It adds to **Developers** and changes nothing there.
 
@@ -68,7 +68,7 @@ The owner approved this subscription and the [use in an IDE](../qwen3-8-27b/READ
 
 ### OpenShift Lightspeed
 
-> **Status, 2026-12-28** — Prepared, not deployed.
+> **Status, 2026-12-28** — Deployed at `cb58fa9`. The policy and the subscription are Active. Lightspeed itself is not installed yet.
 
 The solution AI Ops connects OpenShift Lightspeed to Qwen. It calls the model with a service account of its own, `lightspeed-model-access` in the project `openshift-lightspeed`, and an API key that AI Ops creates and renews.
 

@@ -6,9 +6,9 @@ Outstanding work, open decisions and known limitations. Each item names the prob
 
 The owner accepted both profiles on the [fresh environment](demos/models-as-a-service/README.md#fresh-environment) on 2026-12-28. Reuse that evidence and repeat only what a change made uncertain.
 
-1. **Complete Models-as-a-Service.** Written on 2026-12-28 and approved in substance by the owner. Nothing of it is deployed.
-   - Review and publish the change, rerun the [bootstrap](deployment/bootstrap/README.md) for its permissions, then deploy stage 14 with the [MCP Gateway](gitops/platform/components/openshift-mcp-servers/README.md#mcp-gateway-for-assistants).
-   - Give AI Ops the [model connection of Lightspeed](gitops/platform/models/model-publication/README.md#openshift-lightspeed) first. It does not wait for the gateway.
+1. **Complete Models-as-a-Service.** Stage 14 with the [MCP Gateway](gitops/platform/components/openshift-mcp-servers/README.md#mcp-gateway-for-assistants) runs since 2026-12-28.
+   - Decide whether the Connectivity Link Operator gets [more memory](gitops/platform/components/redhat-connectivity-link/README.md#product-alignment). It uses 400 of 500 MiB with three gateways.
+   - Verify the gateway with Lightspeed and two users of different permissions, and read the log of a pod through it.
    - Set the [limits at each provider](gitops/platform/models/external-models/README.md#limit-the-spending), then deploy the three external models in stage 15.
    - Run steps 10 and 11 of the [walkthrough](demos/models-as-a-service/README.md#step-10--compare-private-and-external-models) and capture their visuals.
 2. **Finish what the acceptance left open.**
@@ -214,7 +214,7 @@ None is implemented. Each starts only on a complete and validated Platform.
 
 What the Platform provides for this solution, approved on 2026-12-28.
 
-- **Coding assistants** — The [subscription](gitops/platform/models/model-publication/README.md#coding-assistants) is written and part of the next publication.
+- **Coding assistants** — The [subscription](gitops/platform/models/model-publication/README.md#coding-assistants) is Active since 2026-12-28. No assistant has used it yet.
 - **Keycloak client for GitLab** — The shared function `keycloak_client` in [identity.sh](deployment/lib/platform/identity.sh) is written, and the step of GitLab calls it. Its reading part ran against the cluster on 2026-12-28 and found no such client. Verify the creation together with GitLab.
 
 ### Demonstration evidence

@@ -140,7 +140,7 @@ check_operators() {
 
 # Argo CD judges the kinds of Kubernetes itself, and these others report no status, because they need none.
 NO_STATUS='["", "apps", "batch", "policy", "autoscaling", "networking.k8s.io", "rbac.authorization.k8s.io", "storage.k8s.io", "operators.coreos.com", "user.openshift.io", "route.openshift.io",
-    "ResourceFlavor", "HardwareProfile", "OdhDashboardConfig", "ReferenceGrant"]'
+    "ResourceFlavor", "HardwareProfile", "OdhDashboardConfig", "ReferenceGrant", "MCPVirtualServer"]'
 # check_status <ID> [--deployed]: every custom resource reports that it is ready. Argo CD calls a resource healthy if it has no rule for its kind.
 # With --deployed, these may wait for paused GPU capacity: a stopped model, its reference in MaaS and a subscription that offers nothing else. Policies may not.
 # MaaS reports a stopped model by its missing route: BackendNotReady, NotFound in the subscription and PoolPending for its priority. Any other reason stays a finding.

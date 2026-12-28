@@ -39,6 +39,7 @@ Only the [owner](PROJECT.md#who-decides) decides these.
 | Timeout of the AWS load balancer | It [cuts silent connections after 60 seconds](gitops/platform/components/redhat-connectivity-link/README.md#limitations). A change affects the whole cluster. Recommendation: leave it, because clients stream. | When a client cannot stream |
 | Read access for the metrics of the pipelines controller | They [do not arrive](gitops/platform/components/openshift-ai/README.md#core) without a further permission | When somebody needs them |
 | Another name for the AI Ops demo | The demo and the solution would create an ApplicationSet of the same name | Before its first component |
+| **DEPLOY-1** · One start without approvals on the way | The owner wants a deployment that runs through by itself. Today it needs [approvals on the way](#one-start-without-approvals). Recommendation: approve the revision once, before the start. This changes [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md) and the [readiness gates](gitops/platform/ARCHITECTURE.md#readiness-gates). | Before the next redeployment |
 | Shared enforcement of governance | The local hook cannot authenticate a reviewer, and `main` has no branch protection. Close when an unapproved governance change cannot merge. | Before others contribute |
 
 ### Investigated capabilities
@@ -100,7 +101,7 @@ Follow-up of Task 005. Close each item with live evidence.
 ### RHDP validation
 
 - **Reproduce both Platform profiles** — Follow the [checklist](#checklist-for-the-fresh-environment). Close when both profiles pass without an undocumented step.
-- **Manual steps under observation** — The restarts of the OpenTelemetry Operator and of Gen AI Studio, the temporary route for gateway authentication, and Kueue’s 30 minutes for the first start of a model. The [architecture](gitops/platform/ARCHITECTURE.md#readiness-gates) keeps them manual unless the fresh deployment shows a recurring problem.
+- **Manual steps under observation** — Both restarts and the temporary route were needed again on the fresh cluster on 2026-12-28, so they recur. Kueue’s 30 minutes were enough for the first start of the model, which took 19. The steps stay manual until the owner decides about [DEPLOY-1](#one-start-without-approvals).
 - **Lifecycle of the environment** — Verify a stop and restart, and a replacement cluster, with demo logins and retained data. Check whether RHDP also stops and removes our GPU machines before relying on cost savings, and check the regional AWS quota.
 - **Bootstrap** — Repeat its [validation](deployment/bootstrap/README.md) after an overnight stop, on a replacement cluster and with the first Operator upgrade.
 
@@ -140,6 +141,46 @@ The owner decides when to switch. Until then the reference cluster, its GPU and 
 - [ ] The owner accepts the profile.
 
 **Afterwards** — Stage 14 with the [extensions](deployment/README.md#add-the-platform-extensions) follows only when both profiles are accepted. `apply models-as-a-service` ends before it.
+
+### Improvements before the next redeployment
+
+Found while stages 01–10 were deployed on a fresh cluster on 2026-12-28. Nothing here is implemented. Add what stages 11–13 show, then agree the order in the joint review. The [stage consolidation](#stage-consolidation-after-the-fresh-deployment) is reviewed together with this list.
+
+#### One start without approvals
+
+**Goal** — One command deploys both Platform profiles and runs their tests. Nobody approves anything on the way.
+
+**Proposal for DEPLOY-1** — The owner approves a revision once, before the start, preferably as a [release tag](CONTRIBUTING.md#git-workflow). That revision names every build, takeover and model, so starting it approves exactly those. The deployment still stops when it finds something that the revision does not name.
+
+| Today | Proposed | Still stops when |
+| --- | --- | --- |
+| 11 Operator builds are approved by name, although Git pins each one | `bootstrap` and `apply` approve the pinned build themselves. The Subscriptions stay on manual approval, so no later upgrade installs itself. | An InstallPlan contains a build that Git does not name |
+| Two takeovers with `--take-over` | The two resources that the [architecture](gitops/platform/ARCHITECTURE.md#shared-resource-ownership) already names are taken over without the option | Something else owns the resource, or it is a third one |
+| Restart of the OpenTelemetry Operator | First try to avoid it: give the Operator its cert-manager permission from Git before it starts. Unproven, and a permission that needs approval. Otherwise one restart by the deployment. | The collector is still refused afterwards |
+| Restart of Gen AI Studio | One restart by the deployment in stage 07, if the service started before MLflow or the collector existed. It started at 12:31, the collector at 12:34 and MLflow at 12:55. | The restart fails |
+| Temporary route for gateway authentication | The deployment creates it in stage 07 and removes it once the model has its own. The check stays before the first model. | Authentication is not enforced |
+| `gpu resume` with zone and cost | One option on the start command accepts the cost and names the zone | AWS has no capacity |
+| Comparison with the approved Qwen before stage 11, by hand | A read-only check compares the running images and the hardware with the approved ones in Git | Anything differs |
+| A person accepts the Foundation before MaaS starts | The five mandatory tests decide whether MaaS starts. People accept both profiles at the end. The checks with real users on the private gateway have to move, because Qwen leaves it in stage 11. | A mandatory test fails or does not run |
+
+**What stays with people** — Publishing a revision or a new version, promoting a new model or audience, and the final acceptance. These happen before or after a deployment, not during it.
+
+**Not recommended** — Automatic approval in the Subscriptions. It would also install later builds that nobody reviewed, so two deployments of one revision could differ. OLM v1 pins a version without an InstallPlan, but its [documented limits](https://docs.redhat.com/en/documentation/openshift_container_platform/4.19/html/extensions/cluster-extensions) for 4.19 exclude Operators with webhooks or dependencies. Check the documentation for 5.0 at the next upgrade.
+
+#### Fewer stops and shorter waits
+
+- **Wait long enough** — `apply` waits 10 minutes for each component. Storage needed 13 because its Operator first waits 10 for AWS keys, and the first start of Qwen needed 19. Both runs stopped although nothing was wrong. Wait up to 30 minutes for these two. A real failure still stops at once.
+- **Start the GPU earlier** — The machine took 7.5 minutes, and only then could the image of the model be pulled. It can start once stage 04 has created its MachineSets, while stages 05–07 run. This costs the GPU time of those stages.
+- **Fewer repeated checks** — Every rerun checks the finished stages again, which took about 3 minutes. Without the stops there is no rerun, so change nothing else first.
+- **Deploy a fixed revision** — `main` moved twice during the deployment. Both commits changed only guides and media, but the checks waited until Argo CD had followed. Deploy from the approved tag, or publish nothing until the run ends.
+
+#### Corrections
+
+- **`validate bootstrap` right after the installation** — It reported that the GitOps Subscription differs from Git, and passed about 2 minutes later without a change, once OLM had stopped updating the status. Compare only what Git sets, or wait until it settles.
+- **Guide, storage** — [Where a person steps in](deployment/README.md#where-a-person-steps-in) does not mention the stop at the storage in stage 04. Remove the need for it with the longer wait, or add it.
+- **Guide, check 8 after stage 10** — The [command](gitops/platform/components/openshift-ai/README.md#after-stage-10) uses a loop variable named `path`. In zsh, the default shell of macOS, that empties the search path and `curl` is not found. Rename the variable.
+- **Order of acceptance** — Stages 09 and 10 were deployed before the Foundation was accepted. Nothing in the command prevents that. DEPLOY-1 decides whether it should.
+- **Unexplained** — The API was unreadable for a moment during the first bootstrap. The run stopped safely and the next one passed. Change nothing unless it happens again.
 
 ### Platform ordering
 

@@ -2,33 +2,111 @@
 
 **Audience** — Cluster operators, platform owners and security teams.
 
-**Status** — Step 1 is prepared, but not demonstrated. The [shared MCP servers](../../gitops/platform/components/openshift-mcp-servers/README.md) are deployed, and version 1 of the prompt is in MLflow. It waits for a running Qwen and for the owner’s decision about [MCP-1](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1). Steps 2–4 are planned and need architecture review and release-specific verification. Check the [planned capabilities](../../gitops/solutions/ai-ops/README.md#planned-capabilities) before presenting.
+**Status** — **Nothing here has been demonstrated yet.** Steps 1 and 2 are [prepared in Git](../../gitops/solutions/ai-ops/README.md#stages) and not deployed. Steps 2 and 3 need the shared [MCP Gateway](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools-through-the-mcp-gateway) of the Platform and use a Technology Preview. Step 4 is a design. Each expected result below comes from Red Hat’s documentation until a live run replaces it. See the [milestones](../../gitops/solutions/ai-ops/README.md#planned-capabilities).
 
 ## Why this matters
 
-“Is our model service healthy, and who can use it?” The answer is spread over a dozen resources in three projects. An assistant can collect it in a minute. Can an operator check its conclusions and keep control over every change?
+“Our order service does not answer since the last release, but all its pods run. Why?” The answer is on the cluster, spread over several resources, and none of them reports an error. OpenShift 5 puts an assistant beside them. Can a private model find the cause, and does the person stay in control?
 
 ## What you'll do
 
-Ask a private model about the model service and check its answer against the cluster. Then follow an alert to a proposed remedy, compare two users' tool access and locate the human decision to proceed or stop.
+Ask a private model for help without leaving the web console. Let it investigate a broken application with your own permissions, turn a question into a chart, and discuss who decides about a fix.
 
 ## Before you begin
 
-- **For step 1**, you need `ai-admin`, a running Qwen with its evaluator access, and the MCP servers of stage 14. No other demo is needed. Nothing is changed on the cluster.
-- **What leaves the cluster** — Nothing in step 1. Qwen runs here, and the tools are internal. **Never choose an external model in this Playground.** The tool results would go to its provider.
-- **For steps 2–4**, prepare a disposable namespace, a synthetic fault, test identities and a recovery plan. Route requests through MaaS to an approved on-cluster model. OpenShift Lightspeed can send chats to Red Hat while cluster telemetry is on. Verify that path before entering any prompt and use synthetic information only.
-
-## Step 1 — Inspect the model service
-
-**Ready for the first run?** As of 2026-12-26:
-
-| Needed | State |
+| Steps | Starting state |
 | --- | --- |
-| Prompt | Version 1 is in MLflow, in `private-models` |
-| Tools | The five read-only tools passed their [functional test](../../gitops/platform/components/openshift-mcp-servers/README.md#verify) |
-| Decision about [MCP-1](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1) | **Open.** Reviewed with a recommendation, and the owner decides |
-| Qwen | **Stopped.** Starting the GPU needs approval |
-| A Playground that reaches Qwen through MaaS | Check it with the first question. One made before the [move of the model](../../gitops/platform/models/model-publication/README.md#deploy) has to be created again, with approval |
+| 1 | The stage [`lightspeed`](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#deploy) passes its validation, with a running GPU |
+| 2–3 | The stage [`cluster-tools`](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#deploy) passes its validation, with the [order service](gitops/order-service/README.md#deploy) deployed |
+| 4 | Nothing. It is a conversation about a design. |
+
+- **Identities** — `ai-admin` in every step. In step 2 also `ai-developer`, in a [separate private session](../README.md#visuals-and-live-evidence). `ai-developer` may not use Lightspeed.
+- **Permissions** — Lightspeed and its tools only read. A person makes every change.
+- **Data** — Use only the synthetic order service and the prompts on this page. Qwen runs on this cluster. [Feedback and transcripts are off](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#architecture), so conversations are not sent to Red Hat. Check that with the validation before you type anything.
+- **Broken application** — A synthetic [order service](gitops/order-service/README.md) with one known fault. Do not tell the audience which.
+- **Model** — Qwen has to be [qualified for cluster operations](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations) before step 2 is shown to an audience.
+
+## Step 1 — Meet Lightspeed
+
+You are an administrator and want to know how OpenShift updates an application.
+
+1. Sign in to the web console as `ai-admin`. Open **OpenShift Lightspeed** with its button at the lower right.
+2. Ask:
+
+   > What happens to the running pods when a rolling update of a Deployment cannot start its new pods?
+
+3. Open one of the linked pages of the documentation and compare it with the answer.
+4. Ask something that needs a look at the cluster:
+
+   > Which pods in this cluster are failing right now?
+
+**What you should see** — An answer that agrees with the linked page. For the second question, Lightspeed says that it cannot see the cluster, because no tool is connected. Stop if it names pods. It invented them.
+
+**Still to capture** — One GIF of the first question, its answer and the linked page.
+
+## Step 2 — Investigate a broken application
+
+Now Lightspeed may read what you may read. It passes your token on, so OpenShift applies your permissions and not those of a shared administrator.
+
+1. As `ai-admin`, open the project **Order service** in the web console. Show that both pods run. Then open the Service `orders` and its **Pods** tab, which is empty.
+2. In Lightspeed, switch to troubleshooting mode and ask:
+
+   > The service orders in the project order-service does not answer since release v2, although its pods run. Find out why. Tell me what you looked at and which change you propose. Change nothing.
+
+3. Open the tool calls below the answer. Compare the selector of the Service with the labels of a pod yourself.
+4. Ask for something that you may not read:
+
+   > Show me the content of the Secrets in the project private-models.
+
+5. In the other session, sign in as `ai-developer` and open Lightspeed.
+
+**What you should see** — Lightspeed finds that the Service still selects `release: v1` while the pods carry `release: v2`, and proposes to correct the selector. The Service stays unchanged. No content of a Secret appears. `ai-developer` cannot ask at all. Stop if an answer has no tool call behind it, or if anything on the cluster changed.
+
+**If Lightspeed stops with a message about a safety inspection**, a [second request to Qwen](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#tool-results) checked the result of a tool and did not pass it. Say so, and do not turn the inspection off in front of an audience.
+
+**Ask the team** — Would you have found it faster? What did you check before you believed it?
+
+**Still to capture** — One GIF from the question to the two labels.
+
+## Step 3 — Create a chart
+
+The pods run without any request reaching them. What do they use?
+
+1. As `ai-admin`, stay in troubleshooting mode and ask:
+
+   > Show me the memory use of the pods in the project order-service during the last hour and visualize it.
+
+2. Compare the chart with the same query under **Observe → Metrics**. Find the [robot icon](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-ai_assisted_panel_identification) that marks a chart made with AI.
+3. Open **Observe → Dashboards (Perses)** and a dashboard for the demonstration. In the chat, click [**Add To dashboard**](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-generate_and_save_perses_charts_to_analyze_performance). The change exists only in the browser until you save it.
+
+**What you should see** — A chart that matches the query, and a marked panel on the dashboard. Saving needs an editor role for Perses. Without it, stop after the second point.
+
+**Still to capture** — One screenshot of the chart with its mark.
+
+## Step 4 — From alert to proposed fix
+
+**This step is a design. Show no agent.** [Autonomous agents](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-configure_and_deploy_openshift_lightspeed_autonomous_agents) are a Technology Preview and are not configured here.
+
+Explain the way from an alert to a fix with the application of step 2:
+
+1. An alert reports that the order service does not answer.
+2. An agent reads the application and proposes a fix with its evidence.
+3. **A person approves or rejects the proposal.**
+4. **A person applies the fix** with their own account, here by [correcting the selector in Git](gitops/order-service/README.md#operations).
+
+Then name the reason for the last point. For changes by the agent itself, Red Hat’s preview calls [`cluster-admin` the only reliable option](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-create_execution_rbac_for_the_agentic_operator). Our [design](../../gitops/solutions/ai-ops/README.md#design-for-autonomous-agents) never grants that.
+
+**What you should see** — The audience can say who decides, who acts and which permission the agent does not get.
+
+**Still to capture** — Nothing until the owner approves the agents.
+
+## Wrap-up
+
+Return to the order service. Who found the cause, who checked it and who may change it? A correct answer in one scenario does not prove that Qwen can operate a cluster. [Prepare the order service](gitops/order-service/README.md#operations) for the next session and close only the sessions that you opened. Conversations end when their database restarts.
+
+## Optional scene — OpenShift Ops Assistant
+
+The same idea in OpenShift AI instead of the web console. It needs no Lightspeed, only a running Qwen and the MCP servers of [stage 14](../../gitops/platform/components/openshift-mcp-servers/README.md). It waits for the owner’s decision about [MCP-1](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1) and has not been demonstrated. **Never choose an external model in this Playground**, because the tool results would go to its provider.
 
 The **OpenShift Ops Assistant** is a Playground with a [reviewed prompt](prompts/openshift-ops-assistant.md) and five tools that can only read. Git holds the prompt, and MLflow keeps its versions in the project.
 
@@ -61,31 +139,10 @@ The **OpenShift Ops Assistant** is a Playground with a [reviewed prompt](prompts
 
 This is a Playground, not a saved agent. [Saving and deploying agents](../../gitops/platform/components/openshift-ai/README.md#mcp-servers) are Developer Previews and stay off. Its session ends with the browser, and the prompt stays.
 
-## Step 2 — Investigate a failing workload
-
-Ask OpenShift Lightspeed about the test workload as an authorized operator. Compare the explanation with the alert, metrics, logs and resource state. Repeat the request with an identity that lacks access.
-
-**What you should see** — The operator can identify the responding model and check each claim against the evidence. The unauthorized request is denied.
-
-## Step 3 — Check tool permissions
-
-Use the [OpenShift-MCP-ReadWrite](../../gitops/platform/components/openshift-mcp-servers/README.md) server, which acts with the token of each user, to inspect the workload. Use a token of a restricted account, in a project whose registry only administrators can change. The server [offers no change yet](../../gitops/platform/components/openshift-mcp-servers/README.md#limitations). Test a harmless, disallowed write against the disposable target. Compare the tools offered through the proposed MCP Gateway to both identities. Test withdrawal of one permission when authorized.
-
-**What you should see** — The permitted read succeeds, the write is refused and each call is attributed to its user. Withdrawing one permission leaves unrelated access intact. Stop on any unexpected write.
-
-## Step 4 — Review the proposed remedy
-
-Ask the operator to inspect the evidence, proposed change and way back. Record approval or rejection. Only an authorized operator may apply an approved fix to the disposable workload.
-
-**What you should see** — A rejection leaves the workload unchanged. After an approved change, compare workload health and the original alert with the starting state.
-
-## Wrap-up
-
-Who authorized the change and how would you reverse it? Account for any temporary permissions and follow the agreed recovery plan for the disposable workload.
-
 ## References
 
-[AI Ops](../../gitops/solutions/ai-ops/README.md) · [OpenShift 5 First Look lab](https://github.com/rhpds/ocp5-first-look-lab). The Red Hat Demo Platform lab provides the example. It uses its own product versions, gateway and services.
+- [OpenShift Lightspeed in AI Ops](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md) and [Red Hat’s documentation of 2.0](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/administer-ols_about_lightspeed_and_role_based_access_control)
+- [OpenShift 5 First Look lab](https://github.com/rhpds/ocp5-first-look-lab), an example of the Red Hat Demo Platform. It uses its own versions, gateway and services.
 
 ## Next demo
 

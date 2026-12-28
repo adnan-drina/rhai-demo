@@ -1,0 +1,42 @@
+# The only OLSConfig that the Operator accepts is called cluster.
+apiVersion: ols.openshift.io/v1alpha1
+kind: OLSConfig
+metadata:
+  name: cluster
+  annotations:
+    # The Operator brings this API, so Argo CD waits for it.
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  llm:
+    providers:
+      - name: maas
+        type: rhoai_vllm
+        # The gateway of Models-as-a-Service inside the cluster. This name is the same on every cluster, and prompts take no detour through the load balancer.
+        url: https://maas-default-gateway-openshift-default.openshift-ingress.svc/v1
+        # The deployment creates it, because Git holds no credentials.
+        credentialsSecretRef:
+          name: maas-api-key
+        models:
+          - name: publishers/private-models/models/qwen3-8-27b
+            # What Qwen accepts here (--max-model-len). Lightspeed assumes 128,000 otherwise and would send too much.
+            contextWindowSize: 65536
+            parameters:
+              # Qwen reasons before it answers, and that counts too. The default of 2,048 can end before the answer.
+              maxTokensForResponse: 4096
+  ols:
+    defaultProvider: maas
+    defaultModel: publishers/private-models/models/qwen3-8-27b
+    # OpenShift issues the certificate of the gateway and puts its CA into every project.
+    additionalCAConfigMapRef:
+      name: openshift-service-ca.crt
+    # The first milestone answers from the model and the product documentation only. The shared MCP servers of the Platform follow, never this built-in one.
+    introspectionEnabled: false
+    # Nothing that people type goes to Red Hat. Both are on by default while the telemetry of the cluster is on.
+    userDataCollection:
+      feedbackDisabled: true
+      transcriptsDisabled: true
+    # A second call to the model checks each result of a tool. This is the default, and it has to stay on.
+    guardrails:
+      toolResultInspection:
+        enabled: true

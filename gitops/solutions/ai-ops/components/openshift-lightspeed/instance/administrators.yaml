@@ -1,0 +1,16 @@
+# Who may ask questions. Everyone else sees the button and is refused, except cluster administrators.
+# The role comes with the Operator. It opens Lightspeed only and grants nothing on the cluster.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ai-administrators-lightspeed
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: lightspeed-operator-query-access
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: rhods-admins

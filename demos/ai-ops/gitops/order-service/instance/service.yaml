@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders
+  namespace: order-service
+  labels:
+    app: orders
+spec:
+  # The fault of the demonstration. The pods of release v2 run, but this still asks for v1, so the Service reaches none of them.
+  selector:
+    app: orders
+    release: v1
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

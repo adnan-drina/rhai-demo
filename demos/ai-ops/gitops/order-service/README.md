@@ -1,0 +1,59 @@
+# Order service
+
+A small synthetic application with one known fault. [AI Ops with OCP5](../../README.md) lets OpenShift Lightspeed find it.
+
+> **Status, 2026-12-28** — Prepared in Git, **not deployed**.
+
+## Architecture
+
+Argo CD owns the namespace `order-service` and in it a [StatefulSet](instance/statefulset.yaml) with two pods, a [Service](instance/service.yaml) and the [fixed answer](instance/answer.yaml) that the pods serve. The image is Red Hat’s web server, pinned by digest. There is no real order in it, no credential and no address outside the cluster.
+
+**The fault** — The pods carry `release: v2`, but the Service still selects `release: v1`. The pods run and are ready, and the Service reaches none of them. OpenShift reports no error and no event, so somebody has to compare the two resources.
+
+**Why this fault** — It stays the same on every cluster, needs no log, and Argo CD reports the application as healthy. The running pods also have metrics for the chart of the third step.
+
+## Dependencies
+
+None at run time, and no new permission for Argo CD. The pods are a StatefulSet for that reason, because the [role of the controller](../../../../deployment/bootstrap/instance/controller-role.yaml) covers those and no Deployment. The walkthrough adds [Lightspeed](../../../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md).
+
+## Deploy
+
+```bash
+./deployment/deploy.sh plan order-service
+```
+
+```bash
+./deployment/deploy.sh apply order-service
+```
+
+## Verify
+
+```bash
+./deployment/deploy.sh validate order-service
+```
+
+This passes although the service does not answer. The fault is there if the Service has no address:
+
+```bash
+oc get endpointslices -n order-service -l kubernetes.io/service-name=orders
+```
+
+## Operations
+
+**Correct it** — In [service.yaml](instance/service.yaml), change `release: v1` to `release: v2` and publish it, with approval. Argo CD reverts a correction that somebody makes on the cluster. **Prepare the next session** by reverting that commit.
+
+## Recovery and removal
+
+Deploy again after an interruption. To remove it, take it out of Git with approval of the owner and delete its ApplicationSet and Application as described in [Deployment](../../../../deployment/README.md#what-the-controller-must-allow), then the namespace `order-service`. Nothing else depends on it. Not tested yet.
+
+## Product alignment
+
+**OpenShift 5.0** · Reviewed 2026-12-28
+
+| Setting | Source | Project choice | Evidence | Status |
+| --- | --- | --- | --- | --- |
+| Image | [Red Hat Ecosystem Catalog](https://catalog.redhat.com) | `ubi9/httpd-24`, digest read from the registry on 2026-12-28 | Pods are ready | Pending |
+
+## Limitations
+
+It is a teaching example with an easy fault. Finding it does not show that Qwen can operate a cluster.

@@ -1,0 +1,25 @@
+# Lets Lightspeed read the cluster through the shared MCP Gateway of the Platform. The built-in tools stay off.
+apiVersion: ols.openshift.io/v1alpha1
+kind: OLSConfig
+metadata:
+  name: cluster
+spec:
+  # A Technology Preview, approved by the owner for reading only.
+  featureGates:
+    - MCPServer
+  mcpServers:
+    - name: mcp-gateway
+      # Without a port, because the gateway compares the host name exactly.
+      url: https://mcp-gateway-openshift-default.openshift-ingress.svc/mcp
+      timeout: 30
+      headers:
+        # The token of the person who asks, so their own permissions apply.
+        - name: Authorization
+          valueFrom:
+            type: kubernetes
+        # Selects the list of reading tools for Lightspeed. The product takes the name only from a Secret, which the deployment creates.
+        - name: X-Mcp-Virtualserver
+          valueFrom:
+            type: secret
+            secretRef:
+              name: mcp-virtual-server

@@ -1,0 +1,5 @@
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: ai-ops-lightspeed
+    path: gitops/solutions/ai-ops/components/openshift-lightspeed/aggregate

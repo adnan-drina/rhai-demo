@@ -1,29 +1,52 @@
 # AI Ops
 
-Help cluster operators investigate problems with an approved private model and keep a person in control of every change. This solution owns the complete [OpenShift Lightspeed](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/install-install_the_operator_by_using_the_cli) installation, configuration and lifecycle under [ADR 0021](../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md).
+Help cluster operators investigate problems with an approved private model and keep a person in control of every change. This solution owns the complete [OpenShift Lightspeed](components/openshift-lightspeed/README.md) installation, configuration and lifecycle under [ADR 0021](../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md).
 
 It builds on [Enterprise AI Platform](../../platform/README.md) and uses an [approved model](../../platform/models/README.md) through MaaS. It needs no other solution. Keep scenario tasks and fixtures in [AI Ops with OCP5](../../../demos/ai-ops/README.md).
 
-**Status** — Planned, with no component or manifest of its own. The first scene, the [OpenShift Ops Assistant](../../../demos/ai-ops/README.md#step-1--inspect-the-model-service), is prepared. It consists of a [reviewed prompt](../../../demos/ai-ops/prompts/openshift-ops-assistant.md), a Playground and the [shared MCP servers](../../platform/components/openshift-mcp-servers/README.md) of the Platform, so it needs no deployment here. It waits for a running Qwen and the owner’s decision about [MCP-1](../../platform/components/openshift-mcp-servers/README.md#review-of-mcp-1).
+**Status** — The owner approved the design on 2026-12-28. Both stages are prepared in Git and **not deployed**. They wait for a review. What they need from the Platform is [on `main`](components/openshift-lightspeed/README.md#dependencies).
+
+## Stages
+
+| Stage | Component | Result |
+| --- | --- | --- |
+| [`01-lightspeed`](argocd/overlays/01-lightspeed/) | `ai-ops-lightspeed` | Administrators ask Qwen in the web console. No tool reads the cluster. |
+| [`02-cluster-tools`](argocd/overlays/02-cluster-tools/) | `ai-ops-lightspeed` with the [MCP Gateway](components/openshift-lightspeed/README.md#cluster-tools-through-the-mcp-gateway) | Lightspeed reads the cluster with the permissions of the person who asks. |
+
+The first stage does not wait for the second one, which needs the MCP Gateway of the Platform.
 
 ## Planned capabilities
 
-Each capability needs its own architecture review and a check of the Red Hat documentation for the selected release. The support status below was read on 2026-12-24 and selects nothing.
+The [walkthrough](../../../demos/ai-ops/README.md) follows these four milestones. Each one starts after the one before works.
 
-| Capability | Intended outcome | Documented status | Reuse and open questions |
+| Milestone | Outcome | Documented status | What it still needs |
 | --- | --- | --- | --- |
-| OpenShift Lightspeed | Ask about the cluster in the web console | [Supported provider types](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_integrate_openshift_ai) include OpenShift AI models served with vLLM | Verify it works through MaaS. Reuse identities from `platform-access`. |
-| Agentic troubleshooting | Investigate an alert and propose a fix | [Technology Preview in Lightspeed 2.0](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/whats_new-openshift_lightspeed_version_2_0) on OpenShift 5.0 | Decide whether a preview fits the demo. Reuse Platform monitoring. |
-| OpenShift Ops Assistant | Ask about models, access, budgets and warnings, with read-only tools | A Playground is generally available, its discovery of [MCP servers](../../platform/components/openshift-ai/README.md#mcp-servers) is a Technology Preview | Saved or deployed agents need Developer Previews, which stay off. Decide after the first live session whether they justify an exception. |
-| OpenShift MCP Server | Give an assistant scoped, read-only cluster tools | [Generally available in OpenShift 5.0](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/whats_new-rn_ocp_release_notes_new_features). [Some toolsets](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/whats_new-rn_ocp_release_notes_technology_preview) remain Technology Preview | The Platform owns it as [`platform-mcp-servers`](../../platform/components/openshift-mcp-servers/README.md). AI Ops decides which assistant uses it. |
-| MCP Gateway and governed tool access | Authorize and limit each tool call in one place | [Generally available in Connectivity Link 1.5](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/whats_new-ref_relnotes_intro). Its OpenShift AI integration is Technology Preview | `platform-maas-operators` owns Connectivity Link. Red Hat asks for one in front of the OpenShift MCP Server, see [MCP-1](../../platform/components/openshift-mcp-servers/README.md#limitations). The owner accepted the shared servers without one on 2026-12-26. |
-| Human-approved remediation | Apply a proposed change only after a person approves it | Part of the Lightspeed autonomous agents preview | Verify approval, permissions, evidence and rollback before any write. |
+| 1. Meet Lightspeed | A private model answers in the web console | Supported, with [vLLM on OpenShift AI](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_integrate_openshift_ai) | A review and the first live test |
+| 2. Investigate a broken application | A diagnosis from what the user may see | [Cluster interaction](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data) is a Technology Preview, approved by the owner on 2026-12-28 for reading | The shared [MCP Gateway](components/openshift-lightspeed/README.md#cluster-tools-through-the-mcp-gateway) of the Platform, approved by the owner on 2026-12-28 |
+| 3. Create a chart | A chart from a question, saved in Perses | [Visualizations](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-ai_assisted_panel_identification) | Metrics tools behind the gateway. The Platform reports them as a Technology Preview, so the owner decides first. The [global data source](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-install_and_configure_the_operators) for Perses is prepared by the Platform. A role that may save dashboards is still missing |
+| 4. From alert to proposed fix | A person decides about a proposed fix and applies it | [Autonomous agents](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-configure_and_deploy_openshift_lightspeed_autonomous_agents) are a Technology Preview | **Design only.** The owner deferred the agents until the first three work. |
+
+The [OpenShift Ops Assistant](../../../demos/ai-ops/README.md#optional-scene--openshift-ops-assistant) is an optional scene in Gen AI Studio. It needs nothing from this solution.
+
+### Design for autonomous agents
+
+Nothing of this is in Git or on a cluster. It says what to decide before milestone 4.
+
+| Topic | Documented behavior | Proposal |
+| --- | --- | --- |
+| Approval | An [ApprovalPolicy](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-configure_an_approval_policy_for_autonomous_agents) sets each stage to manual or automatic. Without one, every stage waits for a person. | Add none, so every stage waits |
+| Reading | The agent reads through a [binding that an administrator creates](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-creating_reader_rbac_for_the_agent_service_account). Red Hat’s example gives it the whole cluster. | The namespace of the demonstration only, if the product accepts that. This is not verified. |
+| Changing | For its own changes, Red Hat calls `cluster-admin` for the agentic Operator [the only reliable option](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-create_execution_rbac_for_the_agentic_operator) in this preview. | **Never grant it.** The agent proposes, and a person applies the fix with their own account. |
+| Model | The agents use [their own provider and key](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-connect_a_vllm_server_through_the_openai_compatible_provider), not those of the `OLSConfig`. | Qwen through MaaS with a second key, so its usage stays visible |
+| Stopping | [`AgenticOLSConfig`](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-how_openshift_lightspeed_autonomous_agents_configuration_works) can suspend all runs. | Agree who does it, and try it before the first alert |
 
 ## Boundaries
 
-- Reuse Platform’s GitOps, identity, monitoring, gateway and MaaS. Add no second copy.
+- Reuse the GitOps, identity, monitoring, MaaS and MCP Gateway of the Platform. Add no MCP server, no shared administrator credential and no authentication of our own.
+- The tools read. Any tool or agent that changes the cluster needs a decision of the owner.
+- **Never connect a tool that reads the cluster to an external model.**
 - Agentic AI governs tools for application agents. AI Ops covers assistants that operate the cluster. Neither solution requires the other.
-- [Red Hat documents](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/plan-con_plan_deployment_architecture) that Lightspeed sends chats and feedback to Red Hat while cluster telemetry is on. Use synthetic prompts and review this data path before the first installation.
+- Feedback and transcripts [stay off](components/openshift-lightspeed/README.md#architecture), and demonstrations use synthetic data only.
 - If Lightspeed already exists on a cluster, stop and identify its owner. The [preflight](../../../deployment/environments/rhdp-aws/README.md#preflight) reports this.
 
 See [open work](../../../BACKLOG.md#ai-ops).

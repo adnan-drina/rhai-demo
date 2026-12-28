@@ -1,0 +1,54 @@
+# A StatefulSet, because Argo CD may already create one here. A Deployment would need a wider role for the controller.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: orders
+  namespace: order-service
+  labels:
+    app: orders
+spec:
+  serviceName: orders
+  replicas: 2
+  selector:
+    matchLabels:
+      app: orders
+  template:
+    metadata:
+      labels:
+        app: orders
+        release: v2
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: orders
+          # Red Hat's web server, read from registry.access.redhat.com on 2026-12-28. It serves one fixed answer.
+          image: registry.access.redhat.com/ubi9/httpd-24@sha256:7f5ae23919c77fc9e5f33fe5e7a23fa083b7e5108c66d29a34217c63b6f3a5b0
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: answer
+              mountPath: /var/www/html
+              readOnly: true
+      volumes:
+        - name: answer
+          configMap:
+            name: orders-answer

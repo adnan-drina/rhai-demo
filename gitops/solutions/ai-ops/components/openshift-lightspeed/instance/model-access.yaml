@@ -1,0 +1,7 @@
+# Owns the MaaS subscription and the API key of Lightspeed. MaaS therefore attributes every request to this account and not to the person who asks.
+# It has no permission on the cluster, and no pod runs as it.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: lightspeed-model-access
+  namespace: openshift-lightspeed

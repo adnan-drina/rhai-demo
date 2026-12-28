@@ -2,7 +2,7 @@
 # The demo users ai-admin and ai-developer, clients for the sign-in through Keycloak, and the storage connections of demo-sandbox.
 # Source it. A step carries the ID of its component, and commands/step.sh runs it. The README of the component says why it is needed.
 
-# sandbox_claims: the name of each bucket claim of demo-sandbox in Git, from stage 06 on. Object storage comes after the projects.
+# sandbox_claims: the name of each bucket claim of demo-sandbox in Git.
 sandbox_claims() { desired platform-access | jq -r 'select(.kind == "ObjectBucketClaim") | .metadata.name'; }
 # sandbox_connection <claim>: the connection that OpenShift AI needs for this bucket, built from what the claim generated. Holds credentials.
 # Prints nothing while the claim is not bound. The labels and annotations are those that the dashboard gives its own connections. The claim names it.

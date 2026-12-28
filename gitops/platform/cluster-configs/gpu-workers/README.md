@@ -21,11 +21,11 @@ No other component. It needs an OpenShift cluster on AWS with base workers. AWS 
 Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
 
 ```bash
-./deployment/deploy.sh plan infrastructure
+./deployment/deploy.sh plan operators-and-infrastructure
 ```
 
 ```bash
-./deployment/deploy.sh apply infrastructure
+./deployment/deploy.sh apply operators-and-infrastructure
 ```
 
 ## Verify
@@ -54,7 +54,7 @@ Starting a GPU needs approval of its cost, about $3.36 an hour in us-east-2 in D
 
 - **Pause** stops this project’s models, waits until no pod holds a GPU, then removes the machine and waits until OpenShift reports it gone, which happens only after AWS ended the instance. If someone else’s work still holds it, the machine stays and the command says so.
 - **Resume** starts one machine in the zone you name, waits until its node offers the GPU, then starts the models. If AWS refuses the machine, the command fails. Pause, then try another zone. Nothing pauses it for you.
-- **During a deployment** — `apply --gpu <zone>` starts the same machine at stage 04, before the driver and the model need it. If AWS refuses it, the deployment stops there. Without the option the model stays stopped.
+- **During a deployment** — `apply --gpu <zone>` starts the same machine at stage 01, before the driver and the model need it. If AWS refuses it, the deployment stops there. Without the option the model stays stopped.
 - **Before a shutdown of the environment**, pause. RHDP may not stop machines that were added later.
 - **After an upgrade of the base workers**, pause and deploy the stage again, which copies the new image.
 

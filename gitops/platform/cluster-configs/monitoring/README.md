@@ -21,11 +21,11 @@ OpenShift AI runs its own metrics and trace storage. [Core](../../components/ope
 Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
 
 ```bash
-./deployment/deploy.sh plan platform-services
+./deployment/deploy.sh plan projects-and-data-services
 ```
 
 ```bash
-./deployment/deploy.sh apply platform-services
+./deployment/deploy.sh apply projects-and-data-services
 ```
 
 The first deployment restarts the monitoring pods one by one, because they move to volumes. Metrics collected before are lost.

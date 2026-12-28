@@ -2,7 +2,7 @@
 
 Decides which private models people reach through Models-as-a-Service (MaaS), who may call them and how much they may use. It deploys no model.
 
-> **Status, 2026-12-28** — Deployed on the reference cluster on 2026-12-26 in [stage 11](../../ARCHITECTURE.md#deployment-stages), at commit `d997623`. Corrections after an architecture review followed on the same day: exact paths in the route, narrower rights for Argo CD and stricter checks. The functional test passed with them at `cdaf2d3`. The owner accepted the restricted stage on that day. On 2026-12-28 the owner [approved the promotion](../qwen3-8-27b/README.md#promotion-decision) of Qwen, which adds [developers](#developer-access). Their policy and subscription are active since that day at `a356eb3`, and the functional tests of the publication and of MaaS passed again. At `5ef3faf`, `ai-developer` used Qwen in the [Demo sandbox Playground](../../../../demos/models-as-a-service/README.md#step-6--explore-the-approved-model). At `0772e99`, the same user [called Qwen, reached the limit, recovered and revoked the key](../../../../demos/models-as-a-service/README.md#profile-acceptance). Published again on a [fresh cluster](../../../../demos/models-as-a-service/README.md#fresh-environment) the same day at `ec16f9c`, where both functional tests passed and `ai-developer` repeated these steps.
+> **Status, 2026-12-28** — Deployed on the reference cluster on 2026-12-26 in [stage 10](../../ARCHITECTURE.md#deployment-stages), at commit `d997623`. Corrections after an architecture review followed on the same day: exact paths in the route, narrower rights for Argo CD and stricter checks. The functional test passed with them at `cdaf2d3`. The owner accepted the restricted stage on that day. On 2026-12-28 the owner [approved the promotion](../qwen3-8-27b/README.md#promotion-decision) of Qwen, which adds [developers](#developer-access). Their policy and subscription are active since that day at `a356eb3`, and the functional tests of the publication and of MaaS passed again. At `5ef3faf`, `ai-developer` used Qwen in the [Demo sandbox Playground](../../../../demos/models-as-a-service/README.md#step-6--explore-the-approved-model). At `0772e99`, the same user [called Qwen, reached the limit, recovered and revoked the key](../../../../demos/models-as-a-service/README.md#profile-acceptance). Published again on a [fresh cluster](../../../../demos/models-as-a-service/README.md#fresh-environment) the same day at `ec16f9c`, where both functional tests passed and `ai-developer` repeated these steps.
 
 ## Architecture
 
@@ -98,16 +98,16 @@ A subscription has two fields with similar names. They have nothing to do with e
 
 ## Deploy
 
-Argo CD needs the right to create these three kinds. Two Roles grant it, for the [references](instance/argocd-model-references.yaml) in `private-models` and for the [policies and subscriptions](instance/argocd-access.yaml) in `models-as-a-service`. They allow no deletion. They come with this component and not with bootstrap, because OpenShift AI creates `models-as-a-service` only in stage 10.
+Argo CD needs the right to create these three kinds. Two Roles grant it, for the [references](instance/argocd-model-references.yaml) in `private-models` and for the [policies and subscriptions](instance/argocd-access.yaml) in `models-as-a-service`. They allow no deletion. They come with this component and not with bootstrap, because OpenShift AI creates `models-as-a-service` only in stage 08.
 
 Publish the commit, review the plan and deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
 
 ```bash
-./deployment/deploy.sh plan maas-publication
+./deployment/deploy.sh plan models-as-a-service
 ```
 
 ```bash
-./deployment/deploy.sh apply maas-publication
+./deployment/deploy.sh apply models-as-a-service
 ```
 
 Only the route of Qwen changes. On 2026-12-26 its pod kept running through three moves. Expect requests to fail for a short time while the route moves. A Playground that someone made with the former address stops working. Create it again and choose a subscription.

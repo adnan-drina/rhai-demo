@@ -1,5 +1,0 @@
-- op: add
-  path: /spec/generators/0/list/elements/-
-  value:
-    name: platform-nvidia-gpu-operator
-    path: gitops/platform/components/gpu-operator-certified/aggregate

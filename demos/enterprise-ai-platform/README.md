@@ -18,18 +18,18 @@ As the platform administrator, show how a team works in one project while its mo
 
 | Visit | Starting state | Steps |
 | --- | --- | --- |
-| **Optional first look** | Stage 04, with Workbenches and AI Pipelines ready | Steps 1–3. Show projects and forms. The connections arrive in stage 06 and Qwen in stage 08. |
-| **Foundation acceptance** | Stage 08 passes its [readiness checks](../../gitops/platform/ARCHITECTURE.md#readiness-gates) at one revision, with a running GPU | 1–7 |
+| **Optional first look** | Stage 03, with Workbenches and AI Pipelines ready | Steps 1–3. Show projects, connections and forms. Qwen arrives in stage 06. |
+| **Foundation acceptance** | Stage 06 passes its [readiness checks](../../gitops/platform/ARCHITECTURE.md#readiness-gates) at one revision, with a running GPU | 1–7 |
 
 - **Identities** — Use [separate private sessions](../README.md#visuals-and-live-evidence) for `ai-admin` and `ai-developer`. Select dark mode where available.
 - **First visit** — Inspect forms and cancel without saving. Do not start a GPU, create a workspace or change access during the tour.
 - **Acceptance** — Review the approved checks privately before the demonstration. Follow the [deployment guide](../../deployment/README.md) if anything needs recovery.
 - **Data** — Use the [fictional order example](../README.md#start-with-the-decision) and the approved question in step 7. The private model handles requests on the cluster. A traced Playground stores prompts and replies in MLflow. Keep credentials, private URLs and raw traces off screen.
-- **Visuals** — The dashboard captures show `ai-admin` in Chrome on 2026-12-25, with stage 08 deployed at `ed28a3b`. Check the developer’s view in a separate session. The [acceptance table](#foundation-acceptance) distinguishes service accounts from people.
+- **Visuals** — The dashboard captures show `ai-admin` in Chrome on 2026-12-25, with stage 06 deployed at `ed28a3b`. Check the developer’s view in a separate session. The [acceptance table](#foundation-acceptance) distinguishes service accounts from people.
 
 ### Reproducing this walkthrough on a fresh environment
 
-Start at [stage 08](../../deployment/README.md#start-on-a-new-cluster) with Qwen ready. Present as `ai-admin`. Use the separate developer session for [acceptance](#acceptance-session). The original workbench and Playground are user-created. Confirm storage approval before creating either. Finish the private access checks and obtain owner acceptance before stage 09. The original waivers apply only to that cluster.
+Start at [stage 06](../../deployment/README.md#start-on-a-new-cluster) with Qwen ready. Present as `ai-admin`. Use the separate developer session for [acceptance](#acceptance-session). The original workbench and Playground are user-created. Confirm storage approval before creating either. Finish the private access checks and obtain owner acceptance before stage 07. The original waivers apply only to that cluster.
 
 ## Step 1 — Find the team’s projects
 
@@ -48,14 +48,14 @@ Stay signed in as `ai-admin`. Select **Projects → Demo sandbox → Overview**.
 | Tab | What to show |
 | --- | --- |
 | Workbenches | Open **Create workbench**. Inspect the notebook images, the default CPU profile and the storage choices, then cancel. |
-| Pipelines | Open **Configure pipeline server** and identify the required artifact storage. From stage 06, use **Demo sandbox pipelines** for artifacts. Cancel. A wrong bucket name cannot be corrected later, only by creating the server again. |
+| Pipelines | Open **Configure pipeline server** and identify the required artifact storage. Use **Demo sandbox pipelines** for artifacts. Cancel. A wrong bucket name cannot be corrected later, only by creating the server again. |
 | Deployments | The sandbox starts without models. Shared inference runs in `private-models`. |
 | Cluster storage | Locate the workbench volume if one exists. On the reference cluster, `test-wb-storage` uses `gp3-csi`. |
 | Connections | Compare **Demo sandbox storage** for workbench files, **Demo sandbox models** for model files and **Demo sandbox pipelines** for pipeline artifacts. Each points to its own bucket on the [Multicloud Object Gateway](../../gitops/platform/components/openshift-data-foundation/README.md#architecture). Leave credentials hidden.
 | Permissions | Locate `ai-developers` with **Contributor** access. |
 | Settings | Look at the option for model bias monitoring. Leave it off, because it installs a service in the project. |
 
-**What you should see** — The team can start a workbench or configure a pipeline server. From stage 06, **Connections** lists three buckets. The recording also shows `test-wb` and its disk. A fresh project starts without either.
+**What you should see** — The team can start a workbench or configure a pipeline server. **Connections** lists three buckets. The recording also shows `test-wb` and its disk. A fresh project starts without either.
 
 <details>
 <summary>Explore Demo sandbox and distinguish the workbench volume from object storage · 12 seconds</summary>
@@ -69,13 +69,13 @@ Stay signed in as `ai-admin`. Select **Projects → Demo sandbox → Overview**.
 1. As the administrator, open **Private models** (`private-models`) and check **Deployments**.
 2. Show the model name, serving status and hardware profile. Explain that the platform team operates this deployment for other teams.
 
-**What you should see** — Expect an empty deployment list before stage 08. At stage 08 the administrator sees **Qwen3.8 27B** marked **Ready**. Stop on any unexpected access and report it.
+**What you should see** — Expect an empty deployment list before stage 06. At stage 06 the administrator sees **Qwen3.8 27B** marked **Ready**. Stop on any unexpected access and report it.
 
 ![Private models as ai-admin shows Qwen3.8 27B Ready on NVIDIA RTX PRO 6000, with a Kueue warning above the deployment.](media/private-models.jpg)
 
 **Why the Kueue banner is expected** — We leave the [Developer Preview dashboard option](../../gitops/platform/components/openshift-ai/README.md#dashboard-features) off. In a queue-managed project, this triggers the [warning and hardware profile filter](https://github.com/red-hat-data-services/odh-dashboard/blob/a2aeaefe00d7c8a551517acfc2d4f94abea51dd4/packages/hardware-profiles/shared/kueueUtils.ts#L64-L85). GitOps deploys Qwen. Kueue admitted it through the `gpu` local queue to `nvidia-rtxpro6000`.
 
-> **The first visit ends here.** Leave the sandbox as you found it. Continue at stage 08.
+> **The first visit ends here.** Leave the sandbox as you found it. Continue at stage 06.
 
 ## Step 4 — Follow one model through AI hub
 
@@ -242,16 +242,16 @@ A new cluster with OpenShift 5.0.6 was deployed from Git on 2026-12-28. **The ow
 | 7 | Playground answer and its trace in MLflow | Passed |
 | Platform | Console page of Data Foundation | Passed |
 | Platform | NVIDIA dashboard | Failed with `Bad Request`. Corrected afterwards, see below. |
-| Before stage 11 | No access through MaaS, and nothing visible for developers | Passed |
-| Before stage 11 | Configuration and hardware equal the approved Qwen | Passed |
+| Before stage 10 | No access through MaaS, and nothing visible for developers | Passed |
+| Before stage 10 | Configuration and hardware equal the approved Qwen | Passed |
 
 So all three checks that were waived on the reference cluster are now verified here.
 
 **NVIDIA dashboard** — The page needs the right to read metrics in all namespaces, and `ai-admin` had it only in one. The owner approved OpenShift’s role `cluster-monitoring-view`. At `c0b9a9e` all eight panels showed data for `ai-admin`. The Platform agent saw that first, in a session that the owner signed in. The architect then verified all eight independently under **All Projects**. The [cause](../../gitops/platform/components/gpu-operator-certified/README.md#operations) is documented with the component.
 
-**Unplanned restart** — The environment stopped and started again on the same day, with a running GPU. The Model Catalog and OGX needed their two [documented steps](../../deployment/README.md#return-after-a-shutdown). Qwen was ready 8.5 minutes after its new pod was created, and its functional test passed again. The validation of stages 01–10 passed once Qwen was ready.
+**Unplanned restart** — The environment stopped and started again on the same day, with a running GPU. The Model Catalog and OGX needed their two [documented steps](../../deployment/README.md#return-after-a-shutdown). Qwen was ready 8.5 minutes after its new pod was created, and its functional test passed again. The validation passed with Models-as-a-Service turned on, once Qwen was ready.
 
-**Deviation** — Stages 09 and 10 were deployed before this acceptance, although the Foundation comes first. Nothing has to be rolled back: Qwen still uses its private gateway, and MaaS held no subscription or policy. Stage 11 waited for the acceptance.
+**Deviation** — The infrastructure and the activation of Models-as-a-Service were deployed before this acceptance, although the Foundation comes first. Nothing has to be rolled back: Qwen still uses its private gateway, and MaaS held no subscription or policy. The publication waited for the acceptance.
 
 **Kept on purpose** — The stopped workbench `test-wb` with its volume of 20 GiB, and the traced Playground with 5 GiB.
 

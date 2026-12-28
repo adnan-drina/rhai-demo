@@ -2,7 +2,7 @@
 
 Our first private model. It runs on our own GPU, and prompts never leave the cluster. The owner [approved its promotion](#promotion-decision) on 2026-12-28. Evaluators, automated checks and the developers of the demonstration use it through Models-as-a-Service.
 
-> **Status, 2026-12-28** — Deployed on the reference cluster with `medium` reasoning and flow control, linked to its registered version and admitted by Kueue. Since stage 11 it answers [through Models-as-a-Service](#access-through-models-as-a-service). The functional test passes on both gateways: the model answers, streams and calls a tool, and callers without permission are refused.
+> **Status, 2026-12-28** — Deployed on the reference cluster with `medium` reasoning and flow control, linked to its registered version and admitted by Kueue. Since stage 10 it answers [through Models-as-a-Service](#access-through-models-as-a-service). The functional test passes on both gateways: the model answers, streams and calls a tool, and callers without permission are refused.
 >
 > In the Foundation, `ai-admin` got answers in a Playground through the inference gateway. `ai-developer` holds none of the permissions that the gateway accepts. That follows from the live rule and permissions, not from a request: the owner [waived](../../../../demos/enterprise-ai-platform/README.md#foundation-acceptance) direct requests of both users. On a fresh cluster on 2026-12-28 the architect made them: HTTP 200 with an answer for `ai-admin`, HTTP 403 for `ai-developer`.
 
@@ -23,7 +23,7 @@ The deployment [links the model](../../../../deployment/lib/platform/models.sh) 
 
 ## Access through Models-as-a-Service
 
-[Stage 11](../../ARCHITECTURE.md#deployment-stages) selects [overlays/maas/](overlays/maas/), deployed on 2026-12-26. It changes how callers reach the model, not the model itself:
+[Stage 10](../../ARCHITECTURE.md#deployment-stages) selects [overlays/maas/](overlays/maas/), deployed on 2026-12-26. It changes how callers reach the model, not the model itself:
 
 - **Gateway** — The reference changes from `openshift-ai-inference` to `maas-default-gateway`. The former gateway then serves nobody, and the role above no longer opens anything. It stays for a [return](../model-publication/README.md#recovery-and-removal).
 - **Endpoints** — OpenShift AI’s own route also opens `/v1/responses`, `/v1/messages`, `/v1/completions` and every other path of vLLM. MaaS [counts tokens only for](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference) `/v1/chat/completions`. The overlay therefore replaces the rules of that route. Three rules remain, all with exact paths: Chat Completions under the path of the model, Chat Completions by its name, and its health. The list of models comes from [MaaS itself](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-make_api_calls_to_maas_models), so the route needs no rule for it. See [MAAS-1](#limitations).
@@ -165,7 +165,7 @@ Advanced security evaluation is [later solution work](../../../../docs/decisions
 
 #### What ran at the qualification
 
-Read from the running pod and its machine on 2026-12-28. The pod started before the qualification and has run since. A [new deployment](../../../../deployment/README.md#who-gets-access-at-stage-11) is compared with these values.
+Read from the running pod and its machine on 2026-12-28. The pod started before the qualification and has run since. A [new deployment](../../../../deployment/README.md#who-gets-access-at-stage-10) is compared with these values.
 
 | | Value |
 | --- | --- |
@@ -255,7 +255,7 @@ Removal needs owner approval. Delete the Application and the model, then keep th
 
 ## Limitations
 
-- **MAAS-1, approved by the owner on 2026-12-26** — In stage 11 three rules of our own replace those of OpenShift AI in the route of the model. It affects `models-as-a-service` only.
+- **MAAS-1, approved by the owner on 2026-12-26** — In stage 10 three rules of our own replace those of OpenShift AI in the route of the model. It affects `models-as-a-service` only.
   - **Why** — Red Hat documents which endpoints it [does not count](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference), but no setting that closes them. The API of `LLMInferenceService` has a field for own rules, which we use. Red Hat’s guides do not describe it.
   - **What stays open** — `POST` to `/v1/chat/completions`, and `GET` for the health, which GuideLLM reads before a benchmark. The two base addresses also answer with the health. They must stay, because OpenShift AI [publishes the shortest path](https://github.com/red-hat-data-services/kserve/tree/rhoai-3.6/pkg/controller) of the route as the address of the model.
   - **On an upgrade** — A new release can change its own rules, and ours do not follow. Compare them, then run the functional tests of this component and of [model publication](../model-publication/README.md#verify).

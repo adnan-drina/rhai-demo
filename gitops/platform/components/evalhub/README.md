@@ -56,11 +56,11 @@ The definitions match the published API of EvalHub 3.6. In the dashboard, choose
 Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
 
 ```bash
-./deployment/deploy.sh plan inference-and-evaluation
+./deployment/deploy.sh plan platform-services
 ```
 
 ```bash
-./deployment/deploy.sh apply inference-and-evaluation
+./deployment/deploy.sh apply platform-services
 ```
 
 ## Verify

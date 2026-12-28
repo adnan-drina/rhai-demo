@@ -2,4 +2,9 @@
   path: /spec/generators/0/list/elements/-
   value:
     name: platform-rhoai-core
-    path: gitops/platform/components/openshift-ai/instance
+    path: gitops/platform/components/openshift-ai/overlays/project-tools
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: platform-nvidia-gpu-operator
+    path: gitops/platform/components/gpu-operator-certified/aggregate

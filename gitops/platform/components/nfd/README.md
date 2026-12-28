@@ -17,11 +17,11 @@ No other component.
 Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes. The stage also installs OpenShift Data Foundation, and the plan lists its build.
 
 ```bash
-./deployment/deploy.sh plan infrastructure
+./deployment/deploy.sh plan operators-and-infrastructure
 ```
 
 ```bash
-./deployment/deploy.sh apply infrastructure
+./deployment/deploy.sh apply operators-and-infrastructure
 ```
 
 ## Verify

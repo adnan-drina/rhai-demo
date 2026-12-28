@@ -1,8 +1,8 @@
 - op: test
-  path: /spec/generators/0/list/elements/5/name
+  path: /spec/generators/0/list/elements/9/name
   value: platform-access
 - op: replace
-  path: /spec/generators/0/list/elements/5/path
+  path: /spec/generators/0/list/elements/9/path
   value: gitops/platform/cluster-configs/users-and-projects/overlays/maas-publication
 - op: test
   path: /spec/generators/0/list/elements/16/name

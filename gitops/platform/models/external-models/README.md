@@ -47,7 +47,7 @@ A request goes to the MaaS gateway with a MaaS key. The gateway checks the key, 
 
 1. Set the [limits at each provider](#limit-the-spending) and create a key for this demo alone.
 2. Set the three keys in your own `.env`, as described in [env.example](../../../../env.example). Never put one into a chat, a command or Git.
-3. Deploy [stage 15](../../ARCHITECTURE.md#deployment-stages). [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
+3. Deploy [stage 11](../../ARCHITECTURE.md#deployment-stages). [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
 
 ```bash
 ./deployment/deploy.sh plan external-models

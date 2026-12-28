@@ -23,11 +23,11 @@ No other component. It needs three eligible worker nodes, `gp3-csi` with its sna
 Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes. The stage also installs Node Feature Discovery, and the plan lists its build.
 
 ```bash
-./deployment/deploy.sh plan infrastructure
+./deployment/deploy.sh plan operators-and-infrastructure
 ```
 
 ```bash
-./deployment/deploy.sh apply infrastructure
+./deployment/deploy.sh apply operators-and-infrastructure
 ```
 
 This Operator brings eleven others with it and [approves them itself](#approval-of-dependencies). [subscription.yaml](operator/subscription.yaml) lists the builds that may be part of the InstallPlan that we approve, and any other build stops the deployment. Argo CD creates the StorageCluster after the Operator runs.

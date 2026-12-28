@@ -31,10 +31,10 @@ Argo CD and Kustomize do the deployment itself. The Platform and every solution 
 | `openshift-ai-foundation` | The first Platform profile |
 | `models-as-a-service` | The second Platform profile, with its usage dashboards. It includes the first. |
 | The directory name of a [solution](../gitops/README.md#solutions) | That solution, once it has a stage |
-| `01-operators` | One stage, with everything before it. The number is optional. |
+| `02-openshift-ai` | One stage, with everything before it. The number is optional. |
 | `bootstrap` | OpenShift GitOps itself, for `plan`, `validate` and `test` |
 
-If two targets share a name, put the first part in front, as in `platform/01-operators`. The command refuses what Git does not have yet.
+If two targets share a name, put the first part in front, as in `platform/02-openshift-ai`. The command refuses what Git does not have yet.
 
 **Before a solution or a demo**, run `test models-as-a-service` with a running GPU. This is a [gate that a person passes](../docs/decisions/0012-modular-component-and-deployment-contract.md#dependencies-and-readiness). Between the two Platform profiles the command runs the tests itself.
 
@@ -72,14 +72,15 @@ Order the [RHDP environment](environments/rhdp-aws/README.md), log in, fill in `
 | Before the bootstrap | Compares the pinned Operator builds with the catalogs. OLM never offers a build that a catalog has dropped. |
 | At each Operator | Approves the InstallPlan, if it contains exactly the pinned build and what Git lists with it |
 | Stage 01 | Takes over the default ingress controller, if Git describes [the load balancer that exists](../gitops/platform/components/redhat-connectivity-link/README.md#operations) |
+| Stage 01, last | With `--gpu`, starts the GPU machine and waits for its node, about 8 minutes |
 | Stage 02 | Takes over the two resources that OpenShift AI creates, and [restarts the OpenTelemetry Operator](../gitops/platform/components/observability-operators/README.md#operations) once if it missed cert-manager at its start |
-| Stage 04 | With `--gpu`, starts the GPU machine and waits for its node, about 8 minutes |
-| Stage 07 | Shows with a [temporary route](../gitops/platform/components/redhat-connectivity-link/README.md#operations) that the gateway enforces authentication, and [restarts Gen AI Studio](../gitops/platform/components/openshift-ai/README.md#operations) once if it left tracing off |
-| Stage 08 | Deploys the model and removes the temporary route. Without `--gpu` the model stays stopped. |
-| Before stage 09 | Runs the functional tests of the Foundation. Nothing of Models-as-a-Service starts before they have passed. |
+| Stage 04 | [Restarts Gen AI Studio](../gitops/platform/components/openshift-ai/README.md#operations) once if it left tracing off |
+| Stage 05 | Shows with a [temporary route](../gitops/platform/components/redhat-connectivity-link/README.md#operations) that the gateway enforces authentication |
+| Stage 06 | Deploys the model and removes the temporary route. Without `--gpu` the model stays stopped. |
+| Before stage 07 | Runs the functional tests of the Foundation. Nothing of Models-as-a-Service starts before they have passed. |
 | At the end | Validates the target, with `--test` also with its functional tests |
 
-**It stops** at a build, takeover or owner that Git does not name, a failed check or test, missing GPU capacity at AWS, and an unknown stage of the cluster. Without `--gpu` it stops after stage 08, because the tests need the model. The message names the next action. Rerun the same command, and it continues. A GPU machine that was started keeps running and costs money until `gpu pause`.
+**It stops** at a build, takeover or owner that Git does not name, a failed check or test, missing GPU capacity at AWS, and an unknown stage of the cluster. Without `--gpu` it stops after stage 06, because the tests need the model. The message names the next action. Rerun the same command, and it continues. A GPU machine that was started keeps running and costs money until `gpu pause`.
 
 **What stays with people** — `.env`, the start, and at the end the walkthroughs and the acceptance of [both](../demos/enterprise-ai-platform/README.md#foundation-acceptance) [profiles](../demos/models-as-a-service/README.md). Tests with service accounts are no evidence for real users.
 
@@ -87,22 +88,22 @@ Order the [RHDP environment](environments/rhdp-aws/README.md), log in, fill in `
 
 ### Continue with Models-as-a-Service
 
-`apply models-as-a-service` continues a cluster that has only the Foundation. To go one stage at a time, name them in order: `maas-infrastructure`, `maas-enablement`, `maas-publication`, `maas-usage` and `models-as-a-service`. Each guide has checks for a closer look, such as [Red Hat’s verification of MaaS](../gitops/platform/components/openshift-ai/README.md#after-stage-10) and the [refusals of the MCP servers](../gitops/platform/components/openshift-mcp-servers/README.md#verify-the-refusals-by-hand). Before stage 11 the command itself requires that the gateway enforces authentication and token limits.
+`apply models-as-a-service` continues a cluster that has only the Foundation. To go one stage at a time, name them in order: `maas-infrastructure`, `maas-enablement`, `maas-services` and `models-as-a-service`. Each guide has checks for a closer look, such as [Red Hat’s verification of MaaS](../gitops/platform/components/openshift-ai/README.md#after-stage-08) and the [refusals of the MCP servers](../gitops/platform/components/openshift-mcp-servers/README.md#verify-the-refusals-by-hand). Before stage 10 the command itself requires that the gateway enforces authentication and token limits.
 
 After the Foundation has passed its tests once, a paused GPU no longer stops a deployment. The model and its subscriptions then wait, and the target is not ready.
 
-#### Who gets access at stage 11
+#### Who gets access at stage 10
 
-Git decides this, not the command. The approved revision holds the access of `ai-developers` to Qwen, so stage 11 opens it at once.
+Git decides this, not the command. The approved revision holds the access of `ai-developers` to Qwen, so stage 10 opens it at once. Usage is recorded from the first request on, because stage 09 comes before.
 
 - **The approved Qwen, deployed again** — Needs no comparison and no new qualification. The revision fixes the model by digest, the serving images through the pinned build of OpenShift AI, and the machine type. A change to one of them needs the [model lifecycle](../gitops/platform/models/README.md#model-lifecycle) before the owner approves the revision.
-- **A new candidate** — Git must hold no access for consumers. Take the policy and the subscription of the developers out of [model-publication](../gitops/platform/models/model-publication/README.md#developer-access), publish that reviewed change and deploy up to `maas-publication`. Only evaluators and automated checks then reach the model. [Qualify](#qualify-a-model) it. Consumer access follows the approval as a separate change.
+- **A new candidate** — Git must hold no access for consumers. Take the policy and the subscription of the developers out of [model-publication](../gitops/platform/models/model-publication/README.md#developer-access), publish that reviewed change and deploy `models-as-a-service`. Only evaluators and automated checks then reach the model. [Qualify](#qualify-a-model) it. Consumer access follows the approval as a separate change.
 
 Tell nobody about the service before both [mandatory tests](../gitops/platform/ARCHITECTURE.md#acceptance) have passed. If one fails, [close the access](../gitops/platform/models/model-publication/README.md#recovery-and-removal).
 
 ### Add external models
 
-Stage 14 completes the profile. Stage 15 is optional and adds [models of external providers](../gitops/platform/models/external-models/README.md) for evaluators. It needs no GPU, and nothing depends on it. Every request to such a model leaves the cluster and can cost money, so [set the limits at each provider](../gitops/platform/models/external-models/README.md#limit-the-spending) and the three keys in `.env` first.
+Stage 10 completes the profile. Stage 11 is optional and adds [models of external providers](../gitops/platform/models/external-models/README.md) for evaluators. It needs no GPU, and nothing depends on it. Every request to such a model leaves the cluster and can cost money, so [set the limits at each provider](../gitops/platform/models/external-models/README.md#limit-the-spending) and the three keys in `.env` first.
 
 ```bash
 ./deployment/deploy.sh apply --stage external-models
@@ -114,7 +115,7 @@ The test sends one paid request to each provider, so it needs approval of the co
 ./deployment/deploy.sh test --component platform-external-models
 ```
 
-One refusal needs a running Qwen, and until then this test is pending. `test platform` covers stage 15 as well, but never sends a paid request. It shows the refusals and reports the answers as pending, so it ends with exit code 2.
+One refusal needs a running Qwen, and until then this test is pending. `test platform` covers stage 11 as well, but never sends a paid request. It shows the refusals and reports the answers as pending, so it ends with exit code 2.
 
 ## Return after a shutdown
 
@@ -234,14 +235,14 @@ Functional tests show a user outcome, so they write to the cluster. They run wit
 ./deployment/deploy.sh qualify
 ```
 
-This runs the four [benchmarks](../gitops/platform/components/evalhub/README.md#architecture) one after the other through Models-as-a-Service. Name one or more to run only those, for example `qualify latency`. It needs a running GPU and stage 11, and can take more than an hour. Keep the terminal open.
+This runs the four [benchmarks](../gitops/platform/components/evalhub/README.md#architecture) one after the other through Models-as-a-Service. Name one or more to run only those, for example `qualify latency`. It needs a running GPU and stage 10, and can take more than an hour. Keep the terminal open.
 
 - **One candidate** — It starts only if this checkout is the published commit and the model and its publication are ready there. It compares the artifact and the configuration of the model again after each run. If they changed, it stops, and that run is no evidence.
 - **No key to handle** — The service account `model-evaluator` gets a key of the subscription `evaluators` for at most four hours. The command hands it to EvalHub as the Secret `model-access`, checks one real answer first, and never shows it.
 - **Cleanup** — At the end, after a failure and after Ctrl+C, it cancels the open run, revokes the key and removes the Secret. If the computer stops, the key ends by itself and the next `qualify` removes the rest.
 - **Limits** — It does not start while another evaluation is running, and leaves a Secret `model-access` that someone else created alone.
 
-It measures and records. The approved Qwen [needs no new run](#who-gets-access-at-stage-11) on another cluster. A person decides about the [promotion](../gitops/platform/models/README.md#model-lifecycle).
+It measures and records. The approved Qwen [needs no new run](#who-gets-access-at-stage-10) on another cluster. A person decides about the [promotion](../gitops/platform/models/README.md#model-lifecycle).
 
 ## Pause and resume the GPU
 
@@ -295,7 +296,7 @@ Everything else is declared in Git by [one owner](../docs/decisions/0012-modular
 | Entries in the MCP registry | MLflow keeps them in its database |
 | For GitLab: the credentials of its database, object storage and sign-in, its client in Keycloak, and its host name | Secrets stay out of Git, and the cluster assigns the host |
 | For Dev Spaces: its application in GitLab and the Secret for it | GitLab issues the credentials when the application is registered |
-| The temporary route `authentication-check`, from stage 07 to stage 08 | It only proves the authentication of the gateway and must not stay |
+| The temporary route `authentication-check`, from stage 05 to stage 06 | It only proves the authentication of the gateway and must not stay |
 
 The command applies the ApplicationSet itself. An App of Apps would have to manage objects in the Argo CD namespace, which the project’s [AppProject](bootstrap/instance/app-project.yaml) rules out on purpose.
 

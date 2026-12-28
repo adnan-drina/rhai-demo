@@ -1,0 +1,15 @@
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: platform-access
+    path: gitops/platform/cluster-configs/users-and-projects/overlays/sandbox-storage
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: platform-observability
+    path: gitops/platform/cluster-configs/monitoring/instance
+- op: add
+  path: /spec/generators/0/list/elements/-
+  value:
+    name: platform-mlflow
+    path: gitops/platform/components/mlflow/instance

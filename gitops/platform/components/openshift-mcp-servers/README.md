@@ -76,7 +76,7 @@ An assistant such as [OpenShift Lightspeed](../../../solutions/ai-ops/README.md)
 
 ## Deploy
 
-It completes the profile Models-as-a-Service in [stage 14](../../ARCHITECTURE.md#deployment-stages). [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
+It joins the profile Models-as-a-Service in [stage 09](../../ARCHITECTURE.md#deployment-stages). [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
 
 ```bash
 ./deployment/deploy.sh plan models-as-a-service

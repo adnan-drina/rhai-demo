@@ -21,11 +21,11 @@ The OpenShift web console shows GPU temperature, power, clock, utilization and m
 Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
 
 ```bash
-./deployment/deploy.sh plan gpu-operator
+./deployment/deploy.sh plan openshift-ai
 ```
 
 ```bash
-./deployment/deploy.sh apply gpu-operator
+./deployment/deploy.sh apply openshift-ai
 ```
 
 ## Verify

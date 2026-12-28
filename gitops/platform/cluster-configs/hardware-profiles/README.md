@@ -25,11 +25,11 @@ Each [model](../../models/README.md) keeps its own runtime settings, so results 
 Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
 
 ```bash
-./deployment/deploy.sh plan inference-and-evaluation
+./deployment/deploy.sh plan private-inference
 ```
 
 ```bash
-./deployment/deploy.sh apply inference-and-evaluation
+./deployment/deploy.sh apply private-inference
 ```
 
 ## Verify

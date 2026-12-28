@@ -23,11 +23,11 @@ The deployment [creates the database credentials](../../../../deployment/lib/pla
 Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
 
 ```bash
-./deployment/deploy.sh plan platform-services
+./deployment/deploy.sh plan projects-and-data-services
 ```
 
 ```bash
-./deployment/deploy.sh apply platform-services
+./deployment/deploy.sh apply projects-and-data-services
 ```
 
 ## Verify

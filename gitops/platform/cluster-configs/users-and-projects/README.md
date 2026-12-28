@@ -36,9 +36,9 @@ Two things stay with the cluster administrator, as Red Hat documents: access to 
 | **Demo sandbox models** | `demo-sandbox-models` | Model files |
 | **Demo sandbox pipelines** | `demo-sandbox-pipelines` | Pipeline definitions and artifacts |
 
-The [claims](overlays/sandbox-storage/) are an overlay that stage 06 selects, because storage comes after the projects. The storage generates the credentials, so a [step of its own](../../../../deployment/lib/platform/identity.sh) copies them with the address into the connection. It uses the labels and annotations of the dashboard, which lists a Secret only with them. It never changes an existing connection. If one differs from the present credentials or address of its bucket, validation reports it as pending until a [person reviews it](#operations). Everyone who can edit the project can read the credentials, and each set opens only its own bucket.
+The [claims](overlays/sandbox-storage/) are an overlay, because they need the object storage. Stage 03 selects it from the start. The storage generates the credentials, so a [step of its own](../../../../deployment/lib/platform/identity.sh) copies them with the address into the connection. It uses the labels and annotations of the dashboard, which lists a Secret only with them. It never changes an existing connection. If one differs from the present credentials or address of its bucket, validation reports it as pending until a [person reviews it](#operations). Everyone who can edit the project can read the credentials, and each set opens only its own bucket.
 
-**Models through MaaS** — Stage 11 selects a second [overlay](overlays/maas-publication/), which keeps the buckets. It labels `private-models` so that its models can attach a route to the [gateway of MaaS](../../components/redhat-connectivity-link/README.md#architecture). The label grants no person access.
+**Models through MaaS** — Stage 10 selects a second [overlay](overlays/maas-publication/), which keeps the buckets. It labels `private-models` so that its models can attach a route to the [gateway of MaaS](../../components/redhat-connectivity-link/README.md#architecture). The label grants no person access.
 
 The deployment [creates the users](../../../../deployment/lib/platform/identity.sh) in the Keycloak that RHDP provides. They are not manifests, because Git holds no passwords. It runs Keycloak’s own command line inside its pod, which already holds the administrator credentials, over HTTPS with the certificate of its service. It never changes an existing user, a password, the realm, the OAuth configuration or the RHDP administrator.
 
@@ -51,11 +51,11 @@ The deployment [creates the users](../../../../deployment/lib/platform/identity.
 Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
 
 ```bash
-./deployment/deploy.sh plan access
+./deployment/deploy.sh plan projects-and-data-services
 ```
 
 ```bash
-./deployment/deploy.sh apply access
+./deployment/deploy.sh apply projects-and-data-services
 ```
 
 ## Verify
@@ -71,7 +71,7 @@ Any other binding could give a user more than Git does, so a [step of its own](.
 - **Change a password** — Use the Keycloak console. The value in `.env` is not used again.
 - **Remove access** — Remove the group membership or the role binding. Active sessions can outlive it.
 - **Empty the sandbox** — Delete the demonstration’s resources in `demo-sandbox` and the objects in its buckets. Keep the project, the claims and the connections.
-- **Review a connection that differs** — If the connection does not match its bucket, validation reports `PENDING` and a deployment to stage 06 or later ends as pending. Either somebody edited it, or the claim was created again and has new credentials. Find out which, and ask whoever edited it. Nothing overwrites it. To return to the credentials of the bucket, delete the Secret of the connection, such as `demo-sandbox-storage`, and deploy again. Then restart workbenches that use it.
+- **Review a connection that differs** — If the connection does not match its bucket, validation reports `PENDING` and a deployment ends as pending. Either somebody edited it, or the claim was created again and has new credentials. Find out which, and ask whoever edited it. Nothing overwrites it. To return to the credentials of the bucket, delete the Secret of the connection, such as `demo-sandbox-storage`, and deploy again. Then restart workbenches that use it.
 
 ## Recovery and removal
 

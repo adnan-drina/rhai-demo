@@ -17,11 +17,11 @@ No other component. The Operator needs cert-manager, which RHDP supplies. A [che
 Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes. The stage installs other Operators as well, and the plan lists their builds.
 
 ```bash
-./deployment/deploy.sh plan operators
+./deployment/deploy.sh plan operators-and-infrastructure
 ```
 
 ```bash
-./deployment/deploy.sh apply operators
+./deployment/deploy.sh apply operators-and-infrastructure
 ```
 
 ## Verify

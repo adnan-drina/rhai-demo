@@ -88,7 +88,7 @@ usage_store_ca() {
         jq -r 'if . == null then "absent" else .spec.storage.tls.caName // "none" end'
 }
 
-# The page Usage reads the store through this data source. Stage 10 creates it before the store has a certificate, so the Perses Operator cannot create its secret. Later its login is lost. See MAAS-4 in BACKLOG.md.
+# The page Usage reads the store through this data source. Stage 08 creates it before the store has a certificate, so the Perses Operator cannot create its secret. Later its login is lost. See MAAS-4 in BACKLOG.md.
 USAGE_SOURCE_CA=data-science-usage-logs-lokistack-gateway-ca-bundle
 USAGE_SOURCE_LOGIN='{"spec": {"client": {"kubernetesAuth": {"enable": true}, "tls": {"enable": true, "caCert": {"type": "configmap", "name": "'$USAGE_SOURCE_CA'", "namespace": "redhat-ods-monitoring", "certPath": "service-ca.crt"}}}}}'
 # usage_source_login: present, missing, or "absent" without a data source.

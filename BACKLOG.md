@@ -6,7 +6,7 @@ Outstanding work, open decisions and known limitations. Each item names the prob
 
 The owner accepted both profiles on the [fresh environment](demos/models-as-a-service/README.md#fresh-environment) on 2026-12-28. Reuse that evidence and repeat only what a change made uncertain.
 
-1. **Complete Models-as-a-Service.** Stage 14 with the [MCP Gateway](gitops/platform/components/openshift-mcp-servers/README.md#mcp-gateway-for-assistants) runs since 2026-12-28.
+1. **Complete Models-as-a-Service.** The [MCP Gateway](gitops/platform/components/openshift-mcp-servers/README.md#mcp-gateway-for-assistants) runs since 2026-12-28.
    - Measure the [memory](gitops/platform/components/redhat-connectivity-link/README.md#product-alignment) of the Connectivity Link Operator again after a day. The higher limit is live since 2026-12-28.
    - Verify the gateway with Lightspeed and two users of different permissions, and read the log of a pod through it.
    - Find out why MaaS counts [no plain chats of GPT-6 Luna](gitops/platform/models/external-models/README.md#limitations). All three external models run since 2026-12-28.
@@ -103,7 +103,7 @@ Open from the switch on 2026-12-28:
 
 ### Task 007: Unattended deployment and fewer stages
 
-**Approved by the owner on 2026-12-28, with all [five decisions](#decisions-of-the-owner).** It replaces the earlier lists of findings, candidates and options. The unattended start is integrated since 2026-12-29. It has not run from start to finish yet, which needs a fresh environment. The stages follow as the next change.
+**Approved by the owner on 2026-12-28, with all [five decisions](#decisions-of-the-owner).** It replaces the earlier lists of findings, candidates and options. The unattended start is integrated since 2026-12-29, and the 11 stages build on it. Neither has run from start to finish yet, which needs a fresh environment.
 
 > Approve the intent and boundaries once. Delegate execution. Intervene only when a decision falls outside those boundaries or an unexpected material risk arises.
 
@@ -125,7 +125,7 @@ New is `--gpu`, which accepts the cost of one GPU worker in that zone. The guide
 | --- | --- |
 | Approves 11 Operator builds by name | The deployment approves a build if Git pins exactly this one. Subscriptions stay on manual approval, so no later upgrade installs itself. The exception for OpenShift Data Foundation stays. |
 | Allows three takeovers with `--take-over` | The three that the [architecture](gitops/platform/ARCHITECTURE.md#shared-resource-ownership) names need no option. Any other still stops. |
-| Starts the GPU before the model | `--gpu` starts it at stage 04, while the platform services deploy. The machine took 7.5 minutes on 2026-12-28, and the stage waits for its node, so a refusal by AWS shows early. |
+| Starts the GPU before the model | `--gpu` starts it at the end of stage 01, after the object storage and before the GPU Operator. The machine took 7.5 minutes on 2026-12-28, and the stage waits for its node, so a refusal by AWS shows early. |
 | Creates and deletes a temporary route, to prove that the gateway enforces authentication | The step of the inference gateway creates it, and the step of the first model removes it. The check stays in between. |
 | Restarts the OpenTelemetry Operator and Gen AI Studio | One restart of each during the installation, and only if the symptom is there. Both were needed on both clusters. Validation never restarts anything. |
 | Reruns the command after the storage and after the first start of the model | Each component may take 30 minutes instead of 10. These two took 13 and 19. A failure still stops at once. |
@@ -139,9 +139,9 @@ New is `--gpu`, which accepts the cost of one GPU worker in that zone. The guide
 
 #### Eleven stages instead of fifteen
 
-A stage is needed only where something must exist before the next part can start, or where one component needs a second configuration. Every arrow of today’s [dependency graph](gitops/platform/ARCHITECTURE.md#dependency-graph) still holds.
+A stage is needed only where something must exist before the next part can start, or where one component needs a second configuration. Every arrow of the [dependency graph](gitops/platform/ARCHITECTURE.md#dependency-graph) still holds.
 
-| New stage | Joins | Milestone |
+| New stage | Joins the former | Milestone |
 | --- | --- | --- |
 | 01 · Operators and infrastructure | 01 and 04. None of it needs more than the bootstrap, so the slow storage starts first. | OpenShift AI Platform |
 | 02 · OpenShift AI | 02, 05 and the project tools of 03 | |
@@ -155,9 +155,9 @@ A stage is needed only where something must exist before the next part can start
 | 10 · `models-as-a-service` | 11, the publication of Qwen. It comes last, so the first published request is already counted, and a new candidate stops before it. | |
 | 11 · External models | 15, optional | External models |
 
-- **Existing clusters need no change** — Stages 10 and 11 select the same components and paths as 14 and 15 do today. A cluster that stands there is recognized under the new name. One that stands between them must finish first.
+- **Existing clusters need no change** — Stages 06, 10 and 11 select the same components and paths as the former 08, 14 and 15. A cluster that stands there is recognized under the new name. One that stands between them must finish first.
 - **Unproven** — Three things have to show themselves on the next fresh environment: Core that starts directly with the project tools, Access that starts with its buckets, and usage logs that are turned on before the first model is published.
-- **The way back** is the present stages in Git.
+- **The way back** is the former stages in the history of Git.
 
 #### Smaller changes to the rules
 
@@ -281,7 +281,7 @@ Check each one at the next upgrade of its product.
 | [Eight requests at a time](gitops/platform/components/redhat-connectivity-link/README.md#limitations) for each pod of the MaaS gateway | Further ones get 500. Enough for this demo. | Red Hat Support explains the limit, or a release changes it |
 | Uncounted [streaming output](gitops/platform/components/models-as-a-service/README.md#limitations), [accepted by the owner](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage) | Budgets miss the output of such clients | Red Hat answers our report, still to be sent, and such a request counts in full |
 | **MAAS-2** · The product’s [cleanup of API keys fails](gitops/platform/components/models-as-a-service/README.md#limitations) | Old records stay in the database. Expired and revoked keys are refused all the same. | A release calls `maas-api` by its full name, and a run of the job completes |
-| **MAAS-4** · [Login of the page Usage](gitops/platform/components/openshift-ai/README.md#login-of-the-page-usage) | Repaired by an approved exception: the step of stage 13 writes the login into a generated data source. Its first run on a fresh cluster is open. | Cluster Observability brings the corrected converter, or OpenShift AI writes `v1alpha2`. Then remove that part of the step. |
+| **MAAS-4** · [Login of the page Usage](gitops/platform/components/openshift-ai/README.md#login-of-the-page-usage) | Repaired by an approved exception: the step of stage 09 writes the login into a generated data source. Its first run on a fresh cluster is open. | Cluster Observability brings the corrected converter, or OpenShift AI writes `v1alpha2`. Then remove that part of the step. |
 | **OBS-2** · GPU utilization on **LLM Utilization** | The panel shows `Bad Request`. Its request carries no project, and the metrics proxy refuses that. It probably leaves before the list of projects is loaded, because the later requests carry one. The metric exists for Qwen, and the [NVIDIA dashboard](gitops/platform/components/gpu-operator-certified/README.md#operations) of the OpenShift console shows GPU utilization. | A release sends the project with this panel |
 | **MAAS-3** · [No metrics from `maas-api` itself](gitops/platform/components/models-as-a-service/README.md#limitations) | No rate, errors or duration of that API. Token accounting works. The owner accepted the gap on 2026-12-28. | A release brings a monitor that the collectors accept |
 | **GITLAB-1** · GitLab calls its [installation through OLM](gitops/solutions/ai-appdev/components/gitlab/README.md#product-alignment) experimental | No vendor support for our GitLab. Exception for the demonstration, approved on 2026-12-28. | GitLab supports OLM, or an upgrade fails |

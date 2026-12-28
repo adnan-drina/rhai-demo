@@ -224,7 +224,7 @@ unenforced() {
 preflight_platform_model_publication() {
     if [[ ${1:-} == --plan ]]; then report INFO "Before the model moves, the MaaS gateway must enforce authentication and token limits"; finish; fi
     missing=$(unenforced "$GATEWAY_POLICIES") || stop PENDING "The policies of the gateway could not be read" "Resolve access, then rerun."
-    [[ -z $missing ]] || stop PENDING "Not enforced: $missing" "Finish stage 10 first. Inspect: oc get authpolicy,tokenratelimitpolicy -n openshift-ingress"
+    [[ -z $missing ]] || stop PENDING "Not enforced: $missing" "Finish stage 08 first. Inspect: oc get authpolicy,tokenratelimitpolicy -n openshift-ingress"
     report PASS "The gateway enforces authentication and refuses models without a limit"
     finish
 }

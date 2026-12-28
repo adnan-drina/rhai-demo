@@ -1,6 +1,6 @@
 - op: test
-  path: /spec/generators/0/list/elements/4/name
+  path: /spec/generators/0/list/elements/7/name
   value: platform-rhoai-core
 - op: replace
-  path: /spec/generators/0/list/elements/4/path
+  path: /spec/generators/0/list/elements/7/path
   value: gitops/platform/components/openshift-ai/overlays/maas

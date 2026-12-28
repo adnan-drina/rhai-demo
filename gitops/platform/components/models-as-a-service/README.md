@@ -2,7 +2,7 @@
 
 Models-as-a-Service (MaaS) gives approved users a model through subscriptions, API keys and token limits. This component owns its database and proves that its shared rules work.
 
-> **Status, 2026-12-26** — [Stage 09](../../ARCHITECTURE.md#deployment-stages) is deployed on the reference cluster, and the owner accepted it. The database runs with encryption on, and `maas-db-config` holds its connection. [Stage 10](../openshift-ai/README.md#models-as-a-service) turned MaaS on the same day. `maas-api` started with this database and created its tables. Its [functional test](#verify) passes since stage 11, on 2026-12-26. The same on a [fresh cluster](../../../../demos/models-as-a-service/README.md#fresh-environment) on 2026-12-28. There the gateway counted 7,204 tokens, four calls and one refusal for the developers, exactly what `ai-developer` had used. Two [defects of the product](#limitations) appeared that do not affect access or accounting.
+> **Status, 2026-12-26** — [Stage 07](../../ARCHITECTURE.md#deployment-stages) is deployed on the reference cluster, and the owner accepted it. The database runs with encryption on, and `maas-db-config` holds its connection. [Stage 08](../openshift-ai/README.md#models-as-a-service) turned MaaS on the same day. `maas-api` started with this database and created its tables. Its [functional test](#verify) passes since stage 10, on 2026-12-26. The same on a [fresh cluster](../../../../demos/models-as-a-service/README.md#fresh-environment) on 2026-12-28. There the gateway counted 7,204 tokens, four calls and one refusal for the developers, exactly what `ai-developer` had used. Two [defects of the product](#limitations) appeared that do not affect access or accounting.
 
 ## Architecture
 
@@ -19,7 +19,7 @@ The [gateway of MaaS](../redhat-connectivity-link/README.md#architecture) belong
 
 ## Dependencies
 
-No other component. The database uses the storage class `gp3-csi` of the cluster. [Stage 09](../../ARCHITECTURE.md#deployment-stages) follows the accepted Foundation.
+No other component. The database uses the storage class `gp3-csi` of the cluster. [Stage 07](../../ARCHITECTURE.md#deployment-stages) follows the accepted Foundation.
 
 ## Deploy
 
@@ -41,9 +41,9 @@ The deployment also [creates the database credentials and the connection for `ma
 ./deployment/deploy.sh validate --component platform-maas
 ```
 
-The [shared validation](../../../../deployment/README.md#validate) checks that the database runs. A [step of its own](../../../../deployment/lib/platform/services.sh) checks that the credentials are complete and that `maas-api` gets the same ones. Neither says anything about MaaS itself. [Core](../openshift-ai/README.md#after-stage-10) has those checks.
+The [shared validation](../../../../deployment/README.md#validate) checks that the database runs. A [step of its own](../../../../deployment/lib/platform/services.sh) checks that the credentials are complete and that `maas-api` gets the same ones. Neither says anything about MaaS itself. [Core](../openshift-ai/README.md#after-stage-08) has those checks.
 
-Since stage 11 the [functional test](../../../../deployment/tests/functional/platform-maas.sh) proves the shared rules with the first published model. It calls the public address with the account `model-checks` and shows that:
+Since stage 10 the [functional test](../../../../deployment/tests/functional/platform-maas.sh) proves the shared rules with the first published model. It calls the public address with the account `model-checks` and shows that:
 
 - a missing and an invalid key are refused at once, and a revoked key within 90 seconds, because the gateway remembers a valid one for up to 60
 - an account gets no key for the subscription of others
@@ -80,10 +80,10 @@ Argo CD never prunes the namespace or the database. Removal needs owner approval
 | Setting | Red Hat source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
 | PostgreSQL | [Infrastructure requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | Version 14 or later, provided by us. The same pinned PostgreSQL 16 image as the other databases, in [database.yaml](instance/database.yaml). | Live, 2026-12-25 at `68fe640`. PostgreSQL 16.16 runs with its 10 GiB volume. | Aligned |
-| Encryption | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | `sslmode=require`, with a certificate from OpenShift in [database-options.yaml](instance/database-options.yaml). | Live, 2026-12-25. The server reports `ssl = on`, and in stage 10 `maas-api` connected with TLS 1.3. | Aligned |
-| Connection of `maas-api` | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | `maas-db-config` in `redhat-ai-gateway-infra` holds `DB_CONNECTION_URL`. Red Hat needs no restart if it exists before MaaS is turned on, so stage 09 creates it. The owner approved that order on 2026-12-25. | Live, 2026-12-25. The Secret matches the credentials. In stage 10 `maas-api` started with it, created its tables and needed no restart. | Aligned |
+| Encryption | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | `sslmode=require`, with a certificate from OpenShift in [database-options.yaml](instance/database-options.yaml). | Live, 2026-12-25. The server reports `ssl = on`, and in stage 08 `maas-api` connected with TLS 1.3. | Aligned |
+| Connection of `maas-api` | [Database Secret](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | `maas-db-config` in `redhat-ai-gateway-infra` holds `DB_CONNECTION_URL`. Red Hat needs no restart if it exists before MaaS is turned on, so stage 07 creates it. The owner approved that order on 2026-12-25. | Live, 2026-12-25. The Secret matches the credentials. In stage 08 `maas-api` started with it, created its tables and needed no restart. | Aligned |
 | Authentication and limits | [Usage reference](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference) and [known issues](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) | The policies of the product, unchanged. A missing or unenforced policy blocks access. | Live, 2026-12-26 at `d997623`. A missing, invalid or revoked key is refused. After 3,578 tokens the next request got 429, and the same key worked again after the window. | Aligned |
-| Usage by subscription and model | [Metrics](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability) | User names are off in these counters. Stage 13 records them in the [usage logs](../openshift-ai/README.md#usage-dashboards). | Live, 2026-12-26. Six answers with 4,282 tokens and eight refusals, all under the subscription `platform-checks`. The names in Prometheus are `authorized_hits`, `authorized_calls` and `limited_calls`, without the `_total` of the guide. | Aligned |
+| Usage by subscription and model | [Metrics](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability) | User names are off in these counters. Stage 09 records them in the [usage logs](../openshift-ai/README.md#usage-dashboards). | Live, 2026-12-26. Six answers with 4,282 tokens and eight refusals, all under the subscription `platform-checks`. The names in Prometheus are `authorized_hits`, `authorized_calls` and `limited_calls`, without the `_total` of the guide. | Aligned |
 
 ## Limitations
 
@@ -91,7 +91,7 @@ Argo CD never prunes the namespace or the database. Removal needs owner approval
 - **Other API formats** — In 3.6 `/v1/messages` and `/v1/responses` [bypass token counting](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes), and governing embedding models is a Technology Preview. Prove usage and throttling for each further endpoint before anyone uses it, also for Enterprise Data.
 - One instance without replication, like every database of this demo.
 - `sslmode=require` encrypts but does not check who answers. The network policy limits who can connect.
-- The counters in Prometheus name no user. Calls and refusals name the subscription and the route, and only tokens also name the model. The [usage dashboards](../openshift-ai/README.md#usage-dashboards) of stage 13 add the user.
+- The counters in Prometheus name no user. Calls and refusals name the subscription and the route, and only tokens also name the model. The [usage dashboards](../openshift-ai/README.md#usage-dashboards) of stage 09 add the user.
 - **MAAS-2, the cleanup of API keys fails** — OpenShift AI 3.6.0 creates the CronJob `maas-api-key-cleanup` in `redhat-ai-gateway-infra`, and every run fails. Found on a fresh cluster on 2026-12-28.
   - **Cause** — The job calls `https://maas-api:8443`, but the certificate holds only the names that end in `.svc` and `.svc.cluster.local`. `curl` ends with code 60, for a certificate that it does not trust. With the full name, the same certificate is accepted.
   - **Effect** — Expired short-lived keys and keys past their retention of 90 days stay in the database as records. **Access is not affected.** By the [3.6 source](https://github.com/red-hat-data-services/models-as-a-service/blob/rhoai-3.6/maas-api/internal/api_keys/store_postgres.go), `maas-api` compares date and status whenever it checks a key. Live, with the job failing: a key for one minute answered before its end and got 403 eleven seconds after it, and the [functional test](#verify) saw a revoked key refused.

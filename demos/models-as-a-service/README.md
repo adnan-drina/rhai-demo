@@ -35,11 +35,10 @@ Everything else is optional. Steps 1–3 prove how the model was measured, step 
 
 Follow the [deployment guide](../../deployment/README.md#start-on-a-new-cluster), which deploys both profiles with one command. Keep these checks separate from the presentation.
 
-- **Stage 10** — Verify enforcement and confirm that `ai-developer` sees no MaaS model in OpenShift AI. The Portal comes later.
-- **Stage 11** — Git [grants developer access](../../deployment/README.md#who-gets-access-at-stage-11) to the approved model. Announce the service only after the mandatory MaaS tests have passed.
-- **Stage 13** — Confirm Portal and usage readiness. Prepare a shared Playground in **Demo sandbox** if needed, with storage approval. Use an approved synthetic request to populate **My Usage**. Revoke the temporary key after the session.
-- **Stage 14** — Completes the profile with the MCP servers for step 11.
-- **Stage 15** — Optional, for step 10. Set the [limits at each provider](../../gitops/platform/models/external-models/README.md#limit-the-spending) first.
+- **Stage 08** — Verify enforcement and confirm that `ai-developer` sees no MaaS model in OpenShift AI. The Portal comes later.
+- **Stage 09** — Brings usage, the Portal and the MCP servers for step 11. Confirm that they are ready. Prepare a shared Playground in **Demo sandbox** if needed, with storage approval. Use an approved synthetic request to populate **My Usage**. Revoke the temporary key after the session.
+- **Stage 10** — Git [grants developer access](../../deployment/README.md#who-gets-access-at-stage-10) to the approved model. Announce the service only after the mandatory MaaS tests have passed.
+- **Stage 11** — Optional, for step 10. Set the [limits at each provider](../../gitops/platform/models/external-models/README.md#limit-the-spending) first.
 
 A new MLflow instance has no reference runs. For steps 2–4, use the [recorded results and decision](../../gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is) for the approved candidate. Do not repeat benchmarks to populate a demo. For a new candidate, stop before granting developer access and follow the [model lifecycle](../../gitops/platform/models/README.md#model-lifecycle).
 
@@ -260,7 +259,7 @@ Stay signed in as `ai-developer`. What did that answer cost in tokens?
 
 Some tasks may need a model that the team cannot run itself. Do developers then need a second kind of key and a bill of their own? Sign in as `ai-admin`, who evaluates the external models. Developers have no access to them.
 
-**Before you start** — Stage 15 is optional. Present this step only with the [limits at each provider](../../gitops/platform/models/external-models/README.md#limit-the-spending) in place and approval for a few paid requests, less than a cent together. **Everything you type here leaves the cluster.** Use only the prompt below.
+**Before you start** — Stage 11 is optional. Present this step only with the [limits at each provider](../../gitops/platform/models/external-models/README.md#limit-the-spending) in place and approval for a few paid requests, less than a cent together. **Everything you type here leaves the cluster.** Use only the prompt below.
 
 1. **Find them in one place** — In **Gen AI studio → AI asset endpoints**, select **Demo sandbox**. Find Qwen beside **GPT-6 Luna (external)**, **Claude Sonnet 5.5 (external)** and **Nemotron 3.5 Super (external)**. Their descriptions say where each one runs.
 2. **Compare the rules** — In **Settings → MaaS governance**, open the subscription **External model evaluators**. Each model has its own budget for 24 hours. The policy **External models, restricted** admits evaluators and automated checks only.
@@ -354,14 +353,14 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 
 ### Fresh environment
 
-Stages 11–13 were deployed from Git on 2026-12-28 at `ec16f9c`, after the owner accepted the [Foundation](../enterprise-ai-platform/README.md#fresh-environment). **The owner accepted this profile on 2026-12-28 at `d3514ad`.**
+The publication, the usage logs and the Portal were deployed from Git on 2026-12-28 at `ec16f9c`, after the owner accepted the [Foundation](../enterprise-ai-platform/README.md#fresh-environment). **The owner accepted this profile on 2026-12-28 at `d3514ad`.**
 
-**Before the publication** — Artifact, serving configuration, images, hardware, audience and budget were [the same as approved](../../deployment/README.md#who-gets-access-at-stage-11), so no benchmark was repeated.
+**Before the publication** — Artifact, serving configuration, images, hardware, audience and budget were [the same as approved](../../deployment/README.md#who-gets-access-at-stage-10), so no benchmark was repeated.
 
 | Check | Result |
 | --- | --- |
 | Deployment | All 19 Applications Synced and Healthy. No check failed or stayed pending. |
-| Both [mandatory tests](../../gitops/platform/ARCHITECTURE.md#acceptance) | Passed right after stage 11 and again after stage 13 |
+| Both [mandatory tests](../../gitops/platform/ARCHITECTURE.md#acceptance) | Passed right after the publication and again with the usage logs |
 | Limit | After 3,536 tokens the check account got 429, and the same key worked again a minute later |
 | Keys | A revoked key and an expired key are refused |
 | Former gateway | Answers 404 for Qwen |
@@ -386,7 +385,7 @@ The four requests add up to 7,204 tokens. Loki holds exactly these four and the 
 
 **As `ai-admin`** — Checked on 2026-12-28 at `d3514ad`. In the dashboard, **Usage** over six hours showed 11K tokens, 20 requests and 13 refusals of both accounts. Filtered for `ai-developer`, it showed 7.2K tokens, four successful requests and one refusal. The Portal offered only Qwen with the subscription **Evaluators**, and **My Usage** was empty, because this account had sent nothing.
 
-**One repair after the deployment** — **Usage** showed an error in every panel, because its data source had [lost its login](../../gitops/platform/components/openshift-ai/README.md#login-of-the-page-usage). It answers since a repair by hand on 2026-12-28. Stage 13 now does the same by itself, but that has not run on a fresh cluster yet.
+**One repair after the deployment** — **Usage** showed an error in every panel, because its data source had [lost its login](../../gitops/platform/components/openshift-ai/README.md#login-of-the-page-usage). It answers since a repair by hand on 2026-12-28. Stage 09 now does the same by itself, but that has not run on a fresh cluster yet.
 
 **Two further defects of the product** — The cleanup of old API keys fails, and `maas-api` delivers no metrics of its own. Neither affects access, limits or accounting. See the [limitations](../../gitops/platform/components/models-as-a-service/README.md#limitations).
 

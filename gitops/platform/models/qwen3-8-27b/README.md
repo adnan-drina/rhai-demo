@@ -1,6 +1,6 @@
 # Qwen3.8 27B
 
-Our first private model. It runs on our own GPU, and prompts never leave the cluster. Until the owner approves its promotion, only administrators and automated checks may use it, through Models-as-a-Service.
+Our first private model. It runs on our own GPU, and prompts never leave the cluster. The owner [approved its promotion](#promotion-decision) on 2026-12-28. Evaluators, automated checks and the developers of the demonstration use it through Models-as-a-Service.
 
 > **Status, 2026-12-28** — Deployed on the reference cluster with `medium` reasoning and flow control, linked to its registered version and admitted by Kueue. Since stage 11 it answers [through Models-as-a-Service](#access-through-models-as-a-service). The functional test passes on both gateways: the model answers, streams and calls a tool, and callers without permission are refused.
 >
@@ -58,7 +58,7 @@ The candidate is the artifact `sha256:302ea228a61d6338cea42dbc224928763adb62d8b2
 - **Flow control** — 57 of the 226 requests of the evaluators waited in the scheduler, at most half a second. The latency did not change noticeably.
 - **Published scores** — Red Hat’s [model card](https://huggingface.co/RedHatAI/Qwen3.8-27B-NVFP4) names no result for LiveCodeBench. The card of the [original model](https://huggingface.co/Qwen/Qwen3.8-27B) names 90.3 without quantization. Our limit for each answer, the temperature and the sample differ, so the gap says nothing reliable about this artifact.
 
-The promotion stays [open](#promotion-criteria).
+The owner [approved the promotion](#promotion-decision) on these results.
 
 ### Comparison with Red Hat’s published scores, 2026-12-28
 
@@ -143,6 +143,21 @@ All but the first use the [run with eight requests at a time](../../components/e
 - A person explicitly approves the promotion.
 
 Missing or inconclusive evidence leaves a criterion pending.
+
+### Promotion decision
+
+**Approved by the project owner on 2026-12-28**, after all criteria above were met.
+
+| | Approved |
+| --- | --- |
+| Model | `sha256:302ea228a61d6338cea42dbc224928763adb62d8b27b23b887a5cdcd1481688e` |
+| Serving configuration | As at `ea7e8a9`: `medium` reasoning, a context of 65,536 tokens and flow control |
+| Use | Chat and demonstrations of AI-assisted software development |
+| Audience | The group `ai-developers`, with [6,000 tokens a minute](../model-publication/README.md#developer-access) for each person |
+
+- **Not included** — Coding assistants in an IDE, for which the budget is too small, and real users or real data, where the [exception for uncounted usage](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage) ends.
+- **Known when deciding** — The coding score is a rough lower bound, the order under load is not shown, and the GPU is [not on the tested list](#limitations) for this model.
+- **A new decision is needed** for another artifact, a material change of the configuration, another use or a wider audience.
 
 Advanced security evaluation is [later solution work](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) and not part of this.
 

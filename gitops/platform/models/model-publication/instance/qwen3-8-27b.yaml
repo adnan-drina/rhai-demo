@@ -6,7 +6,7 @@ metadata:
   namespace: private-models
   annotations:
     openshift.io/display-name: Qwen3.8 27B
-    openshift.io/description: Private model for AI-assisted software development. A candidate in qualification.
+    openshift.io/description: Private model for AI-assisted software development. Approved for chat and demonstrations.
     opendatahub.io/genai-use-case: Coding assistance
     # Only what a live test has shown. Vision would let a Playground send images.
     opendatahub.io/model-capabilities: '["Tool calling"]'

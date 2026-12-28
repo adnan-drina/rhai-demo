@@ -1,0 +1,17 @@
+# Lets developers call the approved model. The owner approved the promotion on 2026-12-28. A caller also needs a subscription.
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSAuthPolicy
+metadata:
+  name: qwen3-8-27b-developers
+  namespace: models-as-a-service
+  annotations:
+    openshift.io/display-name: Qwen3.8 27B, developers
+    openshift.io/description: Developers of the demonstration, for chat and AI-assisted software development.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  modelRefs:
+    - name: qwen3-8-27b
+      namespace: private-models
+  subjects:
+    groups:
+      - name: ai-developers

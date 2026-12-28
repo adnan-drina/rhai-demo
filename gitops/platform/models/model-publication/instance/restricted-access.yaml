@@ -1,5 +1,5 @@
-# Who may call the candidate: evaluators, the account of the automated qualification and the automated checks. A caller also needs a subscription.
-# Developers get a policy and a subscription of their own, in a separate change after the owner approves the promotion.
+# Who may call the model besides developers: evaluators, the account of the automated qualification and the automated checks. A caller also needs a subscription.
+# Developers have a policy of their own, in developers-access.yaml, so that either audience can be closed without the other.
 apiVersion: maas.opendatahub.io/v1alpha1
 kind: MaaSAuthPolicy
 metadata:
@@ -7,7 +7,7 @@ metadata:
   namespace: models-as-a-service
   annotations:
     openshift.io/display-name: Qwen3.8 27B, restricted
-    openshift.io/description: Evaluators and automated checks only, until the model is approved.
+    openshift.io/description: Evaluators and automated checks.
     argocd.argoproj.io/sync-wave: "1"
 spec:
   modelRefs:

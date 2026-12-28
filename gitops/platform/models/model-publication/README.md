@@ -2,16 +2,18 @@
 
 Decides which private models people reach through Models-as-a-Service (MaaS), who may call them and how much they may use. It deploys no model.
 
-> **Status, 2026-12-26** — Deployed on the reference cluster on 2026-12-26 in [stage 11](../../ARCHITECTURE.md#deployment-stages), at commit `d997623`. Corrections after an architecture review followed on the same day: exact paths in the route, narrower rights for Argo CD and stricter checks. The functional test passed with them at `cdaf2d3`. The owner accepted the restricted stage on that day. Access is restricted to evaluators and the automated checks. Developers get access only after the owner [approves the promotion](../README.md#model-lifecycle).
+> **Status, 2026-12-26** — Deployed on the reference cluster on 2026-12-26 in [stage 11](../../ARCHITECTURE.md#deployment-stages), at commit `d997623`. Corrections after an architecture review followed on the same day: exact paths in the route, narrower rights for Argo CD and stricter checks. The functional test passed with them at `cdaf2d3`. The owner accepted the restricted stage on that day. On 2026-12-28 the owner [approved the promotion](../qwen3-8-27b/README.md#promotion-decision) of Qwen, which adds [developers](#developer-access). The live check of their access is pending.
 
 ## Architecture
 
-Argo CD owns four resources in [instance/](instance/):
+Argo CD owns six resources in [instance/](instance/):
 
 | Resource | What it says |
 | --- | --- |
 | [MaaSModelRef](instance/qwen3-8-27b.yaml) `qwen3-8-27b` | Qwen is available through MaaS. This grants nobody access. |
 | [MaaSAuthPolicy](instance/restricted-access.yaml) `qwen3-8-27b-restricted` | `rhods-admins` and the accounts `model-evaluator` and `model-checks` may call Qwen |
+| [MaaSAuthPolicy](instance/developers-access.yaml) `qwen3-8-27b-developers` | `ai-developers` may call Qwen |
+| [MaaSSubscription](instance/developers-subscription.yaml) `developers` | 6,000 tokens a minute for each developer |
 | [MaaSSubscription](instance/evaluators-subscription.yaml) `evaluators` | 1,000,000 tokens a minute for `rhods-admins` and the account of the [automated qualification](../../components/evalhub/README.md#architecture), more than one GPU delivers, so no limit distorts a benchmark |
 | [MaaSSubscription](instance/platform-checks-subscription.yaml) `platform-checks` | 3,000 tokens a minute for `model-checks`, so a test can reach the limit with one request |
 
@@ -21,11 +23,11 @@ A caller needs both: a policy that allows the model and a subscription with a bu
 
 **The gateway comes first.** Before the stage writes anything, the deployment checks that the gateway already enforces authentication and refuses every model without a limit. After that the order does not matter. Argo CD deploys the three at the same time. If the model arrives first, the gateway refuses everyone. If the policies arrive first, they have no route yet.
 
-**Promotion** adds a policy and a subscription for `ai-developers`, in a change of its own. The restricted policy, the two subscriptions above and the model stay as they are.
+**Promotion** added the policy and the subscription for `ai-developers` in a change of its own. The rules of the evaluators and checks and the deployment of the model stayed as they were.
 
-### Developer subscription, agreed but not deployed
+### Developer access
 
-The owner approved this design on 2026-12-28. It grants nobody access. No manifest exists for it until the owner [approves the promotion](../qwen3-8-27b/README.md#promotion-criteria).
+The owner approved this design and then the [promotion](../qwen3-8-27b/README.md#promotion-decision) on 2026-12-28.
 
 | Setting | Agreed value |
 | --- | --- |
@@ -37,9 +39,10 @@ The owner approved this design on 2026-12-28. It grants nobody access. No manife
 | Inference priority | 100 |
 | External models | No access |
 | Project `private-models` | No access |
-| API keys | Self-service, short-lived |
+| API keys | Self-service, short-lived by agreement |
 
 - **No limit on simultaneous requests** — MaaS offers none for each developer. The owner accepts this for the small audience of the demonstration. See the [limitation](#limitations).
+- **Lifetime of keys** — The person who creates a key chooses it, and the product accepts [up to 90 days](#limitations). The [walkthrough](../../../../demos/models-as-a-service/README.md#step-7--discover-and-consume-ai-as-a-service) uses the shortest.
 - **Uncounted output** — The [exception of ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage) stays. Endpoints that count nothing stay [closed](../qwen3-8-27b/README.md#limitations).
 
 ### Two kinds of priority
@@ -48,12 +51,12 @@ A subscription has two fields with similar names. They have nothing to do with e
 
 | Field | Question that it answers | Here |
 | --- | --- | --- |
-| `priority` | Which subscription does a new key get if its owner names none? | **Evaluators** 10, **Platform checks** 1 |
-| `inferencePriority` | Which waiting request does the model answer first? | **Evaluators** 50, **Platform checks** unset, which counts as 0 |
+| `priority` | Which subscription does a new key get if its owner names none? | **Evaluators** 10, **Developers** 5, **Platform checks** 1 |
+| `inferencePriority` | Which waiting request does the model answer first? | **Developers** 100, **Evaluators** 50, **Platform checks** unset, which counts as 0 |
 
 [Inference priority](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_subscriptions_dashboard) is a Technology Preview that the owner approved. A higher number goes first, and a negative one goes last. It orders only requests that have to wait. It reserves no capacity, promises no speed and changes no token budget. OpenShift AI writes it into an `InferenceObjective` for the scheduler of the model. That alone changes nothing, because the scheduler lets requests wait only with [flow control](../qwen3-8-27b/README.md#access-through-models-as-a-service), which is off by default.
 
-- **For the promotion** — [Agreed](#developer-subscription-agreed-but-not-deployed) are 100 for `ai-developers`, so that people at work go before a benchmark.
+- **Developers** — They have the highest value, so that people at work go before a benchmark.
 - **External models** — They have no scheduler here. Their status says `NotApplicable`.
 - **In effect since 2026-12-28** — At `ea7e8a9` the **Evaluators** report `ObjectiveReconciled` and the **Platform checks** `PriorityUnset`. The scheduler counted their requests with the priorities 50 and 0. That a higher priority goes first under load is not shown.
 
@@ -83,7 +86,7 @@ Only the route of Qwen changes. On 2026-12-26 its pod kept running through three
 ./deployment/deploy.sh validate --component platform-model-publication
 ```
 
-The [shared validation](../../../../deployment/README.md#validate) checks that the four resources are active. A [step of its own](../../../../deployment/lib/platform/models.sh) adds what they do not say: whether the gateway enforces the resulting policies, and whether anyone added a policy or subscription outside Git. An administrator can do that in the dashboard, and Argo CD would not notice.
+The [shared validation](../../../../deployment/README.md#validate) checks that the resources are active. A [step of its own](../../../../deployment/lib/platform/models.sh) adds what they do not say: whether the gateway enforces the resulting policies, and whether anyone added a policy or subscription outside Git. An administrator can do that in the dashboard, and Argo CD would not notice.
 
 The [functional test](../../../../deployment/tests/functional/platform-model-publication.sh) calls the public address, as a client does. It proves that the check account finds the model and gets an answer, that an account outside the audience gets a valid list without the model and no answer, that no endpoint without counted tokens can be reached, and that the former gateway serves nobody. The test of [MaaS](../../components/models-as-a-service/README.md#verify) covers keys, limits and usage.
 
@@ -97,16 +100,16 @@ The [functional test](../../../../deployment/tests/functional/platform-model-pub
 - **Use it as an evaluator** — Sign in as `ai-admin`, open **Gen AI studio → API keys** and create a key for the subscription **Evaluators** with a short expiry.
 - **Check the inference priority** — Three separate questions. The first two need a running Qwen, and the third also needs approval.
 
-  1. *Is it configured?* Expect `ObjectiveReconciled` for **Evaluators** and `PriorityUnset` for **Platform checks**. While the GPU is paused both say `PoolPending`. This says nothing about requests.
+  1. *Is it configured?* Expect `ObjectiveReconciled` for **Developers** and **Evaluators**, and `PriorityUnset` for **Platform checks**. While the GPU is paused all say `PoolPending`. This says nothing about requests.
 
      ```bash
      oc get maassubscriptions -n models-as-a-service -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.spec.inferencePriority}{"\t"}{.status.flowControlStatuses[*].reason}{"\n"}{end}'
      ```
 
-  2. *Does the scheduler use it?* Send one request with each subscription. Then look at `/metrics` of the scheduler for `llm_d_epp_flow_control_request_queue_duration_seconds` with the label `priority`. Expect the values 50 and 0. [Red Hat names this metric](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-configure_flow_control) as the sign that requests are classified and queued. `llm_d_epp_flow_control_requests_total` alone is not enough, because it only counts outcomes.
+  2. *Does the scheduler use it?* Send one request with each subscription. Then look at `/metrics` of the scheduler for `llm_d_epp_flow_control_request_queue_duration_seconds` with the label `priority`. Expect the values 100, 50 and 0. [Red Hat names this metric](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-configure_flow_control) as the sign that requests are classified and queued. `llm_d_epp_flow_control_requests_total` alone is not enough, because it only counts outcomes.
   3. *Does it change the order?* **Not proven.** Requests have to wait for this. Send lasting load with both priorities until `vllm:num_requests_waiting` stays above zero, and compare how long each priority waits. Our gateway [passes too few requests](../qwen3-8-27b/README.md#limitations) for that, so it needs a demonstration that the owner approves.
 
-- **Change a limit or an audience** — Change it in Git. Argo CD reverts a change of these four resources in the dashboard. More people or another model need the approval of the owner.
+- **Change a limit or an audience** — Change it in Git. Argo CD reverts a change of these resources in the dashboard. More people or another model need the approval of the owner.
 - **Add a model** — Give it a `MaaSModelRef`, a restricted policy and a budget here, then follow the [model lifecycle](../README.md#model-lifecycle).
 
 ## Recovery and removal
@@ -117,16 +120,16 @@ An interrupted deployment continues with the same command. While the GPU is paus
 
 **Take access from someone** — Remove the group or account from the policy and the subscription in Git and publish the change. Argo CD applies it.
 
-**In an emergency** — `./deployment/deploy.sh gpu pause` stops the model for everyone. The access itself stays, so close it before anyone resumes the GPU:
+**In an emergency** — `./deployment/deploy.sh gpu pause` stops the model for everyone. The access itself stays, so close it before anyone resumes the GPU. To close only one audience, take only its policy:
 
-1. Remove [the policy](instance/restricted-access.yaml) from Git and publish the change. Otherwise Argo CD creates it again.
-2. When the Application is at that commit, an administrator deletes the policy.
+1. Remove the policies of the [developers](instance/developers-access.yaml) and of the [evaluators and checks](instance/restricted-access.yaml) from Git and publish the change. Otherwise Argo CD creates them again.
+2. When the Application is at that commit, an administrator deletes them.
 
    ```bash
-   oc delete maasauthpolicy qwen3-8-27b-restricted -n models-as-a-service
+   oc delete maasauthpolicy qwen3-8-27b-developers qwen3-8-27b-restricted -n models-as-a-service
    ```
 
-3. Confirm that no policy is left. *Expect* `No resources found`.
+3. Confirm that no policy for Qwen is left. The one of the [external model](../external-models/README.md) may remain.
 
    ```bash
    oc get maasauthpolicies -A
@@ -155,7 +158,7 @@ An interrupted deployment continues with the same command. While the GPU is paus
 
 4. As an evaluator, send one request with an existing key to the MaaS address. *Expect* 404.
 
-The policy, the subscriptions and the reference stay behind. They reach nothing without the route, but they work again as soon as it returns. If the model should not come back, remove them as well.
+The policies, the subscriptions and the reference stay behind. They reach nothing without the route, but they work again as soon as it returns. If the model should not come back, remove them as well.
 
 **Return to MaaS** — First check the gateway, because Argo CD moves the model as soon as the commit arrives. *Expect* `True` for `maas-gateway-auth` and `gateway-default-deny`. Then restore the entry `patches`, publish it and run the test above.
 
@@ -167,15 +170,15 @@ Both moves were tested live on 2026-12-26, with `c112f27` back and `198acb2` for
 
 **Remove the publication** — Not tested yet. Go back first, as above. Then:
 
-1. Remove the policy, the subscriptions and the reference from [instance/](instance/) and publish the change. Otherwise Argo CD creates them again.
+1. Remove the policies, the subscriptions and the reference from [instance/](instance/) and publish the change. Otherwise Argo CD creates them again.
 2. When the Application is at that commit, an administrator deletes them by name. Deleting a subscription also revokes its API keys.
 
    ```bash
-   oc delete maassubscription evaluators platform-checks -n models-as-a-service
+   oc delete maassubscription developers evaluators platform-checks -n models-as-a-service
    ```
 
    ```bash
-   oc delete maasauthpolicy qwen3-8-27b-restricted -n models-as-a-service
+   oc delete maasauthpolicy qwen3-8-27b-developers qwen3-8-27b-restricted -n models-as-a-service
    ```
 
    ```bash
@@ -204,8 +207,9 @@ Both moves were tested live on 2026-12-26, with `c112f27` back and `198acb2` for
 ## Limitations
 
 - The gateway remembers a key and a subscription for up to a minute. A revoked key or a removed member can work that long.
+- A key can live for up to 90 days, which is the setting `API_KEY_MAX_EXPIRATION_DAYS` that OpenShift AI gives `maas-api`, read on 2026-12-28. A shorter lifetime is the choice of its owner.
 - An API key keeps the groups that its owner had when it was created. Revoke the key when someone leaves a group.
 - Red Hat calculates limits after each answer. One long answer can therefore exceed the budget, and the next request is refused.
-- **While the GPU is paused** — OpenShift AI removes the route of a stopped model. Both subscriptions then report **Failed**, the model reference is not ready, and every call gets 404. Without a route nobody can reach the model, so it has no token limits either. `validate` reports this as pending. With `--deployed` it is accepted, but only while nobody requests a GPU worker, only for the reasons that [MaaS itself gives](https://github.com/red-hat-data-services/models-as-a-service/tree/rhoai-3.6/maas-controller/pkg/controller/maas) for a missing route, and never for the policies of the gateway. The effect was seen on 2026-12-26. The narrower rule follows the source and is checked at the next approved pause. Validate after `gpu resume` before anyone uses the model.
+- **While the GPU is paused** — OpenShift AI removes the route of a stopped model. All subscriptions for Qwen then report **Failed**, the model reference is not ready, and every call gets 404. Without a route nobody can reach the model, so it has no token limits either. `validate` reports this as pending. With `--deployed` it is accepted, but only while nobody requests a GPU worker, only for the reasons that [MaaS itself gives](https://github.com/red-hat-data-services/models-as-a-service/tree/rhoai-3.6/maas-controller/pkg/controller/maas) for a missing route, and never for the policies of the gateway. The effect was seen on 2026-12-26. The narrower rule follows the source and is checked at the next approved pause. Validate after `gpu resume` before anyone uses the model.
 - **A token budget reserves nothing.** It limits how many tokens one person uses in a time window. It does not limit how many requests run at once, and it keeps no part of the GPU free for others. One person can occupy the model with a few long requests and stay within the budget. Several people within their budgets can fill it too. Requests then wait, or the gateway [refuses them](../../components/redhat-connectivity-link/README.md#limitations). [Inference priority](#two-kinds-of-priority) orders the waiting ones between subscriptions, not between the people of one subscription.
 - One kind of streaming request [counts only its input](../../components/models-as-a-service/README.md#limitations).

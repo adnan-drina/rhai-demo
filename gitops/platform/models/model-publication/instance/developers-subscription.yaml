@@ -1,0 +1,23 @@
+# The budget of each developer. A few answers use it up, so the demonstration can show the limit. It is too small for a coding assistant in an IDE.
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSSubscription
+metadata:
+  name: developers
+  namespace: models-as-a-service
+  annotations:
+    openshift.io/display-name: Developers
+    openshift.io/description: Chat and AI-assisted software development with the approved private model.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  priority: 5
+  # People at work go before the benchmarks of the evaluators, which have 50.
+  inferencePriority: 100
+  owner:
+    groups:
+      - name: ai-developers
+  modelRefs:
+    - name: qwen3-8-27b
+      namespace: private-models
+      tokenRateLimits:
+        - limit: 6000
+          window: 1m

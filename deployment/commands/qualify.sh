@@ -3,7 +3,7 @@
 # Arguments: [<benchmark>...], by default latency, concurrency, throughput and coding, one after the other.
 # Side effects: one API key of the subscription evaluators for at most 4 hours, the Secret model-access in model-evaluation, evaluation jobs and
 # their records. The key and the Secret are removed at the end, also after a failure or an interruption. Needs a running GPU.
-# Exit codes: 0 every run completed, 1 failed, 2 another qualification is running.
+# Exit codes: 0 every run completed, 1 failed, 2 the model is not ready or another qualification is running.
 set -euo pipefail
 # shellcheck source=../lib/gitops.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/gitops.sh"
@@ -57,6 +57,19 @@ trap 'exit 1' HUP
 guard
 for run in "${runs[@]}"; do [[ -f $root/$definitions/$run.json ]] || stop FAIL "Git has no benchmark $run" "See $definitions/"; done
 [[ -z $(git -C "$root" status --porcelain -- "$definitions") ]] || stop FAIL "The benchmarks in this checkout are not committed" "Commit them, so that the results name their revision."
+# candidate: what is measured. The generation changes with every setting of the model, so equal lines before and after a run mean the same configuration.
+candidate() {
+    read_resource LLMInferenceService.v1alpha2.serving.kserve.io "$MODEL" private-models |
+        jq -re '[(.spec.model.uri | capture("@(?<digest>sha256:[0-9a-f]{64})$").digest), .metadata.uid, .metadata.generation, .metadata.annotations["serving.kserve.io/stop"] // "runs"] | join(" ")'
+}
+echo "Candidate"
+# Synced, Healthy and Ready at the published commit. Argo CD compares every setting with Git, so nothing else has to.
+code=0
+"$BASH" "$root/deployment/commands/validate.sh" validate --component "platform-model-$MODEL" --component platform-model-publication || code=$?
+((code == 0)) || stop "$(if ((code == 2)); then echo PENDING; else echo FAIL; fi)" "The model is not ready at the published revision, so nothing was measured" "Resolve the findings above, then rerun."
+measured=$(candidate) || stop FAIL "The model could not be read" "Inspect: oc get llminferenceservice $MODEL -n private-models"
+digest=${measured%% *}
+serving=$(read_resource Application.v1alpha1.argoproj.io "platform-model-$MODEL" "$INSTANCE_NS" | jq -re .status.sync.revision) || stop FAIL "The deployed revision of the model could not be read" "Run: ./deployment/deploy.sh status"
 open_maas
 
 echo "Credentials"
@@ -89,8 +102,6 @@ code=$(CALL_SECONDS=120 call_maas /v1/chat/completions "$work/key" --request POS
 [[ $code == 200 ]] && jq -e '.usage.total_tokens > 0' "$work/answer" >/dev/null || stop FAIL "The evaluator got $code instead of an answer" "Run: ./deployment/deploy.sh test --component platform-model-publication"
 report PASS "The evaluator finds $published_name and gets an answer through Models-as-a-Service"
 
-digest=$(read_resource LLMInferenceService.v1alpha2.serving.kserve.io "$MODEL" private-models | jq -re '.spec.model.uri | capture("@(?<digest>sha256:[0-9a-f]{64})$").digest') || stop FAIL "The digest of the model could not be read" "Inspect: oc get llminferenceservice $MODEL -n private-models"
-serving=$(read_resource Application.v1alpha1.argoproj.io "platform-model-$MODEL" "$INSTANCE_NS" | jq -re .status.sync.revision) || stop FAIL "The deployed revision of the model could not be read" "Run: ./deployment/deploy.sh status"
 benchmarks=$(git -C "$root" log -1 --format=%H -- "$definitions")
 report INFO "Model $digest, serving revision ${serving:0:12}, benchmark revision ${benchmarks:0:12}"
 
@@ -110,6 +121,7 @@ for run in "${runs[@]}"; do
     done
     job=""
     if [[ $state == completed ]]; then report PASS "Completed at $(date -u +%FT%TZ)"; else report FAIL "Ended as $state" "Inspect the job in Develop & train, Evaluations."; fi
+    [[ $(candidate) == "$measured" ]] || stop FAIL "The model changed during this run, or could not be read afterwards" "Do not use the run as evidence. Find out what changed, then rerun."
     jq -c '.results.benchmarks[]? | {id, mlflow_run_id, metrics}' "$work/answer"
     jq -r '.status.benchmarks[]?.error_message.message // empty' "$work/answer" | sed "s#$maas#<gateway>#g"
 done

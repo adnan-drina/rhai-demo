@@ -84,6 +84,9 @@ read_resource() {
     fi
 }
 
+# exists <kind.version.group> <name> [namespace]: it was read and is there. A failed read is no evidence, so it counts as missing.
+exists() { local found; found=$(read_resource "$@") && [[ $found != null ]]; }
+
 # read_list <kind.version.group> [namespace]: JSON list from one namespace or all of them.
 read_list() {
     if [[ -n ${2:-} ]]; then
@@ -252,9 +255,10 @@ ensure_database() {
     report PASS "The credentials of $2 exist$([[ $found == absent ]] || echo " and stay unchanged")"
 }
 # check_ready <subject> <kind.version.group> <name> [namespace] [condition]: for validation. A condition of the resource, Ready by default.
+# Kubernetes calls a Deployment without replicas Available, although nothing runs.
 check_ready() {
     local state
-    state=$(read_resource "$2" "$3" "${4:-}" | jq -r --arg type "${5:-Ready}" 'if . == null then "absent" else
+    state=$(read_resource "$2" "$3" "${4:-}" | jq -r --arg type "${5:-Ready}" 'if . == null then "absent" elif .kind == "Deployment" and .spec.replicas == 0 then "scaled to zero" else
         [.status.conditions[]? | select(.type == $type)][0] | if . == null then "not reported" elif .status == "True" then "True" else .reason // .status end end') || state=unreadable
     if [[ $state == True ]]; then report PASS "$1 is ${5:-Ready}"; else
         report PENDING "$1 is not ${5:-Ready} ($state)" "Inspect: oc describe ${2%%.*} $3${4:+ -n $4}"

@@ -9,6 +9,13 @@ gpu_sets() {
     jq -c '[.items[] | select(.metadata.labels["app.kubernetes.io/managed-by"] == "rhai-demo" and .metadata.labels["app.kubernetes.io/component"] == "platform-gpu-workers")]' <<<"$1"
 }
 
+# gpu_paused: nobody requests a GPU worker, as after gpu pause and before the first gpu resume. A requested worker that offers no GPU is a problem of the
+# infrastructure and never counts as paused. Neither do MachineSets that are missing or cannot be read.
+gpu_paused() {
+    local all
+    all=$(read_list MachineSet.v1beta1.machine.openshift.io "$MACHINES") && gpu_sets "$all" | jq -e 'length > 0 and all((.spec.replicas // 0) == 0)' >/dev/null
+}
+
 # wanted_sets <MachineSet list>: one MachineSet per line for each zone that has base workers, always with zero replicas.
 # Network, image, identity and tags come from the base workers, because they differ for each cluster and must stay out of Git.
 wanted_sets() {
@@ -105,7 +112,9 @@ validate_platform_gpu_workers() {
 validate_platform_nvidia_gpu_operator() {
     read -r nodes serving total < <(read_list Node | jq -r '[.items[] | select(.metadata.labels["cluster-api/accelerator"] != null) | (.status.allocatable["nvidia.com/gpu"] // "0") | tonumber]
         | "\(length) \(map(select(. > 0)) | length) \(add // 0)"') || stop PENDING "Nodes could not be read" "Resolve access, then rerun."
-    if ((nodes == 0)); then
+    if ((nodes == 0)) && ! gpu_paused; then
+        report PENDING "No GPU worker is running, although GPU capacity is not paused" "Run: ./deployment/deploy.sh gpu status. Then inspect: oc get machines -n $MACHINES"
+    elif ((nodes == 0)); then
         if [[ ${1:-} == --deployed ]]; then report INFO "No GPU worker is running, so the driver is unproven"; else
             report PENDING "No GPU worker is running, so the driver is unproven" "Start one with ./deployment/deploy.sh gpu resume, after approval of the cost."; fi
     elif ((serving == nodes)); then report PASS "$total GPU(s) allocatable on $nodes GPU worker(s)"

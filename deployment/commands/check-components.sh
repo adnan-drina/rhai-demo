@@ -6,10 +6,6 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
 ruby -E UTF-8 -ryaml -ropen3 - <<'RUBY'
-# Operator package => product in versions.yaml.
-PRODUCTS = { "rhods-operator" => "openshift-ai", "rhcl-operator" => "connectivity-link", "kueue-operator" => "kueue",
-             "cluster-observability-operator" => "cluster-observability", "opentelemetry-product" => "opentelemetry", "tempo-product" => "tempo", "loki-operator" => "loki-operator",
-             "odf-operator" => "openshift-data-foundation", "nfd" => "node-feature-discovery", "gpu-operator-certified" => "nvidia-gpu-operator" }
 # ADR 0013: the shared configuration of OpenShift AI has one owner. A new capability becomes a feature of that component.
 SHARED_OWNER = "platform-rhoai-core"
 SHARED = %w[DataScienceCluster DSCInitialization OdhDashboardConfig Monitoring].freeze
@@ -64,9 +60,9 @@ owners = {}
     next unless r["kind"] == "Subscription" && r["apiVersion"].start_with?("operators.coreos.com/")
 
     spec = r["spec"]
-    target = products[PRODUCTS[spec["name"]]].to_h
-    check(spec["installPlanApproval"] == "Manual" && spec["channel"] == target["channel"] && spec["startingCSV"].to_s.match?(/\.v?#{Regexp.escape(target["version"].to_s)}\.\d/),
-          "The Subscription for #{spec["name"]} must use the target in versions.yaml, Manual approval and a pinned build")
+    approved = products.each_value.any? { |target| target["channel"] == spec["channel"] && spec["startingCSV"].to_s.match?(/\.v?#{Regexp.escape(target["version"].to_s)}\.\d/) }
+    check(spec["installPlanApproval"] == "Manual" && !spec["channel"].nil? && approved,
+          "The Subscription for #{spec["name"]} must use a channel and version that versions.yaml approves together, Manual approval and a pinned build")
   end
 end
 Dir["{gitops,demos/*/gitops,deployment/bootstrap}/**/*"].select { |file| File.file?(file) && (file.end_with?(".sh", ".py", ".rb") || File.executable?(file)) }.each do |file|

@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
 # Functional test of OpenShift GitOps. Run it with: ./deployment/deploy.sh test bootstrap
 # Prove that Argo CD reconciles from Git: repository access, revision, tracking and self-healing.
-# Usage: test bootstrap [--revision <full commit SHA> | --remove]
+# Usage: test bootstrap [--remove]
 # Side effects: registers the Application bootstrap-smoke-test, which creates one namespace with one ConfigMap, then edits that ConfigMap to
-#   test self-healing. The Application stays until --remove, which deletes it and its test resources. Without --revision it follows main.
+#   test self-healing. The Application stays until --remove, which deletes it and its test resources. It follows main.
 # Test identity: the logged-in administrator. Its manifests must be published in the approved repository first.
 test_bootstrap() {
     APP=bootstrap-smoke-test
-    revision="" remove=""
+    remove=""
     case "${1:-}" in
         "") ;;
-        --revision) revision=${2:-}; [[ $# == 2 && $revision =~ ^[0-9a-f]{40}$ ]] || bad_usage ;;
         --remove) remove=true; [[ $# == 1 ]] || bad_usage ;;
         *) bad_usage ;;
     esac
@@ -41,14 +40,8 @@ test_bootstrap() {
     fi
 
     want=$(ruby -ryaml -rjson -e 'puts JSON.generate(YAML.safe_load(File.read(ARGV[0])))' "$root/deployment/tests/functional/bootstrap-smoke-test/application.yaml")
-    repository=$(jq -r .spec.source.repoURL <<<"$want")
-    if [[ -n $revision ]]; then
-        want=$(jq -c --arg revision "$revision" '.spec.source.targetRevision = $revision' <<<"$want")
-        expected=$revision
-    else
-        expected=$(git ls-remote "$repository" refs/heads/main 2>/dev/null | cut -f1) || expected=""
-        [[ -n $expected ]] || stop PENDING "The published revision of main could not be read" "Check access to GitHub, then rerun."
-    fi
+    expected=$(published refs/heads/main)
+    [[ -n $expected ]] || stop PENDING "The published revision of main could not be read" "Check access to GitHub, then rerun."
 
     oc --request-timeout=30s apply --server-side --field-manager="$MARKER" -f - <<<"$want" >/dev/null 2>"$work/error" ||
         stop FAIL "The test Application could not be registered" "Run: ./deployment/deploy.sh validate bootstrap"

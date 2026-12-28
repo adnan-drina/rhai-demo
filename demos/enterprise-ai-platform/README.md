@@ -45,7 +45,7 @@ As the developer, select **Projects → Demo sandbox → Overview**. Confirm the
 | Pipelines | Open **Configure pipeline server** and identify the required artifact storage. **Demo sandbox pipelines** is the connection for it. Cancel. A wrong bucket name cannot be corrected later, only by creating the server again. |
 | Deployments | The sandbox starts without models. Shared inference runs in `private-models`. |
 | Cluster storage | Locate the workbench volume if one exists. On the reference cluster, `test-wb-storage` uses `gp3-csi`. |
-| Connections | Compare **Demo sandbox storage** for workbench files, **Demo sandbox models** for model files and **Demo sandbox pipelines** for pipeline artifacts. Each points to its own bucket on the [Multicloud Object Gateway](../../gitops/platform/components/openshift-data-foundation/README.md#architecture). Leave the credentials hidden. |
+| Connections | Compare **Demo sandbox storage** for workbench files, **Demo sandbox models** for model files and **Demo sandbox pipelines** for pipeline artifacts. Each points to its own bucket on the [Multicloud Object Gateway](../../gitops/platform/components/openshift-data-foundation/README.md#architecture). Leave the credentials hidden. OpenShift AI can [verify a connection](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) itself: check **Demo sandbox storage** as the developer. We have not tried this yet. |
 | Permissions | The developer has no such tab, because it needs the right to manage access. Switch to the administrator and locate `ai-developers` with **Contributor** access. |
 | Settings | Look at the option for model bias monitoring. Leave it off, because it installs a service in the project. |
 
@@ -76,7 +76,7 @@ As the developer, select **Projects → Demo sandbox → Overview**. Confirm the
 
 As `ai-admin`, open **AI hub → Models**. Follow one artifact without registering or deploying a second copy.
 
-1. **Catalog** — Find the Red Hat Qwen3.8 27B NVFP4 entry. Check the model card, source and license.
+1. **Catalog** — Find the Red Hat Qwen3.8 27B NVFP4 entry. Check the model card, source and license. Open [**Safety and security insights**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.5/html/working_with_the_model_catalog/about-safety-and-security-insights_working-model-catalog) and show the scores that Red Hat measured in advance. They certify nothing, and Red Hat has not scanned every model. Skip the tab if it is empty for Qwen. Then point at [**Register model**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-register_and_deploy_catalog_models), the way from here into a registry. Do not submit it, because Git [registers our models](../../gitops/platform/components/model-registry/README.md) in the same way on every cluster.
 2. **Registry** — Open `demo-registry` and locate `qwen3-8-27b`. Compare its version with the [registered artifact](../../gitops/platform/components/model-registry/instance/registered-models.yaml). The captured version is `2026-10-08`.
 3. **Deployments** — Follow the [deployment](../../gitops/platform/models/qwen3-8-27b/README.md#architecture) in `private-models` back to its registry version. Use the deployment evidence for identifiers that the page omits.
 

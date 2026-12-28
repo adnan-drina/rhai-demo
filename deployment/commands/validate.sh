@@ -60,7 +60,8 @@ if [[ -n $functional ]]; then
         if ! has_step test "$id"; then without="$without $id"; continue; fi
         echo "$id · functional test"
         before="$failed $pending"
-        count_step test "$id"
+        # Nobody asked for this one by name, so a test must not spend money at an external provider.
+        count_step test "$id" ${stage:+--unasked}
         case "$failed $pending" in "$before") succeeded="$succeeded $id" ;; "${before% *} "*) unfinished="$unfinished $id" ;; *) unsuccessful="$unsuccessful $id" ;; esac
     done
     echo "Functional tests"

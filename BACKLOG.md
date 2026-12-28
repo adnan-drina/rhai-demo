@@ -6,14 +6,15 @@ Outstanding work, open decisions and known limitations. Each item names the prob
 
 The owner set this order on 2026-12-26 to finish the Platform. Reuse existing evidence and repeat only what a change made uncertain.
 
-1. **Walk through the dashboard and the Portal together.** The GPU stays off.
+1. **Walk through the dashboard and the Portal together.**
    - Sign in as `ai-developer`, then compare both users in the [Portal](gitops/platform/components/openshift-ai/README.md#after-stage-13): subscriptions, usage and what stays closed.
    - Look at the newly enabled [capabilities](gitops/platform/components/openshift-ai/README.md#capability-maturity-and-defaults), the [usage dashboards](gitops/platform/components/openshift-ai/README.md#usage-dashboards) and the [GPU showback](gitops/platform/cluster-configs/gpu-quotas/README.md#gpu-showback).
    - Inspect the [MCP servers](gitops/platform/components/openshift-mcp-servers/README.md#verify), their registry and their access limits, and look at the read-only server in Gen AI Studio again for MCP-3.
    - List the visuals that the [walkthrough](demos/models-as-a-service/README.md#profile-acceptance) still misses.
-2. **Complete the qualification of Qwen.** Needs approval for the GPU.
+2. **Complete the qualification of Qwen.** The owner approved one GPU worker on 2026-12-28.
+   - Deploy the [medium reasoning effort](gitops/platform/models/qwen3-8-27b/README.md#qualification) first. Every run before that measures another candidate.
    - Check that the scheduler starts, that flow control works, and that requests are [classified by priority](gitops/platform/models/model-publication/README.md#operations). The [measurements](gitops/platform/models/qwen3-8-27b/README.md#qualification) are older than flow control.
-   - Repeat one benchmark with eight requests and compare it. Review the coding result with its limits, without a new run.
+   - Repeat one benchmark with eight requests and compare it. Repeat **Coding v1**, because its score belongs to the highest reasoning effort.
    - Run the functional tests that waited for Qwen, then try [documents](demos/enterprise-ai-platform/README.md#ground-the-answer-in-a-document) and images in a Playground.
 3. **Decide on the promotion.** Needs separate approval. Look at performance, coding, uncounted output, simultaneous requests and the limits of the developer subscription together. The recommendation names the exact configuration that was tested. See [decisions](#decisions-required).
 4. **Finish the MaaS walkthrough**, after the promotion. Go through [steps 6–9](demos/models-as-a-service/README.md#step-6--explore-the-approved-model) as `ai-developer`, from finding the model to the revoked key, and capture one visual for each step.
@@ -27,19 +28,17 @@ Only the [owner](PROJECT.md#who-decides) decides these.
 
 | Decision | Why it matters | Needed |
 | --- | --- | --- |
-| Criteria for the promotion of Qwen, and the promotion itself | The coding score is a [lower bound](gitops/platform/models/qwen3-8-27b/README.md#qualification), and its threshold of 0.30 is only a reference. No test result publishes a model. | Before developer access |
-| Streaming output that is not counted | A client that streams with `continuous_usage_stats` [pays only for its input](gitops/platform/components/models-as-a-service/README.md#limitations). No setting closes this. | Before developer access |
+| Criteria for the promotion of Qwen, the budget of the developers, and the promotion itself | The coding score is a [lower bound](gitops/platform/models/qwen3-8-27b/README.md#qualification), and its threshold of 0.30 is only a reference. No test result publishes a model. The [walkthrough](demos/models-as-a-service/README.md#step-8--show-the-subscription-budget-in-action) needs a budget that a few answers can reach. | Before developer access |
 | A shared budget without a limit on simultaneous requests | One user [can occupy the model](gitops/platform/models/model-publication/README.md#limitations) and stay within the budget | Before developer access |
-| **EXT-1** · Accounting gaps of the external model | `/v1/responses` [answers without counting tokens](gitops/platform/models/external-models/README.md#limitations), and one kind of streaming counts only its input. A restricted key at OpenAI might not close the endpoint, because the gateway translates requests. Verify that, then resolve both or accept them explicitly. | Before anyone but evaluators gets access |
-| Hard limit and restricted key at OpenAI | The token budget [does not limit the bill](gitops/platform/models/external-models/README.md#limit-the-spending-at-openai). Only the owner of the account can set and confirm both. | Now, before the next request |
+| **EXT-1** · Accounting gaps of the external model | Accepted for evaluators only, under the [conditions of ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage). `/v1/responses` [answers without counting tokens](gitops/platform/models/external-models/README.md#limitations), and one kind of streaming counts only its input. A restricted key at OpenAI might not close the endpoint, because the gateway translates requests. Verify that. | Before anyone but evaluators gets access |
+| Hard limit and restricted key at OpenAI | The token budget [does not limit the bill](gitops/platform/models/external-models/README.md#limit-the-spending-at-openai). The [exception](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage) for the external model depends on the limit. Only the owner of the account can set and confirm both. | Now, before the next request |
 | Entry of the read-write MCP server in `demo-sandbox` | Developers can [change its address](gitops/platform/components/openshift-mcp-servers/README.md#recovery-and-removal). Deleting it needs approval. | After the deployment of the restriction |
-| **MCP-3** · Stateless mode of both MCP servers | Gen AI Studio [shows an error](gitops/platform/components/openshift-mcp-servers/README.md#further-limitations) for the read-only server. The change that turns the mode off is prepared. Publishing it needs approval, and the browser has to confirm it. | Before the first session of the Ops Assistant |
+| **MCP-3** · Error of the read-only MCP server in Gen AI Studio | Both servers [keep sessions](gitops/platform/components/openshift-mcp-servers/README.md#further-limitations) since 2026-12-28, and the functional test passes. The browser still has to confirm that the error is gone. | Before the first session of the Ops Assistant |
 | **MCP-2** · Selection of write tools | The read-write server [offers only reads](gitops/platform/components/openshift-mcp-servers/README.md#limitations) today | With the first remediation scene |
 | **MCP-1** · A model that uses the MCP servers without a gateway | Reviewed with a [recommendation](gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1) to extend the exception under conditions | Before the first session of the Ops Assistant |
 | Project for the shared prompt library | Selecting one [lets every dashboard user read it](gitops/platform/components/openshift-ai/README.md#gen-ai-studio). Recommendation: a project of its own, `shared-prompts`, on the MLflow server that we have. | Before the library can be shown |
 | [Investigated capabilities](#investigated-capabilities) | The telemetry of EvalHub has to wait for the product. None of the others is recommended now. | With the next change of the Platform |
 | Other product capabilities under **Review** | None is approved for implementation. The [architecture](gitops/platform/ARCHITECTURE.md#product-capabilities) lists them. | When a use case needs one |
-| Default reasoning effort of Qwen | The highest effort [takes about ten times the tokens](gitops/platform/models/qwen3-8-27b/README.md#qualification), and most coding answers stopped at our limit. Recommendation: `medium` as the default, while a request can still ask for more. It needs one more [argument](gitops/platform/models/qwen3-8-27b/README.md#qualification) and a new coding run, because the score of 0.42 belongs to the highest effort. | Before the GPU starts, because every measurement depends on it |
 | Timeout of the AWS load balancer | It [cuts silent connections after 60 seconds](gitops/platform/components/redhat-connectivity-link/README.md#limitations). A change affects the whole cluster. Recommendation: leave it, because clients stream. | When a client cannot stream |
 | Read access for the metrics of the pipelines controller | They [do not arrive](gitops/platform/components/openshift-ai/README.md#core) without a further permission | When somebody needs them |
 | Another name for the AI Ops demo | The demo and the solution would create an ApplicationSet of the same name | Before its first component |
@@ -47,13 +46,12 @@ Only the [owner](PROJECT.md#who-decides) decides these.
 
 ### Investigated capabilities
 
-Read in the documentation of OpenShift AI 3.6 on 2026-12-26. Nothing was deployed. These are recommendations, and the owner decides. *Unconfirmed* means that Red Hat states no maturity.
+Read in the documentation of OpenShift AI 3.6 on 2026-12-26. Nothing was deployed. Once the owner decides about one, its row moves to the [architecture](gitops/platform/ARCHITECTURE.md#product-capabilities). These are recommendations, and the owner decides. *Unconfirmed* means that Red Hat states no maturity.
 
 | Capability | Maturity | Recommendation | Why |
 | --- | --- | --- | --- |
 | Own subscriptions in the dashboard, `mySubscriptions` | Unconfirmed | Defer | The [MaaS Portal](gitops/platform/components/openshift-ai/README.md#maas-portal) has its own page |
 | vLLM without llm-d on MaaS, `vLLMDeploymentOnMaaS` | TP | Exclude for now | Our model uses llm-d and comes from Git |
-| External providers in the dashboard | TP | Use it to look, not to change | [No setting of its own](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes). Git stays the owner. |
 | MCP Gateway | GA in Connectivity Link, TP in OpenShift AI | Defer | One user and reading tools need none. It [does not replace guardrails](gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1). Reconsider before a write tool or a second consumer. |
 | Kubeflow Trainer v2 | [GA](https://access.redhat.com/articles/rhoai-supported-configs-3.x) | Defer | Needs the JobSet Operator, shared storage and GPU time. Start with a scenario of Enterprise Data. |
 | Audit log of requests | Unconfirmed | Defer | [Metadata only](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/deploy-audit_logging_overview). The usage logs already hold user, model, tokens and result. |
@@ -74,6 +72,8 @@ Tasks 005.1–005.5 delivered the Foundation, which the owner [accepted](demos/e
 Follow-up of Task 005. Close each item with live evidence.
 
 - **Three waived checks** — Steps 1–3 of the walkthrough with both users, storage from a workbench, and a direct request to the model by each user. Use the [acceptance session](demos/enterprise-ai-platform/README.md#acceptance-session).
+- **Native checks in the walkthrough** — Verify a [connection](demos/enterprise-ai-platform/README.md#step-2--explore-demo-sandbox) in the dashboard, and look whether the catalog has [safety scores](demos/enterprise-ai-platform/README.md#step-4--follow-one-model-through-ai-hub) for Qwen. The second needs the catalog below.
+- **Model Catalog after a restart** — On 2026-12-28 the cluster restarted and the catalog did not come back. Its controller reports `DataImageInitializationFailed`, scaled `model-catalog` to zero and has not tried again. `DataScienceCluster` is not ready because of it, which holds up any stage deployed alone. The images were on the machine, and the pod failed while the network was still starting, so the restart is the likely cause. The registry works. Red Hat’s documentation names no recovery. Find one, with approval, and record it as a step after a restart.
 - **Restart** — Validate all components after an overnight stop. Confirm that `default-dsci` and `odh-dashboard-config` keep our settings when the OpenShift AI Operator restarts, and that EvalHub finds MLflow again, which failed in an earlier project.
 - **Recovery** — Restore the object storage database once, and one PostgreSQL volume.
 - **GPU quota** — Show the [refusal of work beyond it](gitops/platform/cluster-configs/gpu-quotas/README.md#limitations).
@@ -87,7 +87,7 @@ Follow-up of Task 005. Close each item with live evidence.
 
 ### Task 006: Models-as-a-Service
 
-- **MaaS Portal** — Live and [checked as `ai-admin`](gitops/platform/components/openshift-ai/README.md#after-stage-13). Close when `ai-developer` signs in and sees only their own models, subscriptions and usage, and a key works and can be revoked. That key needs a running Qwen and the promotion.
+- **MaaS Portal** — Live and [checked with both users](gitops/platform/components/openshift-ai/README.md#after-stage-13), except for keys and usage of `ai-developer`. Close when `ai-developer` sees only their own usage, and a key works and can be revoked. That key needs a running Qwen and the promotion.
 - **Later for MaaS** — Consumers without an OpenShift account through an external identity provider, several tenants, and AI Grid. Each needs a decision about [trust boundaries](PROJECT.md#who-decides) first.
 - **Usage dashboards** — [Work for `ai-admin`](gitops/platform/components/openshift-ai/README.md#usage-dashboards) with all users. Close when `ai-developer` sees only their own requests in the browser.
 - **MCP pages** — The catalog and the registry work as `ai-admin`. Use the servers with Qwen once MCP-3 is closed. As `ai-developer`, confirm that no server appears in `demo-sandbox`, and that `private-models` cannot be opened.
@@ -151,13 +151,13 @@ Check each one at the next upgrade of its product.
 
 | Limitation | Impact | Closes when |
 | --- | --- | --- |
-| **OBS-1** · [Support of OpenTelemetry and Tempo](gitops/platform/components/observability-operators/README.md#support) ended on 2026-12-18 | Exception for synthetic data until 2027-01-24. Afterwards the verification only warns, so the date needs a person. Nobody has asked Red Hat Support yet. | A supported release is out, Red Hat clarifies it, or the owner reviews it before that date |
+| **OBS-1** · [Support of OpenTelemetry and Tempo](gitops/platform/components/observability-operators/README.md#support) ended on 2026-12-18 | Exception for synthetic data until 2027-01-24. Afterwards the checks only warn, as the owner decided on 2026-12-28. The date is a reminder for a person. The owner asked Red Hat Support on 2026-12-28. The answer is open. | A supported release is out, Red Hat clarifies it, or the owner reviews it before that date |
 | **ODF-1** · The storage Operator [approves the builds of its dependencies](gitops/platform/components/openshift-data-foundation/README.md#approval-of-dependencies) | They get no approval of their own | The first upgrade installed only reviewed builds, or Red Hat documents it |
 | [Permission for monitoring resources](gitops/platform/components/openshift-ai/README.md#core) is missing in OpenShift AI | We ship our own Roles | A build brings the permission for all five accounts, and our Roles are removed |
 | [Restart of the OpenTelemetry Operator](gitops/platform/components/observability-operators/README.md#operations) after OpenShift AI is installed | One manual step on a new cluster | Red Hat fixes it |
 | `default-monitoring` reports `COOVersionCompatible=False` for a supported build, because OpenShift AI counts the copies in every namespace | A warning only | A release counts correctly |
 | [Eight requests at a time](gitops/platform/components/redhat-connectivity-link/README.md#limitations) for each pod of the MaaS gateway | Further ones get 500. Enough for this demo. | Red Hat Support explains the limit, or a release changes it |
-| Uncounted streaming output, see [decisions](#decisions-required) | Budgets miss the output of such clients | Red Hat answers our report, still to be sent, and such a request counts in full |
+| Uncounted [streaming output](gitops/platform/components/models-as-a-service/README.md#limitations), [accepted by the owner](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage) | Budgets miss the output of such clients | Red Hat answers our report, still to be sent, and such a request counts in full |
 | EvalHub [ends a model request after 300 seconds](gitops/platform/components/evalhub/README.md#architecture) | Limits the length of a benchmark answer | A release makes it configurable |
 | A model [reports Ready while it still loads](gitops/platform/models/qwen3-8-27b/README.md#limitations) | Our check looks at the pod as well | OpenShift AI reports it correctly |
 | OpenShift AI [does not record a llm-d deployment](gitops/platform/components/model-registry/README.md#limitations) in the registry | Labels link the two | It keeps the link itself |
@@ -168,6 +168,8 @@ GPU-1, GPU-2, OGX-1 and QWEN-1 are documented with their [components](gitops/pla
 
 - **Upgrades** — Replace our checks between stages with [progressive syncs](deployment/README.md#what-the-scripts-add) once they leave Technology Preview.
 - **Observability Operators** — Consider one component for each. The owner kept them together on 2026-12-24. A fresh environment is the easiest moment, because no ownership has to move.
+- **One PostgreSQL base** — MLflow, the model registry and EvalHub each have a `database.yaml` of 86 lines that differs only in names, with a similar Service and network policy. A shared Kustomize base would hold them once, and each component would keep its own instance. The database of MaaS adds TLS. Do this after the fresh deployment, and only if the rendered resources stay identical. Needs owner approval as a refactoring.
+- **Fewer stages** — Stage 12 needs only the object storage, the observability Operators and Core, so it could become a part of stage 09. That saves one stop for approval. Decide after the fresh deployment, because a cluster [cannot follow a changed stage](deployment/README.md#another-stage).
 - **Database credentials** — The External Secrets Operator could replace their creation. It would be another component.
 - **Hybrid infrastructure and provider choice** — Replay the same synthetic task across approved locations or providers through MaaS, and compare data destinations, policy enforcement, quality, latency and cost. Review [ADR 0003](docs/decisions/0003-governed-model-access.md) and get [approval](PROJECT.md#who-decides) before adding a target or data path. Until then, describe portability as a design goal.
 

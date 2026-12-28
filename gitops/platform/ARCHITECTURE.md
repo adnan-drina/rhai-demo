@@ -6,7 +6,7 @@ This is the protected architecture of the Platform: what it consists of, which p
 
 > The Enterprise AI Platform delivers governed model inference out of the box and provides a shared foundation for independently deployable enterprise AI solutions.
 
-The Platform is the mandatory layer. [ADR 0021](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) sets its scope, and the [solutions](../README.md#solutions) build on the complete Platform. Nothing here may depend on a solution or a demo. [Bootstrap](../../deployment/bootstrap/README.md) comes before both and is no component of the Platform.
+The Platform is the mandatory layer: its two [profiles](#deployment-profiles-and-stages) come before every solution. Owning a component does not make it mandatory. The extensions of stage 14 belong to the Platform, and each environment chooses them. [ADR 0021](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) sets its scope, and the [solutions](../README.md#solutions) build on the complete Platform. Nothing here may depend on a solution or a demo. [Bootstrap](../../deployment/bootstrap/README.md) comes before both and is no component of the Platform.
 
 - **One model deployment, two profiles.** The Foundation runs a private model that only administrators and automated checks can call. Models-as-a-Service (MaaS) then opens the same model to approved users.
 - **One route for consumers.** All consumers use MaaS, for private and external models alike.
@@ -24,7 +24,7 @@ The first gateway is never a consumer route. The change between the two is contr
 - **Transition** — The new gateway reference and restricted access for evaluators and the check account arrive together, so the model never becomes unverifiable.
 - **Validation follows the active route** — The functional test of a model uses the gateway that its `LLMInferenceService` names. After the change it must also show that the first gateway answers nobody for this model, not even the account that it admitted before. Both profiles stay verifiable before, during and after the change, and after a return.
 - **Rollback** — Restoring the earlier reference brings back the Foundation access. This is tested before any consumer gets access.
-- **Metering** — Consumers reach an inference endpoint only once its tokens are proven to count. Private models therefore offer `/v1/chat/completions` only.
+- **Metering** — Consumers reach an inference endpoint only once its tokens are proven to count, within the [exceptions of ADR 0021](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage). Private models therefore offer `/v1/chat/completions` only.
 
 ## Environment and infrastructure
 
@@ -50,11 +50,11 @@ The first gateway is never a consumer route. The change between the two is contr
 | `openshift-ai-foundation`, stages 01–08 | Environment preflight and GitOps bootstrap | 17 components from GPU infrastructure to the first private model, including storage, identity, scheduling, MLflow, observability, the model registry, evaluation and Gen AI Studio. Administrators find the model as an AI asset endpoint and can create a Playground for it. Only they and automated checks can call it. |
 | `models-as-a-service`, stages 09–13 | `openshift-ai-foundation`, accepted, with its functional tests passed on a running GPU | MaaS including its database, the publication of private models, usage dashboards, and the MaaS Portal as the main entry for consumers. It extends Core and reuses the OGX Operator and the model deployment of the Foundation. Developers use the Playground with a subscription. [Qualification for the intended use](models/README.md#model-lifecycle) and human approval come before any consumer gets access. |
 
-Stage 14 extends the Platform with shared tools for assistants and models of external providers. It is optional, belongs to no profile, needs no GPU, and the acceptance of a profile never waits for it. The Platform owns the shared MCP servers and the external providers. An assistant that uses them belongs to a solution, such as the OpenShift Ops Assistant to [AI Ops](../solutions/ai-ops/README.md).
+Stage 14 extends the Platform with shared tools for assistants and models of external providers. Its two components do not depend on each other. It is optional, belongs to no profile, needs no GPU, and the acceptance of a profile never waits for it. The Platform owns the shared MCP servers and the external providers. An assistant that uses them belongs to a solution, such as the OpenShift Ops Assistant to [AI Ops](../solutions/ai-ops/README.md).
 
 ### Deployment stages
 
-[One ApplicationSet](argocd/base/applicationset.yaml) generates the Application of every component. Its [stages](../../docs/decisions/0012-modular-component-and-deployment-contract.md#composition-and-profiles) are cumulative Kustomize overlays. Start a stage only when the earlier ones are [deployed](../../docs/decisions/0012-modular-component-and-deployment-contract.md#dependencies-and-readiness).
+[One ApplicationSet](argocd/base/applicationset.yaml) generates the Application of every component. Its [stages](../../docs/decisions/0012-modular-component-and-deployment-contract.md#composition-and-profiles) are cumulative Kustomize overlays. Start a stage only when the components of the earlier ones are [deployed](../../docs/decisions/0012-modular-component-and-deployment-contract.md#dependencies-and-readiness), also when it is selected alone.
 
 | Stage | Adds or changes | Components |
 | --- | --- | --- |
@@ -67,11 +67,11 @@ Stage 14 extends the Platform with shared tools for assistants and models of ext
 | [07-inference-and-evaluation](argocd/overlays/07-inference-and-evaluation/applications.yaml) | EvalHub, inference services, and Gen AI Studio with the OGX Operator as part of Core | `platform-evaluation`, `platform-inference-services`, `platform-rhoai-core` |
 | [08-openshift-ai-foundation](argocd/overlays/08-openshift-ai-foundation/applications.yaml) | First private model. Completes the Foundation. | `platform-model-qwen3-8-27b` |
 | [09-maas-infrastructure](argocd/overlays/09-maas-infrastructure/applications.yaml) | MaaS gateway with its public Route and TLS. PostgreSQL, its credentials, and the infrastructure namespace with the database Secret. | `platform-maas-operators` for the gateway, Route and TLS, `platform-maas` for the rest |
-| [10-maas-enablement](argocd/overlays/10-maas-enablement/applications.yaml) | Activation of MaaS and its dashboard pages | `platform-rhoai-core` alone |
-| [11-maas-publication](argocd/overlays/11-maas-publication/applications.yaml) | Shared policies, restricted model publication and qualification. Approved consumer access follows as a separate change. | `platform-maas` for the shared policies, `platform-model-publication`, the model for its own gateway reference, and `platform-access` |
+| [10-maas-enablement](argocd/overlays/10-maas-enablement/applications.yaml) | Activation of MaaS and its dashboard pages. OpenShift AI then creates the shared policies of the gateway. | `platform-rhoai-core` alone |
+| [11-maas-publication](argocd/overlays/11-maas-publication/applications.yaml) | Restricted publication of the model, then its qualification. Approved consumer access follows as a separate change. | `platform-model-publication`, `platform-model-qwen3-8-27b` for its own gateway reference, and `platform-access` for the label that lets private models use the MaaS gateway |
 | [12-maas-usage-storage](argocd/overlays/12-maas-usage-storage/applications.yaml) | Loki Operator, and the bucket for usage logs with its credentials | `platform-observability-operators` alone |
 | [13-models-as-a-service](argocd/overlays/13-models-as-a-service/applications.yaml) | Usage records of each request, the usage dashboards and the MaaS Portal. Completes the profile. | `platform-rhoai-core` alone, for usage logs in `DSCInitialization`, the telemetry of the tenant and the Portal in `DataScienceCluster` |
-| [14-platform-extensions](argocd/overlays/14-platform-extensions/applications.yaml) | Shared tools for assistants, and approved models of external providers | `platform-mcp-servers`, then `platform-external-models` |
+| [14-platform-extensions](argocd/overlays/14-platform-extensions/applications.yaml) | Shared tools for assistants, and approved models of external providers | `platform-mcp-servers`, `platform-external-models` |
 
 - **A stage can change a component without adding one.** The component stays the owner and selects another overlay. In stage 06 `platform-access` adds the sandbox buckets, because they need the projects of stage 03 and the object storage of stage 04.
 - **No order inside a stage.** Argo CD reconciles the Applications of a stage independently. A step that needs another one’s result checks for it, or belongs in a later stage.
@@ -104,7 +104,7 @@ A complete deployment includes every component of the selected profile. The key 
 | INFER | `platform-inference-services` | `cluster-configs/hardware-profiles/instance` | Hardware profiles, runtime settings and checks that the inference gateway enforces authentication |
 | QWEN | `platform-model-qwen3-8-27b` | `models/qwen3-8-27b/instance` | First private model, deployed with llm-d |
 | | **Models-as-a-Service** | | |
-| MAAS | `platform-maas` | `components/models-as-a-service` | PostgreSQL for MaaS with its credentials and retained data, the database Secret, then access, keys, shared policies, quotas, rate limits and usage controls |
+| MAAS | `platform-maas` | `components/models-as-a-service` | PostgreSQL for MaaS with its credentials and retained data, and the database Secret. Its functional test proves the shared access rules, limits and usage counters. |
 | PUB | `platform-model-publication` | `models/model-publication` | Publication of approved private models to their audience through MaaS |
 | | **Extensions** | | |
 | MCP | `platform-mcp-servers` | `components/openshift-mcp-servers/instance` | Shared MCP servers for OpenShift, their permissions and their entries in the MCP registry |
@@ -118,7 +118,7 @@ A complete deployment includes every component of the selected profile. The key 
 | `platform-mlflow` | MLflow instance resources and references to tracking and artifact stores |
 | `platform-maas-operators` | Connectivity Link installation, Kuadrant configuration, gateway infrastructure, the Route of the MaaS gateway and TLS prerequisites |
 | `platform-model-qwen3-8-27b` | Its `LLMInferenceService`, including the gateway that it uses. Each further private model gets its own component. |
-| `platform-maas` | PostgreSQL for MaaS, its credentials and connection binding, the namespace `redhat-ai-gateway-infra`, tenant access configuration and shared policies on the MaaS gateway |
+| `platform-maas` | PostgreSQL for MaaS, its credentials and connection binding, and the namespace `redhat-ai-gateway-infra`. The shared policies on the MaaS gateway belong to OpenShift AI, which creates them when Core activates MaaS. |
 | `platform-model-publication` | MaaS references, access policies and subscriptions for private models |
 | `platform-external-models` | External providers and models, with their MaaS references, access policies and subscriptions. Also the Role and RoleBinding `rhai-demo-model-inspector` in `external-models`, because the owner of a project decides who may look into it. |
 | `platform-mcp-servers` | The `MCPServer` resources in `mcp-servers`, the Roles and RoleBindings `rhai-demo-model-inspector` in `private-models` and `models-as-a-service`, and the registry entries of both servers. MLflow itself stays with `platform-mlflow`. |
@@ -190,7 +190,7 @@ Only the owner changes a decision. A product default, a running feature or a new
 | API formats beyond Chat Completions | Defer | Only once their tokens are proven to count |
 | MaaS Portal | Adopt | The main place where consumers find models, subscriptions, keys and their own usage. A Technology Preview, approved by the owner on 2026-12-26 for stage 13. |
 | Dashboard page for own subscriptions | Defer | The Portal has one of its own |
-| Managing external providers in the dashboard | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). Git owns ours. |
+| Managing external providers in the dashboard | Exclude | The page serves to look at them. Git owns their configuration. |
 | Models without llm-d behind MaaS | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). Our model uses llm-d. |
 | Several tenants | Review | One tenant is enough so far |
 | External identity providers | Review | OpenShift accounts are enough so far |
@@ -350,8 +350,7 @@ flowchart TD
     subgraph GOVERNED["models-as-a-service"]
         MAASGW["MaaS gateway, Route and TLS · Connectivity Link in stage 09"]
         DB["PostgreSQL and database Secret · MaaS in stage 09"]
-        MAASCORE["MaaS activation and dashboard · Core in stage 10"]
-        MAAS["Shared policies · MaaS in stage 11"]
+        MAASCORE["MaaS activation, shared policies and dashboard · Core in stage 10"]
         PUB["Restricted private model publication · stage 11"]
         USAGE["Usage logs, dashboards and MaaS Portal · stages 12 and 13"]
     end
@@ -399,13 +398,14 @@ flowchart TD
     MAASGW --> MAASCORE
     OBS --> MAASCORE
     DB --> MAASCORE
-    MAASCORE --> MAAS
-    ACCESS --> MAAS
-    MAAS --> PUB
+    MAASCORE --> PUB
+    ACCESS --> PUB
     QWEN --> PUB
-    MAAS --> EXT
+    MAASCORE --> EXT
     STUDIO --> MCP
     MAASCORE --> MCP
+    ACCESS --> MCP
+    ML --> MCP
     MAASCORE --> USAGE
     STORE --> USAGE
     OBSOP --> USAGE
@@ -431,11 +431,11 @@ Here **Core** refers to the `platform-rhoai-core` component.
 3. **GPU quotas.** Verify the Kueue instance, webhook and admission APIs. Combine them with allocatable NVIDIA capacity before relying on resource flavors and queues. Verify usable quota and single queue ownership.
 4. **Inference access.** Before the first model, require the gateway’s authentication policy to report `Enforced=True` over TLS. Connectivity Link accepts every request if it started without its dependencies, so a missing policy or failed check blocks the model.
 5. **Foundation ready.** A GPU is running. All 17 components pass their read-only checks. An authorized administrator and the automated check receive an answer from the private model. The administrator finds it under AI asset endpoints and gets an answer in a Playground. A developer opens Gen AI Studio and finds no private model. Requests without a token, with an invalid token and from a developer are denied. The [mandatory functional tests](#acceptance) and the [walkthrough](../../demos/enterprise-ai-platform/README.md#foundation-acceptance) show this. Neither a missing or skipped test nor a deployment with paused capacity can certify the profile. The owner accepts the Foundation and starts the MaaS profile only after this gate, also on a fresh environment that will get both.
-6. **MaaS.** Verify the MaaS gateway, observability, access, PostgreSQL and the database Secret before Core activates MaaS. After activation, verify its controllers and APIs and that `maas-api` uses the database. Only then configure the shared policies. Require them to exist and report `Enforced=True`. A missing dependency, missing policy or failed check blocks access.
+6. **MaaS.** Verify the MaaS gateway, observability, access, PostgreSQL and the database Secret before Core activates MaaS. After activation, verify its controllers and APIs and that `maas-api` uses the database. OpenShift AI then creates the shared policies. Require them to exist and report `Enforced=True` before a model is published. A missing dependency, missing policy or failed check blocks access.
 7. **Candidate ready for evaluation.** Restrict MaaS access to evaluators. Verify permitted evaluator requests, denial of ordinary users and missing or invalid credentials, throttling and usage attribution. Nobody else may start an evaluation with the credential of an evaluator. Block direct access outside the governed route.
 8. **Approved for consumption.** Follow the [model lifecycle](models/README.md#model-lifecycle). Require the evidence agreed for the intended use, and explicit human approval for the tested revision, configuration and audience. Verify access for the intended consumers and denial for others. If any check fails, keep access closed. Model rejection does not invalidate a healthy Foundation.
 
-**Paused GPU** — Everything before the first private model can then still be **deployed** without paying for a GPU, because the check between stages accepts paused capacity. Components that need a GPU report pending, and the profile is neither **ready** nor **validated**.
+**Paused GPU** — Every stage can be **deployed** without paying for a GPU, because the check between stages accepts paused capacity. It counts as paused only while nobody requests a GPU worker. A requested worker that is missing or offers no GPU is a failure of the infrastructure. A stopped model, its MaaS reference and the subscriptions that offer nothing else may then wait. The policies of the gateway may not. The profile is neither **ready** nor **validated**.
 
 **Late dependencies** — An Operator can keep reporting a dependency as missing after it was supplied. Detect that and follow Red Hat’s recovery procedure under the [approval rules](../../PROJECT.md#who-decides). Never restart anything from a read-only check. Repeat the readiness and enforcement tests after a clean installation and after an upgrade.
 

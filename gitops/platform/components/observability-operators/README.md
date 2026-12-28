@@ -53,7 +53,7 @@ The [shared validation](../../../../deployment/README.md#validate) checks that t
 - **Restart** — Run the verification. Exit code 2 usually means that pods are still starting.
 - **Upgrade** — OpenTelemetry and Tempo are [rolling releases](#support). Only the latest version stays supported, and Red Hat estimates a new one every three months. The verification names any newer build that waits for approval. Check it before each demo and at least monthly. Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md): change `startingCSV` in the Subscription, publish it, then deploy with approval for the new build. A new minor release also needs an approved target in [versions.yaml](../../../../versions.yaml).
 - **Known issue** — Keep automatic creation of RBAC resources off in the OpenTelemetry Operator. In this build it can [grant permissions that the creator of a collector lacks](https://docs.redhat.com/en/documentation/red_hat_build_of_opentelemetry/3.11/whats_new-otel_rn_3_11_8). Check this when Core creates the first collector.
-- **`cert-manager is not available`, although it runs** — The OpenTelemetry Operator checks only at its start whether cert-manager exists and whether it may use it. OpenShift AI grants that permission only once it finds the running Operator, so no installation order avoids this. Until a restart, the Operator then refuses the collector of OpenShift AI and `DSCInitialization` stays not ready. The validation of `platform-observability` names this cause. After approval, delete the three pods in `openshift-opentelemetry-operator` one by one, once. OpenShift AI tries again by itself, after up to 17 minutes. On 2026-12-25 this took 15 minutes.
+- **`cert-manager is not available`, although it runs** — The OpenTelemetry Operator checks only at its start whether cert-manager exists and whether it may use it. OpenShift AI grants that permission only once it finds the running Operator, so no installation order avoids this. Until a restart, the Operator then refuses the collector of OpenShift AI and `DSCInitialization` stays not ready. The message in the status of `default-monitoring` names this cause. After approval, delete the three pods in `openshift-opentelemetry-operator` one by one, once. OpenShift AI tries again by itself, after up to 17 minutes. On 2026-12-25 this took 15 minutes.
 - **Expected alerts** — `GoogleCloudExporterDeprecationWarning` fires as long as OpenTelemetry 0.158 is installed, even without a collector. It announces that release 3.12 removes this exporter, so never configure it in Core. `InstallPlanStepAppliedWithWarnings` appears for a few minutes after an installation or upgrade. On 2026-12-24 its events named only older API versions that the Operators still serve beside the current ones.
 
 ## Recovery and removal
@@ -82,9 +82,9 @@ Track the lifecycle of these Operators independently of the OpenShift AI Operato
 
 Loki 6.7.2 is the newest build of Red Hat’s catalog on 2026-12-26. It belongs to [OpenShift Logging 6.7](https://docs.redhat.com/en/documentation/red_hat_openshift_logging/6.7/install-install_the_loki_operator), which Red Hat supports on OpenShift 5.0 with full support until 2027-04-04. The community catalog has a package with the same name.
 
-**Support for OpenTelemetry and Tempo is unconfirmed.** Red Hat’s sources disagree, checked on 2026-12-24:
+**Support for OpenTelemetry and Tempo is unconfirmed.** Red Hat’s sources disagree, checked on 2026-12-24 and again on 2026-12-28:
 
-- The life cycle data ends full support on 2026-12-18 and lists no later phase. It still labels both releases “Full Support”.
+- The life cycle data ends full support of both releases on 2026-12-18 and lists no later phase. It still labels them “Full Support”. The policy page also ends maintenance of OpenTelemetry that day, and gives no version or date for Tempo.
 - [Red Hat’s policy](https://access.redhat.com/support/policy/updates/openshift_operators) requires the latest release of a rolling Operator. These are the latest. The life cycle data, the release notes and the `stable` channel offer nothing newer.
 - Other rolling Operators, such as Trustee and sandboxed containers, ended full support the day before their next release. The date may therefore be an estimate of that release. This is our inference, not a Red Hat statement.
 - OpenShift AI 3.6 [requires both Operators](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/observe-manage_platform_observability) and names no version.
@@ -95,7 +95,7 @@ Loki 6.7.2 is the newest build of Red Hat’s catalog on 2026-12-26. It belongs 
 - **Risk** — Red Hat may decline a support case, and fixes come only with the next release.
 - **Reassess** when a newer build appears in the channel, when Red Hat’s dates change, when Red Hat Support confirms the status, or before any use of real data.
 - **Preferred resolution** — Upgrade to a supported release, or get a clarification from Red Hat Support that these builds are supported.
-- **Otherwise** — The owner reviews the exception explicitly before it ends. Without a new decision, turn tracing off in [OpenShift AI Core](../openshift-ai/README.md). After that date the [verification](../../cluster-configs/monitoring/README.md#verify) warns, but it stops no deployment, so nothing enforces the end. Both Operators can stay installed without use.
+- **Otherwise** — The owner reviews the exception explicitly before it ends. Without a new decision, turn tracing off in [OpenShift AI Core](../openshift-ai/README.md). After that date the [verification](../../cluster-configs/monitoring/README.md#verify) only warns, as the owner decided on 2026-12-28. It blocks neither a deployment nor an acceptance, and it does not extend the exception. Both Operators can stay installed without use.
 
 ### Settings
 

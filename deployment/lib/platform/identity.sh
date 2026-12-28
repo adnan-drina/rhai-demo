@@ -123,21 +123,14 @@ check_access() {
     done
 }
 
-# What each demo user may do and may not do. Roles in Git cannot prove it, because other bindings count too. Does not sign in.
+# The boundaries of each demo user, and one permission each that shows the group works. Roles in Git cannot prove them, because other bindings count too.
+# What the users can see is part of the walkthroughs. Does not sign in.
 validate_platform_access() {
     members=$(read_resource Group.v1.user.openshift.io rhods-admins | jq -r '.users // [] | join(" ")') || members=""
     if [[ " $members " == *" ai-admin "* ]]; then report PASS "ai-admin is an OpenShift AI administrator"; else
         report PENDING "ai-admin is not in the group rhods-admins" "Deploy its stage again."; fi
     check_access <<'LIST'
 ai-admin|rhods-admins system:authenticated:oauth|create|apps/deployments||private-models|yes|can manage private models
-ai-admin|rhods-admins system:authenticated:oauth|get|metrics.k8s.io/pods||redhat-ods-monitoring|yes|can read the metrics of OpenShift AI
-ai-admin|rhods-admins system:authenticated:oauth|get|perses.dev/persesdashboards||redhat-ods-monitoring|yes|can open the dashboards of OpenShift AI
-ai-admin|rhods-admins system:authenticated:oauth|get|monitoring.coreos.com/prometheuses/api|k8s|openshift-monitoring|yes|can read the metrics of the cluster
-ai-admin|rhods-admins system:authenticated:oauth|get|monitoring.coreos.com/alertmanagers/api|main|openshift-monitoring|yes|can read the alerts of the cluster
-ai-admin|rhods-admins system:authenticated:oauth|get|tempo.grafana.com/redhat-ods-monitoring|traces||yes|can read the traces of OpenShift AI
-ai-admin|rhods-admins system:authenticated:oauth|list|config.openshift.io/clusteroperators|||yes|can see the cluster Operators
-ai-admin|rhods-admins system:authenticated:oauth|list|argoproj.io/applications||openshift-gitops|yes|can see the Applications
-ai-admin|rhods-admins system:authenticated:oauth|list|operators.coreos.com/installplans||redhat-ods-operator|yes|can see waiting builds of the OpenShift AI Operator
 ai-admin|rhods-admins system:authenticated:oauth|patch|operators.coreos.com/installplans||redhat-ods-operator|no|cannot approve Operator builds
 ai-admin|rhods-admins system:authenticated:oauth|patch|operators.coreos.com/subscriptions||redhat-ods-operator|no|cannot change which builds Git selects
 ai-admin|rhods-admins system:authenticated:oauth|patch|argoproj.io/applications||openshift-gitops|no|cannot change the Applications
@@ -146,12 +139,8 @@ ai-admin|rhods-admins system:authenticated:oauth|get|/secrets||redhat-ods-monito
 ai-developer|ai-developers system:authenticated:oauth|create|apps/deployments||demo-sandbox|yes|can work in demo-sandbox
 ai-developer|ai-developers system:authenticated:oauth|get|monitoring.coreos.com/prometheuses/api|k8s|openshift-monitoring|no|cannot read the metrics of the cluster
 ai-developer|ai-developers system:authenticated:oauth|get|serving.kserve.io/llminferenceservices|qwen3-8-27b|private-models|no|cannot read or call the model qwen3-8-27b
-ai-developer|ai-developers system:authenticated:oauth|create|apps/deployments||model-evaluation|no|cannot change workloads in model-evaluation
 ai-developer|ai-developers system:authenticated:oauth|create|trustyai.opendatahub.io/evaluations||model-evaluation|no|cannot start evaluations
 ai-developer|ai-developers system:authenticated:oauth|get|/secrets||private-models|no|cannot read secrets of private models
-ai-developer|ai-developers system:authenticated:oauth|list|config.openshift.io/clusteroperators|||no|cannot see the cluster Operators
-ai-developer|ai-developers system:authenticated:oauth|list|argoproj.io/applications||openshift-gitops|no|cannot see the Applications
-ai-developer|ai-developers system:authenticated:oauth|patch|operators.coreos.com/installplans||redhat-ods-operator|no|cannot approve Operator builds
 LIST
     local claims claim connection state
     claims=$(sandbox_claims) || stop FAIL "The buckets of demo-sandbox in Git could not be read" "Run: ./deployment/commands/check-components.sh"

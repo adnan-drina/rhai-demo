@@ -12,8 +12,8 @@ configure_platform_maas_operators() {
     KUADRANT=kuadrant-system SERVICE=authorino-authorino-authorization CERTIFICATE=authorino-server-cert
     # The gateway sends each caller’s token to Authorino, so that connection needs TLS.
     tls='{"spec": {"listener": {"tls": {"enabled": true, "certSecretRef": {"name": "'$CERTIFICATE'"}}}, "oidcServer": {"tls": {"enabled": false}}}}'
-    authorino_exists() { [[ $(read_resource Service "$SERVICE" "$KUADRANT") != null && $(read_resource Deployment.v1.apps authorino "$KUADRANT") != null && $(read_resource Authorino.v1beta1.operator.authorino.kuadrant.io authorino "$KUADRANT") != null ]]; }
-    certificate_exists() { [[ $(read_resource Secret "$CERTIFICATE" "$KUADRANT" | jq -r 'if . == null then "null" else "present" end') == present ]]; }
+    authorino_exists() { exists Service "$SERVICE" "$KUADRANT" && exists Deployment.v1.apps authorino "$KUADRANT" && exists Authorino.v1beta1.operator.authorino.kuadrant.io authorino "$KUADRANT"; }
+    certificate_exists() { exists Secret "$CERTIFICATE" "$KUADRANT"; }
     if [[ ${1:-} == --plan ]]; then
         tls=$(read_resource Authorino.v1beta1.operator.authorino.kuadrant.io authorino "$KUADRANT" | jq -r '.spec.listener.tls.enabled // false') || stop FAIL "Authorino could not be read" "Resolve access, then rerun."
         [[ $tls == true ]] || report INFO "Would turn on TLS for Authorino"

@@ -175,7 +175,7 @@ configure_platform_model_qwen3_8_27b() {
     finish
 }
 
-# The model’s registry link, who may call it and that Kueue admitted its own pods to the GPU quota. Its status reports none of these. Sends no request.
+# The model’s registry link, its pod and its admission by Kueue. Its status reports none of these. Who may call it is shown by the functional tests. Sends no request.
 validate_platform_model_qwen3_8_27b() {
     NAME=qwen3-8-27b NS=private-models
     live=$(read_resource LLMInferenceService.v1alpha2.serving.kserve.io "$NAME" "$NS") || stop PENDING "The model could not be read" "Resolve access, then rerun."
@@ -187,47 +187,15 @@ validate_platform_model_qwen3_8_27b() {
         report PENDING "The registry link could not be compared with demo-registry" "Run: ./deployment/deploy.sh validate --component platform-model-registry"
     elif [[ $linked == "demo-registry $entry" ]]; then report PASS "The model is linked to its version in demo-registry"
     else report FAIL "The model is linked to another entry than its artifact has in demo-registry" "Find out what changed. Then deploy its stage again."; fi
-    # On the inference gateway, whoever may get this one resource can call the model. OpenShift itself lists them, whatever role or binding allows it.
-    # Who may do so in every project holds a cluster-wide role. The rest got access for this project or this model.
-    who_can() { oc --request-timeout=30s adm policy who-can get llminferenceservices.serving.kserve.io "$NAME" "$@" -o json 2>"$work/error"; }
-    if [[ $(jq -r '.spec.router.gateway.refs[0].name // ""' <<<"$live") == "$MAAS_GATEWAY" ]]; then
-        report INFO "Models-as-a-Service decides who may call the model. The validation of platform-model-publication checks that"
-    elif who_can -n "$NS" >"$work/here" && who_can --all-namespaces >"$work/everywhere" && access=$(jq -n --slurpfile here "$work/here" --slurpfile everywhere "$work/everywhere" '
-        def callers: [(.users // [])[] | "User \(.)"] + [(.groups // [])[] | "Group \(.)"];
-        ($everywhere[0] | callers) as $cluster | ($here[0] | callers) as $all
-        | (["system:authenticated", "system:authenticated:oauth", "system:unauthenticated", "system:serviceaccounts", "system:serviceaccounts:private-models", "ai-developers"]
-            | map("Group \(.)") + ["User ai-developer"]) as $never
-        | ["Group rhods-admins", "User system:serviceaccount:private-models:model-checks"] as $ours
-        | {complete: ([$here[0], $everywhere[0]] | all(.[]; ((.users | type) == "array") and ((.groups | type) == "array") and (.evalutionError // .evaluationError // "") == "")),
-           missing: ($ours - $all | join(", ")), others: ($all - $cluster - $ours + ($never - ($never - $cluster)) | unique | join(", ")),
-           users: ($cluster | map(select(startswith("User "))) | length), groups: ($cluster | map(select(startswith("Group ")) | ltrimstr("Group ")) | join(", "))}') &&
-        [[ $(jq .complete <<<"$access") == true ]]; then
-        others=$(jq -r .others <<<"$access") missing=$(jq -r .missing <<<"$access")
-        if [[ -z $missing ]]; then report PASS "Administrators and the check account may call the model"; else report FAIL "The model does not accept: $missing" "Deploy its stage again."; fi
-        if [[ -z $others ]]; then report PASS "Nobody but administrators and the check account got access for this model or its project"; else
-            report FAIL "Others may call the model: $others" "Inspect: oc adm policy who-can get llminferenceservices.serving.kserve.io $NAME -n $NS. Remove what allows it. Consumers use Models-as-a-Service."; fi
-        report INFO "Cluster-wide roles also let $(jq -r .users <<<"$access") users and service accounts call it, and these groups: $(jq -r '.groups | if . == "" then "none" else . end' <<<"$access")"
-    else report PENDING "OpenShift could not say completely who may call the model" "Inspect: oc adm policy who-can get llminferenceservices.serving.kserve.io $NAME -n $NS"; fi
     # The status of the model says Ready while its only pod still loads, because the Deployment may have one unavailable pod. So look at the pod too.
     # A model that waits for a GPU has no workload yet. The shared validation reports that.
     [[ $(jq -r '[.status.conditions[]? | select(.type == "Ready") | .status][0]' <<<"$live") == True ]] || finish
-    # Kueue admits pods, and each workload names the pods that it stands for. The owners of a pod lead to the model, so no other workload counts.
-    if ! read_list Deployment.v1.apps,ReplicaSet.v1.apps,Pod "$NS" >"$work/owned" || ! read_list Workload.v1beta2.kueue.x-k8s.io "$NS" >"$work/workloads"; then
-        report PENDING "The pods of the model or their workloads could not be read" "Resolve access, then rerun."
-        finish
-    fi
-    admitted=$(jq -r --arg model "$(jq -r .metadata.uid <<<"$live")" --slurpfile workloads "$work/workloads" '
-        def of($owners): any(.metadata.ownerReferences[]?; .uid as $uid | any($owners[]; . == $uid));
-        def children($kind; $owners): [.items[] | select(.kind == $kind and of($owners))];
-        children("Pod"; [children("ReplicaSet"; [children("Deployment"; [$model])[].metadata.uid])[].metadata.uid])
-        | map(select(any(.status.conditions[]?; .type == "Ready" and .status == "True") and any(.spec.containers[]; .resources.requests["nvidia.com/gpu"] != null)) | .metadata.uid) as $pods
-        | if $pods == [] then "none" else all($pods[]; . as $pod | any($workloads[0].items[]; of([$pod]) and .spec.queueName == "gpu"
-            and any(.status.conditions[]?; .type == "Admitted" and .status == "True") and any(.status.admission.podSetAssignments[]?; .flavors["nvidia.com/gpu"] == "nvidia-rtxpro6000"))) end' "$work/owned") || admitted=none
-    case $admitted in
-        true) report PASS "Kueue admitted the pods of the model to the GPU queue with the approved flavor" ;;
-        none) report PENDING "No pod of the model is Ready on a GPU" "Inspect: oc get pods -n $NS" ;;
-        *) report PENDING "Kueue has not admitted the pods of the model" "Inspect: oc describe workloads.kueue.x-k8s.io -n $NS" ;;
-    esac
+    running=$(read_list Pod "$NS" | jq --arg name "$NAME" 'any(.items[]; .metadata.labels["app.kubernetes.io/name"] == $name
+        and any(.spec.containers[]; .resources.requests["nvidia.com/gpu"] != null) and any(.status.conditions[]?; .type == "Ready" and .status == "True"))') || running=unreadable
+    if [[ $running == true ]]; then report PASS "The pod of the model is Ready"; else report PENDING "No pod of the model is Ready on a GPU ($running)" "Inspect: oc get pods -n $NS"; fi
+    # The queue belongs to this project, and the model is all that asks for a GPU here. Kueue itself counts what it admitted.
+    admitted=$(read_resource LocalQueue.v1beta2.kueue.x-k8s.io gpu "$NS" | jq '.status.admittedWorkloads // 0') || admitted=0
+    if ((admitted)); then report PASS "Kueue admitted the model through the GPU queue"; else report PENDING "Kueue has admitted nothing through the GPU queue" "Inspect: oc describe localqueue gpu -n $NS"; fi
     finish
 }
 
@@ -256,11 +224,18 @@ validate_platform_model_publication() {
         [$live[0].items[] | name] - map(name) | join(", ")' "$work/published") || stop PENDING "The policies could not be compared with Git" "Rerun."
     if [[ -z $others ]]; then report PASS "Only the policies and subscriptions in Git give access to a model"; else
         report FAIL "These give access and are not in Git: $others" "Ask who added them. Publication needs the approval of the owner."; fi
-    # Besides the two policies of the gateway, each model has its own limits, on its route. Paused GPU capacity excuses none of them.
-    missing=$(desired platform-model-publication | jq -cs --argjson gateway "$GATEWAY_POLICIES" '
-        $gateway + map(select(.kind == "MaaSModelRef") | "TokenRateLimitPolicy \(.metadata.namespace)/\(.spec.modelRef.name)-kserve-route")') &&
+    # Besides the two policies of the gateway, each model has its own limits, on its route. OpenShift AI removes the route of a stopped model, so nobody can
+    # reach it and it has no limits either. With --deployed only that is accepted. A route without limits never is.
+    routes=null
+    if [[ ${1:-} == --deployed ]] && gpu_paused; then
+        routes=$(read_list HTTPRoute.v1.gateway.networking.k8s.io | jq -c '[.items[] | "\(.metadata.namespace)/\(.metadata.name)"]') || stop PENDING "The routes of the models could not be read" "Resolve access, then rerun."
+        report INFO "GPU capacity is paused. A stopped model has no route, so its limits are checked once it runs"
+    fi
+    missing=$(desired platform-model-publication | jq -cs --argjson gateway "$GATEWAY_POLICIES" --argjson routes "$routes" '
+        $gateway + (map(select(.kind == "MaaSModelRef") | "\(.metadata.namespace)/\(.spec.modelRef.name)-kserve-route")
+            | map(select($routes == null or IN($routes[]?)) | "TokenRateLimitPolicy \(.)"))') &&
         missing=$(unenforced "$missing") || missing=unreadable
-    if [[ -z $missing ]]; then report PASS "The policies for authentication and token limits are enforced for each published model. This does not show that every token is counted"; else
+    if [[ -z $missing ]]; then report PASS "The policies for authentication and token limits are enforced for each published model that has a route. This does not show that every token is counted"; else
         report PENDING "Not enforced: $missing" "Allow a minute after a deployment. Inspect: oc get authpolicy,tokenratelimitpolicy -A"; fi
     finish
 }

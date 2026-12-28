@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-25. The owner approved expressing deployment order only through the stages in Git, leaving permissions, reconciliation and API checks to the products, requiring functional tests of a profile as a gate that a person passes, and a narrow exception for the dependencies that OpenShift Data Foundation manages.
+**Last amended** — 2026-12-28. The owner asked to clarify when a stage counts as deployed and what paused GPU capacity excuses. On 2026-12-25 the owner approved expressing deployment order only through the stages in Git, leaving permissions, reconciliation and API checks to the products, requiring functional tests of a profile as a gate that a person passes, and a narrow exception for the dependencies that OpenShift Data Foundation manages.
 
 ## Context
 
@@ -48,11 +48,11 @@ The stages in Git express the order: each prerequisite of a component is in an e
 | **Ready** | Infrastructure, capacity and services are operational |
 | **Validated** | The intended user outcome was demonstrated |
 
-A stage starts only when the earlier ones are deployed. Paused GPU capacity does not prevent that, but it never counts as ready. The deployment command enforces this order. Nothing of a next profile starts until the one before is ready and validated, and nothing of a solution or demo until the complete Platform is. That is a gate for people: whoever starts the next profile first runs the functional tests of the one below. Progressive syncs of ApplicationSets are a Technology Preview and not used.
+A stage starts only when the earlier ones are deployed. That means their components, and an existing ApplicationSet does not show it. The rule also holds for a stage that is selected alone. Only a stage that has already started may be repeated to repair it. Paused GPU capacity does not prevent a deployment, but it never counts as ready. Capacity is paused only while nobody requests a GPU worker. A requested worker that is missing or unusable is a failure. The deployment command enforces this order. Nothing of a next profile starts until the one before is ready and validated, and nothing of a solution or demo until the complete Platform is. That is a gate for people: whoever starts the next profile first runs the functional tests of the one below. Progressive syncs of ApplicationSets are a Technology Preview and not used.
 
 ### Deployment and lifecycle
 
-- **Use one interface for every module.** People name the Platform, a solution, profile, stage or component, never a path. `platform` stands for every stage of the Platform that Git has. The commands separate reading from writing: preflight, plan, status and validation change nothing. Deployment includes configuration and readiness checks. Functional tests write test data, so they run only on request.
+- **Use one interface for every module.** People name the Platform, a solution, profile, stage or component, never a path. `platform` stands for every stage of the Platform that Git has. The commands separate reading from writing: preflight, plan, status and validation change nothing. Deployment includes configuration and readiness checks. Functional tests write test data, so they run only on request. One that spends money at an external provider needs its component to be named.
 - **Validated needs evidence.** The Platform architecture names the mandatory functional tests of each profile. A profile, solution or demo counts as validated only if every one of them ran and showed its result. A missing, skipped or incomplete test is never a pass.
 - **Plan and check before the first write.** Verify the cluster and user, prerequisites and existing owners. A person approves each Operator build, takeover, removal and GPU expenditure by name. Starting a deployment approves none of them.
 - **One exception: the dependencies of OpenShift Data Foundation.** The owner approves the build of `odf-operator` by name and reviews the builds of its dependencies as part of that approval. The product may then approve the InstallPlans of these required dependencies itself. Nothing intercepts or overrides that, and the Subscriptions that OLM generates keep their owner. After an upgrade, compare the installed versions and investigate any unexpected change. The exception covers this product only. Its [component guide](../../gitops/platform/components/openshift-data-foundation/README.md#approval-of-dependencies) holds the evidence, the limits and the conditions for reconsidering it.

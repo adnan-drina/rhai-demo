@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-26. The owner approved inline RAG with files in one Playground as a simple example of the Platform. Enterprise retrieval stays with Enterprise Data. On that day the owner also extended the Platform with shared MCP infrastructure and approved the Technology Previews that it needs: the MCP Catalog, the MCP Registry and the discovery of registered servers. Developer Previews stay off. On 2026-12-25 the owner made model qualification proportional to the intended use and the demonstrated risks, and left advanced security evaluation to later solution work. On that day the owner also placed Gen AI Studio and the OGX Operator in the Foundation. Models-as-a-Service extends both with governed consumption. On 2026-12-24 the owner approved two layers, Platform and Solutions, with governed model inference as an integrated part of the Platform. This replaces five peer modules. The complete, validated Platform is the prerequisite of every solution. ADR 0001 on the shared Platform is consolidated here.
+**Last amended** — 2026-12-28. The owner approved two [exceptions](#exceptions-for-uncounted-usage) for usage that Models-as-a-Service does not count. On 2026-12-26 the owner approved inline RAG with files in one Playground as a simple example of the Platform. Enterprise retrieval stays with Enterprise Data. On that day the owner also extended the Platform with shared MCP infrastructure and approved the Technology Previews that it needs: the MCP Catalog, the MCP Registry and the discovery of registered servers. Developer Previews stay off. On 2026-12-25 the owner made model qualification proportional to the intended use and the demonstrated risks, and left advanced security evaluation to later solution work. On that day the owner also placed Gen AI Studio and the OGX Operator in the Foundation. Models-as-a-Service extends both with governed consumption. On 2026-12-24 the owner approved two layers, Platform and Solutions, with governed model inference as an integrated part of the Platform. This replaces five peer modules. The complete, validated Platform is the prerequisite of every solution. ADR 0001 on the shared Platform is consolidated here.
 
 ## Context
 
@@ -14,7 +14,7 @@ The demonstrations share infrastructure and controls, and every team needs gover
 
 | Layer | What it is | Selection |
 | --- | --- | --- |
-| **Platform** | The shared foundation, including integrated enterprise model inference | Mandatory |
+| **Platform** | The shared foundation, including integrated enterprise model inference | Both profiles are mandatory. Its extensions are optional. |
 | **Solutions** | Enterprise AI capabilities built on the Platform | Each one by itself |
 
 [Bootstrap](../../deployment/bootstrap/README.md) sets up the GitOps infrastructure that delivers both layers. It belongs to neither and has [its own lifecycle](0009-bash-first-automation.md). Where a rule applies to the Platform and to every solution, these records say **module**.
@@ -84,7 +84,20 @@ A solution is a reusable capability. A demonstration tells a story with it. The 
 
 The right-hand column is later solution work. A first model does not wait for it. If an intended use or a demonstrated risk calls for such evidence, it becomes a requirement for that use. Enterprise Data then reuses Platform’s evaluation services and hands over the results.
 
-**Access controls are never proportional.** Authentication, authorization, usage attribution, quota enforcement and isolation through MaaS are mandatory for every model.
+**Access controls are never proportional.** Authentication, authorization, usage attribution, quota enforcement and isolation through MaaS are mandatory for every model. Only the two exceptions below apply.
+
+#### Exceptions for uncounted usage
+
+OpenShift AI does not count every kind of request. The owner accepted these two gaps on 2026-12-28 for demonstrations with synthetic data. Authentication, authorization and isolation have no exception.
+
+| | Private model Qwen | External model of OpenAI |
+| --- | --- | --- |
+| **Accepted gap** | The output of a client that streams with [`continuous_usage_stats`](../../gitops/platform/components/models-as-a-service/README.md#limitations) | The same, and every request to [`/v1/responses`](../../gitops/platform/models/external-models/README.md#limitations) |
+| **Audience** | The developer group of the demo, once the owner has approved the promotion | Evaluators only |
+| **Condition** | Our own applications use a setting that counts in full | The owner has confirmed a [hard limit at OpenAI](../../gitops/platform/models/external-models/README.md#limit-the-spending-at-openai). Until then nobody sends a request. Harmless demonstration text only. |
+| **Ends** | When the product counts such requests, or before real users or real data | The same, and before anyone but evaluators gets access |
+
+Neither exception promotes a model or approves a cost. Test both gaps again at every upgrade.
 
 The same process and agreed criteria apply to private and external models. Limit candidates to authorized evaluators through MaaS. Require explicit human approval of the exact model revision, serving configuration and intended use before consumers get access. Reassess changes before switching consumers and retain a recovery path. [ADR 0003](0003-governed-model-access.md) governs access, including the narrow exception before MaaS exists.
 

@@ -92,7 +92,7 @@ The [functional test](../../../../deployment/tests/functional/platform-model-pub
 
 ## Recovery and removal
 
-An interrupted deployment continues with the same command. While the GPU is paused, only the model and its reference may be not ready. The policies must be enforced all the same.
+An interrupted deployment continues with the same command. While the GPU is paused, the model, its reference and the subscriptions that offer nothing else may be not ready. The policies of the gateway must be enforced all the same.
 
 **Removing a file from Git revokes nothing.** Argo CD applies changes, but [never prunes](../../../../deployment/README.md). The resource stays on the cluster and keeps working. Publishing, going back and deleting each need the approval of the owner.
 
@@ -187,6 +187,6 @@ Both moves were tested live on 2026-12-26, with `c112f27` back and `198acb2` for
 - The gateway remembers a key and a subscription for up to a minute. A revoked key or a removed member can work that long.
 - An API key keeps the groups that its owner had when it was created. Revoke the key when someone leaves a group.
 - Red Hat calculates limits after each answer. One long answer can therefore exceed the budget, and the next request is refused.
-- **While the GPU is paused** — OpenShift AI removes the route of a stopped model. Both subscriptions then report **Failed**, the model reference is not ready, and every call gets 404. The validation reports this as pending on purpose, because a paused GPU never excuses a missing policy. Seen on 2026-12-26. Validate after `gpu resume` before anyone uses the model.
+- **While the GPU is paused** — OpenShift AI removes the route of a stopped model. Both subscriptions then report **Failed**, the model reference is not ready, and every call gets 404. Without a route nobody can reach the model, so it has no token limits either. `validate` reports this as pending. With `--deployed` it is accepted, but only while nobody requests a GPU worker, and never for the policies of the gateway. Seen on 2026-12-26. Validate after `gpu resume` before anyone uses the model.
 - **A token budget reserves nothing.** It limits how many tokens one person uses in a time window. It does not limit how many requests run at once, and it keeps no part of the GPU free for others. One person can occupy the model with a few long requests and stay within the budget. Several people within their budgets can fill it too. Requests then wait, or the gateway [refuses them](../../components/redhat-connectivity-link/README.md#limitations). [Inference priority](#two-kinds-of-priority) orders the waiting ones between subscriptions, not between the people of one subscription.
 - One kind of streaming request [counts only its input](../../components/models-as-a-service/README.md#limitations).

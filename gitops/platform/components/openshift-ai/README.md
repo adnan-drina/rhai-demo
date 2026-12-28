@@ -294,7 +294,7 @@ The [shared validation](../../../../deployment/README.md#validate) checks that t
 ./deployment/deploy.sh validate --component platform-rhoai-core
 ```
 
-The same validation then checks that both resources of OpenShift AI are ready with every enabled component, among them the dashboard and the Kueue integration, and that the cluster serves the APIs that [DataScienceCluster](instance/data-science-cluster.yaml) names. Telemetry is checked by [platform observability](../../cluster-configs/monitoring/README.md).
+The same validation then checks that both resources of OpenShift AI are ready with every enabled component, among them the dashboard and the Kueue integration, and that the cluster serves the APIs that [DataScienceCluster](instance/data-science-cluster.yaml) names. `DSCInitialization` is ready only with its telemetry. Storage and GPU metrics are checked by [platform observability](../../cluster-configs/monitoring/README.md).
 
 ### After stage 10
 
@@ -372,7 +372,7 @@ The shared validation covers MaaS only as part of the ready `DataScienceCluster`
 
 ### After stage 13
 
-A person checks the Portal once. The first part needs no GPU. On 2026-12-26 steps 1–4 and 7 passed, and step 6 for `ai-admin`.
+A person checks the Portal once. The first part needs no GPU. On 2026-12-26 steps 1–4 and 7 passed, and step 6 for `ai-admin`. On 2026-12-28 the owner signed in as `ai-developer` and found no model, no subscription and no key. The button **Create API key** is visible. Nobody has tried it, and step 6 is open for `ai-developer`.
 
 1. The Portal is available. *Expect* `True`. The shared validation covers it only as a part of the ready `DataScienceCluster`.
 

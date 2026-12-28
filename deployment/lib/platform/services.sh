@@ -121,9 +121,6 @@ configure_platform_rhoai_core() {
 # What OpenShift AI creates for usage logs, and whether Models-as-a-Service accepts it.
 validate_platform_rhoai_core() {
     usage_logs_on || finish
-    for type in UsageLogsLokiStackAvailable UsageLogsCollectorAvailable; do
-        check_ready "OpenShift AI telemetry" Monitoring.v1alpha1.services.platform.opendatahub.io default-monitoring "" "$type"
-    done
     case "$(telemetry_state || echo unreadable)" in
         current) report PASS "Usage logs record users and organizations" ;;
         unreadable) report FAIL "The tenant of Models-as-a-Service could not be read" "Check the connection and permissions, then rerun." ;;
@@ -143,7 +140,8 @@ validate_platform_rhoai_core() {
     finish
 }
 
-# What the monitoring settings produce: volumes, the telemetry that OpenShift AI creates and the GPU metrics path. ConfigMaps report no result themselves.
+# What the monitoring settings produce: volumes and the GPU metrics path. ConfigMaps report no result themselves.
+# DSCInitialization is ready only with the whole telemetry of OpenShift AI, and the shared validation of platform-rhoai-core reads that.
 validate_platform_observability() {
     check_ready "Cluster monitoring" ClusterOperator.v1.config.openshift.io monitoring "" Available
     for item in openshift-monitoring:prometheus-k8s openshift-monitoring:alertmanager-main \
@@ -153,13 +151,7 @@ validate_platform_observability() {
         if ((volumes)); then report PASS "$name keeps its data on a volume"; else
             report PENDING "$name has no volume yet" "OpenShift replaces the pods one by one. Allow a few minutes. Inspect: oc describe clusteroperator monitoring"; fi
     done
-    for type in MonitoringStackAvailable ThanosQuerierAvailable TempoAvailable OpenTelemetryCollectorAvailable PersesAvailable; do
-        check_ready "OpenShift AI telemetry" Monitoring.v1alpha1.services.platform.opendatahub.io default-monitoring "" "$type"
-    done
-    # The OpenTelemetry Operator looks for cert-manager only when it starts, before OpenShift AI lets it use cert-manager.
-    if read_resource Monitoring.v1alpha1.services.platform.opendatahub.io default-monitoring | jq -e 'any(.status.conditions[]?; .message // "" | contains("cert-manager is not available"))' >/dev/null; then
-        report PENDING "The OpenTelemetry Operator started before it could use cert-manager" "Restart its pods once, after approval. See gitops/platform/components/observability-operators/README.md#operations."; fi
-    if [[ $(read_resource ServiceMonitor.v1.monitoring.coreos.com nvidia-dcgm-exporter nvidia-gpu-operator) != null ]]; then report PASS "GPU metrics have a monitoring target"; else
+    if exists ServiceMonitor.v1.monitoring.coreos.com nvidia-dcgm-exporter nvidia-gpu-operator; then report PASS "GPU metrics have a monitoring target"; else
         report PENDING "GPU metrics have no monitoring target" "Inspect: oc get servicemonitors -n nvidia-gpu-operator"; fi
     # OBS-1 allows the Operators without confirmed support until this day. See components/observability-operators/README.md.
     # Afterwards it warns and does not fail, because a failure would stop every deployment, also of components without tracing.

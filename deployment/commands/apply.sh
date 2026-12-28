@@ -2,7 +2,7 @@
 # Deploy a module stage by stage up to the named one, then show whether it is ready. deploy.sh calls it. See deployment/README.md.
 # Arguments: <stage directory> [--plan | [--only] [--test] --approve-install-plan <build>... --take-over <name>...] [--revision <release or commit SHA>]
 #   --plan                  Show what would change. Writes nothing.
-#   --only                  Only this stage. The one before it must be deployed.
+#   --only                  Only this stage. Everything in the one before it must be deployed.
 #   --approve-install-plan  Approve the InstallPlan of exactly this build, if Git pins it.
 #   --take-over             Let Argo CD manage this existing resource, if the owner approved it and nothing else owns it.
 #   --revision              Follow a published release, or an approved temporary pin, instead of main.
@@ -126,6 +126,13 @@ for stage in "$root/$module"/*; do
     stage=${stage#"$root"/}
     if [[ $stage < $present || (-n $only && $stage != "$target") ]]; then previous=$stage; continue; fi
     [[ -z $only || -z $previous || -n $present && ! $previous > $present ]] || stop PENDING "The stage before ${stage##*/} is not deployed" "Deploy without --stage, or deploy ${previous##*/} first."
+    # Walking up waits for each stage. Here nobody has, and an ApplicationSet shows only that the stage before was started. A rerun of a started stage may repair it.
+    if [[ -n $only && -n $previous && $previous == "$present" ]]; then
+        code=0
+        "$BASH" "$root/deployment/commands/validate.sh" validate "$root/$previous" --deployed ${wanted:+--revision "$wanted"} >"$work/readiness" 2>&1 || code=$?
+        ((code == 0)) || { cat "$work/readiness"; stop "$(if ((code == 2)); then echo PENDING; else echo FAIL; fi)" "${previous##*/} is not completely deployed, so nothing of ${stage##*/} was started" "Resolve the findings above, then rerun."; }
+        report PASS "${previous##*/} is deployed"
+    fi
     printf '\nStage %s\n' "${stage##*/}"
     export STAGE=$stage
     # What a stage adds comes before what it changes, because an earlier component can report its state: OpenShift AI is not ready while EvalHub waits

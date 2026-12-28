@@ -2,15 +2,32 @@
 
 **Audience** — Platform engineers, AI administrators and application developers.
 
-**Status** — Planned 20–25 minute walkthrough for [`models-as-a-service`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). Qwen is [restricted to evaluators](../../gitops/platform/models/model-publication/README.md) through MaaS, and its [qualification](../../gitops/platform/models/qwen3-8-27b/README.md#qualification) finished on 2026-12-26. The [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal), the center of step 7, is live since the same day. The approval of the promotion and the developer steps are pending. The [readiness table](#profile-acceptance) shows each step.
+**Status** — Planned walkthrough for [`models-as-a-service`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). Qwen is [restricted to evaluators](../../gitops/platform/models/model-publication/README.md) through MaaS, and its [qualification](../../gitops/platform/models/qwen3-8-27b/README.md#qualification) finished on 2026-12-26. The [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal), the center of step 7, is live since the same day. The approval of the promotion and the developer steps are pending. The [readiness table](#profile-acceptance) shows each step. Present it in [15 minutes](#the-15-minute-path), or add the other steps for a technical audience.
 
 ## Why this matters
 
-In [Enterprise AI Platform](../enterprise-ai-platform/README.md#step-7--try-the-model-in-a-playground), the administrator could ask Qwen a question. The developer saw no model. How can we give that developer a coding assistant without granting access to **Private models** or asking the team to run another GPU? How do we know the service is worth sharing?
+The order service still [leaks customer details](../README.md#start-with-the-decision) in an error message. In [Enterprise AI Platform](../enterprise-ai-platform/README.md#step-7--try-the-model-in-a-playground), the administrator could ask Qwen how to fix it. The developer who has to fix it saw no model. How can we give that developer a coding assistant without granting access to **Private models** or asking the team to run another GPU? How do we know the service is worth sharing?
 
 ## What you'll do
 
 Follow one Qwen deployment from private inference to a shared service. First decide whether its speed, coding results and cost justify publication. Then change sides. Try the approved model as a developer, find it in the MaaS Portal, call it from an application, and see what happens when someone reaches their token limit and what the service costs.
+
+## The 15-minute path
+
+One developer of the order service needs help today. Follow them from the decision to the revoked key. This path needs the promotion and a running Qwen, so it cannot be shown yet.
+
+| Minutes | Scene | Say | Where |
+| --- | --- | --- | --- |
+| 2 | **The decision** | A person approved this exact model for coding assistance, with this evidence and these limits. | [Step 4](#step-4--review-the-decision-to-approve-and-publish-qwen) |
+| 2 | **Find the model** | The developer sees a service. No project, no GPU, no ticket. | [Step 7](#step-7--discover-and-consume-ai-as-a-service), Discover |
+| 1 | **Know the budget** | Finding a model gives no access. The subscription does, and it says how much. | Step 7, Know the budget |
+| 2 | **Get a key** | The application gets a key of its own. It ends by itself. | Step 7, Get a key |
+| 3 | **Ask from the application** | The order service gets its answer, and the tokens are counted. | Step 7, Use it in an application |
+| 2 | **Reach the limit** | One application cannot use up the service for the others. | [Step 8](#step-8--show-the-subscription-budget-in-action), with the developer’s key |
+| 2 | **See the use** | The developer sees their own requests, the provider sees all of them. | [Step 9](#step-9--understand-usage-and-cost), parts 1 and 2 |
+| 1 | **Take the key away** | One click and about a minute. Then the application is refused. | [Step 9](#step-9--understand-usage-and-cost), Finish with the key |
+
+Everything else is optional. Steps 1–3 prove how the model was measured, step 5 shows the rules of the provider, step 6 the Playground, and the rest of step 9 the cost. Skip a page that has nothing to show, such as a usage page without records.
 
 ## Before you begin
 
@@ -67,7 +84,7 @@ Open the runs in the MLflow experiment for P95, failures, GPU use and the time t
 2. Open the completed evaluation in **Runs**. Check how many problems were scored. Match its MLflow tags to the candidate from step 2.
 3. Compare the score of 0.42 with the threshold of 0.30 in the collection. Then open the metrics in MLflow and show how many answers stopped at the token limit.
 
-**What you should see** — Qwen solved 21 of 50 problems on the first attempt against hidden tests. This is a [lower bound](../../gitops/platform/models/qwen3-8-27b/README.md#qualification), because more than half of the answers ran into the token limit while Qwen was still reasoning. The configured 0.30 is a diagnostic reference and no approval. Applying Qwen to an actual code change comes later in [Enterprise AI Development](../enterprise-development/README.md).
+**What you should see** — Qwen solved 21 of 50 problems on the first attempt against hidden tests. This is a [lower bound](../../gitops/platform/models/qwen3-8-27b/README.md#qualification), because more than half of the answers ran into the token limit while Qwen was still reasoning. It was measured at the highest reasoning effort. The candidate now uses [`medium`](../../gitops/platform/models/qwen3-8-27b/README.md#qualification), so show a new run before the decision. The configured 0.30 is a diagnostic reference and no approval. Applying Qwen to an actual code change comes later in [Enterprise AI Development](../enterprise-development/README.md).
 
 ## Step 4 — Review the decision to approve and publish Qwen
 
@@ -122,9 +139,9 @@ Switch to `ai-developer`. Open **Projects** and confirm **Private models** is st
 
 1. For the approved Playground check, record the starting token counter for this subscription and model. Keep other traffic off that subscription until you have the second reading.
 2. Open **Gen AI studio → AI asset endpoints**. On the Qwen row, select **Actions (⋮) → Try in playground**. Use **Demo sandbox**. Reuse an existing Playground where appropriate. Create one only with approval.
-3. In **Configure**, confirm **Model** and select the developer **Subscription**. No API key is needed here. Send the following prompt.
+3. In **Configure**, confirm **Model** and select the developer **Subscription**. No API key is needed here. Send the prompt from Foundation, now as the developer.
 
-> In one sentence, explain the difference between latency and throughput.
+> Our orders API returns a stack trace with customer details when an order is missing. Suggest a safe HTTP response and explain it in three sentences.
 
 4. Allow for the metrics refresh and check the same counter again **before** sending any API traffic. If the debit is missing or ambiguous, leave this step pending. Use only a separately verified, metered API path for step 7.
 
@@ -136,13 +153,13 @@ Most consumers never open OpenShift AI. They want a model, a key and an address.
 
 1. **Discover** — Open [**Model endpoints**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-find_maas_models). Find Qwen with its address and model ID. There is no project, no GPU and no deployment on this page.
 2. **Know the budget** — Open **API keys** and its tab [**My subscriptions**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-maas_subscription_access_level). Find the developer subscription, its models and its token limit. Red Hat says that the Portal may not show every limit. If it is missing, take it from step 5.
-3. **Get a key** — Pause sharing and recording. Under [**API keys**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys), create a key for this subscription that expires tomorrow, the shortest time on offer. The Portal shows it once. Put it straight into the terminal of the application, then resume:
+3. **Get a key** — Pause sharing and recording. Under [**API keys**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys), create a key for this subscription that expires tomorrow, the shortest time on offer. The Portal shows it once. For a shorter life, the dashboard offers a [key for one hour](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys) under **Gen AI studio → AI asset endpoints → View**. Put it straight into the terminal of the application, then resume:
 
    ```bash
    read -rs MAAS_API_KEY && export MAAS_API_KEY
    ```
 
-4. **Use it in an application** — Every client for the OpenAI API works. Set `MAAS_BASE_URL` to the address from the Portal up to and including `/v1`, and `MODEL` to the model ID, and export both. Then run this with the Python package `openai`, outside the cluster. It holds no address and no key:
+4. **Use it in an application** — Every client for the OpenAI API works. Set `MAAS_BASE_URL` to the address from the Portal up to and including `/v1`, and `MODEL` to the model ID, and export both. Save this as `ask.py` and run it with the Python package `openai`, outside the cluster. It holds no address and no key:
 
    ```python
    import os
@@ -155,7 +172,7 @@ Most consumers never open OpenShift AI. They want a model, a key and an address.
    )
    stream = client.chat.completions.create(
        model=os.environ["MODEL"],
-       messages=[{"role": "user", "content": "In one sentence, explain the difference between latency and throughput."}],
+       messages=[{"role": "user", "content": "Our orders API returns a stack trace with customer details when an order is missing. Suggest a safe HTTP response and explain it in three sentences."}],
        stream=True,
        stream_options={"include_usage": True},
    )
@@ -172,13 +189,21 @@ Most consumers never open OpenShift AI. They want a model, a key and an address.
 
 **What you should see** — From finding the model to the first answer in a few minutes, without a ticket and without access to **Private models**. The answer carries input, output and total tokens, and they count against the developer’s subscription. This request cannot establish what the Playground consumed.
 
-**Compare the two accounts** — Open the Portal as `ai-admin` in the second browser session. Each account finds only the models of its own subscriptions. Before the promotion `ai-developer` finds none and can create no key. This part works without a GPU.
+**Compare the two accounts** — Open the Portal as `ai-admin` in the second browser session. Each account finds only the models of its own subscriptions. Before the promotion `ai-developer` finds no model, no subscription and no key, as the owner saw on 2026-12-28. The button **Create API key** is visible all the same. Whether it refuses is not tested yet. This part works without a GPU.
 
 **Say this too** — The Portal is a Technology Preview. It is a place to consume models and not to manage them. Keep the key until the end of step 9.
 
 ## Step 8 — Show the subscription budget in action
 
-Replay the [quota test](../../gitops/platform/components/models-as-a-service/README.md#verify) in a terminal. It takes about two minutes, needs a running Qwen and uses only the small budget of the subscription **Platform checks**. Keep the shared limits unchanged.
+**After the promotion, with the developer’s own key** — This is the version for the audience. In the terminal of step 7, repeat the request until the budget is used up. It stops at the first refusal:
+
+```bash
+for attempt in 1 2 3 4 5; do python3 ask.py || break; done
+```
+
+*Expect* some answers, then `RateLimitError` with HTTP 429. After the window the same key works again. This needs a developer subscription whose limit a few answers can reach. Its size is part of the [promotion decision](../../BACKLOG.md#decisions-required). If the limit is larger, use the test below, and do not lower a limit for the presentation. This has not been shown live yet.
+
+**Before the promotion, or as a fallback** — Replay the [quota test](../../gitops/platform/components/models-as-a-service/README.md#verify) in a terminal. It takes about two minutes, needs a running Qwen and uses only the small budget of the subscription **Platform checks**. Keep the shared limits unchanged.
 
 ```bash
 ./deployment/deploy.sh test --component platform-maas
@@ -187,7 +212,7 @@ Replay the [quota test](../../gitops/platform/components/models-as-a-service/REA
 1. Point out the line with the tokens of the last answered request. It exceeds the allowance of 3,000 tokens a minute.
 2. Point out the refusal with HTTP 429 that follows, then the line that says the same key works again after the window.
 
-**What you should see** — An admitted answer can finish even if it takes the total over budget. The [next request](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-make_api_calls_to_maas_models) is refused until the allowance resets. A 401 or 403 indicates an access problem and cannot demonstrate throttling.
+**What you should see** — In both versions an admitted answer can finish even if it takes the total over budget. The [next request](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-make_api_calls_to_maas_models) is refused until the allowance resets. A 401 or 403 indicates an access problem and cannot demonstrate throttling.
 
 ## Step 9 — Understand usage and cost
 
@@ -235,12 +260,12 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 | --- | --- | --- | --- |
 | 1 | With Qwen | Developer view and real-user access checks. Keep the results for service accounts separate. | [Captured as ai-admin](#step-1--follow-qwen-from-private-inference-to-maas) on 2026-12-26 at `d997623`. One ready deployment, two subscriptions, one restricted policy and one listing in Demo sandbox. |
 | 2 | Now, from MLflow | None. Three runs on 2026-12-26 with matching GPU metrics | **Missing** — Screenshot comparing one and eight concurrent requests |
-| 3 | Now, from MLflow | None. The run on 2026-12-26 scored 50 problems, 0.42 as a lower bound | **Missing** — GIF from **Coding v1** to the result |
+| 3 | Now, from MLflow, for the highest reasoning effort | A run at `medium`, the default of the candidate since 2026-12-28. The run on 2026-12-26 scored 50 problems, 0.42 as a lower bound. | **Missing** — GIF from **Coding v1** to the result |
 | 4 | Now, up to the decision | Agreed criteria, human approval and separate publication for the same candidate, gate 8 | **Missing** — Screenshot of the decision and supporting MLflow results |
 | 5 | With Qwen, restricted part | The inference priority with a running Qwen. Developer policy and subscription after approval. Show enforcement separately in step 8. | [Captured as ai-admin](#step-5--govern-access-and-consumption) on 2026-12-26 after Qwen returned at `198acb2`. The restricted policy and both one-minute budgets were visible. |
 | 6 | After promotion, with Qwen | Developer access without private project access, Playground creation and isolated token debit | **Missing** — GIF from the endpoint in Gen AI Studio to the answer of Qwen |
-| 7 | Now, the Portal as `ai-admin`, without a GPU. The rest after promotion, with Qwen. | [First sign-in and isolation](../../gitops/platform/components/openshift-ai/README.md#after-stage-13) of `ai-developer`. Key, application request and separately metered use of the developer. | **Missing** — GIF through the Portal from the model to the subscription, with neither key nor address in view |
-| 8 | With Qwen | None. The test passed on 2026-12-26 at `cdaf2d3`: 429 after 3,578 tokens, then an answer with the same key | **Missing** — Screenshot of success, 429 and retry |
+| 7 | Now, the Portal as `ai-admin`, without a GPU. The rest after promotion, with Qwen. | `ai-developer` signed in on 2026-12-28 and [found nothing](../../gitops/platform/components/openshift-ai/README.md#after-stage-13), as expected. Open: isolation of the usage data, key, application request and separately metered use of the developer. | **Missing** — GIF through the Portal from the model to the subscription, with neither key nor address in view |
+| 8 | With Qwen, as the test. With the developer’s key after promotion. | The 429 with the key of `ai-developer`. The test passed on 2026-12-26 at `cdaf2d3`: 429 after 3,578 tokens, then an answer with the same key | **Missing** — Screenshot of success, 429 and retry |
 | 9 | Now, with the counters of the evaluators and checks, **Usage** as `ai-admin`, and the GPU showback. The developer’s part after promotion. | Matching usage intervals of the developer subscription, and the revoked key. **Usage** showed the requests of the external model on 2026-12-26. | **Missing** — Screenshot of **My Usage** beside the usage of all accounts, with fictional identities only |
 
 ## Explore more

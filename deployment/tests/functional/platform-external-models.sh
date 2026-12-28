@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Functional test of platform-external-models. Run it with: ./deployment/deploy.sh test --component platform-external-models
 # Prove from outside the cluster that the external model answers its audience only, and that its tokens are reported.
-# Side effects: requests two tokens and two API keys that expire after 10 minutes, and revokes the keys. Sends one short harmless prompt to OpenAI, which costs a fraction of a cent.
+# Side effects: requests two tokens and two API keys that expire after 10 minutes, and revokes the keys.
+#   Sends one short harmless prompt to OpenAI, which costs a fraction of a cent, but only if somebody named this component. The gateway refuses all others.
 test_platform_external_models() {
     CALL_SECONDS=60
     account_token model-checks
@@ -35,6 +36,8 @@ test_platform_external_models() {
         report PASS "A key of a subscription without the model is refused"
     else report PENDING "Not shown: the refusal of a key of a subscription without the model" "Repeat this test while Qwen runs."; fi
 
+    # OpenAI bills the rest, so a test of the whole stage ends here.
+    [[ ${1:-} != --unasked ]] || stop PENDING "Not shown: an answer of the external model, because it costs money" "Run: ./deployment/deploy.sh test --component platform-external-models"
     code=$(request_key external-evaluators) || code=none
     [[ $code == 201 ]] && key_id=$(jq -re .id "$work/answer") && jq -re '"Authorization: Bearer \(.key | strings)"' "$work/answer" >"$work/key" || stop FAIL "The check account got no API key (status $code)" "Inspect: oc get maassubscriptions -n $MAAS_NS"
     rm -f "$work/answer"

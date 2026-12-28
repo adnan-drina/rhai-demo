@@ -40,7 +40,7 @@ If two targets share a name, put the first part in front, as in `platform/01-ope
 
 **Parts of a deployment**, for a controlled rollout, recovery or a closer look:
 
-- `apply --stage <stage>` deploys only that stage.
+- `apply --stage <stage>` deploys only that stage. Everything in the stage before it must be [deployed](#validate), not only started. Otherwise nothing begins.
 - `validate --component <ID>` and `test --component <ID>` look at single components, for example `platform-mlflow`.
 
 | Exit code | Meaning |
@@ -109,10 +109,10 @@ The reference cluster grew over several days, so this order combines its records
 
 ### Compare the Operator builds
 
-A catalog can drop an old build. OLM then never offers it, and `apply` waits until it gives up. This command only reads. It lists each build that Git pins and no catalog offers:
+A catalog can drop an old build. OLM then never offers it, and `apply` waits until it gives up. This command only reads. It lists each build that a Subscription in Git pins and no catalog offers:
 
 ```bash
-git grep -h '^  startingCSV:' -- '*.yaml' | awk '{print $2}' | grep -vxFf <(oc get packagemanifests -n openshift-marketplace -o json | jq -r '.items[].status.channels[].entries[]?.name')
+git ls-files -z '*.yaml' | xargs -0 ruby -ryaml -e 'ARGV.each { |f| YAML.load_stream(File.read(f)) { |r| puts r["spec"]["startingCSV"] if r.is_a?(Hash) && r["kind"] == "Subscription" } }' | grep -vxFf <(oc get packagemanifests -n openshift-marketplace -o json | jq -r '.items[].status.channels[].entries[]?.name')
 ```
 
 *Expect* no output. If a build is listed, stop. The owner decides about another one under [ADR 0015](../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). On 2026-12-28 the catalogs of the reference cluster offered all of them.
@@ -129,19 +129,27 @@ Start after the owner accepted the Foundation, with the model running. Review `p
 | `qualify` | [Measure the model](#qualify-a-model). A person decides about the [promotion](../gitops/platform/models/README.md#model-lifecycle). |
 | `apply models-as-a-service` | [Approve the Loki Operator](#deploy) in stage 12, then check the [usage dashboards](../gitops/platform/components/openshift-ai/README.md#usage-dashboards). |
 
-With a paused GPU the last command stops at stage 11, because its subscriptions wait for the model. Deploy `--stage maas-usage-storage` and then `--stage models-as-a-service` instead. Both need no GPU, but a usage record needs a request to a model.
+With a paused GPU these stages can still be deployed. The model and its subscriptions then wait, and the target is not ready. A usage record needs a request to a model.
 
 ### Add the Platform extensions
 
-Stage 14 adds the [shared MCP servers](../gitops/platform/components/openshift-mcp-servers/README.md) and [external models](../gitops/platform/models/external-models/README.md). It needs no GPU and belongs to no profile. Set `OPENAI_API_KEY` in `.env` first, because every request to an external model costs money and leaves the cluster. [Limit the spending at OpenAI](../gitops/platform/models/external-models/README.md#limit-the-spending-at-openai) before you do. The test reports pending while Qwen is paused, because one refusal needs it.
+Stage 14 adds the [shared MCP servers](../gitops/platform/components/openshift-mcp-servers/README.md) and [external models](../gitops/platform/models/external-models/README.md). It needs no GPU and belongs to no profile. Set `OPENAI_API_KEY` in `.env` first, because every request to an external model costs money and leaves the cluster. [Limit the spending at OpenAI](../gitops/platform/models/external-models/README.md#limit-the-spending-at-openai) before you do.
 
 ```bash
 ./deployment/deploy.sh apply --stage platform-extensions
 ```
 
 ```bash
-./deployment/deploy.sh test --component platform-mcp-servers --component platform-external-models
+./deployment/deploy.sh test --component platform-mcp-servers
 ```
+
+The test of the external model sends one paid request, so it needs approval of the cost and the name of the component:
+
+```bash
+./deployment/deploy.sh test --component platform-external-models
+```
+
+One refusal needs a running Qwen, and until then this test is pending. `test platform` covers stage 14 as well, but never sends the paid request. It shows the refusals and reports the answer as pending, so it ends with exit code 2.
 
 ## Return after a shutdown
 
@@ -209,6 +217,8 @@ The command answers one of [three questions](../docs/decisions/0012-modular-comp
 | `validate <target>` | **Ready.** All services and all required capacity work. No functional test ran. |
 | `test <target>` | **Tested.** Everything is ready, and every functional test that Git has for the target ran and passed. A person decides whether that [accepts a profile](#test). |
 
+**Paused** means that nobody requests a GPU worker, as after `gpu pause`. If one is requested but missing, or offers no GPU, that is a problem of the infrastructure. It stays pending, also with `--deployed`.
+
 Validation is read-only. It reads what the products report:
 
 - **Argo CD** — The ApplicationSet and each Application follow the intended revision, are Synced and Healthy, and have no error.
@@ -235,7 +245,7 @@ Functional tests show a user outcome, so they write to the cluster. They run onl
 | `platform-maas` | Two API keys. It sends a few short prompts and uses up the small budget of the check account, which needs a running GPU. | Both keys are revoked. The budget returns within about two minutes. |
 | `platform-model-publication` | One API key. It requests two tokens and sends a few short prompts, which needs a running GPU. | The key is revoked, and the tokens expire after 10 minutes |
 | `platform-mcp-servers` | Nothing. It requests two tokens and only reads. | The tokens expire after 10 minutes |
-| `platform-external-models` | Two API keys. It requests two tokens and sends one short prompt to OpenAI, which costs a fraction of a cent. One check needs a running GPU. | Both keys are revoked, and the tokens expire after 10 minutes |
+| `platform-external-models` | Two API keys. It requests two tokens. Only if you name this component, it also sends one short prompt to OpenAI, which costs a fraction of a cent. One check needs a running GPU. | Both keys are revoked, and the tokens expire after 10 minutes |
 
 ## Qualify a model
 
@@ -245,6 +255,7 @@ Functional tests show a user outcome, so they write to the cluster. They run onl
 
 This runs the four [benchmarks](../gitops/platform/components/evalhub/README.md#architecture) one after the other through Models-as-a-Service. Name one or more to run only those, for example `qualify latency`. It needs a running GPU and stage 11, and can take more than an hour. Keep the terminal open.
 
+- **One candidate** — It starts only if the model and its publication are ready at the published commit. It compares the artifact and the configuration of the model again after each run. If they changed, it stops, and that run is no evidence.
 - **No key to handle** — The service account `model-evaluator` gets a key of the subscription `evaluators` for at most four hours. The command hands it to EvalHub as the Secret `model-access`, checks one real answer first, and never shows it.
 - **Cleanup** — At the end, after a failure and after Ctrl+C, it cancels the open run, revokes the key and removes the Secret. If the computer stops, the key ends by itself and the next `qualify` removes the rest.
 - **Limits** — It does not start while another evaluation is running, and leaves a Secret `model-access` that someone else created alone.

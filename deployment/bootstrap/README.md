@@ -59,14 +59,14 @@ The [functional test](../tests/functional/bootstrap.sh) proves reconciliation. I
 ./deployment/deploy.sh test bootstrap
 ```
 
-Pass `--revision <full commit SHA>` to test a release revision. The Application stays in place, so the test also shows that reconciliation resumes after a restart. Remove it and its two resources with `--remove`.
+The Application stays in place, so the test also shows that reconciliation resumes after a restart. Remove it and its two resources with `--remove`.
 
 ## Rules for component Applications
 
 Each [ApplicationSet](../../gitops/platform/argocd/base/applicationset.yaml) sets these rules for all of its components. Only the name and the path differ.
 
 - Use `project: rhai-demo`, the source `https://github.com/adnan-drina/rhai-demo.git` and the destination `https://kubernetes.default.svc`.
-- Keep `targetRevision` at `refs/heads/main` for development. The option `--revision` sets a release or a temporary pin, as described in [CONTRIBUTING](../../CONTRIBUTING.md#argo-cd-revisions).
+- Keep `targetRevision` at `refs/heads/main`. The smoke test always follows it. For the Platform, `apply --revision` sets a release or a temporary pin, as described in [CONTRIBUTING](../../CONTRIBUTING.md#argo-cd-revisions).
 - Set `automated: {prune: false, selfHeal: true}`. Removal is a separate, approved operation.
 - Leave out the `resources-finalizer.argocd.argoproj.io` finalizer. With it, deleting an Application also deletes its resources. The ApplicationSet controller adds it unless `preserveResourcesOnDeletion` is `true`. Only the smoke test uses it.
 - Add no other setting. Validation compares the ApplicationSet with Git, and its controller corrects the Applications. An extra field such as `automated.enabled: false` or `ignoreDifferences` can turn reconciliation off while the status still looks healthy.

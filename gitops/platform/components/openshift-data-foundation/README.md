@@ -2,13 +2,13 @@
 
 S3-compatible storage for MLflow artifacts, evaluation results and other shared data. It uses the Multicloud Object Gateway of OpenShift Data Foundation on its own, without Ceph.
 
-> **Status, 2026-12-25** — Deployed on the reference cluster. Validation and the functional test pass.
+> **Status, 2026-12-25** — Deployed on the reference cluster. Validation and the functional test pass. The same on a fresh cluster on 2026-12-28, where the architect also opened the console page.
 
 ## Architecture
 
 [operator/](operator/) holds the `openshift-storage` namespace, an OperatorGroup and the Subscription. [instance/](instance/) holds one StorageCluster in `standalone` mode. Argo CD owns these four. The Operator creates the rest, including the gateway, its database, the default backing store and the bucket StorageClass. Leave those to the Operator.
 
-- **Objects** go to the backing store that the Operator chooses, an AWS bucket or EBS volumes. Record which one after the first deployment on each cluster, because it decides what a teardown leaves behind. Observed on the reference cluster on 2026-12-25: OpenShift had no AWS root credential to create keys for a bucket, so the Operator chose three `gp3-csi` volumes of 50 GiB. The database has two more of 50 GiB. The Operator owns all five. Their class deletes a volume together with its claim.
+- **Objects** go to the backing store that the Operator chooses, an AWS bucket or EBS volumes. Record which one after the first deployment on each cluster, because it decides what a teardown leaves behind. Observed on the reference cluster on 2026-12-25: OpenShift had no AWS root credential to create keys for a bucket, so the Operator chose three `gp3-csi` volumes of 50 GiB. The database has two more of 50 GiB. The Operator owns all five. The fresh cluster of 2026-12-28 chose three volumes again. Their class deletes a volume together with its claim.
 - **Ordinary volumes** stay on `gp3-csi`. This component does not replace it.
 - **Buckets** belong to their consumers. Each declares its own ObjectBucketClaim with the class `openshift-storage.noobaa.io`.
 - **Access** is limited to the cluster. Routes and the AWS load balancer are off. Our clients use HTTPS. `denyHTTP` applies [to routes only](https://github.com/noobaa/noobaa-operator/blob/master/pkg/system/phase2_creating.go): on 2026-12-26 the service also answered plain HTTP inside the cluster, and refused a request without credentials.
@@ -73,7 +73,7 @@ What we know about it:
 
 ## Recovery and removal
 
-An interrupted deployment continues with the same command. On the reference cluster the first run stopped as pending, because the Operator waited ten minutes for AWS keys before it used volumes. The volumes were ready afterwards. Another cluster can behave differently, so check the backing store before you rerun. Restore the database from a snapshot through the StorageCluster’s `dbRecovery` setting, following Red Hat’s procedure for 5.0. The restore is untested. Snapshots live in the same AWS account and do not survive its removal.
+An interrupted deployment continues with the same command. On the reference cluster and again on a fresh one on 2026-12-28, the first run stopped as pending, because the Operator waited ten minutes for AWS keys before it used volumes. The volumes were ready afterwards. Another cluster can behave differently, so check the backing store before you rerun. Restore the database from a snapshot through the StorageCluster’s `dbRecovery` setting, following Red Hat’s procedure for 5.0. The restore is untested. Snapshots live in the same AWS account and do not survive its removal.
 
 Deleting an ObjectBucketClaim deletes the bucket and its objects. Argo CD never prunes the namespace or the StorageCluster. Removal needs owner approval and a decision about the data of every consumer. Also remove `odf-console` from `spec.plugins` of the console Operator configuration.
 

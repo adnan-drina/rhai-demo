@@ -95,7 +95,7 @@ The [shared validation](../../../../deployment/README.md#validate) checks the pi
 ## Operations
 
 - **Restart** — Run the verification. Exit code 2 usually means that pods are still starting.
-- **First deployment on a new cluster** — Stage 07 stops, because [no route uses the gateway yet](#architecture). After approval, create this one. It has no service behind it, so it serves nothing. On 2026-12-25 the policy reported `Enforced=True` with it.
+- **First deployment on a new cluster** — Stage 07 stops, because [no route uses the gateway yet](#architecture). After approval, create this one. It has no service behind it, so it serves nothing. The policy reported `Enforced=True` with it on 2026-12-25 and again on a fresh cluster on 2026-12-28.
 
   ```bash
   oc create -f - <<'EOF'

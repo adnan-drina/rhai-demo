@@ -39,6 +39,7 @@ Only the [owner](PROJECT.md#who-decides) decides these.
 | Timeout of the AWS load balancer | It [cuts silent connections after 60 seconds](gitops/platform/components/redhat-connectivity-link/README.md#limitations). A change affects the whole cluster. Recommendation: leave it, because clients stream. | When a client cannot stream |
 | Read access for the metrics of the pipelines controller | They [do not arrive](gitops/platform/components/openshift-ai/README.md#core) without a further permission | When somebody needs them |
 | Another name for the AI Ops demo | The demo and the solution would create an ApplicationSet of the same name | Before its first component |
+| Metrics of the whole cluster for `ai-admin` | With **All Projects**, console dashboards [show `Bad Request`](gitops/platform/components/gpu-operator-certified/README.md#operations). Selecting a project avoids it for the GPU. Binding `cluster-monitoring-view` for the whole cluster should make every dashboard work, but widens a permission. Recommendation: leave it, unless `ai-admin` should watch the whole cluster there. | When a demonstration needs it |
 | **DEPLOY-1** · One start without approvals on the way | The owner wants a deployment that runs through by itself. Today it needs [approvals on the way](#one-start-without-approvals). Recommendation: approve the revision once, before the start. This changes [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md) and the [readiness gates](gitops/platform/ARCHITECTURE.md#readiness-gates). | Before the next redeployment |
 | Shared enforcement of governance | The local hook cannot authenticate a reviewer, and `main` has no branch protection. Close when an unapproved governance change cannot merge. | Before others contribute |
 
@@ -69,7 +70,7 @@ Tasks 005.1–005.5 delivered the Foundation, which the owner [accepted](demos/e
 
 Follow-up of Task 005. Close each item with live evidence.
 
-- **Three waived checks** — The waivers end with the reference cluster. Steps 1–3 of the walkthrough with both users, storage from a workbench, and a direct request to the model by each user. Use the [acceptance session](demos/enterprise-ai-platform/README.md#acceptance-session).
+- **NVIDIA dashboard as `ai-admin`** — The charts need a [selected project](gitops/platform/components/gpu-operator-certified/README.md#operations). Close when all eight show data in the browser. The three checks that were waived on the reference cluster are [verified on the fresh one](demos/enterprise-ai-platform/README.md#fresh-environment).
 - **Native checks in the walkthrough** — Verify a [connection](demos/enterprise-ai-platform/README.md#step-2--explore-demo-sandbox) in the dashboard, and look whether the catalog has [safety scores](demos/enterprise-ai-platform/README.md#step-4--follow-one-model-through-ai-hub) for Qwen.
 - **OpenShift AI after a restart** — Two controllers of 3.6 keep a failure that the restart caused. The Model Catalog stays at zero until somebody [asks for a retry](deployment/README.md#return-after-a-shutdown), which worked on 2026-12-28. The OGX module keeps reporting an unhealthy Playground server, although it became ready seconds later, because it does not watch these servers. A change to its resource makes it check again, which also worked. `DataScienceCluster` is not ready until both are repaired, which holds up any stage deployed alone. Report both to Red Hat, and check them at the next upgrade.
 - **Restart** — Validate all components after an overnight stop. Confirm that `default-dsci` and `odh-dashboard-config` keep our settings when the OpenShift AI Operator restarts, and that EvalHub finds MLflow again, which failed in an earlier project.
@@ -107,33 +108,33 @@ Follow-up of Task 005. Close each item with live evidence.
 
 #### Checklist for the fresh environment
 
-The owner decides when to switch. Until then the reference cluster, its GPU and `.env` stay as they are. The [deployment guide](deployment/README.md#start-on-a-new-cluster) holds the commands. Record every difference and every step that it does not name.
+The owner switched on 2026-12-28. A checked item is done and has its evidence in the linked guide. The [deployment guide](deployment/README.md#start-on-a-new-cluster) holds the commands. Record every difference and every step that it does not name.
 
 **Before the switch**
 
-- [ ] The owner approved the deployment revision, and it is published on `main`. No new capability until both profiles are accepted.
+- [x] The owner approved the deployment revision, and it is published on `main`. No new capability until both profiles are accepted.
 - [ ] The checks as `ai-developer` and the visuals on the reference cluster are done, or the owner gives them up.
 - [ ] The [private copy of the evidence](gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is) is complete and stored in a second place.
 - [ ] The AWS quota for the GPU machine and the end date of the new environment are known.
 - [ ] The old GPU is paused, so that only one is billed. This needs approval and stops Qwen there.
-- [ ] `.env` names the new cluster, and a person signed in with `oc`.
+- [x] `.env` names the new cluster, and a person signed in with `oc`.
 
 **Foundation, stages 01–08**
 
-- [ ] [Preflight](deployment/environments/rhdp-aws/README.md#preflight) ends with exit code 0.
-- [ ] The [GitOps bootstrap](deployment/bootstrap/README.md) is installed, validated and tested.
-- [ ] Every [pinned Operator build](deployment/README.md#compare-the-operator-builds) is in the catalogs. If one is missing, stop.
+- [x] [Preflight](deployment/environments/rhdp-aws/README.md#preflight) ends with exit code 0.
+- [x] The [GitOps bootstrap](deployment/bootstrap/README.md) is installed, validated and tested.
+- [x] Every [pinned Operator build](deployment/README.md#compare-the-operator-builds) is in the catalogs. If one is missing, stop.
 - [ ] Each [manual step](deployment/README.md#where-a-person-steps-in) is done and recorded: approval of each Operator build, two takeovers, two restarts, the temporary route.
-- [ ] The owner approves the cost and zone of the GPU before stage 08.
-- [ ] Once Qwen runs, the [temporary route](gitops/platform/components/redhat-connectivity-link/README.md#operations) is deleted, and authentication is checked again.
-- [ ] All five [mandatory tests](gitops/platform/ARCHITECTURE.md#acceptance) pass at one revision.
+- [x] The owner approves the cost and zone of the GPU before stage 08.
+- [x] Once Qwen runs, the [temporary route](gitops/platform/components/redhat-connectivity-link/README.md#operations) is deleted, and authentication is checked again.
+- [x] All five [mandatory tests](gitops/platform/ARCHITECTURE.md#acceptance) pass at one revision.
 - [ ] The complete [walkthrough](demos/enterprise-ai-platform/README.md#foundation-acceptance) is done, with the [acceptance session](demos/enterprise-ai-platform/README.md#acceptance-session). The three waivers of 2026-12-25 do not apply here.
 - [ ] The owner accepts the Foundation.
 
 **Models-as-a-Service, stages 09–13**
 
-- [ ] Stages 09 and 10 are deployed one by one, each with its [check](deployment/README.md#continue-with-models-as-a-service).
-- [ ] Before stage 11, the [comparison with the approved Qwen](deployment/README.md#who-gets-access-at-stage-11) shows no difference. Otherwise stop, because stage 11 opens access for developers.
+- [x] Stages 09 and 10 are deployed one by one, each with its [check](deployment/README.md#continue-with-models-as-a-service). [Before the Foundation was accepted](demos/enterprise-ai-platform/README.md#fresh-environment), which is a deviation from the order.
+- [x] Before stage 11, the [comparison with the approved Qwen](deployment/README.md#who-gets-access-at-stage-11) shows no difference. Otherwise stop, because stage 11 opens access for developers.
 - [ ] Right after stage 11, both mandatory tests pass: `platform-maas` and `platform-model-publication`.
 - [ ] Stages 12 and 13 are deployed with `apply models-as-a-service`, and both tests still pass.
 - [ ] A person repeats the [developer checks](gitops/platform/components/openshift-ai/README.md#after-stage-13) as `ai-developer`: find Qwen, use a key, reach the 429, see only own usage, revoke the key.

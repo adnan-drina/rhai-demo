@@ -2,7 +2,7 @@
 
 EvalHub runs benchmarks and standard evaluations as jobs and records the results in MLflow.
 
-> **Status, 2026-12-28** — Deployed on the reference cluster. EvalHub is ready with its tools and collections and prepared the evaluation project. The [benchmarks of Qwen](../../models/qwen3-8-27b/README.md#qualification) ran on 2026-12-26 and, at `medium` reasoning, on 2026-12-28. Their results and reports reached MLflow.
+> **Status, 2026-12-28** — Deployed on the reference cluster. EvalHub is ready with its tools and collections and prepared the evaluation project. The [benchmarks of Qwen](../../models/qwen3-8-27b/README.md#qualification) ran on 2026-12-26 and, at `medium` reasoning, on 2026-12-28. Their results and reports reached MLflow. On a fresh cluster on 2026-12-28 the architect [found all three collections](../../../../demos/enterprise-ai-platform/README.md#fresh-environment) in the gallery. No benchmark ran there.
 
 ## Architecture
 

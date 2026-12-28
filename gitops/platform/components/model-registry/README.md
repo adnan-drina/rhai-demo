@@ -2,7 +2,7 @@
 
 The Model Catalog shows which models Red Hat offers. `demo-registry` records which of them we approved, in which exact version.
 
-> **Status, 2026-12-25** — Deployed on the reference cluster. The Model Catalog offers the approved artifact, and `demo-registry` records it by digest. Access of both users in the dashboard is unproven.
+> **Status, 2026-12-25** — Deployed on the reference cluster. The Model Catalog offers the approved artifact, and `demo-registry` records it by digest. On a fresh cluster on 2026-12-28 the architect [confirmed](../../../../demos/enterprise-ai-platform/README.md#fresh-environment) that catalog, registry and running model name the same artifact.
 
 ## Architecture
 

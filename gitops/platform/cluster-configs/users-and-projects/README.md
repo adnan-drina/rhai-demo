@@ -2,7 +2,7 @@
 
 Creates the two demo users, the projects they work in and what each of them may do.
 
-> **Status, 2026-12-25** — Deployed on the reference cluster. All permission checks pass, including the cluster-wide read access, alerts and traces of `ai-admin`. The owner signed in to the dashboard as both users. `ai-admin` saw all three projects and the **Settings** menu. `ai-developer` saw **Demo sandbox** and **Model evaluation** only, without **Settings**. Other pages, and the login of the supplied administrator after the change, are unconfirmed.
+> **Status, 2026-12-25** — Deployed on the reference cluster. All permission checks pass, including the cluster-wide read access, alerts and traces of `ai-admin`. The owner signed in to the dashboard as both users. `ai-admin` saw all three projects and the **Settings** menu. `ai-developer` saw **Demo sandbox** and **Model evaluation** only, without **Settings**. Other pages, and the login of the supplied administrator after the change, are unconfirmed. On a fresh cluster on 2026-12-28 the architect [verified the boundaries of both users](../../../../demos/enterprise-ai-platform/README.md#fresh-environment) independently, including the direct request to the private model.
 
 ## Architecture
 
@@ -92,9 +92,9 @@ Use separate administrator and developer personas. Route dashboard setting chang
 
 ## Limitations
 
-- On 2026-12-25 **Demo sandbox storage** stored, returned and deleted an object. Its credentials were refused at the bucket of MLflow. The buckets for models and pipelines came later that day, at commit `5aaf749`. Both are bound and their connections match them, but nothing has stored an object in them yet. The first workbench started with the connection, but was stopped after 90 seconds, before anybody stored an object. Workbenches and pipelines [should trust](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configure_certificates_for_components) its certificate, because OpenShift AI 3.6 adds the CA of OpenShift’s services to them.
+- On 2026-12-25 **Demo sandbox storage** stored, returned and deleted an object. Its credentials were refused at the bucket of MLflow. The buckets for models and pipelines came later that day, at commit `5aaf749`. Both are bound and their connections match them, but nothing has stored an object in them yet. The first workbench started with the connection, but was stopped after 90 seconds, before anybody stored an object. On a fresh cluster on 2026-12-28 the architect wrote, read and deleted an object from a real workbench. Workbenches and pipelines [should trust](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/secure-configure_certificates_for_components) its certificate, because OpenShift AI 3.6 adds the CA of OpenShift’s services to them.
 - `demo-sandbox` has no pipeline server. The first one named a bucket that did not exist, and is gone since 2026-12-25. For a new one, take the address, bucket and credentials of **Demo sandbox pipelines**. Red Hat [does not allow a change of these settings](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configuring_pipeline_servers) later, and deleting a server also deletes its pipelines, versions and runs.
 - `cluster-reader` shows logs and ConfigMaps of every project. Keep credentials out of both.
-- The console pages and the trace view have not been opened as `ai-admin` with these rights.
+- As `ai-admin`, the dashboards under **Observe** show `Bad Request` until a [project is selected](../../components/gpu-operator-certified/README.md#operations). The cause is our narrow role for cluster metrics. The wider `cluster-monitoring-view` for the whole cluster should avoid that, but it needs [owner approval](../../../../BACKLOG.md#decisions-required).
 - Creating users depends on the bootstrap administrator that RHDP leaves in Keycloak. If RHDP disables it, create both users in the Keycloak console.
 - A new OpenShift user appears only after the first sign-in. The groups name them in advance.

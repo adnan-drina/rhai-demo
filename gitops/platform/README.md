@@ -33,7 +33,7 @@ A further stage adds shared tools for assistants and models of external provider
 | Foundation | [Accepted by the owner](../../demos/enterprise-ai-platform/README.md#foundation-acceptance) on 2026-12-25, with three waived checks |
 | Models-as-a-Service | Deployed, and both mandatory tests passed. The owner [approved the promotion](models/qwen3-8-27b/README.md#promotion-decision) of Qwen on 2026-12-28. The [MaaS Portal](components/openshift-ai/README.md#maas-portal) is live, and `ai-developer` [verified access, metering and key revocation](../../demos/models-as-a-service/README.md#profile-acceptance) on the reference cluster. |
 | Extensions | Deployed. The functional test of the MCP servers passed. Gen AI Studio [shows an error](components/openshift-mcp-servers/README.md#further-limitations) for one of them. External inference is operational for evaluators, with authentication and usage verified. [Isolation between subscriptions and the spending restrictions at the provider](models/external-models/README.md#verify) are pending. |
-| Fresh environment | [Not validated yet](../../BACKLOG.md#rhdp-validation) |
+| Fresh environment | Deployed up to stage 10 on 2026-12-28. The five mandatory Foundation tests passed, and the architect [validated the Foundation independently](../../demos/enterprise-ai-platform/README.md#fresh-environment), except for the NVIDIA dashboard. The acceptance by the owner is pending, and Models-as-a-Service [continues after it](../../BACKLOG.md#rhdp-validation). |
 
 The README of each component holds its evidence.
 

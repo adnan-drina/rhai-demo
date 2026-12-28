@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and developers.
 
-**Status** — Walkthrough for the profile [`openshift-ai-foundation`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). All steps are deployed, and the five mandatory tests pass. The owner [accepted the Foundation](#foundation-acceptance) on 2026-12-25 and waived three checks. Steps 4–7 need a running GPU. See [what is verified](#foundation-acceptance).
+**Status** — Walkthrough for the profile [`openshift-ai-foundation`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). All steps are deployed, and the five mandatory tests pass. The owner [accepted the Foundation](#foundation-acceptance) on the reference cluster on 2026-12-25 and waived three checks. On the [fresh environment](#fresh-environment) the acceptance is pending. Steps 4–7 need a running GPU. See [what is verified](#foundation-acceptance).
 
 ## Why this matters
 
@@ -222,6 +222,35 @@ Point 4 of step 7 belongs to the demonstration, not to the acceptance. On a new 
 
 These limits are known and do not stand in the way: [no confirmed Red Hat support for two Operators](../../gitops/platform/components/observability-operators/README.md#support), and a [GPU that Red Hat has not validated for this model](../../gitops/platform/models/qwen3-8-27b/README.md#limitations). The dependencies of the storage Operator also have an [approved exception](../../gitops/platform/components/openshift-data-foundation/README.md#approval-of-dependencies). [Database restores, a pipeline with the sandbox bucket](../../BACKLOG.md#component-deployment) and the same acceptance on a [fresh environment](../../BACKLOG.md#rhdp-validation) follow later.
 
+### Fresh environment
+
+A new cluster with OpenShift 5.0.6 was deployed from Git on 2026-12-28. **The owner has not accepted the Foundation on it yet.** Two kinds of evidence are kept apart.
+
+**Automated** — All five mandatory tests passed at `0772e99`, with 108 passed checks and none failed or pending. Up to `f80bb57` only guides and media changed. The Qwen test passed again at that commit.
+
+**Independent** — The architect checked the running environment at `f80bb57` on the same day, signed in as both users:
+
+| Step | Check | Result |
+| --- | --- | --- |
+| Platform | All 18 Applications | Synced and Healthy |
+| 1–3 | What `ai-admin` and `ai-developer` can and cannot open | Passed. Waived before. |
+| 2 | Workbench and pipeline forms | Passed |
+| 2 | Write, read and delete an object from a real workbench | Passed. Waived before. |
+| 4 | Catalog, registry and running model name the same artifact | Passed |
+| 5 | All three collections in the Evaluation Gallery | Passed |
+| 6 | Direct request to Qwen | HTTP 200 with an answer as `ai-admin`, HTTP 403 as `ai-developer`. Waived before. |
+| 7 | Playground answer and its trace in MLflow | Passed |
+| Platform | Console page of Data Foundation | Passed |
+| Platform | NVIDIA dashboard | **Pending.** The charts returned `Bad Request` while no project was selected. The [cause is known](../../gitops/platform/components/gpu-operator-certified/README.md#operations) and needs no change of the configuration. The page still has to be seen as `ai-admin` with the project selected. |
+| Before stage 11 | No access through MaaS, and nothing visible for developers | Passed |
+| Before stage 11 | Configuration and hardware equal the approved Qwen | Passed |
+
+So all three checks that were waived on the reference cluster are now verified here.
+
+**Deviation** — Stages 09 and 10 were deployed before this acceptance, although the Foundation comes first. Nothing has to be rolled back: Qwen still uses its private gateway, and MaaS holds no subscription or policy. Stage 11 waits for the acceptance.
+
+**Kept on purpose** — The stopped workbench `test-wb` with its volume of 20 GiB, and the traced Playground with 5 GiB.
+
 ### Acceptance session
 
 On the reference cluster, points 1, 2 and 4 are the checks that the owner waived. Use them to close the gaps later, and run the whole session on a new environment. The other evidence above stays valid while its inputs do not change.
@@ -286,7 +315,7 @@ unset TOKEN
 
 `401` shows only that the token is not valid. It says nothing about permission, so copy a new token and repeat.
 
-**5. Confirm observability.** On a fresh cluster, check both console pages listed in the acceptance table and the trace from step 7. Reuse evidence from this cluster if already collected for the same deployment.
+**5. Confirm observability.** On a fresh cluster, check both console pages listed in the acceptance table and the trace from step 7. For the NVIDIA dashboard, first select the project `nvidia-gpu-operator` above the page. With **All Projects**, `ai-admin` gets [`Bad Request`](../../gitops/platform/components/gpu-operator-certified/README.md#operations). Reuse evidence from this cluster if already collected for the same deployment.
 
 **6. Finish.** Stop the port-forward and the workbench. Keep no copy of a token, because it stays valid for up to a day by OpenShift’s default. Record the date, the revision and each result in the table. Then the owner decides about the acceptance.
 

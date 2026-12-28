@@ -4,7 +4,7 @@ Our first private model. It runs on our own GPU, and prompts never leave the clu
 
 > **Status, 2026-12-28** — Deployed on the reference cluster with `medium` reasoning and flow control, linked to its registered version and admitted by Kueue. Since stage 11 it answers [through Models-as-a-Service](#access-through-models-as-a-service). The functional test passes on both gateways: the model answers, streams and calls a tool, and callers without permission are refused.
 >
-> In the Foundation, `ai-admin` got answers in a Playground through the inference gateway. `ai-developer` holds none of the permissions that the gateway accepts. That follows from the live rule and permissions, not from a request: the owner [waived](../../../../demos/enterprise-ai-platform/README.md#foundation-acceptance) direct requests of both users.
+> In the Foundation, `ai-admin` got answers in a Playground through the inference gateway. `ai-developer` holds none of the permissions that the gateway accepts. That follows from the live rule and permissions, not from a request: the owner [waived](../../../../demos/enterprise-ai-platform/README.md#foundation-acceptance) direct requests of both users. On a fresh cluster on 2026-12-28 the architect made them: HTTP 200 with an answer for `ai-admin`, HTTP 403 for `ai-developer`.
 
 ## Architecture
 

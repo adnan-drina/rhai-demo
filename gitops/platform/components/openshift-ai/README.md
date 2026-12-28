@@ -370,6 +370,8 @@ The shared validation covers MaaS only as part of the ready `DataScienceCluster`
 
 10. In the dashboard, `ai-admin` finds **Settings → MaaS governance** without subscriptions. `ai-developer` finds no MaaS model under **Gen AI studio → AI asset endpoints**.
 
+On a fresh cluster on 2026-12-28, checks 1–9 passed at `f80bb57`, and the architect confirmed check 10.
+
 ### After stage 13
 
 Check the Portal once per cluster. The first part needs no GPU. On the reference cluster, steps 1–4 and 7 passed on 2026-12-26, along with step 6 for `ai-admin`. On 2026-12-28, `ai-developer` saw no model or subscription before promotion. After promotion, the developer found Qwen, called it through **Developers**, saw only personal usage and revoked the key. See the [walkthrough evidence](../../../../demos/models-as-a-service/README.md#profile-acceptance).
@@ -402,7 +404,7 @@ The [walkthrough](../../../../demos/models-as-a-service/README.md#step-7--discov
 ## Operations
 
 - **Restart** — Run the verification. Exit code 2 usually means that pods are still starting. Several controllers can need ten minutes.
-- **Tracing after a first installation** — Gen AI Studio looks for the collector and MLflow only when it starts, and it starts before both exist. Its log then says `trace route management disabled`, and no trace reaches MLflow. Red Hat does not document this. It comes from the 3.6 source and the log of the reference cluster. After stage 07, look for that line:
+- **Tracing after a first installation** — Gen AI Studio looks for the collector and MLflow only when it starts, and it starts before both exist. Its log then says `trace route management disabled`, and no trace reaches MLflow. Red Hat does not document this. It comes from the 3.6 source and the log of the reference cluster. On a fresh cluster on 2026-12-28 the service started 24 minutes before MLflow existed and needed the restart again. After stage 07, look for that line:
 
   ```bash
   oc logs deployment/gen-ai-ui -n redhat-ods-applications | grep 'trace route management disabled'

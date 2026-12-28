@@ -223,13 +223,16 @@ The owner approved these three previews on 2026-12-26. Saving agents (`agentConf
 
 - **Cause** — `maas-controller` creates the data source `usage-logs-all` in stage 10. Its login needs the certificate of the log store, which stage 13 brings, two hours later in this case. Without it the Perses Operator creates no secret. It cannot make up for that later, because the login is gone from the data source by then. `maas-controller` writes the old version `v1alpha1`, and the [converter](https://github.com/rhobs/perses-operator/blob/4a0e166ccfca/api/v1alpha1/persesdatasource_conversion.go) in Cluster Observability 1.5.8 drops the login on the way back to it. Dry runs on the cluster showed the loss.
 - **Not affected** — **My Usage** worked all the time. The certificate of its proxy exists from stage 10 on. The previous cluster did not show the error either, because its data sources were created after the log store.
-- **Exception** — The [step](../../../../deployment/lib/platform/services.sh) of stage 13 writes the login into the generated data source if it is missing, with the values of the product. The owner approved this on 2026-12-28. It grants no permission: Perses passes on the token of the person who looks.
-- **Evidence** — The Operator created the secret within two seconds, and all 92 requests of the page in the next four minutes returned 200. The change was made by hand with the same values. The step itself runs for the first time with the next fresh deployment. `maas-controller` may drop the login again. The secret stays all the same, as **My Usage** shows, which had lost its login too.
-- **Until when** — 1.5.8 is the newest build in the catalog. The [correction](https://github.com/perses/perses-operator/pull/525) is merged upstream, but the branch for 1.6 does not contain it yet.
+- **Exception** — The [step](../../../../deployment/lib/platform/services.sh) of stage 13 writes the login into the generated data source if it is missing. The owner approved this on 2026-12-28.
+  - **Why it is needed** — No setting of OpenShift AI or of the Operator brings the login back, and no newer build is available. A data source of our own would not help, because the generated dashboard names this one.
+  - **Why it is the smallest change** — One field of one resource, in a step that already exists, with the values that the product itself sends. It deletes nothing and adds no component.
+  - **What stays as it is** — OpenShift AI keeps owning the data source. The connection checks the certificate of the store. Nobody gets a new permission, because Perses passes on the token of the person who looks.
+- **Evidence** — **The repair by hand worked.** The Operator created the secret within two seconds, and all 92 requests of the page in the next four minutes returned 200. The same values were also written to `usage-logs-multi-tenancy`, which was not necessary and is not part of the step. **The step itself has not run yet.** It uses the same values, and only the next fresh deployment can prove it. No validation covers it, so open **Usage** after stage 13. `maas-controller` may drop the login again. The secret stays all the same, as **My Usage** shows, which had lost its login too.
+- **Until when** — Remove this part of the step when a build of Cluster Observability brings the corrected converter, or OpenShift AI writes `v1alpha2`, and **Usage** works on a fresh cluster without it. 1.5.8 is the newest build in the catalog. The [correction](https://github.com/perses/perses-operator/pull/525) is merged upstream, but the branch for 1.6 does not contain it yet.
 
 ### MaaS Portal
 
-> **Status, 2026-12-28** — The owner approved this Technology Preview on 2026-12-26. The Portal went live at `42c7f33`. [Both demo users signed in](#after-stage-13). The developer used and revoked a key at `0772e99`. On a fresh cluster it is available since the same day, and both users still have to sign in there.
+> **Status, 2026-12-28** — The owner approved this Technology Preview on 2026-12-26. The Portal went live at `42c7f33`. [Both demo users signed in](#after-stage-13). The developer used and revoked a key at `0772e99`. On a [fresh cluster](../../../../demos/models-as-a-service/README.md#fresh-environment) `ai-developer` did the same on that day. `ai-admin` has not opened the Portal there.
 
 The [MaaS Portal](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-access_models_with_maas) is the main place where consumers use governed models. They need no project, and no knowledge of OpenShift AI. Administrators keep working in the dashboard and in Git. [Stage 13](overlays/maas-usage/data-science-cluster.yaml) turns it on with one field, because it also shows the usage dashboards of that stage. The Foundation keeps it `Removed`.
 
@@ -384,7 +387,7 @@ On a fresh cluster on 2026-12-28, checks 1–9 passed at `f80bb57`, and the arch
 
 ### After stage 13
 
-Check the Portal once per cluster. The first part needs no GPU. On the reference cluster, steps 1–4 and 7 passed on 2026-12-26, along with step 6 for `ai-admin`. On 2026-12-28, `ai-developer` saw no model or subscription before promotion. After promotion, the developer found Qwen, called it through **Developers**, saw only personal usage and revoked the key. See the [walkthrough evidence](../../../../demos/models-as-a-service/README.md#profile-acceptance). On a fresh cluster on 2026-12-28, steps 1 and 2 passed. Without a login, the Portal led to the login page.
+Check the Portal once per cluster. The first part needs no GPU. On the reference cluster, steps 1–4 and 7 passed on 2026-12-26, along with step 6 for `ai-admin`. On 2026-12-28, `ai-developer` saw no model or subscription before promotion. After promotion, the developer found Qwen, called it through **Developers**, saw only personal usage and revoked the key. See the [walkthrough evidence](../../../../demos/models-as-a-service/README.md#profile-acceptance). On a [fresh cluster](../../../../demos/models-as-a-service/README.md#fresh-environment) on 2026-12-28, steps 1–3, 8 and 9 passed, the last with HTTP 403. For step 5, `ai-developer` found Qwen with **Developers**. In step 6, **My Usage** agreed with the gateway for `ai-developer`. Step 4 and the part of `ai-admin` in step 6 are open there.
 
 1. The Portal is available. *Expect* `True`. The shared validation covers it only as a part of the ready `DataScienceCluster`.
 
@@ -407,7 +410,7 @@ Check the Portal once per cluster. The first part needs no GPU. On the reference
 With a running Qwen, also as `ai-developer`:
 
 8. Find Qwen with its address and model ID, create a key, send one request to `/v1/chat/completions`, and find it under **My Usage**.
-9. Revoke the key, wait 90 seconds and send the request again. The [functional test](../../../../deployment/tests/functional/platform-maas.sh) expects HTTP 401 or 403. The reference cluster returned 403. An earlier request can still be answered from the cache of the gateway.
+9. Revoke the key, wait 90 seconds and send the request again. The [functional test](../../../../deployment/tests/functional/platform-maas.sh) expects HTTP 401 or 403. Both clusters returned 403. An earlier request can still be answered from the cache of the gateway.
 
 The [walkthrough](../../../../demos/models-as-a-service/README.md#step-7--discover-and-consume-ai-as-a-service) shows the same to an audience.
 

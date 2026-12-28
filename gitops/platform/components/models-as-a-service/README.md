@@ -2,7 +2,7 @@
 
 Models-as-a-Service (MaaS) gives approved users a model through subscriptions, API keys and token limits. This component owns its database and proves that its shared rules work.
 
-> **Status, 2026-12-26** — [Stage 09](../../ARCHITECTURE.md#deployment-stages) is deployed on the reference cluster, and the owner accepted it. The database runs with encryption on, and `maas-db-config` holds its connection. [Stage 10](../openshift-ai/README.md#models-as-a-service) turned MaaS on the same day. `maas-api` started with this database and created its tables. Its [functional test](#verify) passes since stage 11, on 2026-12-26. The same on a [fresh cluster](../../../../demos/models-as-a-service/README.md#fresh-environment) on 2026-12-28, where two [defects of the product](#limitations) appeared that do not affect access or accounting.
+> **Status, 2026-12-26** — [Stage 09](../../ARCHITECTURE.md#deployment-stages) is deployed on the reference cluster, and the owner accepted it. The database runs with encryption on, and `maas-db-config` holds its connection. [Stage 10](../openshift-ai/README.md#models-as-a-service) turned MaaS on the same day. `maas-api` started with this database and created its tables. Its [functional test](#verify) passes since stage 11, on 2026-12-26. The same on a [fresh cluster](../../../../demos/models-as-a-service/README.md#fresh-environment) on 2026-12-28. There the gateway counted 7,204 tokens, four calls and one refusal for the developers, exactly what `ai-developer` had used. Two [defects of the product](#limitations) appeared that do not affect access or accounting.
 
 ## Architecture
 

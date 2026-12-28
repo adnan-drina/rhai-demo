@@ -7,7 +7,7 @@ Outstanding work, open decisions and known limitations. Each item names the prob
 The owner set this order on 2026-12-26 to finish the Platform. Reuse existing evidence and repeat only what a change made uncertain.
 
 1. **Walk through the dashboard and the Portal together.**
-   - Sign in as `ai-developer`, then compare both users in the [Portal](gitops/platform/components/openshift-ai/README.md#after-stage-13): subscriptions, usage and what stays closed.
+   - `ai-developer` is done on both clusters. On the fresh one, sign in as `ai-admin` as well and look at the [Portal](gitops/platform/components/openshift-ai/README.md#after-stage-13): subscriptions, usage and what stays closed.
    - Look at the newly enabled [capabilities](gitops/platform/components/openshift-ai/README.md#capability-maturity-and-defaults), the [usage dashboards](gitops/platform/components/openshift-ai/README.md#usage-dashboards) and the [GPU showback](gitops/platform/cluster-configs/gpu-quotas/README.md#gpu-showback).
    - Inspect the [MCP servers](gitops/platform/components/openshift-mcp-servers/README.md#verify), their registry and their access limits, and look at the read-only server in Gen AI Studio again for MCP-3.
    - List the visuals that the [walkthrough](demos/models-as-a-service/README.md#profile-acceptance) still misses.
@@ -15,9 +15,7 @@ The owner set this order on 2026-12-26 to finish the Platform. Reuse existing ev
    - The [results at `medium`](gitops/platform/models/qwen3-8-27b/README.md#results-at-medium-reasoning-2026-12-28) meet the agreed criteria, and the functional tests passed.
    - The [comparison with Red Hat’s published scores](gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28) is done. MATH-500 agrees. AIME 2025 is inconclusive, because an estimated 7 of 30 problems ended at the limit for each answer. Repeat it when EvalHub allows longer answers.
    - Try [documents](demos/enterprise-ai-platform/README.md#ground-the-answer-in-a-document) and images in a Playground.
-3. **Developer access confirmed on the reference cluster.** The [live checks](demos/models-as-a-service/README.md#profile-acceptance) cover both the Playground and the API, including personal usage, the limit and key revocation.
-4. **Review the MaaS walkthrough.** [Steps 6–9](demos/models-as-a-service/README.md#step-6--explore-the-approved-model) each have a developer visual. Repeat the user journey on the fresh cluster.
-5. **Accept both profiles.** Compare them with their [criteria](gitops/platform/ARCHITECTURE.md#acceptance), and separate what blocks from what is optional or deferred. The next milestone is a deployment on a [fresh environment](#checklist-for-the-fresh-environment). Until it is validated, no new capability is added and no release can be tagged.
+3. **Accept Models-as-a-Service on the fresh environment.** The Foundation is accepted there, and `ai-developer` completed the [walkthrough](demos/models-as-a-service/README.md#fresh-environment). Compare the profile with its [criteria](gitops/platform/ARCHITECTURE.md#acceptance). Until it is accepted, no new capability is added and no release can be tagged.
 
 Apart from this order, [OBS-1](#known-limitations) needs an answer of Red Hat Support before its exception ends on 2027-01-24.
 
@@ -84,14 +82,13 @@ Follow-up of Task 005. Close each item with live evidence.
 
 ### Task 006: Models-as-a-Service
 
-- **MaaS Portal** — [Checked with both users](gitops/platform/components/openshift-ai/README.md#after-stage-13) on the reference cluster. Repeat on the fresh cluster.
+- **MaaS Portal** — [Checked with both users](gitops/platform/components/openshift-ai/README.md#after-stage-13) on the reference cluster, and as `ai-developer` on the fresh one. Open it there as `ai-admin`.
 - **Later for MaaS** — Consumers without an OpenShift account through an external identity provider, several tenants, and AI Grid. Each needs a decision about [trust boundaries](PROJECT.md#who-decides) first.
-- **Usage dashboards** — [Work for `ai-admin`](gitops/platform/components/openshift-ai/README.md#usage-dashboards) with all users. Close when `ai-developer` sees only their own requests in the browser.
+- **Usage dashboards** — [Work for `ai-admin`](gitops/platform/components/openshift-ai/README.md#usage-dashboards) with all users. Close when `ai-admin` sees the records of `ai-developer` under **Usage** on the fresh cluster.
 - **MCP pages** — The catalog and the registry work as `ai-admin`. Use the servers with Qwen once MCP-3 is closed. As `ai-developer`, confirm that no server appears in `demo-sandbox`, and that `private-models` cannot be opened.
 - **Inference priority** — [Configured, and requests are classified](gitops/platform/models/model-publication/README.md#two-kinds-of-priority) since 2026-12-28. The order under load stays unproven until the [owner](PROJECT.md#who-decides) approves a demonstration with a temporary lower threshold.
 - **Key of another subscription** — Show that the external model refuses it. The [test](gitops/platform/models/external-models/README.md#verify) reports it as pending until Qwen runs.
 - **HTTPS for the read-write MCP server** — [Recommended](gitops/platform/components/openshift-mcp-servers/README.md#limitations) before anyone else gets token-bearing access. Two questions about certificates are open.
-- **Developer access after the promotion** — As `ai-developer`, find Qwen exactly once with its public address, create a Playground in `demo-sandbox`, and see its requests consume the subscription. Red Hat documents that `/v1/responses` is not counted, so check the counters.
 - **MAAS-1** — [Our own route rules](gitops/platform/models/qwen3-8-27b/README.md#limitations) open only the counted endpoint. Compare them with the product at every upgrade. Close when MaaS counts every endpoint or can close them itself.
 - **Further external models** — GPT-6 Luna needs its own qualification before any promotion. Claude and Nemotron come later.
 - **Mandatory tests** — They passed on the [fresh environment](demos/models-as-a-service/README.md#fresh-environment). Repeat them before the first solution starts.
@@ -134,7 +131,7 @@ The owner switched on 2026-12-28. A checked item is done and has its evidence in
 - [x] Before stage 11, the [comparison with the approved Qwen](deployment/README.md#who-gets-access-at-stage-11) shows no difference. Otherwise stop, because stage 11 opens access for developers.
 - [x] Right after stage 11, both mandatory tests pass: `platform-maas` and `platform-model-publication`.
 - [x] Stages 12 and 13 are deployed with `apply models-as-a-service`, and both tests still pass. Done on 2026-12-28 at [`ec16f9c`](demos/models-as-a-service/README.md#fresh-environment).
-- [ ] A person repeats the [developer checks](gitops/platform/components/openshift-ai/README.md#after-stage-13) as `ai-developer`: find Qwen, use a key, reach the 429, see only own usage, revoke the key.
+- [x] A person repeats the [developer checks](gitops/platform/components/openshift-ai/README.md#after-stage-13) as `ai-developer`: find Qwen, use a key, reach the 429, see only own usage, revoke the key. [Done](demos/models-as-a-service/README.md#fresh-environment) on 2026-12-28.
 - [ ] The benchmark results are shown as [measured on the previous cluster](gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is). No benchmark is repeated.
 - [ ] The owner accepts the profile.
 

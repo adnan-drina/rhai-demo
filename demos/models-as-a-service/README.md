@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and application developers.
 
-**Status** — The owner [approved Qwen for developer chat and demonstrations](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. On the reference cluster, `ai-developer` used the Playground and a personal API key without access to **Private models**. Step 1 follows the deployment. Steps 2–4 use the restricted candidate’s history. Steps 5–9 show the promoted service. See [profile acceptance](#profile-acceptance) for the evidence, and the [fresh environment](#fresh-environment) for what is deployed there and what its acceptance still needs.
+**Status** — The owner [approved Qwen for developer chat and demonstrations](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. `ai-developer` used the Playground and a personal API key on the reference cluster and again on the fresh one. Step 1 follows the deployment. Steps 2–4 use the restricted candidate’s history. Steps 5–9 show the promoted service. See [profile acceptance](#profile-acceptance) for the evidence, and the [fresh environment](#fresh-environment) for the results there and what its acceptance still needs.
 
 ## Why this matters
 
@@ -43,7 +43,7 @@ A new MLflow instance has no reference runs. For steps 2–4, use the [recorded 
 
 ### Presenter preparation
 
-- **On the reference cluster**, the developer completed steps 6–9, including personal usage and key revocation. Steps 1 and 5–8 need a running Qwen. Use the [readiness table](#profile-acceptance) to select scenes.
+- **On both clusters**, the developer completed steps 6–9, including personal usage and key revocation. Steps 1 and 5–8 need a running Qwen. Use the [readiness table](#profile-acceptance) to select scenes.
 - **For the full session**, use [separate private sessions](../README.md#visuals-and-live-evidence) in dark mode for `ai-admin` and `ai-developer`. The administrator acts as evaluator under the restricted policy, the developer uses the **Developers** subscription. Only administrators can [start evaluations](../../gitops/platform/components/evalhub/README.md#architecture) in `model-evaluation`.
 - **Prepare the evidence** from the [model lifecycle](../../gitops/platform/models/README.md#model-lifecycle). Use the existing runs, decision and bounded quota test for the same candidate. Agree on the evaluation budget in advance. A presentation needs no new load test, gateway change or access grant.
 - **Keep the session private.** Use only approved synthetic prompts and public benchmark problems. Qwen processes them on the cluster. Tracing can retain prompts and answers in MLflow. Keep keys, addresses, raw traces and private data off screen. Send live requests only with approval.
@@ -292,7 +292,7 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 | 6 | With Qwen | None for this cluster. | [Captured as ai-developer](#step-6--explore-the-approved-model) on 2026-12-28 at `5ef3faf`. Only Demo sandbox and Model evaluation appeared. Created the Playground in Demo sandbox. Before API traffic, Developers went from no Qwen series to one call and 349 tokens, matching Response metrics. |
 | 7 | With Qwen | Key created off screen at `0772e99`. | [Captured as ai-developer](#step-7--discover-and-consume-ai-as-a-service) on 2026-12-28 at `5ef3faf`. One Ready model, one subscription, 6,000 tokens per minute and zero active keys. |
 | 8 | With Qwen | None for this cluster. | [Live response excerpt](#step-8--ask-qwen-from-an-application) at `0772e99`. The client reported 552 tokens. |
-| 9 | With recent traffic | Repeat with the new cluster’s users. | [Developer Portal](#step-9--understand-usage-and-cost) at `0772e99`. Personal usage, limit recovery and key revocation confirmed. [Before promotion](media/maas-usage.jpg), this developer had no usage. |
+| 9 | With recent traffic | None for this cluster. | [Developer Portal](#step-9--understand-usage-and-cost) at `0772e99`. Personal usage, limit recovery and key revocation confirmed. [Before promotion](media/maas-usage.jpg), this developer had no usage. |
 
 ### Fresh environment
 
@@ -312,11 +312,25 @@ Stages 11–13 were deployed from Git on 2026-12-28 at `ec16f9c`, after the owne
 | Usage records | Loki holds account, subscription, model and result. An account got only its own records. |
 | MaaS Portal | Available. Without a login it leads to the login page. |
 
-**One repair after the deployment** — **Usage** showed an error in every panel, because its data source had [lost its login](../../gitops/platform/components/openshift-ai/README.md#login-of-the-page-usage). It works since the repair on 2026-12-28, which is now part of stage 13.
+**Walkthrough as `ai-developer`** — Done independently on 2026-12-28 at `65c2e82`, after the deployment. These are results of this cluster. The results [above](#profile-acceptance) come from the reference cluster.
+
+| Step | Result |
+| --- | --- |
+| [6](#step-6--explore-the-approved-model), Playground | Shared Playground created in **Demo sandbox** with 5 GiB of storage. Qwen answered through **Developers** with 380 tokens. |
+| [7](#step-7--discover-and-consume-ai-as-a-service), Portal | Found Qwen and the subscription with 6,000 tokens per minute. Created a temporary key. |
+| [8](#step-8--ask-qwen-from-an-application), application | The streamed request succeeded with 655 tokens. |
+| Limit | One request used 6,136 tokens. The next one got HTTP 429. |
+| Recovery | The same key worked again after 66 seconds, with 33 tokens. |
+| Revocation | HTTP 403, 90 seconds after the key was revoked |
+| [9](#step-9--understand-usage-and-cost), usage | The gateway counted 7,204 tokens, four successful calls and one refusal. The developer’s Portal showed the same. |
+
+The four requests add up to 7,204 tokens. Loki holds exactly these four and the refusal for `ai-developer`. In the same hours the check account used 3,590 tokens, which the developer’s Portal did not include.
+
+**One repair after the deployment** — **Usage** showed an error in every panel, because its data source had [lost its login](../../gitops/platform/components/openshift-ai/README.md#login-of-the-page-usage). It answers since a repair by hand on 2026-12-28. Stage 13 now does the same by itself, but that has not run on a fresh cluster yet.
 
 **Two further defects of the product** — The cleanup of old API keys fails, and `maas-api` delivers no metrics of its own. Neither affects access, limits or accounting. See the [limitations](../../gitops/platform/components/models-as-a-service/README.md#limitations).
 
-**Left for the walkthrough** — Everything that needs a signed-in person: Qwen and the Playground as `ai-developer`, a personal key with its limit and its revocation, **My Usage** next to **Usage**, and the Portal as both users.
+**Still open** — The owner’s acceptance, and **Usage** in the browser as `ai-admin` with the records of `ai-developer`. The visuals of this guide come from the reference cluster.
 
 ## Explore more
 
@@ -335,7 +349,7 @@ Keep the cross-subscription refusal check in [external model validation](../../g
 
 Ask the developer what changed. The same Qwen deployment now serves the team through a subscription. Which parts could they do themselves without access to the private project? The provider can explain the decision, the budget and the cost.
 
-Confirm that the temporary key of this session is revoked, close both sessions and preserve existing Playgrounds. Get owner approval before deleting even a session-created Playground. [Deletion removes shared resources](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_and_troubleshoot_a_playground), including the provisioned pgvector volume. Keep private evidence outside Git and repeat acceptance on the [fresh environment](../../BACKLOG.md#rhdp-validation).
+Confirm that the temporary key of this session is revoked, close both sessions and preserve existing Playgrounds. Get owner approval before deleting even a session-created Playground. [Deletion removes shared resources](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_and_troubleshoot_a_playground), including the provisioned pgvector volume. Keep private evidence outside Git.
 
 ## References
 
@@ -348,4 +362,4 @@ Confirm that the temporary key of this session is revoked, close both sessions a
 
 ## Next demo
 
-Let the approved model work on a real change in [Enterprise AI Development](../enterprise-development/README.md). After the rebuild, return to [Enterprise AI Platform](../enterprise-ai-platform/README.md) on the fresh environment and compare the two deployments.
+Let the approved model work on a real change in [Enterprise AI Development](../enterprise-development/README.md). On the next fresh environment, return to [Enterprise AI Platform](../enterprise-ai-platform/README.md) and compare the deployments.

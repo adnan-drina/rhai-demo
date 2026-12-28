@@ -1,28 +1,29 @@
 #!/usr/bin/env bash
 # Deploy a module stage by stage up to the named one, then show whether it is ready. deploy.sh calls it. See deployment/README.md.
-# Arguments: <stage directory> [--plan | [--only] [--test] --approve-install-plan <build>... --take-over <name>...] [--revision <release or commit SHA>]
+# Arguments: <stage directory> [--plan | [--only] [--test]] [--gpu <availability zone>] [--revision <release or commit SHA>]
 #   --plan                  Show what would change. Writes nothing.
 #   --only                  Only this stage. Everything in the one before it must be deployed.
-#   --approve-install-plan  Approve the InstallPlan of exactly this build, if Git pins it.
-#   --take-over             Let Argo CD manage this existing resource, if the owner approved it and nothing else owns it.
+#   --gpu                   Accept the cost of one GPU machine in this zone, which AWS bills until gpu pause. Without it, a new model stays stopped.
 #   --revision              Follow a published release, or an approved temporary pin, instead of main.
 #   --test                  At the end, also run the functional tests.
-# Side effects: applies the ApplicationSet of each stage, approves the InstallPlans you name and runs the configure step of a component if it has one.
-#   Argo CD creates everything else. Never deletes or forces anything. A rerun continues an interrupted run.
+# Side effects: applies the ApplicationSet of each stage, approves the InstallPlans of the builds that Git pins and runs the configure step of a component if
+#   it has one. Argo CD creates everything else and takes over only the resources in HANDOFFS. Between the Platform profiles it runs the functional tests.
+#   Never forces anything. A rerun continues an interrupted run.
 # Exit codes: 0 deployed, 1 failed, 2 waiting for a person or a rerun.
 set -euo pipefail
+# The object storage and the first start of a model need longer than ten minutes. A failure ends a wait at once.
+WAIT_SECONDS=${WAIT_SECONDS:-1800}
 # shellcheck source=../lib/gitops.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/gitops.sh"
 begin
 
-target="" plan_only="" only="" check=validate approve="" take_over="" wanted=""
+target="" plan_only="" only="" check=validate wanted="" GPU_ZONE=""
 while (($#)); do
     case "$1" in
         --plan) plan_only=true ;;
         --only) only=true ;;
         --test) check=test ;;
-        --approve-install-plan) approve="$approve ${2:?}"; shift ;;
-        --take-over) take_over="$take_over ${2:?}"; shift ;;
+        --gpu) GPU_ZONE=${2:-}; [[ $GPU_ZONE =~ ^[a-z0-9-]+$ ]] || bad_usage; shift ;;
         --revision) wanted=${2:-}; valid_revision "$wanted" || bad_usage; shift ;;
         -*) bad_usage ;;
         *) [[ -z $target ]] || bad_usage; target=$(stage_directory "$1") || bad_usage ;;
@@ -31,6 +32,9 @@ while (($#)); do
 done
 [[ -n $target ]] || bad_usage
 module=${target%/*}
+# The steps of the GPU workers and of the model read it.
+[[ -z $GPU_ZONE || $module == gitops/platform/* ]] || bad_usage
+export GPU_ZONE
 
 echo "Deploy · ${target##*/}${plan_only:+ · plan only}"
 # ---- Before the first write ----
@@ -49,10 +53,9 @@ case "$present" in
     *) report INFO "The cluster is at ${present##*/}" ;;
 esac
 [[ ! $present > $target ]] || stop FAIL "The cluster is at a later stage than ${target##*/}" "Use that stage. A deployment never removes or reverts a component."
+[[ -z $GPU_ZONE ]] || gpu_zones | grep -xF -- "$GPU_ZONE" >/dev/null || report FAIL "No base worker runs in $GPU_ZONE, so no GPU worker can start there" "Choose a zone from: ./deployment/deploy.sh preflight"
 ((failed == 0)) || finish
 
-# needs_person <finding> <action>: a plan shows it, and a deployment waits for it.
-needs_person() { report "$(if [[ -n $plan_only ]]; then echo INFO; else echo PENDING; fi)" "$@"; }
 # check_before <ID>: what must stop a stage while nothing of it has been written: resources of someone else, a second installation of its Operator,
 # and its own prerequisites.
 check_before() {
@@ -61,8 +64,7 @@ check_before() {
     while read -r kind name identity owner; do
         if [[ $owner != free ]] || ! grep -qxF -- "$identity" <<<"$HANDOFFS"; then
             report FAIL "$kind $name exists, but $id did not create it" "Identify its owner and agree a handoff. Nothing is adopted."
-        elif [[ " $take_over " == *" $name "* ]]; then report INFO "Argo CD takes over $kind $name, which the product created"
-        else needs_person "$kind $name exists and was created by the product" "Review the plan, then deploy with: --take-over $name"; fi
+        else report INFO "Argo CD takes over $kind $name, which the product created"; fi
     done <"$work/untracked"
     while read -r name; do
         report FAIL "$name is already installed through another Subscription" "Identify its owner. An Operator is installed once."
@@ -85,7 +87,7 @@ if [[ -n $plan_only ]]; then
         changed=$(differences "$work/want") || code=$?
         while read -r name; do [[ -z $name ]] || report INFO "Would create or change $name"; done <<<"$changed"
         ((code < 2)) || report INFO "Some resources cannot be compared before an earlier stage brings their API or project"
-        while read -r _ _ build others; do report INFO "Installs $build${others:+ together with $others}, after approval if it is not installed yet"; done < <(subscriptions "$id")
+        while read -r _ _ build others; do report INFO "Installs $build${others:+ together with $others}, if it is not installed yet"; done < <(subscriptions "$id")
         ! has_step configure "$id" || count_step configure "$id" --plan
     done 4< <(components "$target" | jq -r .name)
     finish
@@ -100,7 +102,7 @@ settled() {
     degraded=PENDING check_component "$id" --deployed >"$work/readiness" 2>&1
     ((failed || !pending))
 }
-# deploy_component <ID>: Argo CD creates it, and its Operator waits for the approved InstallPlan. Later sync waves wait for the Operator.
+# deploy_component <ID>: Argo CD creates it, and its Operator waits until this approves the pinned build. Later sync waves wait for the Operator.
 deploy_component() {
     local id=$1 look="Inspect: oc describe applications.argoproj.io $1 -n $INSTANCE_NS"
     echo "$id"
@@ -126,12 +128,18 @@ for stage in "$root/$module"/*; do
     stage=${stage#"$root"/}
     if [[ $stage < $present || (-n $only && $stage != "$target") ]]; then previous=$stage; continue; fi
     [[ -z $only || -z $previous || -n $present && ! $previous > $present ]] || stop PENDING "The stage before ${stage##*/} is not deployed" "Deploy without --stage, or deploy ${previous##*/} first."
-    # Walking up waits for each stage. Here nobody has, and an ApplicationSet shows only that the stage before was started. A rerun of a started stage may repair it.
-    if [[ -n $only && -n $previous && $previous == "$present" ]]; then
+    # Nothing of the second Platform profile starts before the functional tests of the first have passed, and those need a running GPU.
+    # Otherwise walking up has waited for each stage. With --only nobody has, and an ApplicationSet shows only that the stage before was started.
+    # A rerun of a started stage may repair it, so it checks neither.
+    before=()
+    if [[ $previous == *-openshift-ai-foundation && $present < $stage ]]; then before=(test "$root/$previous")
+    elif [[ -n $only && -n $previous && $previous == "$present" ]]; then before=(validate "$root/$previous" --deployed); fi
+    if ((${#before[@]})); then
         code=0
-        "$BASH" "$root/deployment/commands/validate.sh" validate "$root/$previous" --deployed ${wanted:+--revision "$wanted"} >"$work/readiness" 2>&1 || code=$?
-        ((code == 0)) || { cat "$work/readiness"; stop "$(if ((code == 2)); then echo PENDING; else echo FAIL; fi)" "${previous##*/} is not completely deployed, so nothing of ${stage##*/} was started" "Resolve the findings above, then rerun."; }
-        report PASS "${previous##*/} is deployed"
+        "$BASH" "$root/deployment/commands/validate.sh" "${before[@]}" ${wanted:+--revision "$wanted"} >"$work/readiness" 2>&1 || code=$?
+        [[ ${before[0]} == validate && $code == 0 ]] || { echo; cat "$work/readiness"; }
+        ((code == 0)) || stop "$(if ((code == 2)); then echo PENDING; else echo FAIL; fi)" "${previous##*/} did not pass, so nothing of ${stage##*/} was started" "Resolve the findings above, then rerun."
+        report PASS "${previous##*/} is $(if [[ ${before[0]} == test ]]; then echo tested; else echo deployed; fi)"
     fi
     printf '\nStage %s\n' "${stage##*/}"
     export STAGE=$stage

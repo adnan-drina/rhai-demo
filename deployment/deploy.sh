@@ -36,8 +36,7 @@ TEXT
 Options
   --stage <stage>                 apply: only this stage, for a controlled rollout or recovery
   --component <ID>                validate, test: only this component, for example platform-mlflow. Repeat it for more.
-  --approve-install-plan <build>  bootstrap, apply: approve the installation of exactly this Operator build. Repeat it for more.
-  --take-over <name>              apply: let Argo CD manage this existing resource, if the owner approved that. Repeat it for more.
+  --gpu <zone>                    plan, apply: accept the cost of one GPU machine in this zone, which AWS bills until you pause it
   --revision <release or SHA>     plan, apply, validate, test: use this release, or an approved temporary pin, instead of main
   --test                          apply: also run the functional tests at the end
   --deployed                      validate: accept paused GPU capacity
@@ -78,7 +77,7 @@ esac
 target="" component="" options=()
 while (($#)); do
     case "$1" in
-        --stage | --component | --approve-install-plan | --take-over | --revision)
+        --stage | --component | --gpu | --revision)
             [[ -n ${2:-} && $2 != -* ]] || refuse "$1 needs a value."
             if [[ $1 == --stage ]]; then
                 [[ -z $target && $command == apply ]] || refuse "--stage belongs to apply and replaces the target."

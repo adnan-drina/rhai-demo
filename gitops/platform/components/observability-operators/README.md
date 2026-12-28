@@ -25,17 +25,14 @@ Stage 12 also needs [object storage](../openshift-data-foundation/README.md) and
 
 ## Deploy
 
-Review the plan, deploy, then approve the three builds. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes. The stage installs other Operators as well, and the plan lists their builds.
+Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes. The stage installs other Operators as well, and the plan lists their builds.
 
 ```bash
 ./deployment/deploy.sh plan operators
 ```
 
 ```bash
-./deployment/deploy.sh apply operators \
-  --approve-install-plan cluster-observability-operator.v1.5.8 \
-  --approve-install-plan opentelemetry-operator.v0.158.0-202612181007 \
-  --approve-install-plan tempo-operator.v0.22.0-7
+./deployment/deploy.sh apply operators
 ```
 
 ## Verify
@@ -51,9 +48,9 @@ The [shared validation](../../../../deployment/README.md#validate) checks that t
 ## Operations
 
 - **Restart** — Run the verification. Exit code 2 usually means that pods are still starting.
-- **Upgrade** — OpenTelemetry and Tempo are [rolling releases](#support). Only the latest version stays supported, and Red Hat estimates a new one every three months. The verification names any newer build that waits for approval. Check it before each demo and at least monthly. Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md): change `startingCSV` in the Subscription, publish it, then deploy with approval for the new build. A new minor release also needs owner approval.
+- **Upgrade** — OpenTelemetry and Tempo are [rolling releases](#support). Only the latest version stays supported, and Red Hat estimates a new one every three months. The verification names any newer build that waits for approval. Check it before each demo and at least monthly. Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md): change `startingCSV` in the Subscription, publish it, then deploy. A new minor release also needs owner approval.
 - **Known issue** — Keep automatic creation of RBAC resources off in the OpenTelemetry Operator. In this build it can [grant permissions that the creator of a collector lacks](https://docs.redhat.com/en/documentation/red_hat_build_of_opentelemetry/3.11/whats_new-otel_rn_3_11_8). Check this when Core creates the first collector.
-- **`cert-manager is not available`, although it runs** — The OpenTelemetry Operator checks only at its start whether cert-manager exists and whether it may use it. OpenShift AI grants that permission only once it finds the running Operator, so no installation order avoids this. Until a restart, the Operator then refuses the collector of OpenShift AI and `DSCInitialization` stays not ready. The message in the status of `default-monitoring` names this cause. After approval, delete the three pods in `openshift-opentelemetry-operator` one by one, once. OpenShift AI tries again by itself, after up to 17 minutes. On 2026-12-25 this took 15 minutes. On a fresh cluster on 2026-12-28 the restart was needed again, and OpenShift AI tried again within seconds.
+- **`cert-manager is not available`, although it runs** — The OpenTelemetry Operator checks only at its start whether cert-manager exists and whether it may use it. OpenShift AI grants that permission only once it finds the running Operator, so no installation order avoids this. Until a restart, the Operator then refuses the collector of OpenShift AI and `DSCInitialization` stays not ready. The message in the status of `default-monitoring` names this cause. The deployment of stage 02 therefore [restarts the Operator once](../../../../deployment/lib/platform/services.sh). It deletes its three pods one after the other, but only if this message is there and a pod is older than `default-monitoring`. The owner approved this exception on 2026-12-28. OpenShift AI then tries again by itself, after up to 17 minutes. The step has not run on a fresh cluster yet, and until 2026-12-28 a person did the same by hand. On 2026-12-25 this took 15 minutes. On a fresh cluster on 2026-12-28 the restart was needed again, and OpenShift AI tried again within seconds.
 - **Expected alerts** — `GoogleCloudExporterDeprecationWarning` fires as long as OpenTelemetry 0.158 is installed, even without a collector. It announces that release 3.12 removes this exporter, so never configure it in Core. `InstallPlanStepAppliedWithWarnings` appears for a few minutes after an installation or upgrade. On 2026-12-24 its events named only older API versions that the Operators still serve beside the current ones.
 
 ## Recovery and removal

@@ -1,27 +1,19 @@
 #!/usr/bin/env bash
 # Install OpenShift GitOps and configure its default Argo CD instance. deploy.sh calls it. See deployment/bootstrap/README.md.
-# Arguments: [--plan | --approve-install-plan <CSV name>]
-#   --plan                  Show what would change. Writes nothing.
-#   --approve-install-plan  Approve the pending InstallPlan, only if it installs exactly this build and Git pins the same one.
+# Arguments: [--plan]
+#   --plan  Show what would change. Writes nothing.
 #
-# Side effects: creates the Operator’s namespace, OperatorGroup and Subscription, then sets its own fields on the default Argo CD instance, creates the
-#   two AppProjects and adds gitops-plugin to the web console’s enabled plugins. Never deletes, forces or adopts anything.
+# Side effects: creates the Operator’s namespace, OperatorGroup and Subscription, approves the build that Git pins, then sets its own
+#   fields on the default Argo CD instance, creates the two AppProjects and adds gitops-plugin to the web console’s enabled plugins. Never deletes, forces or adopts anything.
 # Reruns are safe and continue an interrupted run. Exit codes: 0 ready, 1 failed, 2 waiting for a person or a rerun.
 set -euo pipefail
 # shellcheck source=../lib/bootstrap.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/bootstrap.sh"
 begin
 
-plan_only="" approve=""
-while (($#)); do
-    case "$1" in
-        --approve-install-plan) approve=${2:?}; shift ;;
-        --plan) plan_only=true ;;
-        *) bad_usage ;;
-    esac
-    shift
-done
-if [[ -n $plan_only && -n $approve ]]; then bad_usage; fi
+plan_only=""
+[[ ${1:-} != --plan ]] || { plan_only=true; shift; }
+if (($#)); then bad_usage; fi
 
 echo "OpenShift GitOps bootstrap${plan_only:+ · plan only}"
 # ---- Before the first write ----
@@ -43,7 +35,7 @@ if [[ -n $plan_only ]]; then
         while read -r name; do [[ -z $name ]] || report INFO "Would create or change $name"; done <<<"$changed"
         ((code < 2)) || report INFO "Would configure Argo CD after the Operator is installed"
     done
-    report INFO "The InstallPlan for $pin needs approval if that build is not installed yet"
+    report INFO "Would install $pin if that build is not installed yet"
     [[ $(plugin_state) == enabled ]] || report INFO "Would enable the console plugin $PLUGIN"
     finish
 fi
@@ -60,13 +52,16 @@ apply "$work/instance" "Argo CD"
 report PASS "The Argo CD instance and its AppProjects match Git"
 enable_plugin
 
-# Pods restart with the new settings, so validation can be pending for a while. A failure does not improve by waiting.
+# Pods restart with the new settings, so validation can be pending for a while. A failure does not improve by waiting, with one exception: right after the
+# installation OLM still writes to its resources, and the comparison with Git then shows a difference that is gone soon. So a failure gets three minutes.
 validated() {
     code=0
     "$BASH" "$root/deployment/commands/validate-bootstrap.sh" >"$work/validation" 2>&1 || code=$?
     ((code != 2))
 }
 wait_for validated || true
+passed() { validated && ((code == 0)); }
+((code != 1)) || WAIT_SECONDS=180 wait_for passed || true
 cat "$work/validation"
 finished=true
 exit "$code"

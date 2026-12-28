@@ -35,14 +35,14 @@ No other component. Bootstrap needs the permissions for Kuadrant, gateways and t
 
 ## Deploy
 
-Review the plan, deploy, then approve the build. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes. The stage installs other Operators as well, and the plan lists their builds.
+Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes. The stage installs other Operators as well, and the plan lists their builds.
 
 ```bash
 ./deployment/deploy.sh plan operators
 ```
 
 ```bash
-./deployment/deploy.sh apply operators --approve-install-plan rhcl-operator.v1.5.3
+./deployment/deploy.sh apply operators
 ```
 
 ## Verify
@@ -102,55 +102,16 @@ The [shared validation](../../../../deployment/README.md#validate) checks the pi
 ## Operations
 
 - **Restart** — Run the verification. Exit code 2 usually means that pods are still starting.
-- **Default ingress controller on a new cluster** — OpenShift has created it already, so stage 01 asks for `--take-over default`. First make sure that Git describes the load balancer that exists, because another type or scope would replace it. *Expect* `LoadBalancerService External Classic`. Otherwise stop and ask the owner.
+- **Default ingress controller on a new cluster** — OpenShift has created it already, so stage 01 takes it over. Another type or scope in Git would replace the load balancer. The [deployment](../../../../deployment/lib/platform/gateway.sh) therefore compares both first and stops if they differ. Then ask the owner.
+- **Before the first model** — Connectivity Link shows only through a route [whether the gateway enforces its policy](#architecture). Stage 07 therefore creates the route `authentication-check` in `private-models`. It has no service behind it, so it serves nothing. The stage ends only when the policy reports `Enforced=True`, and the first model checks that again. Its [step](../../../../deployment/lib/platform/models.sh) then removes the route, because the model brings its own. By hand this worked on 2026-12-25 and on a fresh cluster on 2026-12-28. The steps have not run on a fresh cluster yet.
 
-  ```bash
-  oc get ingresscontroller default -n openshift-ingress-operator -o jsonpath='{.status.endpointPublishingStrategy.type} {.status.endpointPublishingStrategy.loadBalancer.scope} {.status.endpointPublishingStrategy.loadBalancer.providerParameters.aws.type}{"\n"}'
-  ```
-
-- **First deployment on a new cluster** — Stage 07 stops, because [no route uses the gateway yet](#architecture). After approval, create this one. It has no service behind it, so it serves nothing. The policy reported `Enforced=True` with it on 2026-12-25 and again on a fresh cluster on 2026-12-28.
-
-  ```bash
-  oc create -f - <<'EOF'
-  apiVersion: gateway.networking.k8s.io/v1
-  kind: HTTPRoute
-  metadata:
-    name: authentication-check
-    namespace: private-models
-  spec:
-    parentRefs:
-      - name: openshift-ai-inference
-        namespace: openshift-ingress
-    rules:
-      - matches:
-          - path:
-              type: PathPrefix
-              value: /authentication-check
-        backendRefs:
-          - name: authentication-check
-            port: 80
-  EOF
-  ```
-
-  Rerun the deployment. Once the first model runs, it has brought its own route. Then delete this one:
+  Do not turn the route into a permanent one. If an interrupted run left it behind, rerun the deployment, or delete it:
 
   ```bash
   oc delete httproutes.gateway.networking.k8s.io authentication-check -n private-models
   ```
 
-  Check that authentication is still enforced, now with the route of the model, and that callers without permission are refused:
-
-  ```bash
-  ./deployment/deploy.sh validate --component platform-inference-services
-  ```
-
-  ```bash
-  ./deployment/deploy.sh test --component platform-model-qwen3-8-27b
-  ```
-
-  This stays a manual step. Do not turn the route into a permanent one.
-
-- **Upgrade** — Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). Change `startingCSV` in [subscription.yaml](operator/subscription.yaml), publish it, then deploy with approval for the new build.
+- **Upgrade** — Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). Change `startingCSV` in [subscription.yaml](operator/subscription.yaml), publish it, then deploy.
 - **Shared namespace** — OLM can combine updates for all Operators in `openshift-operators` into one InstallPlan. A deployment refuses such a plan. Do not add other Operators to this namespace.
 
 ## Recovery and removal

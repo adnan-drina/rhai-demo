@@ -20,14 +20,14 @@ No other component. It needs three eligible worker nodes, `gp3-csi` with its sna
 
 ## Deploy
 
-Review the plan, deploy, then approve the build. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes. The stage also installs Node Feature Discovery, and the plan lists its build.
+Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes. The stage also installs Node Feature Discovery, and the plan lists its build.
 
 ```bash
 ./deployment/deploy.sh plan infrastructure
 ```
 
 ```bash
-./deployment/deploy.sh apply infrastructure --approve-install-plan odf-operator.v5.0.4-rhodf
+./deployment/deploy.sh apply infrastructure
 ```
 
 This Operator brings eleven others with it and [approves them itself](#approval-of-dependencies). [subscription.yaml](operator/subscription.yaml) lists the builds that may be part of the InstallPlan that we approve, and any other build stops the deployment. Argo CD creates the StorageCluster after the Operator runs.
@@ -53,7 +53,7 @@ The [shared validation](../../../../deployment/README.md#validate) checks the Op
 
 ### Approval of dependencies
 
-**Exception ODF-1, approved by the owner on 2026-12-25** — Whoever approves a build of `odf-operator` also approves the builds of its eleven dependencies. The Operator may approve their InstallPlans itself. This is an exception to [our rule](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md#deployment-and-lifecycle) that a person approves each build by name. It covers this product only.
+**Exception ODF-1, approved by the owner on 2026-12-25** — The revision that approves a build of `odf-operator` also approves the builds of its eleven dependencies. The Operator may approve their InstallPlans itself. This is an exception to [our rule](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md#deployment-and-lifecycle) that a deployment installs only builds that Git pins. It covers this product only.
 
 1. **Before the approval** — Review the versions of the dependencies together with the parent build, and update the list in [subscription.yaml](operator/subscription.yaml).
 2. **After every upgrade** — Compare what is installed with that list. Investigate every difference:
@@ -73,7 +73,7 @@ What we know about it:
 
 ## Recovery and removal
 
-An interrupted deployment continues with the same command. On the reference cluster and again on a fresh one on 2026-12-28, the first run stopped as pending, because the Operator waited ten minutes for AWS keys before it used volumes. The volumes were ready afterwards. Another cluster can behave differently, so check the backing store before you rerun. Restore the database from a snapshot through the StorageCluster’s `dbRecovery` setting, following Red Hat’s procedure for 5.0. The restore is untested. Snapshots live in the same AWS account and do not survive its removal.
+An interrupted deployment continues with the same command. On the reference cluster and again on a fresh one on 2026-12-28, the first run stopped as pending, because the Operator waited ten minutes for AWS keys before it used volumes. The volumes were ready afterwards. The command now waits up to 30 minutes. Another cluster can behave differently, so check the backing store before you rerun. Restore the database from a snapshot through the StorageCluster’s `dbRecovery` setting, following Red Hat’s procedure for 5.0. The restore is untested. Snapshots live in the same AWS account and do not survive its removal.
 
 Deleting an ObjectBucketClaim deletes the bucket and its objects. Argo CD never prunes the namespace or the StorageCluster. Removal needs owner approval and a decision about the data of every consumer. Also remove `odf-console` from `spec.plugins` of the console Operator configuration.
 

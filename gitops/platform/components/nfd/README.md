@@ -14,14 +14,14 @@ No other component.
 
 ## Deploy
 
-Review the plan, then deploy, then approve the build. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes. The stage also installs OpenShift Data Foundation, and the plan lists its build.
+Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes. The stage also installs OpenShift Data Foundation, and the plan lists its build.
 
 ```bash
 ./deployment/deploy.sh plan infrastructure
 ```
 
 ```bash
-./deployment/deploy.sh apply infrastructure --approve-install-plan nfd.5.0.0-202612201555
+./deployment/deploy.sh apply infrastructure
 ```
 
 ## Verify

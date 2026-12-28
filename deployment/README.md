@@ -29,14 +29,14 @@ Argo CD and Kustomize do the deployment itself. The Platform and every solution 
 | --- | --- |
 | `platform` | Every stage of the Platform that Git has |
 | `openshift-ai-foundation` | The first Platform profile |
-| `models-as-a-service` | The second Platform profile, with its usage dashboards. On a new cluster, deploy its [stages one by one](#continue-with-models-as-a-service). |
+| `models-as-a-service` | The second Platform profile, with its usage dashboards. It includes the first. |
 | The directory name of a [solution](../gitops/README.md#solutions) | That solution, once it has a stage |
 | `01-operators` | One stage, with everything before it. The number is optional. |
 | `bootstrap` | OpenShift GitOps itself, for `plan`, `validate` and `test` |
 
 If two targets share a name, put the first part in front, as in `platform/01-operators`. The command refuses what Git does not have yet.
 
-**Before the next profile, a solution or a demo**, run `test` for the profile below it with a running GPU. This is a [gate that a person passes](../docs/decisions/0012-modular-component-and-deployment-contract.md#dependencies-and-readiness). The command does not repeat those tests.
+**Before a solution or a demo**, run `test models-as-a-service` with a running GPU. This is a [gate that a person passes](../docs/decisions/0012-modular-component-and-deployment-contract.md#dependencies-and-readiness). Between the two Platform profiles the command runs the tests itself.
 
 **Parts of a deployment**, for a controlled rollout, recovery or a closer look:
 
@@ -47,127 +47,58 @@ If two targets share a name, put the first part in front, as in `platform/01-ope
 | --- | --- |
 | 0 | Done: deployed, ready or validated, as the last lines say |
 | 1 | Failed or refused. The message names the next action. |
-| 2 | Waiting for approval, for a new commit to sync, for workloads that are still starting or for paused GPU capacity |
+| 2 | Waiting for a new commit to sync, for workloads that are still starting or for paused GPU capacity |
 
 ## Start on a new cluster
 
-Prepare the [RHDP environment](environments/rhdp-aws/README.md) and its login first. Then run these in order.
-
-```bash
-./deployment/deploy.sh preflight
-```
+Order the [RHDP environment](environments/rhdp-aws/README.md), log in, fill in `.env` from [env.example](../env.example) with a password for each demo user, and check out the revision that the owner approved. Then run two commands. The first names the zones for a GPU worker, and the second needs one of them:
 
 ```bash
 ./deployment/deploy.sh bootstrap
 ```
 
 ```bash
-./deployment/deploy.sh plan openshift-ai-foundation
+./deployment/deploy.sh apply models-as-a-service --gpu <zone> --test
 ```
 
-```bash
-./deployment/deploy.sh apply inference-and-evaluation
-```
+`bootstrap` starts with the preflight, which names the zones. The second command deploys both profiles and tests them. **Nobody needs to stay with it.** `apply openshift-ai-foundation` instead ends with the first profile.
 
-This ends after stage 07, before the first model. Start the [GPU](#pause-and-resume-the-gpu), then deploy the model with stage 08:
+**Starting an approved revision approves what it names** ([ADR 0012](../docs/decisions/0012-modular-component-and-deployment-contract.md#deployment-and-lifecycle)): the pinned Operator builds, the three [takeovers](../gitops/platform/ARCHITECTURE.md#shared-resource-ownership), and with `--gpu` the cost of one GPU machine, which AWS bills until `gpu pause`. Publish nothing on `main` during the run, or name a [release](../CONTRIBUTING.md#demo-releases) with `--revision`.
 
-```bash
-./deployment/deploy.sh apply openshift-ai-foundation
-```
+### What happens on the way
 
-`bootstrap` and `apply` stop with exit code 2 whenever a person has to approve something, and name the option for it. Add it and rerun the same command. It continues where it stopped. A GPU machine starts only with its own command. Without it the foundation is deployed, but not ready. Once the model runs:
-
-```bash
-./deployment/deploy.sh validate openshift-ai-foundation
-```
-
-```bash
-./deployment/deploy.sh test openshift-ai-foundation
-```
-
-`apply openshift-ai-foundation --test` combines the last three steps on a cluster with a running GPU.
-
-### Where a person steps in
-
-The result is what the [Foundation delivers](../gitops/platform/README.md#the-foundation-in-detail). A new cluster needs these steps on the way, in this order. Each needs approval. Rerun `apply` after each stop.
-
-| When | What to do |
+| When | What the command does |
 | --- | --- |
-| Before the start | Prepare the [environment](environments/rhdp-aws/README.md), fill in `.env` from [env.example](../env.example) with a password for each demo user, then run the bootstrap |
-| After the bootstrap | [Compare the pinned Operator builds with the catalogs](#compare-the-operator-builds) of this cluster |
-| At each Operator | [Approve its build](#deploy). The plan lists all of them. Review the dependencies of `odf-operator` with it, because this approval [includes them](../gitops/platform/components/openshift-data-foundation/README.md#approval-of-dependencies). |
-| Stage 01 | [Take over the default ingress controller](../gitops/platform/components/redhat-connectivity-link/README.md#operations), so that Git can set its timeout |
-| Stage 02 | [Take over](#deploy) the two resources that OpenShift AI creates |
-| Stage 02 stops, because `DSCInitialization` is not ready | [Restart the OpenTelemetry Operator](../gitops/platform/components/observability-operators/README.md#operations) once. OpenShift AI can need 17 minutes to try again. |
-| Stage 07 stops at `platform-inference-services` | [Create a temporary route](../gitops/platform/components/redhat-connectivity-link/README.md#operations), which shows that the gateway enforces authentication |
-| After stage 07 | [Restart Gen AI Studio](../gitops/platform/components/openshift-ai/README.md#operations) once, if its log shows that tracing is off. Nothing stops without it, but no trace of a Playground arrives. |
-| Before stage 08 | [Start the GPU](#pause-and-resume-the-gpu), which costs money |
-| Stage 08 | Deploy the model. Its first start can outlast the wait, so rerun the command. |
-| The model runs | [Delete the temporary route and check authentication again](../gitops/platform/components/redhat-connectivity-link/README.md#operations) |
-| At the end | Run the [five functional tests](#test) and follow the [walkthrough](../demos/enterprise-ai-platform/README.md#foundation-acceptance). The owner accepts the Foundation. |
+| Before the bootstrap | Compares the pinned Operator builds with the catalogs. OLM never offers a build that a catalog has dropped. |
+| At each Operator | Approves the InstallPlan, if it contains exactly the pinned build and what Git lists with it |
+| Stage 01 | Takes over the default ingress controller, if Git describes [the load balancer that exists](../gitops/platform/components/redhat-connectivity-link/README.md#operations) |
+| Stage 02 | Takes over the two resources that OpenShift AI creates, and [restarts the OpenTelemetry Operator](../gitops/platform/components/observability-operators/README.md#operations) once if it missed cert-manager at its start |
+| Stage 04 | With `--gpu`, starts the GPU machine and waits for its node, about 8 minutes |
+| Stage 07 | Shows with a [temporary route](../gitops/platform/components/redhat-connectivity-link/README.md#operations) that the gateway enforces authentication, and [restarts Gen AI Studio](../gitops/platform/components/openshift-ai/README.md#operations) once if it left tracing off |
+| Stage 08 | Deploys the model and removes the temporary route. Without `--gpu` the model stays stopped. |
+| Before stage 09 | Runs the functional tests of the Foundation. Nothing of Models-as-a-Service starts before they have passed. |
+| At the end | Validates the target, with `--test` also with its functional tests |
 
-The reference cluster grew over several days, so this order combines its records with what the checks require. The [first fresh environment](../BACKLOG.md#rhdp-validation) has to confirm it. There the Foundation is deployed and accepted on its own before Models-as-a-Service follows. The two restarts and the route stay manual until then.
+**It stops** at a build, takeover or owner that Git does not name, a failed check or test, missing GPU capacity at AWS, and an unknown stage of the cluster. Without `--gpu` it stops after stage 08, because the tests need the model. The message names the next action. Rerun the same command, and it continues. A GPU machine that was started keeps running and costs money until `gpu pause`.
 
-### Compare the Operator builds
+**What stays with people** — `.env`, the start, and at the end the walkthroughs and the acceptance of [both](../demos/enterprise-ai-platform/README.md#foundation-acceptance) [profiles](../demos/models-as-a-service/README.md). Tests with service accounts are no evidence for real users.
 
-A catalog can drop an old build. OLM then never offers it, and `apply` waits until it gives up. This command only reads. It lists each build that a Subscription in Git pins and no catalog offers:
-
-```bash
-git ls-files -z '*.yaml' | xargs -0 ruby -ryaml -e 'ARGV.each { |f| YAML.load_stream(File.read(f)) { |r| puts r["spec"]["startingCSV"] if r.is_a?(Hash) && r["kind"] == "Subscription" } }' | grep -vxFf <(oc get packagemanifests -n openshift-marketplace -o json | jq -r '.items[].status.channels[].entries[]?.name')
-```
-
-*Expect* no output. If a build is listed, stop. The owner decides about another one under [ADR 0015](../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). On 2026-12-28 the catalogs of the reference cluster offered all of them.
+> **Not proven yet** — The parts worked one by one, by hand, on the fresh environment of 2026-12-28. The unattended run still has to show itself on the next one. See the [backlog](../BACKLOG.md#task-007-unattended-deployment-and-fewer-stages).
 
 ### Continue with Models-as-a-Service
 
-Start after the owner accepted the Foundation, with the model running. Review `plan models-as-a-service` first. Then deploy one stage after the other, because a person checks the result in between.
+`apply models-as-a-service` continues a cluster that has only the Foundation. To go one stage at a time, name them in order: `maas-infrastructure`, `maas-enablement`, `maas-publication`, `maas-usage` and `models-as-a-service`. Each guide has checks for a closer look, such as [Red Hat’s verification of MaaS](../gitops/platform/components/openshift-ai/README.md#after-stage-10) and the [refusals of the MCP servers](../gitops/platform/components/openshift-mcp-servers/README.md#verify-the-refusals-by-hand). Before stage 11 the command itself requires that the gateway enforces authentication and token limits.
 
-| Command | What to do afterwards |
-| --- | --- |
-| `apply maas-infrastructure` | [Check the public entry and Authorino](../gitops/platform/components/redhat-connectivity-link/README.md#verify) once |
-| `apply maas-enablement` | Follow [Red Hat’s verification](../gitops/platform/components/openshift-ai/README.md#after-stage-10). An unenforced policy blocks the next stage. |
-| `apply maas-publication` | **First read [who gets access at stage 11](#who-gets-access-at-stage-11).** Then run `test maas-publication`. |
-| `qualify` | Only for a new candidate: [measure the model](#qualify-a-model). A person decides about the [promotion](../gitops/platform/models/README.md#model-lifecycle). |
-| `apply maas-usage` | [Approve the Loki Operator](#deploy) in stage 12, then check the [usage dashboards](../gitops/platform/components/openshift-ai/README.md#usage-dashboards). |
-| `apply models-as-a-service` | Run `test --component platform-mcp-servers`, then [check the refusals](../gitops/platform/components/openshift-mcp-servers/README.md#verify-the-refusals-by-hand) once |
-
-With a paused GPU these stages can still be deployed. The model and its subscriptions then wait, and the target is not ready. A usage record needs a request to a model.
+After the Foundation has passed its tests once, a paused GPU no longer stops a deployment. The model and its subscriptions then wait, and the target is not ready.
 
 #### Who gets access at stage 11
 
-Git decides this, not the command. Since the [promotion](../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) of Qwen, Git also holds the access of `ai-developers`. **Stage 11 therefore opens Qwen to them at once**, before any test has run on that cluster. Decide first which case applies.
+Git decides this, not the command. The approved revision holds the access of `ai-developers` to Qwen, so stage 11 opens it at once.
 
-**A new candidate, qualified for the first time** — Git must hold no access for consumers. Take the policy and the subscription of the developers out of [model-publication](../gitops/platform/models/model-publication/README.md#developer-access) and publish that reviewed change before stage 11. Then only evaluators and automated checks reach the model. Qualify it. Consumer access follows the approval as a separate change.
+- **The approved Qwen, deployed again** — Needs no comparison and no new qualification. The revision fixes the model by digest, the serving images through the pinned build of OpenShift AI, and the machine type. A change to one of them needs the [model lifecycle](../gitops/platform/models/README.md#model-lifecycle) before the owner approves the revision.
+- **A new candidate** — Git must hold no access for consumers. Take the policy and the subscription of the developers out of [model-publication](../gitops/platform/models/model-publication/README.md#developer-access), publish that reviewed change and deploy up to `maas-publication`. Only evaluators and automated checks then reach the model. [Qualify](#qualify-a-model) it. Consumer access follows the approval as a separate change.
 
-**The approved Qwen, deployed again** — The approval [can be reused](../gitops/platform/models/README.md#model-lifecycle) without a new qualification, but only if all of this is the same as [approved](../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision):
-
-| What | How to compare it before stage 11 |
-| --- | --- |
-| Artifact and serving configuration | The first command below prints nothing. It also covers the versions of the products. |
-| Audience and budget | The second command prints only the files for coding assistants and OpenShift Lightspeed and the `kustomization.yaml` that lists them. The owner approved both later on 2026-12-28. |
-| Running images | The third command prints the [recorded digests](../gitops/platform/models/qwen3-8-27b/README.md#what-ran-at-the-qualification) |
-| Hardware | The fourth command prints the [recorded GPU and machine type](../gitops/platform/models/qwen3-8-27b/README.md#what-ran-at-the-qualification) |
-| Intended use | A person confirms chat and demonstrations, with synthetic data |
-
-```bash
-git diff --stat ea7e8a9 HEAD -- gitops/platform/models/qwen3-8-27b gitops/platform/cluster-configs/hardware-profiles gitops/platform/cluster-configs/gpu-workers ':(glob)gitops/platform/components/**/*subscription.yaml' ':(exclude)*.md'
-```
-
-```bash
-git diff --stat 3b206c0 HEAD -- gitops/platform/models/model-publication ':(exclude)*.md'
-```
-
-```bash
-oc get pods -n private-models -l app.kubernetes.io/name=qwen3-8-27b -o json | jq -r '.items[].spec.containers[].image'
-```
-
-```bash
-oc get nodes -l nvidia.com/gpu.present=true -L nvidia.com/gpu.product,node.kubernetes.io/instance-type
-```
-
-**If anything differs, stop before stage 11 and report it.** The owner decides whether the difference is material. Until then the candidate counts as new.
-
-The approval carries over, the evidence for access control does not. Right after stage 11 run both [mandatory tests](../gitops/platform/ARCHITECTURE.md#acceptance), and tell nobody about the service before they pass. If one fails, [close the access](../gitops/platform/models/model-publication/README.md#recovery-and-removal).
+Tell nobody about the service before both [mandatory tests](../gitops/platform/ARCHITECTURE.md#acceptance) have passed. If one fails, [close the access](../gitops/platform/models/model-publication/README.md#recovery-and-removal).
 
 ### Add external models
 
@@ -241,21 +172,15 @@ A stage includes all earlier ones. `apply` starts at the stage that the cluster 
 - No other Subscription installs the same Operator.
 - The prerequisites of a component that has a [step](#add-a-component-step) for them are met.
 
-It then applies the ApplicationSet of the stage and follows one component after the other: Argo CD synchronizes it, OLM installs the approved build, its `configure` step runs and its resources report ready. The next stage starts only after that. The command deletes, forces and adopts nothing on its own. A missing permission of Argo CD shows up as the error of its synchronization.
+It then applies the ApplicationSet of the stage and follows one component after the other: Argo CD synchronizes it, OLM installs the pinned build, its `configure` step runs and its resources report ready. The next stage starts only after that. Each may take up to 30 minutes, and a failure ends the wait at once. The command forces nothing and adopts only the [named resources](../gitops/platform/ARCHITECTURE.md#shared-resource-ownership). A missing permission of Argo CD shows up as the error of its synchronization.
 
-`plan` writes nothing and also works for changes that are not published. It lists new Applications, the resources that would change, Operator builds that need approval and the settings that a step would make. Something that needs an API of an earlier stage can only be compared after that stage.
+`plan` writes nothing and also works for changes that are not published. It lists new Applications, the resources that would change, Operator builds and the settings that a step would make. Something that needs an API of an earlier stage can only be compared after that stage.
 
-**Approvals.** Starting a deployment approves nothing. Each of these needs its own option, which names exactly one thing. Repeat it for more. `plan` lists every Operator build up to the target, so approvals that the owner has already given can be named from the start. The two resources of OpenShift AI appear in a plan only after its Operator has created them.
+**Approvals.** Starting a deployment approves [what its revision names](#start-on-a-new-cluster) and nothing else.
 
-| Option | Approves |
-| --- | --- |
-| `--approve-install-plan <build>` | The installation of this Operator build. Only the InstallPlan that the component’s own Subscription names counts, and only if it contains exactly the pinned build and any builds that Git lists with it in `rhai-demo/installs-with`. |
-| `--take-over <name>` | Managing an existing resource from Git. This is possible only for `default-dsci` and `odh-dashboard-config`, which OpenShift AI creates with its [defaults](../gitops/platform/ARCHITECTURE.md#shared-resource-ownership), and for `default`, the ingress controller of OpenShift. The plan names the resource. `oc diff` shows its settings. |
-| `gpu resume --zone <zone> --accept-cost` | One GPU machine that AWS bills |
-
-```bash
-./deployment/deploy.sh apply openshift-ai-foundation --approve-install-plan kueue-operator.v1.5.1
-```
+- **Operator builds** — Only the InstallPlan that the component’s own Subscription names counts, and only if it contains exactly the pinned build and any builds that Git lists with it in `rhai-demo/installs-with`. Subscriptions stay on manual approval, so no later upgrade installs itself.
+- **Takeovers** — Only `default-dsci` and `odh-dashboard-config`, which OpenShift AI creates with its [defaults](../gitops/platform/ARCHITECTURE.md#shared-resource-ownership), and `default`, the ingress controller of OpenShift, and only while nothing else owns them. `plan` names them.
+- **Cost** — Only `--gpu <zone>` and `gpu resume` start a GPU machine, and never a second one.
 
 **Summary.** `apply` ends with the validation of the target, so the last lines say whether it is ready. While the GPU is paused, the target is deployed but not ready, and the exit code is 2. With `--test` it also runs the functional tests.
 
@@ -286,7 +211,7 @@ A failure needs a person. Something that is still starting, or that cannot be re
 
 ## Test
 
-Functional tests show a user outcome, so they write to the cluster. They run only with `test` or `apply --test`, and `test <target>` first checks that everything is ready. Use them after the first deployment and after an upgrade.
+Functional tests show a user outcome, so they write to the cluster. They run with `test`, with `apply --test` and once between the two Platform profiles, and `test <target>` first checks that everything is ready. Use them after the first deployment and after an upgrade.
 
 **A missing or skipped test is never a pass.** The [Platform architecture](../gitops/platform/ARCHITECTURE.md#acceptance) names the mandatory tests of each profile. A test ends with `completed`. One that ends earlier counts as pending. The command ends with a list of the tests that passed, failed or did not complete, and of the components without one. The acceptance of a profile stays open for a person, who compares the list with the mandatory tests. If no test covers a target, the command fails. No result is stored.
 
@@ -324,7 +249,7 @@ It measures and records. The approved Qwen [needs no new run](#who-gets-access-a
 ./deployment/deploy.sh gpu status
 ```
 
-`gpu pause` stops the models and removes the GPU machine. Run it before every shutdown of the environment. `gpu resume` starts billing, so it needs approval, a zone and `--accept-cost`. No other command starts a GPU. See [GPU workers](../gitops/platform/cluster-configs/gpu-workers/README.md#operations).
+`gpu pause` stops the models and removes the GPU machine. Run it before every shutdown of the environment. `gpu resume` starts billing, so it needs approval, a zone and `--accept-cost`. `apply --gpu <zone>` does the same as part of a deployment. No other command starts a GPU. See [GPU workers](../gitops/platform/cluster-configs/gpu-workers/README.md#operations).
 
 ## What is where
 
@@ -347,14 +272,15 @@ Under [ADR 0024](../docs/decisions/0024-prefer-supported-native-capabilities.md)
 | --- | --- |
 | Cluster and user guard | `oc` writes to whatever cluster the current login points at |
 | Order of the stages and checks between them | An ApplicationSet creates its Applications in any order. Progressive syncs would wait, but Red Hat lists them as a [Technology Preview](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/whats_new-compatibility_and_support_matrix). |
-| InstallPlan approval | OLM approves updates automatically or waits for a person. Only the build that Git pins may be approved. |
+| InstallPlan approval | OLM approves updates automatically or waits for a person. The command approves only the build that Git pins. |
 | Ownership and takeover checks | Argo CD adopts existing resources of the same name without asking |
 | Installed builds and the status of custom resources | Argo CD reports `Healthy` for every kind that it has no rule for. OLM may install another build than the one in Git. |
 | Published commit | Argo CD reads GitHub and knows nothing about the checkout that a person reviewed |
 | Steps of some components | See the exceptions below. Each component README explains its own. |
 | Pausing the GPU | It costs money while it runs, so a person decides |
+| Two restarts during the installation | The OpenTelemetry Operator and Gen AI Studio look for a dependency only when they start. The owner [approved](../docs/decisions/0012-modular-component-and-deployment-contract.md#deployment-and-lifecycle) one restart of each, only if the symptom is there. |
 
-Everything else is declared in Git by [one owner](../docs/decisions/0012-modular-component-and-deployment-contract.md#ownership). These are the only writes outside Git, and none touches a resource of another component.
+Everything else is declared in Git by [one owner](../docs/decisions/0012-modular-component-and-deployment-contract.md#ownership). These are the only writes outside Git, and none touches a resource of another component, except for the [two approved restarts](#what-the-scripts-add).
 
 | Written at run time | Why it cannot be in Git |
 | --- | --- |
@@ -367,6 +293,9 @@ Everything else is declared in Git by [one owner](../docs/decisions/0012-modular
 | A copy of the public issuer certificate for the MCP Gateway | OpenShift creates it in a ConfigMap, and the gateway reads only a Secret |
 | The telemetry of the MaaS tenant, and the CA of the store for usage logs | OpenShift AI creates both resources and offers no setting that Git could own |
 | Entries in the MCP registry | MLflow keeps them in its database |
+| For GitLab: the credentials of its database, object storage and sign-in, its client in Keycloak, and its host name | Secrets stay out of Git, and the cluster assigns the host |
+| For Dev Spaces: its application in GitLab and the Secret for it | GitLab issues the credentials when the application is registered |
+| The temporary route `authentication-check`, from stage 07 to stage 08 | It only proves the authentication of the gateway and must not stay |
 
 The command applies the ApplicationSet itself. An App of Apps would have to manage objects in the Argo CD namespace, which the project’s [AppProject](bootstrap/instance/app-project.yaml) rules out on purpose.
 
@@ -404,7 +333,7 @@ The files of all modules are loaded together, so they only define functions. Put
 - Use Bash with `set -euo pipefail` and resolve paths from the script. Use `oc` with explicit namespaces, `jq` for JSON, Ruby’s standard YAML library for YAML, `curl` for HTTP and Git for revision checks. Reach Argo CD through the OpenShift API, not its own CLI. A library changes nothing when someone sources it.
 - Call the guard before any other cluster call and abort on any error. Never switch target or identity after that. Use bounded requests and waits.
 - Check ownership and prerequisites before the first write. A rerun continues and changes nothing that already matches. Keep persistent state in GitOps.
-- Read-only commands stay read-only. Billing, an InstallPlan, a takeover, model access and a removal each need the option that names them.
+- Read-only commands stay read-only. Billing and a removal each need the option that names them. A deployment approves only the builds and takeovers that Git names.
 - Decide on exit codes and structured data, never on the text that a command prints for people.
 - Exit 0 when done, 1 for failure and 2 for waiting. Only 0 releases the next stage, and an unknown state is pending. Name the next action in every message.
 - Read targets and components from the stages in Git, never from a list of your own.

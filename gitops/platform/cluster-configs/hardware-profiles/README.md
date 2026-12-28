@@ -38,7 +38,7 @@ Review the plan, then deploy. [Deployment](../../../../deployment/README.md#depl
 ./deployment/deploy.sh validate --component platform-inference-services
 ```
 
-OpenShift AI creates the policy that protects the inference gateway, so no resource in Git reports on it. A [step of its own](../../../../deployment/lib/platform/gateway.sh) checks that it is enforced. It fails if the gateway serves a route without authentication. OpenShift AI adds the policy during the Core deployment, but [only a route can show that it is enforced](../../components/redhat-connectivity-link/README.md#architecture). Until then this check stays pending, and the first model waits for it.
+OpenShift AI creates the policy that protects the inference gateway, so no resource in Git reports on it. A [step of its own](../../../../deployment/lib/platform/gateway.sh) checks that it is enforced. It fails if the gateway serves a route without authentication. OpenShift AI adds the policy during the Core deployment, but [only a route can show that it is enforced](../../components/redhat-connectivity-link/README.md#architecture). Before the first model the deployment [creates a temporary one](../../components/redhat-connectivity-link/README.md#operations), and the model waits for the result.
 
 ## Operations
 

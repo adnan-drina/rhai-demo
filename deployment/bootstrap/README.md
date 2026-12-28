@@ -48,19 +48,13 @@ Needs this checkout’s `.env`, the administrator login, `oc`, `jq` and Ruby. Th
 ./deployment/deploy.sh bootstrap
 ```
 
-The first real run creates the Subscription and stops with exit code 2, because OLM waits for approval of its InstallPlan. After the owner approves the build, name it explicitly.
-
-```bash
-./deployment/deploy.sh bootstrap --approve-install-plan openshift-gitops-operator.v1.23.1
-```
-
-The command approves only the InstallPlan that our own Subscription names, and only if it contains exactly this build and Git pins the same one. It leaves every other plan alone. If the evidence is missing or out of date, it waits. If it conflicts, it stops. It then waits for the Operator and the instance, applies the project settings and runs the validation. If the approved build is known in advance, start with this command and skip the second one.
+The command approves the build that Git pins, because [starting an approved revision](../README.md#start-on-a-new-cluster) covers it. That is only the InstallPlan that our own Subscription names, and only if it contains exactly this build. It leaves every other plan alone. If the evidence is missing or out of date, it waits. If it conflicts, it stops. It then waits for the Operator and the instance, applies the project settings and runs the validation.
 
 | Exit code | Meaning |
 | --- | --- |
 | 0 | Ready |
 | 1 | Failed or blocked. The message names the next action. |
-| 2 | Waiting for approval, a preflight review or workloads that are still starting |
+| 2 | Waiting for a preflight review or workloads that are still starting |
 
 Rerun the same command after an interruption. Each run checks the cluster and user guard, [preflight](../environments/rhdp-aws/README.md#preflight) and ownership first. What only the Platform needs later never stops the bootstrap.
 
@@ -99,7 +93,7 @@ Each [ApplicationSet](../../gitops/platform/argocd/base/applicationset.yaml) set
 - **Restart** — Run `preflight` and then `validate bootstrap`. Exit code 2 usually means that pods are still starting. Bootstrap needs no rerun if validation passes.
 - **Argo CD sign-in** — Argo CD gives its administrator role to the OpenShift groups `cluster-admins` and `system:cluster-admins`. An administrator without one of them sees no Applications. `ai-admin` is left out on purpose, because Red Hat says to give [only cluster administrators access](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/plan-gitops_default_cluster_scoped_instance) to this instance. On a new cluster create the group with `oc adm groups new cluster-admins <your-user>`, then sign in to Argo CD again. The group stays out of Git because it names an account.
 - **Drift** — Bootstrap resources do not heal themselves. Validation reports a difference and the bootstrap command restores the state in Git. It cannot remove a setting that someone added to the AppProject, such as a sync window or a role. Remove that yourself. It also enables the console plugin again if someone turned it off.
-- **Upgrade** — Follow [ADR 0015](../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). Change `startingCSV`, and for a new minor release also `channel`. Review the release notes, then run `bootstrap` with `--approve-install-plan` for the new build. Finish with `validate bootstrap` and `test bootstrap`.
+- **Upgrade** — Follow [ADR 0015](../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). Change `startingCSV`, and for a new minor release also `channel`. Review the release notes, then run `bootstrap`. Finish with `validate bootstrap` and `test bootstrap`.
 - **Later builds** — `startingCSV` selects the first build only. For upgrades OLM chooses the next build and may skip the pinned one. Bootstrap then approves nothing and reports what OLM offers.
 - **Replacement cluster** — Repeat [Deploy](#deploy). No state is carried over. If the catalog no longer offers the pinned build, bootstrap times out. Choose a new pin under ADR 0015.
 - **Failed upgrade** — No Red Hat procedure for downgrading this Operator was found. Inspect the CSV and InstallPlan first. The fallback is to remove and reinstall it at an approved build. Managed workloads keep running without Argo CD, but nothing reconciles them.

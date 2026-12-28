@@ -33,10 +33,10 @@ Everything else is optional. Steps 1–3 prove how the model was measured, step 
 
 ### Reproducing this walkthrough on a fresh environment
 
-Follow the [MaaS deployment guide](../../deployment/README.md#continue-with-models-as-a-service) after Foundation acceptance. Keep these checks separate from the presentation.
+Follow the [deployment guide](../../deployment/README.md#start-on-a-new-cluster), which deploys both profiles with one command. Keep these checks separate from the presentation.
 
 - **Stage 10** — Verify enforcement and confirm that `ai-developer` sees no MaaS model in OpenShift AI. The Portal comes later.
-- **Stage 11** — Before publishing, [match the approved candidate](../../deployment/README.md#who-gets-access-at-stage-11). Current Git grants developer access. Run both mandatory MaaS tests immediately afterwards.
+- **Stage 11** — Git [grants developer access](../../deployment/README.md#who-gets-access-at-stage-11) to the approved model. Announce the service only after the mandatory MaaS tests have passed.
 - **Stage 13** — Confirm Portal and usage readiness. Prepare a shared Playground in **Demo sandbox** if needed, with storage approval. Use an approved synthetic request to populate **My Usage**. Revoke the temporary key after the session.
 - **Stage 14** — Completes the profile with the MCP servers for step 11.
 - **Stage 15** — Optional, for step 10. Set the [limits at each provider](../../gitops/platform/models/external-models/README.md#limit-the-spending) first.

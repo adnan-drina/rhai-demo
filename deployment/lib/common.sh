@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Reporting, guarded cluster access and the approval of Operator builds. Source it, then call begin. Sourcing changes nothing.
-# The caller sets MARKER, our managed-by label. operator_ready uses PACKAGE, OPERATOR_NS, pin and approve, and bundle if Git lists
+# The caller sets MARKER, our managed-by label. operator_ready uses PACKAGE, OPERATOR_NS and pin, and bundle if Git lists
 # the builds that OLM installs together with the pinned one. Plugin functions use PLUGIN.
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." >/dev/null && pwd -P)
@@ -193,7 +193,8 @@ plan_decision() {
 }
 
 # operator_ready: succeed when the build $pin runs for the Subscription $PACKAGE in $OPERATOR_NS.
-# Until then, approve its InstallPlan if $approve names that build, and describe the current state in $last.
+# Until then, approve its InstallPlan and describe the current state in $last. Whoever starts an approved revision approves the builds that it pins (ADR 0012),
+# so plan_decision lets nothing else through.
 last=""
 operator_ready() {
     local subscription installed phase name plan=null decision reason change latest with
@@ -212,10 +213,6 @@ operator_ready() {
         *) last="$last, $reason"; return 1 ;;
     esac
     with=$(jq -r --arg pin "$pin" '.spec.clusterServiceVersionNames - [$pin] | if . == [] then "" else " together with \(join(", "))" end' <<<"$plan")
-    if [[ " $approve " != *" $pin "* ]]; then
-        stop PENDING "InstallPlan $name waits for approval to install $pin$with" \
-            "Review it, then rerun with: --approve-install-plan $pin"
-    fi
     guard
     # The API rejects this write if the plan changed after the checks above. The next attempt then checks it again.
     change=$(jq -c '{metadata: {resourceVersion: .metadata.resourceVersion}, spec: {approved: true}}' <<<"$plan")

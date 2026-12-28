@@ -3,17 +3,47 @@
 # Source it. A step carries the ID of its component, and commands/step.sh runs it. The README of the component says why it is needed.
 
 MACHINES=openshift-machine-api
+STOP=serving.kserve.io/stop
 
 # gpu_sets <MachineSet list>: the GPU MachineSets of this project.
 gpu_sets() {
     jq -c '[.items[] | select(.metadata.labels["app.kubernetes.io/managed-by"] == "rhai-demo" and .metadata.labels["app.kubernetes.io/component"] == "platform-gpu-workers")]' <<<"$1"
 }
 
+# gpu_zones: the zones with base workers, one per line. Only there a GPU worker can start.
+gpu_zones() {
+    read_list MachineSet.v1beta1.machine.openshift.io "$MACHINES" | jq -r '[.items[] | select(.metadata.labels["app.kubernetes.io/managed-by"] != "rhai-demo"
+        and .spec.template.metadata.labels["machine.openshift.io/cluster-api-machine-role"] == "worker") | .spec.template.spec.providerSpec.value.placement.availabilityZone] | unique[]'
+}
 # gpu_paused: nobody requests a GPU worker, as after gpu pause and before the first gpu resume. A requested worker that offers no GPU is a problem of the
 # infrastructure and never counts as paused. Neither do MachineSets that are missing or cannot be read.
 gpu_paused() {
     local all
     all=$(read_list MachineSet.v1beta1.machine.openshift.io "$MACHINES") && gpu_sets "$all" | jq -e 'length > 0 and all((.spec.replicas // 0) == 0)' >/dev/null
+}
+# gpu_machines <GPU MachineSets>: their Machines as "<name> <MachineSet> <phase> <node>". A MachineSet no longer counts a Machine that is being removed,
+# but AWS still bills it. OpenShift deletes the Machine only after its instance is gone.
+gpu_machines() {
+    read_list Machine.v1beta1.machine.openshift.io "$MACHINES" | jq -r --argjson sets "$1" '($sets | map(.metadata.name)) as $names | .items[]
+        | .metadata.labels["machine.openshift.io/cluster-api-machineset"] as $set | select($set | IN($names[]))
+        | "\(.metadata.name) \($set) \(if .metadata.deletionTimestamp then "Deleting" else .status.phase // "Pending" end) \(.status.nodeRef.name // "-")"'
+}
+gpu_scale() { # gpu_scale <MachineSet> <replicas>
+    guard
+    oc --request-timeout=15s scale machinesets.machine.openshift.io "$1" -n "$MACHINES" --replicas="$2" >/dev/null 2>"$work/error" ||
+        stop FAIL "A GPU MachineSet could not be scaled" "Check permissions, then rerun."
+}
+# gpu_start <zone> <GPU MachineSets>: request one GPU machine, which AWS bills from then on. Sets $set. Only with a cost that a person accepted, and never a second one.
+gpu_start() {
+    local replicas machines
+    read -r set replicas < <(jq -r --arg zone "$1" '.[] | select(.spec.template.spec.providerSpec.value.placement.availabilityZone == $zone)
+        | "\(.metadata.name) \(.spec.replicas // 0)"' <<<"$2") || stop FAIL "No GPU MachineSet for $1" "Choose a zone from: ./deployment/deploy.sh gpu status"
+    jq -e --arg name "$set" 'all(.metadata.name == $name or (.spec.replicas // 0) == 0)' <<<"$2" >/dev/null ||
+        stop FAIL "Another zone already has a GPU worker" "Run ./deployment/deploy.sh gpu pause first. The approved limit is one."
+    ((replicas == 0)) || return 0
+    machines=$(gpu_machines "$2") || stop FAIL "The GPU machines could not be read" "Resolve access, then rerun."
+    [[ -z $machines ]] || stop PENDING "The previous GPU machine is still being removed" "Rerun once ./deployment/deploy.sh gpu status shows none. The approved limit is one."
+    gpu_scale "$set" 1
 }
 # stopped_models: a JSON list of "<namespace>/<name>" of the models that a person stopped, as gpu pause does, and that report nothing else as the reason.
 # Empty while a GPU is requested. A model that nobody stopped or that has another problem is never in it, so it stays a finding.
@@ -68,6 +98,7 @@ set_state() {
 # Create the GPU MachineSets, one for each zone with base workers.
 # Side effects: creates MachineSets with zero replicas, so no instance starts and nothing is billed. They are not manifests, because subnets,
 #   images and identities belong to one cluster. Changes a MachineSet only while it has zero replicas, and nothing on a rerun.
+#   Only with apply --gpu <zone> it then requests one machine there, which AWS bills until gpu pause.
 configure_platform_gpu_workers() {
     live=$(read_list MachineSet.v1beta1.machine.openshift.io "$MACHINES") || stop FAIL "MachineSets could not be read" "Resolve access, then rerun."
     wanted=$(wanted_sets "$live") || stop FAIL "The GPU MachineSets could not be derived" "Check instance/settings.yaml."
@@ -89,6 +120,12 @@ configure_platform_gpu_workers() {
         apply "$work/set" MachineSet
         report PASS "Wrote the GPU MachineSet for $zone with zero replicas"
     done 3<<<"$wanted"
+    if [[ -n ${GPU_ZONE:-} ]] && ((failed == 0)); then
+        if [[ ${1:-} == --plan ]]; then report INFO "Would start one GPU machine in $GPU_ZONE, unless one runs there. AWS bills it until gpu pause"; finish; fi
+        live=$(read_list MachineSet.v1beta1.machine.openshift.io "$MACHINES") || stop FAIL "MachineSets could not be read" "Resolve access, then rerun."
+        gpu_start "$GPU_ZONE" "$(gpu_sets "$live")"
+        report PASS "One GPU machine is requested in $GPU_ZONE. AWS bills it until ./deployment/deploy.sh gpu pause"
+    fi
     finish
 }
 
@@ -111,6 +148,8 @@ validate_platform_gpu_workers() {
     if [[ $nodes == unreadable ]]; then report PENDING "Nodes could not be read" "Resolve access, then rerun."
     elif ((requested > 1)); then report FAIL "$requested GPU workers are requested, and the approved limit is one" "Run ./deployment/deploy.sh gpu pause."
     elif ((requested && nodes >= requested)); then report PASS "$nodes GPU worker(s) Ready"
+    elif ((requested)) && gpu_machines "$(gpu_sets "$live")" | grep -q ' Failed '; then
+        report FAIL "AWS did not provide the GPU machine" "Inspect: oc describe machines -n $MACHINES. Often the quota or the capacity of the zone is missing. Run ./deployment/deploy.sh gpu pause, then try another zone."
     elif ((requested)); then report PENDING "$nodes of $requested GPU worker(s) Ready" "Allow about 15 minutes. Inspect: oc get machines -n $MACHINES. Check AWS quota and capacity."
     elif [[ ${1:-} == --deployed ]]; then report INFO "GPU capacity is paused"
     else report PENDING "GPU capacity is paused" "Start it with ./deployment/deploy.sh gpu resume, after approval of the cost."; fi

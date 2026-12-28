@@ -91,7 +91,7 @@ Follow-up of Task 005. Close each item with live evidence.
 
 ### RHDP validation
 
-- **Manual steps under observation** — Both restarts and the temporary route were needed again on the fresh cluster on 2026-12-28, so they recur. Kueue’s 30 minutes were enough for the first start of the model, which took 19. The steps stay manual until the owner decides about [DEPLOY-1](#one-start-without-approvals).
+- **Former manual steps** — Both restarts and the temporary route were needed again on the fresh cluster on 2026-12-28. The [unattended deployment](#one-start-without-approvals) does them itself. On the next fresh environment, show that each of them happens once and only where it is needed. Kueue’s 30 minutes were enough for the first start of the model, which took 19.
 - **Lifecycle of the environment** — Verify a stop and restart, and a replacement cluster, with demo logins and retained data. Check whether RHDP also stops and removes our GPU machines before relying on cost savings, and check the regional AWS quota.
 - **Bootstrap** — Repeat its [validation](deployment/bootstrap/README.md) after an overnight stop, on a replacement cluster and with the first Operator upgrade.
 
@@ -103,7 +103,7 @@ Open from the switch on 2026-12-28:
 
 ### Task 007: Unattended deployment and fewer stages
 
-**Approved by the owner on 2026-12-28, with all [five decisions](#decisions-of-the-owner).** It replaces the earlier lists of findings, candidates and options. Nothing of it is implemented yet. Until the protected documents say so and the owner has accepted them, the current rules apply.
+**Approved by the owner on 2026-12-28, with all [five decisions](#decisions-of-the-owner).** It replaces the earlier lists of findings, candidates and options. The unattended start is written on the branch `feat/unattended-deployment` and not integrated. It needs the owner’s acceptance of the protected documents, and then a fresh environment to prove itself. The stages follow as the next change.
 
 > Approve the intent and boundaries once. Delegate execution. Intervene only when a decision falls outside those boundaries or an unexpected material risk arises.
 
@@ -119,16 +119,16 @@ The owner approves a published revision, preferably a [release tag](CONTRIBUTING
 ./deployment/deploy.sh apply models-as-a-service --gpu <zone>
 ```
 
-The command exists and already walks through all stages of both profiles. New is only `--gpu`, which accepts the cost of one GPU worker in that zone. Without it, the command stops after the Foundation is deployed, with the model paused. `apply openshift-ai-foundation` still deploys that profile alone. The bootstrap stays a command of its own.
+New is `--gpu`, which accepts the cost of one GPU worker in that zone. The guide adds `--test`, so the run also ends with the tests of the second profile. Without it, the command stops after the Foundation is deployed, with the model paused. `apply openshift-ai-foundation` still deploys that profile alone. The bootstrap stays a command of its own.
 
 | Today a person | Proposed |
 | --- | --- |
 | Approves 11 Operator builds by name | The deployment approves a build if Git pins exactly this one. Subscriptions stay on manual approval, so no later upgrade installs itself. The exception for OpenShift Data Foundation stays. |
 | Allows three takeovers with `--take-over` | The three that the [architecture](gitops/platform/ARCHITECTURE.md#shared-resource-ownership) names need no option. Any other still stops. |
-| Starts the GPU before the model | `--gpu` starts it at stage 04, while the platform services deploy. The machine took 7.5 minutes on 2026-12-28. |
-| Creates and deletes a temporary route, to prove that the gateway enforces authentication | The step of the inference gateway does both. The check stays before the first model. |
+| Starts the GPU before the model | `--gpu` starts it at stage 04, while the platform services deploy. The machine took 7.5 minutes on 2026-12-28, and the stage waits for its node, so a refusal by AWS shows early. |
+| Creates and deletes a temporary route, to prove that the gateway enforces authentication | The step of the inference gateway creates it, and the step of the first model removes it. The check stays in between. |
 | Restarts the OpenTelemetry Operator and Gen AI Studio | One restart of each during the installation, and only if the symptom is there. Both were needed on both clusters. Validation never restarts anything. |
-| Reruns the command after the storage and after the first start of the model | These two may take 30 minutes instead of 10. They took 13 and 19. A failure still stops at once. |
+| Reruns the command after the storage and after the first start of the model | Each component may take 30 minutes instead of 10. These two took 13 and 19. A failure still stops at once. |
 | Compares pinned builds with the catalogs | The preflight does it, before the first write |
 | Compares the running Qwen with the approved one before MaaS | Nothing. The approved revision fixes the model by digest, the serving images through the pinned build of OpenShift AI, and the machine type. A changed revision needs the [model lifecycle](gitops/platform/models/README.md#model-lifecycle) before it is approved. |
 | Accepts the Foundation before MaaS starts | The five mandatory tests decide. A failed or missing test stops the command. |
@@ -165,6 +165,7 @@ A stage is needed only where something must exist before the next part can start
 | --- | --- |
 | [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md) | Starting an approved revision approves its pinned builds, its three takeovers and, with `--gpu`, one GPU worker. Between the Platform profiles the mandatory tests decide instead of a person. |
 | [ADR 0017](docs/decisions/0017-git-workflow-and-demo-releases.md), [AGENTS.md](AGENTS.md) | An approved task covers the Git operations that it names. If it names the merge and the push, nobody asks again. A branch with clean commits may be fast-forwarded, so Git can delete it safely afterwards. |
+| [PROJECT.md](PROJECT.md#who-decides), [CONTRIBUTING.md](CONTRIBUTING.md#git-workflow) | The same rule for merge and push, where they repeat it |
 | [Platform architecture](gitops/platform/ARCHITECTURE.md) | The new stages, gates 4–6, and the end of the manual steps that the deployment takes over |
 | [Deployment guide](deployment/README.md), component guides | Stage numbers, and about a dozen manual steps less |
 
@@ -192,8 +193,7 @@ All approved on 2026-12-28:
 
 #### Small corrections in the same work
 
-- **`validate bootstrap` right after the installation** — It reported a difference that was gone two minutes later, when OLM had stopped updating the status. Compare only what Git sets.
-- **Check 8 after stage 10** — The [command](gitops/platform/components/openshift-ai/README.md#after-stage-10) uses a variable named `path`, which breaks zsh. Rename it.
+- **`validate bootstrap` right after the installation** — It reported a difference that was gone two minutes later, when OLM had stopped updating the status. The bootstrap now gives such a difference three minutes. `validate bootstrap` on demand stays as strict as before.
 - **`main` during a deployment** — Publish nothing until the run ends, or deploy a tag. Two commits with guides only made the checks wait on 2026-12-28.
 
 ### Platform ordering
@@ -276,7 +276,7 @@ Check each one at the next upgrade of its product.
 | **OBS-1** · [Support of OpenTelemetry and Tempo](gitops/platform/components/observability-operators/README.md#support) ended on 2026-12-18 | Exception for synthetic data until 2027-01-24. Afterwards the checks only warn, as the owner decided on 2026-12-28. The date is a reminder for a person. The owner asked Red Hat Support on 2026-12-28. The answer is open. | A supported release is out, Red Hat clarifies it, or the owner reviews it before that date |
 | **ODF-1** · The storage Operator [approves the builds of its dependencies](gitops/platform/components/openshift-data-foundation/README.md#approval-of-dependencies) | They get no approval of their own | The first upgrade installed only reviewed builds, or Red Hat documents it |
 | [Permission for monitoring resources](gitops/platform/components/openshift-ai/README.md#core) is missing in OpenShift AI | We ship our own Roles | A build brings the permission for all five accounts, and our Roles are removed |
-| [Restart of the OpenTelemetry Operator](gitops/platform/components/observability-operators/README.md#operations) after OpenShift AI is installed | One manual step on a new cluster | Red Hat fixes it |
+| [Restart of the OpenTelemetry Operator](gitops/platform/components/observability-operators/README.md#operations) after OpenShift AI is installed | One restart during the installation | Red Hat fixes it |
 | `default-monitoring` reports `COOVersionCompatible=False` for a supported build, because OpenShift AI counts the copies in every namespace | A warning only | A release counts correctly |
 | [Eight requests at a time](gitops/platform/components/redhat-connectivity-link/README.md#limitations) for each pod of the MaaS gateway | Further ones get 500. Enough for this demo. | Red Hat Support explains the limit, or a release changes it |
 | Uncounted [streaming output](gitops/platform/components/models-as-a-service/README.md#limitations), [accepted by the owner](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage) | Budgets miss the output of such clients | Red Hat answers our report, still to be sent, and such a request counts in full |

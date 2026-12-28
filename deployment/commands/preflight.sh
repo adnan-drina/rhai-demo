@@ -5,6 +5,8 @@
 set -euo pipefail
 # shellcheck source=../lib/common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+# shellcheck source=../lib/platform/gpu.sh
+source "$root/deployment/lib/platform/gpu.sh"
 begin
 if (($#)); then bad_usage; fi
 
@@ -43,6 +45,8 @@ if found=$(read_list Node | jq -r '[.items[] | select(any(.status.conditions[]; 
     if ((${found% *} >= ${wanted% *} && ${found#* } >= ${wanted#* })); then report PASS "${found% *} control-plane nodes and ${found#* } base workers are Ready"; else
         report PENDING "Ready are ${found% *} control-plane nodes and ${found#* } base workers, expected ${wanted% *} and ${wanted#* }" "$WAIT Otherwise raise it with RHDP."; fi
 else report PENDING "The nodes could not be read" "$RERUN"; fi
+zones=$(gpu_zones | paste -sd ' ' -) || zones=""
+report INFO "Zones for a GPU worker: ${zones:-unknown}. Whether AWS has one there shows only when it starts"
 
 # ---- Storage and catalogs ----
 classes=$(read_list StorageClass.v1.storage.k8s.io | jq '[.items[] | select(.metadata.annotations["storageclass.kubernetes.io/is-default-class"] == "true")] | length') || classes=unreadable
@@ -51,6 +55,16 @@ for catalog in redhat-operators certified-operators; do
     state=$(read_resource CatalogSource.v1alpha1.operators.coreos.com "$catalog" openshift-marketplace | jq -r '.status.connectionState.lastObservedState // "missing"') || state=unreadable
     if [[ $state == READY ]]; then report PASS "The catalog $catalog is ready"; else report PENDING "The catalog $catalog is $state" "$WAIT Otherwise inspect: oc get pods -n openshift-marketplace"; fi
 done
+
+# A catalog can drop an old build. OLM then never offers it, and a deployment would wait in vain. The list is large, so this takes a few seconds.
+git -C "$root" ls-files -z 'deployment/bootstrap/*.yaml' 'gitops/platform/*.yaml' | (cd "$root" && xargs -0 ruby -ryaml -e 'ARGV.each { |f| YAML.load_stream(File.read(f)) { |r|
+    puts r["spec"]["startingCSV"] if r.is_a?(Hash) && r["kind"] == "Subscription" && r["spec"]["startingCSV"] } }') | sort -u >"$work/pinned"
+if { oc --request-timeout=60s get packagemanifests -n openshift-marketplace -o json 2>"$work/error" | jq -r '.items[].status.channels[].entries[]?.name' &&
+    read_list ClusterServiceVersion.v1alpha1.operators.coreos.com | jq -r '.items[].metadata.name'; } | sort -u >"$work/offered" && [[ -s $work/pinned && -s $work/offered ]]; then
+    gone=$(comm -23 "$work/pinned" "$work/offered" | paste -sd ' ' -)
+    if [[ -z $gone ]]; then report PASS "The catalogs offer every Operator build that Git pins for the Platform, or it is installed"; else
+        report FAIL "No catalog offers these builds: $gone" "The owner decides about another build (ADR 0015)."; fi
+else report PENDING "The builds of the catalogs could not be read" "$RERUN"; fi
 
 # ---- Existing installations that conflict. This project adopts nothing. ----
 if conflicts=$(read_list Subscription.v1alpha1.operators.coreos.com | jq -r '[.items[] | select((.spec.name | IN("openshift-gitops-operator", "argocd-operator", "rhods-operator", "opendatahub-operator"))

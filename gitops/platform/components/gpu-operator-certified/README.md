@@ -18,14 +18,14 @@ The OpenShift web console shows GPU temperature, power, clock, utilization and m
 
 ## Deploy
 
-Review the plan, then deploy, then approve the build. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
+Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
 
 ```bash
 ./deployment/deploy.sh plan gpu-operator
 ```
 
 ```bash
-./deployment/deploy.sh apply gpu-operator --approve-install-plan gpu-operator-certified.v26.7.3
+./deployment/deploy.sh apply gpu-operator
 ```
 
 ## Verify

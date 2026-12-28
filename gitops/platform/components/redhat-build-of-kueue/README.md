@@ -14,14 +14,14 @@ No other component. The Operator needs cert-manager, which RHDP supplies. A [che
 
 ## Deploy
 
-Review the plan, deploy, then approve the build. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes. The stage installs other Operators as well, and the plan lists their builds.
+Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes. The stage installs other Operators as well, and the plan lists their builds.
 
 ```bash
 ./deployment/deploy.sh plan operators
 ```
 
 ```bash
-./deployment/deploy.sh apply operators --approve-install-plan kueue-operator.v1.5.1
+./deployment/deploy.sh apply operators
 ```
 
 ## Verify
@@ -35,7 +35,7 @@ The [shared validation](../../../../deployment/README.md#validate) checks that t
 ## Operations
 
 - **Restart** — Run the verification. Exit code 2 usually means that pods are still starting.
-- **Upgrade** — Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). Change `startingCSV` in [subscription.yaml](operator/subscription.yaml), publish it, then deploy with approval for the new build.
+- **Upgrade** — Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). Change `startingCSV` in [subscription.yaml](operator/subscription.yaml), publish it, then deploy.
 
 ## Recovery and removal
 

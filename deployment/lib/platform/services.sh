@@ -97,11 +97,55 @@ usage_source_login() {
         jq -r 'if . == null then "absent" elif .spec.client then "present" else "missing" end'
 }
 
+# The two restarts of a first installation. The owner approved them on 2026-12-28 as an exception from the rule against automated recovery, so nothing else restarts
+# anything. Each happens at most once: only if the symptom is there, and only if the pod started before the thing that it missed at its start.
+# started_before <pods> <time>: any of these pods, from read_list, started before this time.
+started_before() { jq -e --arg time "$2" '$time != "" and any(.items[]; .status.startTime != null and .status.startTime < $time)' <<<"$1" >/dev/null; }
+
+# The OpenTelemetry Operator looks for cert-manager and its permission only when it starts, and OpenShift AI grants that permission later.
+restart_opentelemetry() {
+    local ns=openshift-opentelemetry-operator pods pod monitoring
+    monitoring_known() {
+        monitoring=$(read_resource Monitoring.v1alpha1.services.platform.opendatahub.io default-monitoring) &&
+            state=$(jq -r '[.status.conditions[]?] as $all | if any($all[]; (.message // "") | contains("cert-manager is not available")) then "refused"
+                elif any($all[]; .type == "Ready" and .status == "True") then "ready" else "" end' <<<"$monitoring") && [[ -n $state ]]
+    }
+    # Without an answer the check of the component goes on waiting and names the problem.
+    if ! wait_for monitoring_known || [[ $state == ready ]]; then return; fi
+    pods=$(read_list Pod "$ns") || stop PENDING "The OpenTelemetry Operator could not be read" "Resolve access, then rerun."
+    if ! started_before "$pods" "$(jq -r .metadata.creationTimestamp <<<"$monitoring")"; then report INFO "The OpenTelemetry Operator was restarted already. OpenShift AI can need 17 minutes to try again"; return; fi
+    operator_back() { read_list Deployment.v1.apps "$ns" | jq -e '(.items | length) > 0 and all(.items[]; (.status.availableReplicas // 0) >= .spec.replicas)' >/dev/null; }
+    while read -r pod <&3; do
+        guard
+        oc --request-timeout=60s delete pod "$pod" -n "$ns" >/dev/null 2>"$work/error" || stop FAIL "The OpenTelemetry Operator could not be restarted" "Check permissions, then rerun."
+        wait_for operator_back || stop PENDING "The OpenTelemetry Operator did not come back" "Inspect: oc get pods -n $ns"
+    done 3< <(jq -r --arg time "$(jq -r .metadata.creationTimestamp <<<"$monitoring")" '.items[] | select(.status.startTime != null and .status.startTime < $time) | .metadata.name' <<<"$pods")
+    report PASS "Restarted the OpenTelemetry Operator once, because it had not found cert-manager at its start"
+}
+
+# Gen AI Studio looks for MLflow only when it starts, and it starts first. Without a restart no trace of a Playground arrives, and nothing reports that.
+restart_gen_ai_studio() {
+    local ns=redhat-ods-applications pods since
+    since=$(read_resource MLflow.v1.mlflow.opendatahub.io mlflow | jq -r '[.status.conditions[]? | select(.type == "Available" and .status == "True")][0].lastTransitionTime // ""') &&
+        pods=$(read_list Pod "$ns" | jq '.items |= map(select(.metadata.labels.deployment == "gen-ai-ui"))') || stop PENDING "Gen AI Studio could not be read" "Resolve access, then rerun."
+    started_before "$pods" "$since" || return 0
+    oc --request-timeout=30s logs deployment/gen-ai-ui -n "$ns" 2>"$work/error" | grep 'trace route management disabled' >/dev/null || return 0
+    guard
+    oc --request-timeout=15s rollout restart deployment/gen-ai-ui -n "$ns" >/dev/null 2>"$work/error" || stop FAIL "Gen AI Studio could not be restarted" "Check permissions, then rerun."
+    report PASS "Restarted Gen AI Studio once, because it had started before MLflow and left tracing off"
+}
+
 # Record the user and the organization of each request, let the store trust its bucket and let the page Usage reach the store, in the stage that turns usage logs on.
 # Side effects: sets spec.telemetry of the default tenant of Models-as-a-Service, as Red Hat documents it, storage.tls.caName of the generated LokiStack, and the login of the generated data source usage-logs-all.
+# In the earlier stages, the two restarts of a first installation.
 # Changes nothing on a rerun.
 configure_platform_rhoai_core() {
-    usage_logs_on || finish
+    if ! usage_logs_on; then
+        if [[ ${1:-} == --plan ]]; then report INFO "Would restart the OpenTelemetry Operator and Gen AI Studio once, if they missed a dependency at their start"; finish; fi
+        restart_opentelemetry
+        restart_gen_ai_studio
+        finish
+    fi
     state=$(telemetry_state) || stop FAIL "The tenant of Models-as-a-Service could not be read" "Check the connection and permissions, then rerun. Nothing was changed."
     if [[ $state == current ]]; then report PASS "Usage logs record users and organizations"
     elif [[ ${1:-} == --plan ]]; then report INFO "Would record the user and the organization of each request in the usage logs"

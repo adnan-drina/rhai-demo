@@ -154,13 +154,27 @@ preflight_platform_model_qwen3_8_27b() {
     finish
 }
 
-# Link the deployed model to its entry in demo-registry.
+# Link the deployed model to its entry in demo-registry and let it follow the GPU.
 # Side effects: sets three labels on the model. The dashboard uses them to show the deployment with its registered version.
-# They are not in Git, because the registry assigns the numbers. Changes nothing if they are right.
+#   They are not in Git, because the registry assigns the numbers. Stops the model if GPU capacity is paused, as gpu pause does, and starts it again
+#   with apply --gpu. Removes the temporary route of the inference gateway, which the preflight has used. Changes nothing if all of this is right.
 configure_platform_model_qwen3_8_27b() {
+    local change=""
     NAME=qwen3-8-27b
-    if [[ ${1:-} == --plan ]]; then report INFO "Would label $NAME with its numbers in demo-registry"; finish; fi
-    live=$(read_resource LLMInferenceService.v1alpha2.serving.kserve.io "$NAME" private-models) || stop FAIL "The model could not be read" "Resolve access, then rerun."
+    if [[ ${1:-} == --plan ]]; then report INFO "Would label $NAME with its numbers in demo-registry, and keep it stopped while GPU capacity is paused"; finish; fi
+    guard
+    oc --request-timeout=15s delete httproutes.gateway.networking.k8s.io "$CHECK_ROUTE" -n private-models --ignore-not-found >/dev/null 2>"$work/error" ||
+        stop FAIL "The temporary route $CHECK_ROUTE could not be removed" "Check permissions, then rerun."
+    live=$(read_resource LLMInferenceService.v1alpha2.serving.kserve.io "$NAME" private-models) && [[ $live != null ]] || stop FAIL "The model could not be read" "Resolve access, then rerun."
+    stopped=$(jq -r --arg stop "$STOP" '.metadata.annotations[$stop] // "false"' <<<"$live")
+    if gpu_paused; then [[ $stopped == true ]] || change="$STOP=true"
+    elif [[ $stopped == true && -n ${GPU_ZONE:-} ]]; then change="$STOP-"; fi
+    if [[ -n $change ]]; then
+        guard
+        oc --request-timeout=15s annotate llminferenceservices.serving.kserve.io "$NAME" -n private-models "$change" --overwrite >/dev/null 2>"$work/error" ||
+            stop FAIL "The model $NAME could not be changed" "Check permissions, then rerun."
+        report INFO "$(if [[ $change == *- ]]; then echo "$NAME starts, because a GPU is running"; else echo "$NAME stays stopped, because GPU capacity is paused"; fi)"
+    fi
     forward "$REGISTRIES" deployment/demo-registry 8080 || stop FAIL "demo-registry could not be reached" "Run: ./deployment/deploy.sh validate --component platform-model-registry"
     entry=$(registered_as "$(jq -r .spec.model.uri <<<"$live")") || stop FAIL "demo-registry did not answer" "Run: ./deployment/deploy.sh validate --component platform-model-registry"
     [[ -n $entry ]] || stop FAIL "The deployed artifact is not registered in demo-registry" "Register it first. Do not deploy another artifact."

@@ -41,6 +41,18 @@ configure_platform_maas_operators() {
     finish
 }
 
+# Git describes the load balancer that exists. OpenShift would replace it for another type or scope, and Argo CD takes over the default ingress controller by itself.
+preflight_platform_maas_operators() {
+    local found
+    found=$({ desired platform-maas-operators | jq -c 'select(.kind == "IngressController") | .spec'
+        read_resource IngressController.v1.operator.openshift.io default openshift-ingress-operator | jq -c '.status // {}'; } |
+        jq -rs 'map(.endpointPublishingStrategy | [.type, .loadBalancer.scope, .loadBalancer.providerParameters.type, .loadBalancer.providerParameters.aws.type])
+            | if .[0] == .[1] then "same" else "\(.[1] | map(. // "none") | join(" "))" end') || stop PENDING "The default ingress controller could not be compared with Git" "Resolve access, then rerun."
+    if [[ $found == same ]]; then report PASS "Git describes the load balancer of the default ingress controller"; else
+        report FAIL "The load balancer of the default ingress controller is another one than in Git: $found" "Do not deploy, because OpenShift would replace it. Ask the owner."; fi
+    finish
+}
+
 # TLS for Authorino, the reach of the inference gateway and the web console plugin. Red Hat’s procedure sets the first and the last outside Git.
 # Policies follow after OpenShift AI Core. platform-inference-services checks that the gateway enforces them.
 validate_platform_maas_operators() {
@@ -57,15 +69,37 @@ validate_platform_maas_operators() {
     finish
 }
 
+# Before the first model, show that the inference gateway enforces its authentication. Connectivity Link reports that only once a route uses the gateway.
+# Side effects: creates the route authentication-check in private-models if there is no model and no other route. It has no service behind it, so it serves nothing.
+#   The step of the first model removes it. Until then the validation reads what Connectivity Link reports.
+CHECK_ROUTE=authentication-check
+gateway_routes() { read_list HTTPRoute.v1.gateway.networking.k8s.io | jq '[.items[] | select(any(.spec.parentRefs[]?; .name == "openshift-ai-inference"))] | length'; }
+configure_platform_inference_services() {
+    local routes model
+    if [[ ${1:-} == --plan ]]; then report INFO "Would check the authentication of the inference gateway with a temporary route, before the first model"; finish; fi
+    routes=$(gateway_routes) && model=$(read_resource LLMInferenceService.v1alpha2.serving.kserve.io qwen3-8-27b private-models) ||
+        stop PENDING "The routes of the inference gateway could not be read" "Resolve access, then rerun."
+    if ((routes)) || [[ $model != null ]]; then finish; fi
+    jq -nc --arg name "$CHECK_ROUTE" '{apiVersion: "gateway.networking.k8s.io/v1", kind: "HTTPRoute",
+        metadata: {name: $name, namespace: "private-models", labels: {"app.kubernetes.io/managed-by": "rhai-demo"}},
+        spec: {parentRefs: [{name: "openshift-ai-inference", namespace: "openshift-ingress"}],
+            rules: [{matches: [{path: {type: "PathPrefix", value: "/\($name)"}}], backendRefs: [{name: $name, port: 80}]}]}}' >"$work/route"
+    apply "$work/route" HTTPRoute
+    report PASS "A temporary route shows whether the inference gateway enforces its authentication"
+    finish
+}
+
 # The inference gateway authenticates callers. OpenShift AI creates that policy, so no resource in Git reports on it.
+# With --deployed, a stopped model may leave the gateway without a route.
 validate_platform_inference_services() {
     # OpenShift AI adds the policy during the Core deployment. Connectivity Link reports it as enforced only once a route uses the gateway.
     policy=$(read_resource AuthPolicy.v1.kuadrant.io openshift-ai-inference-authn openshift-ingress) || policy=unreadable
-    routes=$(read_list HTTPRoute.v1.gateway.networking.k8s.io | jq '[.items[] | select(any(.spec.parentRefs[]?; .name == "openshift-ai-inference"))] | length') || routes=unreadable
+    routes=$(gateway_routes) || routes=unreadable
     if [[ $policy == unreadable || $routes == unreadable ]]; then report PENDING "The gateway’s policy and routes could not be read" "Resolve access, then rerun."
     elif [[ $policy != null ]] && ((routes)); then check_ready "Authentication on the inference gateway" AuthPolicy.v1.kuadrant.io openshift-ai-inference-authn openshift-ingress Enforced
     elif [[ $policy != null && $(model_gateway) == "$MAAS_GATEWAY" ]]; then report PASS "No route uses the inference gateway, because the model moved to Models-as-a-Service"
-    elif [[ $policy != null ]]; then report PENDING "No route uses the inference gateway, so its authentication is unproven" "Prove it with a temporary route before the first model. See Operations in gitops/platform/components/redhat-connectivity-link/README.md."
+    elif [[ $policy != null && ${1:-} == --deployed && $(stopped_models) != "[]" ]]; then report INFO "No route uses the inference gateway, because its model is stopped"
+    elif [[ $policy != null ]]; then report PENDING "No route uses the inference gateway, so its authentication is unproven" "Deploy its stage again."
     elif ((routes)); then report FAIL "The inference gateway serves $routes route(s) without authentication" "Stop the models with ./deployment/deploy.sh gpu pause. Then inspect: oc get authpolicy -n openshift-ingress"
     else report PENDING "OpenShift AI has not added its authentication to the inference gateway" "Run: ./deployment/deploy.sh validate --component platform-rhoai-core Then inspect: oc get authpolicy -n openshift-ingress"; fi
     finish

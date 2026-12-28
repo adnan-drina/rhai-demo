@@ -15,7 +15,7 @@ One optional stage adds models of external providers for evaluators. No profile 
 
 ### The Foundation in detail
 
-`apply openshift-ai-foundation` has to reproduce this scope, which the owner confirmed on 2026-12-25, with the [steps that need a person](../../deployment/README.md#where-a-person-steps-in).
+`apply openshift-ai-foundation` has to reproduce this scope, which the owner confirmed on 2026-12-25, [without a person on the way](../../deployment/README.md#start-on-a-new-cluster).
 
 | Area | Result |
 | --- | --- |

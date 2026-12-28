@@ -10,7 +10,6 @@ WAIT_SECONDS=${WAIT_SECONDS:-1800}
 # shellcheck source=../lib/gitops.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/gitops.sh"
 begin
-STOP=serving.kserve.io/stop
 
 action=${1:-} zone="" accepted=""
 [[ $action =~ ^(status|pause|resume)$ ]] || bad_usage
@@ -29,10 +28,7 @@ guard
 read_state() {
     local all pods
     all=$(read_list MachineSet.v1beta1.machine.openshift.io "$MACHINES") && sets=$(gpu_sets "$all") || return 1
-    # A MachineSet no longer counts a Machine that is being removed, but AWS still bills it. OpenShift deletes the Machine only after its instance is gone.
-    machines=$(read_list Machine.v1beta1.machine.openshift.io "$MACHINES" | jq -r --argjson sets "$sets" '($sets | map(.metadata.name)) as $names | .items[]
-        | .metadata.labels["machine.openshift.io/cluster-api-machineset"] as $set | select($set | IN($names[]))
-        | "\(.metadata.name) \($set) \(if .metadata.deletionTimestamp then "Deleting" else .status.phase // "Pending" end) \(.status.nodeRef.name // "-")"') || return 1
+    machines=$(gpu_machines "$sets") || return 1
     models=$(read_resource CustomResourceDefinition.v1.apiextensions.k8s.io llminferenceservices.serving.kserve.io) || return 1
     if [[ $models == null ]]; then models=""; else
         models=$(read_list LLMInferenceService.v1alpha2.serving.kserve.io | jq -r --arg stop "$STOP" '.items[]
@@ -54,11 +50,6 @@ mark_models() { # mark_models <annotation change>
         oc --request-timeout=15s annotate llminferenceservices.serving.kserve.io "$name" -n "$namespace" "$1" --overwrite >/dev/null 2>"$work/error" ||
             stop FAIL "The model $name could not be changed" "Check permissions, then rerun."
     done 3<<<"$models"
-}
-scale() { # scale <MachineSet> <replicas>
-    guard
-    oc --request-timeout=15s scale machinesets.machine.openshift.io "$1" -n "$MACHINES" --replicas="$2" >/dev/null 2>"$work/error" ||
-        stop FAIL "A GPU MachineSet could not be scaled" "Check permissions, then rerun."
 }
 released() { read_state && [[ -z $holders ]]; }
 removed() { read_state && [[ -z $machines ]]; }
@@ -89,19 +80,12 @@ case "$action" in
         mark_models "$STOP=true"
         # Only our models are stopped. Someone else’s work must not end without notice.
         wait_for released || stop PENDING "These pods still hold a GPU: $(paste -sd ' ' - <<<"$holders")" "Agree with their owner, stop them, then rerun. The machines keep running and are billed."
-        while read -r name <&3; do [[ -z $name ]] || scale "$name" 0; done 3< <(jq -r '.[] | select((.spec.replicas // 0) > 0) | .metadata.name' <<<"$sets")
+        while read -r name <&3; do [[ -z $name ]] || gpu_scale "$name" 0; done 3< <(jq -r '.[] | select((.spec.replicas // 0) > 0) | .metadata.name' <<<"$sets")
         wait_for removed || stop PENDING "GPU machines still exist: $(cut -d " " -f1,3 <<<"$machines" | paste -sd "," -)" "They are billed until they are gone. Rerun until this passes. If one stays, inspect: oc describe machines -n $MACHINES"
         report PASS "Models are stopped and no GPU machine is left"
         ;;
     resume)
-        read -r set replicas < <(jq -r --arg zone "$zone" '.[] | select(.spec.template.spec.providerSpec.value.placement.availabilityZone == $zone)
-            | "\(.metadata.name) \(.spec.replicas // 0)"' <<<"$sets") || stop FAIL "No GPU MachineSet for $zone" "Choose a zone from: ./deployment/deploy.sh gpu status"
-        jq -e --arg name "$set" 'all(.metadata.name == $name or (.spec.replicas // 0) == 0)' <<<"$sets" >/dev/null ||
-            stop FAIL "Another zone already has a GPU worker" "Run ./deployment/deploy.sh gpu pause first. The approved limit is one."
-        if ((replicas == 0)); then
-            [[ -z $machines ]] || stop PENDING "The previous GPU machine is still being removed" "Rerun once ./deployment/deploy.sh gpu status shows none. The approved limit is one."
-            scale "$set" 1
-        fi
+        gpu_start "$zone" "$sets"
         refused=""
         wait_for offered || stop PENDING "No GPU is available yet in $zone" "The machine may already be billed. Inspect: oc get machines -n $MACHINES. If AWS has no capacity, pause and try another zone."
         [[ -z $refused ]] || stop FAIL "AWS did not provide a GPU machine in $zone" "Inspect: oc describe machines -n $MACHINES. Often the quota or the capacity of the zone is missing. Then run ./deployment/deploy.sh gpu pause."

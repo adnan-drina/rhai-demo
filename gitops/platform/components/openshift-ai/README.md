@@ -38,7 +38,7 @@ MaaS stays off in Foundation. [Stage 10](#models-as-a-service) builds on the las
 
 **Permission for monitoring resources** — Since [1.5.7](https://docs.redhat.com/en/documentation/red_hat_openshift_cluster_observability_operator/1-latest/whats_new-coo_rel_notes_157) the Cluster Observability Operator accepts writes only from accounts with an additional permission. OpenShift AI 3.6.0 does not bring it, so on 2026-12-24 the cluster refused the dashboards of KServe and the `ServiceMonitor` of telemetry. After the correction the controllers retry by themselves, which took KServe five minutes. One Role in `redhat-ods-monitoring` gives it to three service accounts of OpenShift AI, without the right to delete. Two write dashboards only: that of KServe and `dashboard-operator`, which starts once telemetry runs. The third is `odh-observability`, the account of the monitoring module, which writes telemetry and also needs a permission for monitors that read a token file. This follows [the correction that Red Hat merged for 3.6](https://github.com/red-hat-data-services/odh-observability/pull/127) after this build. Ours leaves out the right to delete, so an administrator has to remove a monitor that OpenShift AI no longer needs. The other two share the Role and therefore also get the permission for token files, which they do not need. The release notes allow such a custom role. It adds nothing alone, because an account also needs the normal right to write a resource. The monitoring module has that for all five kinds, the others only for dashboards. AI Pipelines is the fourth account and has [a Role of its own](overlays/project-tools/pipelines-monitor-role.yaml) from stage 03 on. Its `ServiceMonitor` [reads the metrics of its controller](https://github.com/red-hat-data-services/data-science-pipelines-operator/blob/rhoai-3.6/config/prometheus/rhoai/rhoai_metrics_service_monitor.yaml) in `redhat-ods-applications` with a token file. That takes the permission for monitors, for monitors across namespaces and for token files. Without them the whole `DataScienceCluster` stayed not ready on 2026-12-25. With them AI Pipelines was ready at its next attempt. It waits up to 17 minutes between attempts, so allow for that before you intervene. The account can therefore point this monitoring at other namespaces, but it gets no additional right to delete. The monitor collects nothing yet: Prometheus may not list services and pods in `redhat-ods-applications`, as its log showed on 2026-12-25. OpenShift AI does not bring that permission either. Only the metrics of the pipelines controller are missing, and its readiness does not depend on them. The owner approved this Role on 2026-12-25. From stage 10 on, a fifth account, `maas-controller`, has [a Role of its own](overlays/maas/usage-dashboards-role.yaml) that covers dashboards and their data sources only. It writes two of each for the [usage logs](#usage-dashboards). Without the permission it stopped at the first one and also left its proxy without its files, while the tenant still reported ready. The controller created all four on 2026-12-26, eight minutes after it got the permission. It first shared the Role of the others, and the narrower one replaced that on the same day at the request of the owner. The proxy then started by itself. Check all five at every upgrade, and each module that you turn on. Remove each binding once an OpenShift AI release brings the permission for its account, and each Role with its last binding.
 
-**Handoff** — The OpenShift AI Operator already created `default-dsci` with its defaults, and only one may exist. Argo CD takes over that resource in place. The plan lists every setting that changes, with its present value, and the deployment does nothing until you name the resource with `--take-over`. It permits this for `default-dsci` and `odh-dashboard-config` only, and only while nothing else owns them.
+**Handoff** — The OpenShift AI Operator already created `default-dsci` with its defaults, and only one may exist. Argo CD takes over that resource in place. The plan names the resource. The deployment permits this for `default-dsci` and `odh-dashboard-config` only, which [Git names](../../ARCHITECTURE.md#shared-resource-ownership), and only while nothing else owns them.
 
 ### Dashboard features
 
@@ -264,14 +264,14 @@ The [MaaS Portal](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/
 
 [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
 
-**Operator** — Review the plan, then deploy with approval for the build. The stage installs other Operators as well, and the plan lists their builds.
+**Operator** — Review the plan, then deploy. The stage installs other Operators as well, and the plan lists their builds.
 
 ```bash
 ./deployment/deploy.sh plan operators
 ```
 
 ```bash
-./deployment/deploy.sh apply operators --approve-install-plan rhods-operator.3.6.0
+./deployment/deploy.sh apply operators
 ```
 
 **Core** — Review the plan, then deploy.
@@ -281,7 +281,7 @@ The [MaaS Portal](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/
 ```
 
 ```bash
-./deployment/deploy.sh apply openshift-ai --take-over default-dsci
+./deployment/deploy.sh apply openshift-ai
 ```
 
 **Models-as-a-Service** — After [stage 09](../models-as-a-service/README.md) and its checks, review the plan, then deploy.
@@ -294,7 +294,7 @@ The [MaaS Portal](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/
 ./deployment/deploy.sh apply maas-enablement
 ```
 
-If a first run stops after OpenShift AI has created `odh-dashboard-config`, the next plan offers the same handoff for it. Review it before that run’s synchronization can continue. The Application is already registered, so Argo CD then takes the resource over by itself, without waiting for `--take-over`.
+OpenShift AI creates `odh-dashboard-config` during the first run, and Argo CD takes it over the same way.
 
 ## Verify
 
@@ -373,7 +373,7 @@ The shared validation covers MaaS only as part of the ready `DataScienceCluster`
    ```
 
    ```bash
-   maas="https://$(oc get route maas -n openshift-ingress -o jsonpath='{.spec.host}')"; for path in /maas-api/health /v1/models; do curl --silent --output /dev/null --write-out "%{http_code} $path\n" "$maas$path"; done
+   maas="https://$(oc get route maas -n openshift-ingress -o jsonpath='{.spec.host}')"; for page in /maas-api/health /v1/models; do curl --silent --output /dev/null --write-out "%{http_code} $page\n" "$maas$page"; done
    ```
 
 9. Qwen still answers on its own gateway. This needs the GPU.
@@ -418,13 +418,13 @@ The [walkthrough](../../../../demos/models-as-a-service/README.md#step-7--discov
 ## Operations
 
 - **Restart** — Run the verification. Exit code 2 usually means that pods are still starting. Several controllers can need ten minutes.
-- **Tracing after a first installation** — Gen AI Studio looks for the collector and MLflow only when it starts, and it starts before both exist. Its log then says `trace route management disabled`, and no trace reaches MLflow. Red Hat does not document this. It comes from the 3.6 source and the log of the reference cluster. On a fresh cluster on 2026-12-28 the service started 24 minutes before MLflow existed and needed the restart again. After stage 07, look for that line:
+- **Tracing after a first installation** — Gen AI Studio looks for the collector and MLflow only when it starts, and it starts before both exist. Its log then says `trace route management disabled`, and no trace reaches MLflow. Red Hat does not document this. It comes from the 3.6 source and the log of the reference cluster. On a fresh cluster on 2026-12-28 the service started 24 minutes before MLflow existed and needed the restart again. The deployment of stage 07 therefore [restarts it once](../../../../deployment/lib/platform/services.sh), but only if that line is there and the pod is older than the running MLflow. The owner approved this exception on 2026-12-28. The step has not run on a fresh cluster yet. To look for the line yourself:
 
   ```bash
   oc logs deployment/gen-ai-ui -n redhat-ods-applications | grep 'trace route management disabled'
   ```
 
-  If it is there, restart the service once, which briefly interrupts Gen AI Studio. If not, leave it alone:
+  If it is there on a cluster that is past stage 12, restart the service once, which briefly interrupts Gen AI Studio. If not, leave it alone:
 
   ```bash
   oc rollout restart deployment/gen-ai-ui -n redhat-ods-applications
@@ -433,7 +433,7 @@ The [walkthrough](../../../../demos/models-as-a-service/README.md#step-7--discov
 - **Change a feature** — Edit its directory. Setting a component to `Removed` can delete its workloads, so review the data first.
 - **Turn MaaS off again** — Before stage 11 nothing depends on it. After owner approval, set `modelsAsAService` in [overlays/maas](overlays/maas/data-science-cluster.yaml) to `Removed`, publish it and wait until the workloads in `redhat-ai-gateway-infra` are gone. Then do the same for `aigateway`. By the [3.6 source](https://github.com/red-hat-data-services/ai-gateway-operator/blob/rhoai-3.6/internal/controller/aigateway/aigateway_infra_rbac.go), OpenShift AI keeps that namespace and the database Secret. This is untested.
 - **Turn the MaaS Portal off again** — Set `maasPortal` in [overlays/maas-usage](overlays/maas-usage/data-science-cluster.yaml) to `Removed` and publish it. By the [3.6 source](https://github.com/red-hat-data-services/odh-dashboard/blob/rhoai-3.6/docs/maas-portal.md), OpenShift AI then deletes the Portal with its route and rights. Models, subscriptions, keys and usage records belong to MaaS and stay, and the dashboard still shows and revokes keys. This is untested.
-- **Upgrade** — Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md) and the rows below. Change `startingCSV` in [subscription.yaml](operator/subscription.yaml), publish it, then deploy with approval for the new build. OpenShift AI keeps the previous selection, so compare new and removed fields. Check whether it brings its own [permission for monitoring resources](#core).
+- **Upgrade** — Follow [ADR 0015](../../../../docs/decisions/0015-product-version-management-and-controlled-upgrades.md) and the rows below. Change `startingCSV` in [subscription.yaml](operator/subscription.yaml), publish it, then deploy. OpenShift AI keeps the previous selection, so compare new and removed fields. Check whether it brings its own [permission for monitoring resources](#core).
 
 ## Recovery and removal
 

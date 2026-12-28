@@ -1,0 +1,23 @@
+# The public entry of the whole cluster. OpenShift creates and owns this resource. Git sets one thing only: how long the load balancer keeps
+# a silent connection. AWS ends it after 60 seconds, but a model can think longer before it sends anything. The Route of the console allows 5 minutes too.
+apiVersion: operator.openshift.io/v1
+kind: IngressController
+metadata:
+  name: default
+  namespace: openshift-ingress-operator
+  annotations:
+    # Server-side apply owns only the fields below and leaves all others, such as the certificate and the replicas, as they are.
+    argocd.argoproj.io/sync-options: ServerSideApply=true,Prune=false,Delete=false
+spec:
+  endpointPublishingStrategy:
+    type: LoadBalancerService
+    # These describe the load balancer that exists. Another scope or type would replace it.
+    loadBalancer:
+      scope: External
+      dnsManagementPolicy: Managed
+      providerParameters:
+        type: AWS
+        aws:
+          type: Classic
+          classicLoadBalancer:
+            connectionIdleTimeout: 5m

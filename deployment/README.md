@@ -96,6 +96,7 @@ The result is what the [Foundation delivers](../gitops/platform/README.md#the-fo
 | Before the start | Prepare the [environment](environments/rhdp-aws/README.md), fill in `.env` from [env.example](../env.example) with a password for each demo user, then run the bootstrap |
 | After the bootstrap | [Compare the pinned Operator builds with the catalogs](#compare-the-operator-builds) of this cluster |
 | At each Operator | [Approve its build](#deploy). The plan lists all of them. Review the dependencies of `odf-operator` with it, because this approval [includes them](../gitops/platform/components/openshift-data-foundation/README.md#approval-of-dependencies). |
+| Stage 01 | [Take over the default ingress controller](../gitops/platform/components/redhat-connectivity-link/README.md#operations), so that Git can set its timeout |
 | Stage 02 | [Take over](#deploy) the two resources that OpenShift AI creates |
 | Stage 02 stops, because `DSCInitialization` is not ready | [Restart the OpenTelemetry Operator](../gitops/platform/components/observability-operators/README.md#operations) once. OpenShift AI can need 17 minutes to try again. |
 | Stage 07 stops at `platform-inference-services` | [Create a temporary route](../gitops/platform/components/redhat-connectivity-link/README.md#operations), which shows that the gateway enforces authentication |
@@ -249,7 +250,7 @@ It then applies the ApplicationSet of the stage and follows one component after 
 | Option | Approves |
 | --- | --- |
 | `--approve-install-plan <build>` | The installation of this Operator build. Only the InstallPlan that the component’s own Subscription names counts, and only if it contains exactly the pinned build and any builds that Git lists with it in `rhai-demo/installs-with`. |
-| `--take-over <name>` | Managing an existing resource from Git. This is possible only for `default-dsci` and `odh-dashboard-config`, which OpenShift AI creates with its [defaults](../gitops/platform/ARCHITECTURE.md#shared-resource-ownership). The plan names the resource. `oc diff` shows its settings. |
+| `--take-over <name>` | Managing an existing resource from Git. This is possible only for `default-dsci` and `odh-dashboard-config`, which OpenShift AI creates with its [defaults](../gitops/platform/ARCHITECTURE.md#shared-resource-ownership), and for `default`, the ingress controller of OpenShift. The plan names the resource. `oc diff` shows its settings. |
 | `gpu resume --zone <zone> --accept-cost` | One GPU machine that AWS bills |
 
 ```bash

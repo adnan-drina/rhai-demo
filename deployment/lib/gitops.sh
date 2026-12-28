@@ -103,7 +103,8 @@ delivered() {
 }
 # The only existing resources that Argo CD may take over. ARCHITECTURE.md records the owner’s approval, and any other needs a new one.
 HANDOFFS="platform-rhoai-core:dscinitialization.opendatahub.io/DSCInitialization:/default-dsci
-platform-rhoai-core:opendatahub.io/OdhDashboardConfig:redhat-ods-applications/odh-dashboard-config"
+platform-rhoai-core:opendatahub.io/OdhDashboardConfig:redhat-ods-applications/odh-dashboard-config
+platform-maas-operators:operator.openshift.io/IngressController:openshift-ingress-operator/default"
 # untracked <ID>: "<kind> <name> <Argo CD identity> <free|owned>" of each resource that exists and that this Application does not track.
 # Argo CD would take it over without asking. "owned" means that something else already manages it.
 untracked() {

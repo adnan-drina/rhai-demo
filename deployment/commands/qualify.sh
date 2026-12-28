@@ -9,7 +9,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/gitops.sh"
 ACCOUNT=model-evaluator PROJECT=model-evaluation SECRET=model-access SUBSCRIPTION=evaluators MODEL=qwen3-8-27b
 KEY_ID=rhai-demo/api-key-id # The annotation that lets a later run revoke what an interrupted one left behind.
-# Long answers need the address inside the cluster: the load balancer of AWS cuts a public connection that is silent for 60 seconds.
+# Long answers need the address inside the cluster: the load balancer of AWS cuts a public connection that is silent for 5 minutes.
 GATEWAY=https://maas-default-gateway-openshift-default.openshift-ingress.svc
 definitions=gitops/platform/components/evalhub/benchmarks
 runs=("$@")

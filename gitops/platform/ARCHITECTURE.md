@@ -117,7 +117,7 @@ A complete deployment includes every component of the selected profile. The key 
 | --- | --- |
 | `platform-rhoai-core` | `DSCInitialization` including shared telemetry settings, `DataScienceCluster` including Kueue integration, serving, MLflow Operator, OGX Operator, MCP Lifecycle Operator, AI Gateway and MaaS enablement with the telemetry of the MaaS tenant, and `OdhDashboardConfig` including dashboard flags. Also OpenShift AI’s other platform-wide settings, such as `Auth`, if they are ever set. Also the permission that lets OpenShift AI write its monitoring resources in `redhat-ods-monitoring`. |
 | `platform-mlflow` | MLflow instance resources and references to tracking and artifact stores |
-| `platform-maas-operators` | Connectivity Link installation, Kuadrant configuration, the gateways for models, the Route of the MaaS gateway and TLS prerequisites |
+| `platform-maas-operators` | Connectivity Link installation, Kuadrant configuration, the gateways for models, the Route of the MaaS gateway and TLS prerequisites. On the default ingress controller of OpenShift only how long its load balancer keeps a silent connection. |
 | `platform-model-qwen3-8-27b` | Its `LLMInferenceService`, including the gateway that it uses. Each further private model gets its own component. |
 | `platform-maas` | PostgreSQL for MaaS, its credentials and connection binding, and the namespace `redhat-ai-gateway-infra`. The shared policies on the MaaS gateway belong to OpenShift AI, which creates them when Core activates MaaS. |
 | `platform-model-publication` | MaaS references, access policies and subscriptions for private models |
@@ -126,7 +126,7 @@ A complete deployment includes every component of the selected profile. The key 
 
 Other Applications and scripts may read these shared resources. They must never render, patch or take ownership of them. A capability that needs a change to the shared OpenShift AI resources makes it inside Core, through an [overlay of Core](../README.md#change-a-component-in-a-later-stage). `platform-maas` never changes `DataScienceCluster`. Leave controller-generated resources and status with their controllers.
 
-**Takeovers** — OpenShift AI creates `DSCInitialization/default-dsci` and `OdhDashboardConfig/odh-dashboard-config` itself. Core may take over exactly these two in place, after a person names the resource and only while nothing else owns it. No component may adopt any other existing resource.
+**Takeovers** — OpenShift AI creates `DSCInitialization/default-dsci` and `OdhDashboardConfig/odh-dashboard-config` itself. Core may take over exactly these two in place, after a person names the resource and only while nothing else owns it. OpenShift creates `IngressController/default`. `platform-maas-operators` may set [the timeout of its load balancer](components/redhat-connectivity-link/README.md#architecture) there under the same conditions, and nothing else. No component may adopt any other existing resource.
 
 **Playgrounds** — A Playground belongs to its project, and a person creates it in the dashboard. OpenShift AI then adds an `OGXServer` and a PostgreSQL to that project. Neither is in Git or has a GitOps owner. Deleting the Playground removes both.
 

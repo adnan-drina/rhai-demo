@@ -233,7 +233,7 @@ The order service needs a model ID, an endpoint and an API key. Stay `ai-develop
 
    Name both values as shown. Without a base URL the client would send our key to the public address of OpenAI. Here a missing variable stops the program before it sends anything. Without retries, one run is one request. Keep `stream_options` as shown. With `continuous_usage_stats` the output [would not be counted](../../gitops/platform/components/models-as-a-service/README.md#limitations).
 
-2. Show only the answer and the token counts, which come at the end. Qwen reasons first, so nothing appears for a while. The program streams, because the public address [cuts a connection that is silent for 60 seconds](../../gitops/platform/components/redhat-connectivity-link/README.md#limitations).
+2. Show only the answer and the token counts, which come at the end. Qwen reasons first, so nothing appears for a while. The program streams, because the public address [cuts a connection that is silent for too long](../../gitops/platform/components/redhat-connectivity-link/README.md#limitations).
 
 **What you should see** — Qwen suggests a response for a missing order. The application receives HTTP 200 from MaaS. The 404 in the answer is the status Qwen recommends for the order service. The final usage record shows how many tokens the request used.
 

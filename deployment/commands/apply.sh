@@ -61,8 +61,8 @@ check_before() {
     while read -r kind name identity owner; do
         if [[ $owner != free ]] || ! grep -qxF -- "$identity" <<<"$HANDOFFS"; then
             report FAIL "$kind $name exists, but $id did not create it" "Identify its owner and agree a handoff. Nothing is adopted."
-        elif [[ " $take_over " == *" $name "* ]]; then report INFO "Argo CD takes over $kind $name, which OpenShift AI created"
-        else needs_person "$kind $name exists and was created by OpenShift AI" "Review the plan, then deploy with: --take-over $name"; fi
+        elif [[ " $take_over " == *" $name "* ]]; then report INFO "Argo CD takes over $kind $name, which the product created"
+        else needs_person "$kind $name exists and was created by the product" "Review the plan, then deploy with: --take-over $name"; fi
     done <"$work/untracked"
     while read -r name; do
         report FAIL "$name is already installed through another Subscription" "Identify its owner. An Operator is installed once."

@@ -11,3 +11,11 @@ spec:
   installPlanApproval: Manual
   # The approved build. OLM starts here, and a deployment approves an InstallPlan for this build only.
   startingCSV: rhcl-operator.v1.5.3
+  # Red Hat's values for more than one gateway. The build limits this Operator to 500 MiB, and with three gateways it uses 400.
+  config:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        memory: 2Gi

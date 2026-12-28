@@ -7,7 +7,7 @@ Outstanding work, open decisions and known limitations. Each item names the prob
 The owner accepted both profiles on the [fresh environment](demos/models-as-a-service/README.md#fresh-environment) on 2026-12-28. Reuse that evidence and repeat only what a change made uncertain.
 
 1. **Complete Models-as-a-Service.** Stage 14 with the [MCP Gateway](gitops/platform/components/openshift-mcp-servers/README.md#mcp-gateway-for-assistants) runs since 2026-12-28.
-   - Decide whether the Connectivity Link Operator gets [more memory](gitops/platform/components/redhat-connectivity-link/README.md#product-alignment). It uses 400 of 500 MiB with three gateways.
+   - Publish the [higher memory limit](gitops/platform/components/redhat-connectivity-link/README.md#product-alignment) of the Connectivity Link Operator, then measure its use again.
    - Verify the gateway with Lightspeed and two users of different permissions, and read the log of a pod through it.
    - Set the [limits at each provider](gitops/platform/models/external-models/README.md#limit-the-spending), then deploy the three external models in stage 15.
    - Run steps 10 and 11 of the [walkthrough](demos/models-as-a-service/README.md#step-10--compare-private-and-external-models) and capture their visuals.

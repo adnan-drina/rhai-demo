@@ -2,25 +2,27 @@
 apiVersion: inference.opendatahub.io/v1alpha1
 kind: ExternalModel
 metadata:
-  name: nemotron-3-ultra-550b-a55b
+  name: nemotron-3-5-super-vl-120b-a12b
   namespace: external-models
 spec:
+  # Callers use the name of NVIDIA, because the gateway passes it on as it is. A name in Kubernetes allows neither a dot nor a slash here.
+  modelName: nvidia/nemotron-3.5-super-vl-120b-a12b
   externalProviderRefs:
     - ref:
         name: nvidia
-      targetModel: nvidia/nemotron-3-ultra-550b-a55b
+      targetModel: nvidia/nemotron-3.5-super-vl-120b-a12b
       apiFormat: openai-chat
       path: /v1/chat/completions
 ---
 apiVersion: maas.opendatahub.io/v1alpha1
 kind: MaaSModelRef
 metadata:
-  name: nemotron-3-ultra-550b-a55b
+  name: nemotron-3-5-super-vl-120b-a12b
   namespace: external-models
   annotations:
-    openshift.io/display-name: Nemotron 3 Ultra (external)
+    openshift.io/display-name: Nemotron 3.5 Super (external)
     openshift.io/description: Runs at NVIDIA as a trial. Every request leaves the cluster, and NVIDIA may learn from it. Harmless demonstration text only. A candidate in qualification.
 spec:
   modelRef:
     kind: ExternalModel
-    name: nemotron-3-ultra-550b-a55b
+    name: nemotron-3-5-super-vl-120b-a12b

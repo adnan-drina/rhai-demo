@@ -10,12 +10,14 @@ test_platform_external_models() {
     echo 'Authorization: Bearer invalid' >"$work/invalid"
     open_maas
     models=$(desired platform-external-models | jq -r 'select(.kind == "ExternalModel") | .metadata.name')
+    # name <model>: what a caller writes into the request. It differs if the provider uses a name that Kubernetes does not allow.
+    name() { desired platform-external-models | jq -r --arg model "$1" 'select(.kind == "ExternalModel" and .metadata.name == $model) | .spec.modelName // $model'; }
     # chat <model> <header file or "">: a short answer. GPT-6 Luna accepts max_completion_tokens only, and Nemotron needs room to think before it answers.
     chat() {
         local limit='"max_tokens": 32'
         case "$1" in gpt-*) limit='"max_completion_tokens": 32, "reasoning_effort": "none"' ;; nemotron-*) limit='"max_tokens": 512' ;; esac
         call_maas "/external-models/$1/v1/chat/completions" "$2" --request POST --header "Content-Type: application/json" \
-            --data '{"model": "'"$1"'", '"$limit"', "messages": [{"role": "user", "content": "Answer with the single word ready."}]}' || echo none
+            --data '{"model": "'"$(name "$1")"'", '"$limit"', "messages": [{"role": "user", "content": "Answer with the single word ready."}]}' || echo none
     }
     for model in $models; do
         for caller in "" "$work/invalid"; do

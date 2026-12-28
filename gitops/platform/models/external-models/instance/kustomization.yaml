@@ -7,7 +7,7 @@ resources:
   - evaluators-subscription.yaml
   - gpt-6-luna.yaml
   - namespace.yaml
-  - nemotron-3-ultra-550b-a55b.yaml
+  - nemotron-3-5-super-vl-120b-a12b.yaml
   - nvidia.yaml
   - openai.yaml
   - readers.yaml

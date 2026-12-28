@@ -70,7 +70,7 @@ The owner approved this subscription and the [use in an IDE](../qwen3-8-27b/READ
 
 > **Status, 2026-12-28** — Deployed at `cb58fa9`. The policy and the subscription are Active. Lightspeed itself is not installed yet.
 
-The solution AI Ops connects OpenShift Lightspeed to Qwen. It calls the model with a service account of its own, `lightspeed-model-access` in the project `openshift-lightspeed`, and an API key that AI Ops creates and renews.
+The solution AI Ops connects OpenShift Lightspeed to Qwen. It calls the model with a service account of its own, `lightspeed-model-access` in the project `openshift-lightspeed`, and an API key that AI Ops creates.
 
 - **One identity for all questions** — MaaS sees the account and not the person who asks. The usage pages therefore show what Lightspeed uses in total. Who may ask is decided in OpenShift and belongs to AI Ops.
 - **The number is provisional** — One question causes several requests, each with the whole conversation, the instructions and the results of tools. With a context of up to 65,536 tokens a single question can use more than 200,000. Measure real questions, then set the budget here.

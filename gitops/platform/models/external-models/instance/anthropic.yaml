@@ -4,7 +4,8 @@ metadata:
   name: anthropic
   namespace: external-models
 spec:
-  provider: anthropic
+  # The type says how to call the provider, not who it is. The gateway refuses the type anthropic with the format openai-chat.
+  provider: openai
   endpoint: api.anthropic.com
   auth:
     type: apikey

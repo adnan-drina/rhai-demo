@@ -28,7 +28,7 @@ spec:
       tokenRateLimits:
         - limit: 20000
           window: 24h
-    - name: nemotron-3-ultra-550b-a55b
+    - name: nemotron-3-5-super-vl-120b-a12b
       namespace: external-models
       tokenRateLimits:
         - limit: 100000

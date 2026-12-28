@@ -1,8 +1,8 @@
 # External models
 
-Offers models of external providers through the same gateway, keys and token budgets as private ones: GPT-6 Luna from OpenAI, Claude Sonnet 5.5 from Anthropic and Nemotron 3 Ultra from NVIDIA.
+Offers models of external providers through the same gateway, keys and token budgets as private ones: GPT-6 Luna from OpenAI, Claude Sonnet 5.5 from Anthropic and Nemotron 3.5 Super from NVIDIA.
 
-> **Status, 2026-12-28** — GPT-6 Luna was [verified](#verify) on the previous environment on 2026-12-26. Claude and Nemotron are written and have never run here. Nothing of this component is deployed on the present environment. The owner approved all three for evaluators only. None is qualified, so nobody else gets access.
+> **Status, 2026-12-28** — GPT-6 Luna runs on the present environment and answers through MaaS, but its plain answers are [not counted](#limitations). Claude and Nemotron were refused at the first deployment. Both corrections are written and still have to prove themselves live. The owner approved all three for evaluators only. None is qualified, so nobody else gets access.
 
 **Every request leaves the cluster.** The provider processes the prompt and the answer. Send harmless demonstration text only. Never send information about this cluster, credentials, source code, personal or customer data, and never connect the [tools that inspect the cluster](../../components/openshift-mcp-servers/README.md) to an external model.
 
@@ -10,7 +10,7 @@ Offers models of external providers through the same gateway, keys and token bud
 | --- | --- | --- | --- |
 | `gpt-6-luna` | OpenAI | [$0.10 and $0.50](https://developers.openai.com/api/docs/models/gpt-6-luna.md) for a million input and output tokens | A [hard limit](#limit-the-spending) for each month, agreed at $5 |
 | `claude-sonnet-5-5` | Anthropic | [$2 and $10](https://platform.claude.com/docs/en/about-claude/pricing) for a million input and output tokens | A [limit for each month](#limit-the-spending), and a prepaid balance |
-| `nemotron-3-ultra-550b-a55b` | NVIDIA, as a [trial](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf) for evaluation and never for production. NVIDIA logs prompts and answers and may use them to improve its products and models. | [Free](https://docs.api.nvidia.com/nim/docs/product) for members of its developer program | No spending limit found. The trial [ends with its credits](#limit-the-spending). |
+| `nemotron-3-5-super-vl-120b-a12b` | NVIDIA, as a [trial](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf) for evaluation and never for production. NVIDIA logs prompts and answers and may use them to improve its products and models. | [Free](https://docs.api.nvidia.com/nim/docs/product) for members of its developer program | No spending limit found. The trial [ends with its credits](#limit-the-spending). |
 
 Prices and terms were read on 2026-12-28, those of OpenAI on 2026-12-26.
 
@@ -20,7 +20,7 @@ Prices and terms were read on 2026-12-28, those of OpenAI on 2026-12-26.
 | --- | --- |
 | [Project](instance/namespace.yaml) `external-models` | Keeps external models apart from private ones. Administrators can [look, but not change anything or read the key](instance/readers.yaml). |
 | ExternalProvider [`openai`](instance/openai.yaml), [`anthropic`](instance/anthropic.yaml), [`nvidia`](instance/nvidia.yaml) | Where the provider is and which Secret holds its key |
-| ExternalModel and MaaSModelRef [`gpt-6-luna`](instance/gpt-6-luna.yaml), [`claude-sonnet-5-5`](instance/claude-sonnet-5-5.yaml), [`nemotron-3-ultra-550b-a55b`](instance/nemotron-3-ultra-550b-a55b.yaml) | The model and its publication through MaaS. This grants nobody access. |
+| ExternalModel and MaaSModelRef [`gpt-6-luna`](instance/gpt-6-luna.yaml), [`claude-sonnet-5-5`](instance/claude-sonnet-5-5.yaml), [`nemotron-3-5-super-vl-120b-a12b`](instance/nemotron-3-5-super-vl-120b-a12b.yaml) | The model and its publication through MaaS. This grants nobody access. |
 | [MaaSAuthPolicy](instance/restricted-access.yaml) `external-models-restricted` | `rhods-admins` and the accounts `model-evaluator` and `model-checks` may call all three |
 | [MaaSSubscription](instance/evaluators-subscription.yaml) `external-evaluators` | For each of them in 24 hours: 100,000 tokens of GPT-6 Luna, 100,000 of Nemotron and 20,000 of Claude |
 
@@ -28,9 +28,9 @@ A request goes to the MaaS gateway with a MaaS key. The gateway checks the key, 
 
 **One format for all** — Every model uses `openai-chat` and `/v1/chat/completions`, because MaaS [counts tokens for subscriptions](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-route_inference_traffic_to_external_model_providers) in this format only.
 
-- **Claude** — Red Hat’s example for Anthropic uses the format `messages`, which is a Technology Preview, needs a setting of the MaaS tenant and counts no tokens for the subscription. We use Anthropic’s [endpoint for clients of OpenAI](https://platform.claude.com/docs/en/api/openai-sdk) instead. Anthropic calls it a way to test and compare models and no long-term solution, which fits an evaluation. Decide again before a wider audience.
-- **Nemotron** — NVIDIA is not among the providers that Red Hat names. Its API follows the one of OpenAI, so the provider type is `openai` with NVIDIA’s address. This is our own combination and has to prove itself live.
-- **Names** — OpenShift AI names the route after the model, so the name has to fit DNS. The name at the provider stands in `targetModel`.
+- **Claude** — Red Hat’s example for Anthropic uses the format `messages`, which is a Technology Preview, needs a setting of the MaaS tenant and counts no tokens for the subscription. We use Anthropic’s [endpoint for clients of OpenAI](https://platform.claude.com/docs/en/api/openai-sdk) instead. Anthropic calls it a way to test and compare models and no long-term solution, which fits an evaluation. The provider type is `openai`, because the gateway refuses the type `anthropic` with this format (`APIFormatUnsupported`, seen on 2026-12-28). Decide again before a wider audience.
+- **Nemotron** — NVIDIA is not among the providers that Red Hat names. Its API follows the one of OpenAI, so the provider type is `openai` with NVIDIA’s address. This is our own combination and has to prove itself live. NVIDIA lists Nemotron 3 Ultra, but refused it to our account with 404 on 2026-12-28. Nemotron 3.5 Super answered the same key directly.
+- **Names** — OpenShift AI names the route after the model, so the name has to fit DNS. The gateway passes on the model name of the caller and does not replace it by `targetModel`, as seen on 2026-12-28. If the provider uses another name, `modelName` holds it, and callers write that one: `nvidia/nemotron-3.5-super-vl-120b-a12b`.
 
 **The token budget is no spending limit.** The gateway [counts after each answer](../model-publication/README.md#limitations) and does not count [two kinds of requests](#limitations) in full, so a provider can charge more than the budget suggests. At the prices above a caller can spend up to $0.05 a day on GPT-6 Luna and $0.20 on Claude with counted tokens. Only the provider can limit what it charges, so set [its controls](#limit-the-spending) first.
 
@@ -87,6 +87,15 @@ The validation shows that the gateway enforces its policies. That does not show 
 
 Through the proxy of the [personal usage dashboard](../../components/openshift-ai/README.md#usage-dashboards), `model-checks` found its own records only, and three other accounts found none. **Pending** — The refusal of a key of another subscription. It needs a running Qwen.
 
+**GPT-6 Luna on the present environment, 2026-12-28** — Requests of clearly different size, compared with the counter of MaaS more than a minute later:
+
+| Request | Usage of OpenAI | Counted by MaaS |
+| --- | --- | --- |
+| Streamed chat, without and with `include_usage` | 36 and 66 tokens | 102, all of them |
+| Four plain chats | 26, 26, 36 and 66 tokens | **None** |
+| `/v1/responses` | 427 tokens | **None** |
+| Streamed chat with `continuous_usage_stats` | OpenAI refuses the option with 400 | None |
+
 ## Operations
 
 ### Limit the spending
@@ -119,7 +128,7 @@ Then [replace a key](#daily-use) that does not meet this.
   | --- | --- | --- |
   | `gpt-6-luna` | `max_completion_tokens`, because it refuses `max_tokens` | No temperature of its own. Tools only with `reasoning_effort` set to `none`. |
   | `claude-sonnet-5-5` | Either one | Leave out the temperature and `top_p`, because other values than the default are refused |
-  | `nemotron-3-ultra-550b-a55b` | Either one, with room for its reasoning before the answer | The shared service answers 429 or 503 when it is busy |
+  | `nemotron-3-5-super-vl-120b-a12b`, called `nvidia/nemotron-3.5-super-vl-120b-a12b` | Either one, with room for its reasoning before the answer | The shared service answers 429 or 503 when it is busy |
 
 - **Replace a key** — Set the new one in `.env`, delete its Secret in `external-models` and deploy the stage again. Then revoke the old key at the provider.
 - **Leave out a provider** — Remove its provider, its model and the two entries for it from Git before the first deployment. Afterwards also delete the resources by name, because Argo CD [never prunes](../../../../deployment/README.md).
@@ -145,7 +154,7 @@ Then [replace a key](#daily-use) that does not meet this.
 
 ## Limitations
 
-- **EXT-1 · Responses are not counted** — Seen with GPT-6 Luna, and to be checked for the other two: `/v1/responses` answers, but MaaS counts no token and writes no usage record, a [known gap](../../components/models-as-a-service/README.md#limitations) of the release. An evaluator could spend more than the budget there, without a trace in the dashboards. Setting `path` on the model does not prevent it. For Qwen we [closed](../qwen3-8-27b/README.md#architecture) such endpoints in its route, but OpenShift AI creates the route of an external model. *Mitigation* — Evaluators only, and the [controls at the provider](#limit-the-spending). The restricted key might not close this endpoint: with our format `openai-chat` the gateway [always translates](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_external_model_reference) a request, so OpenAI may see an ordinary chat request that the key allows. *Accepted* for GPT-6 Luna and evaluators on 2026-12-28 under the [conditions of ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage). *Open until* one request to `/v1/responses` is refused for each provider, or MaaS counts it.
+- **EXT-1 · Some answers are not counted** — Seen with GPT-6 Luna, and to be checked for the other two. On 2026-12-28 MaaS counted streamed chats but [no plain ones](#verify), which it had counted on the previous environment two days before. The cause is unknown. The budget therefore holds for streamed chats only. Besides, `/v1/responses` answers, but MaaS counts no token and writes no usage record, a [known gap](../../components/models-as-a-service/README.md#limitations) of the release. An evaluator could spend more than the budget there, without a trace in the dashboards. Setting `path` on the model does not prevent it. For Qwen we [closed](../qwen3-8-27b/README.md#architecture) such endpoints in its route, but OpenShift AI creates the route of an external model. *Mitigation* — Evaluators only, and the [controls at the provider](#limit-the-spending). The restricted key might not close this endpoint: with our format `openai-chat` the gateway [always translates](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_external_model_reference) a request, so OpenAI may see an ordinary chat request that the key allows. *Accepted* for GPT-6 Luna and evaluators on 2026-12-28 under the [conditions of ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage). *Open until* one request to `/v1/responses` is refused for each provider, or MaaS counts it.
 - **Shared limits of the provider** — All callers of a model use one key, so the limits of its provider apply to all of them together.
 - **Guardrails** — An `AIGuardrail` on the tenant breaks external models in 3.6, as Red Hat’s [release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) say. We use none.
 - **Streamed output can be missing** — A client that streams with `continuous_usage_stats` [pays only for its input](../../components/models-as-a-service/README.md#limitations). This was measured with Qwen, not with these models. The provider charges for the output in any case.

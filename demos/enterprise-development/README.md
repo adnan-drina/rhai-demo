@@ -20,7 +20,7 @@ Open a ready workspace in the browser, let a private model add an endpoint from 
 | 5–7 | Also `30-delivery` of the solution and `20-delivery` of Coolstore, with a successful first pipeline |
 
 - **Identities** — `ai-developer` in every step. In step 7 also `ai-admin`, in a second browser profile.
-- **Browser** — Use a regular window with a separate Guest profile, not **Incognito** or **Private**. There the editor of Dev Spaces [stays blank](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/get_started-con_your_first_workspace).
+- **Browser** — Use a regular window in a browser profile made for the demo, not **Incognito** or **Private**. There, panels of the editor such as Kilo Code [may not load](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/troubleshoot-con_troubleshooting_webview_loading_error).
 - **Key** — `ai-developer` has a key for **Coding assistants** in the workspace. [Create it](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#operations) before the session and never on screen.
 - **First start** — Start the workspace once before the audience arrives, because a new machine downloads large images and the tests download their libraries.
 - **Data** — The [inventory service](https://github.com/adnan-drina/coolstore-inventory-service) and its three items are synthetic. Kilo Code sends the prompts and the code only to Qwen on this cluster. The workspace downloads the extension and the libraries from the internet.

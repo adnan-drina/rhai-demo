@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and application developers.
 
-**Status** — The owner [approved Qwen for developer chat and demonstrations](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. `ai-developer` used the Playground and a personal API key on the reference cluster and again on the fresh one. Step 1 follows the deployment. Steps 2–4 use the restricted candidate’s history. Steps 5–9 show the promoted service. See [profile acceptance](#profile-acceptance) for the evidence, and the [fresh environment](#fresh-environment) for the results there and what its acceptance still needs.
+**Status** — The owner [approved Qwen for developer chat and demonstrations](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. `ai-developer` used the Playground and a personal API key on the reference cluster and again on the fresh one. Step 1 follows the deployment. Steps 2–4 use the restricted candidate’s history. Steps 5–9 show the promoted service. See [profile acceptance](#profile-acceptance) for the evidence, and the [fresh environment](#fresh-environment) for the results there and the owner’s acceptance.
 
 ## Why this matters
 
@@ -296,7 +296,7 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 
 ### Fresh environment
 
-Stages 11–13 were deployed from Git on 2026-12-28 at `ec16f9c`, after the owner accepted the [Foundation](../enterprise-ai-platform/README.md#fresh-environment). **The owner has not accepted this profile on it yet.**
+Stages 11–13 were deployed from Git on 2026-12-28 at `ec16f9c`, after the owner accepted the [Foundation](../enterprise-ai-platform/README.md#fresh-environment). **The owner accepted this profile on 2026-12-28 at `d3514ad`.**
 
 **Before the publication** — Artifact, serving configuration, images, hardware, audience and budget were [the same as approved](../../deployment/README.md#who-gets-access-at-stage-11), so no benchmark was repeated.
 
@@ -332,7 +332,7 @@ The four requests add up to 7,204 tokens. Loki holds exactly these four and the 
 
 **Two further defects of the product** — The cleanup of old API keys fails, and `maas-api` delivers no metrics of its own. Neither affects access, limits or accounting. See the [limitations](../../gitops/platform/components/models-as-a-service/README.md#limitations).
 
-**Still open** — The owner’s acceptance. The visuals of this guide come from the reference cluster.
+**Known when accepting** — The [limitations MAAS-2 and MAAS-3](../../gitops/platform/components/models-as-a-service/README.md#limitations) stay, and the automated repair of **Usage** still has to prove itself on the next fresh deployment. The visuals of this guide come from the reference cluster.
 
 ## Explore more
 

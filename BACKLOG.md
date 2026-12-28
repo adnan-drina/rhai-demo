@@ -14,7 +14,7 @@ The owner set this order on 2026-12-26 to finish the Platform. Reuse existing ev
    - The [results at `medium`](gitops/platform/models/qwen3-8-27b/README.md#results-at-medium-reasoning-2026-12-28) meet the agreed criteria, and the functional tests passed.
    - The [comparison with Red Hat’s published scores](gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28) is done. MATH-500 agrees. AIME 2025 is inconclusive, because an estimated 7 of 30 problems ended at the limit for each answer. Repeat it when EvalHub allows longer answers.
    - Try [documents](demos/enterprise-ai-platform/README.md#ground-the-answer-in-a-document) and images in a Playground.
-3. **Accept Models-as-a-Service on the fresh environment.** The Foundation is accepted there, and both users completed their part of the [walkthrough](demos/models-as-a-service/README.md#fresh-environment). Compare the profile with its [criteria](gitops/platform/ARCHITECTURE.md#acceptance). Until it is accepted, no new capability is added and no release can be tagged.
+3. **Continue after the acceptance.** The owner accepted both profiles on the fresh environment on 2026-12-28. Next come the [coordinated improvement](#scope-and-order), Task 007, and stage 14 with the [extensions](deployment/README.md#add-the-platform-extensions), each when the owner starts it.
 
 Apart from this order, [OBS-1](#known-limitations) needs an answer of Red Hat Support before its exception ends on 2027-01-24.
 
@@ -130,7 +130,7 @@ The owner switched on 2026-12-28. A checked item is done and has its evidence in
 - [x] Stages 12 and 13 are deployed with `apply models-as-a-service`, and both tests still pass. Done on 2026-12-28 at [`ec16f9c`](demos/models-as-a-service/README.md#fresh-environment).
 - [x] A person repeats the [developer checks](gitops/platform/components/openshift-ai/README.md#after-stage-13) as `ai-developer`: find Qwen, use a key, reach the 429, see only own usage, revoke the key. [Done](demos/models-as-a-service/README.md#fresh-environment) on 2026-12-28.
 - [ ] The benchmark results are shown as [measured on the previous cluster](gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is). No benchmark is repeated.
-- [ ] The owner accepts the profile.
+- [x] The owner accepts the profile. Done on 2026-12-28 at `d3514ad`.
 
 **Afterwards** — Stage 14 with the [extensions](deployment/README.md#add-the-platform-extensions) follows only when both profiles are accepted. `apply models-as-a-service` ends before it.
 
@@ -140,7 +140,7 @@ Found while stages 01–10 were deployed on a fresh cluster on 2026-12-28. Nothi
 
 #### Scope and order
 
-The owner set this scope on 2026-12-28. **It starts only after both profiles are accepted on the fresh environment.** The owner moved the [worktrees](#several-agents-at-once) of part 5 ahead on the same day. For the rest, the current rules apply until then.
+The owner set this scope on 2026-12-28. **It starts only after both profiles are accepted on the fresh environment**, which happened on the same day. The owner moved the [worktrees](#several-agents-at-once) of part 5 ahead. For the rest, the current rules apply until the owner approves the proposal.
 
 > Approve the intent and boundaries once. Delegate execution. Intervene only when a decision falls outside those boundaries or an unexpected material risk arises.
 

@@ -125,11 +125,47 @@ Start after the owner accepted the Foundation, with the model running. Review `p
 | --- | --- |
 | `apply maas-infrastructure` | [Check the public entry and Authorino](../gitops/platform/components/redhat-connectivity-link/README.md#verify) once |
 | `apply maas-enablement` | Follow [Red Hat’s verification](../gitops/platform/components/openshift-ai/README.md#after-stage-10). An unenforced policy blocks the next stage. |
-| `apply maas-publication` | Run `test maas-publication`. Only evaluators and automated checks reach the model. |
-| `qualify` | [Measure the model](#qualify-a-model). A person decides about the [promotion](../gitops/platform/models/README.md#model-lifecycle). |
+| `apply maas-publication` | **First read [who gets access at stage 11](#who-gets-access-at-stage-11).** Then run `test maas-publication`. |
+| `qualify` | Only for a new candidate: [measure the model](#qualify-a-model). A person decides about the [promotion](../gitops/platform/models/README.md#model-lifecycle). |
 | `apply models-as-a-service` | [Approve the Loki Operator](#deploy) in stage 12, then check the [usage dashboards](../gitops/platform/components/openshift-ai/README.md#usage-dashboards). |
 
 With a paused GPU these stages can still be deployed. The model and its subscriptions then wait, and the target is not ready. A usage record needs a request to a model.
+
+#### Who gets access at stage 11
+
+Git decides this, not the command. Since the [promotion](../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) of Qwen, Git also holds the access of `ai-developers`. **Stage 11 therefore opens Qwen to them at once**, before any test has run on that cluster. Decide first which case applies.
+
+**A new candidate, qualified for the first time** — Git must hold no access for consumers. Take the policy and the subscription of the developers out of [model-publication](../gitops/platform/models/model-publication/README.md#developer-access) and publish that reviewed change before stage 11. Then only evaluators and automated checks reach the model. Qualify it. Consumer access follows the approval as a separate change.
+
+**The approved Qwen, deployed again** — The approval [can be reused](../gitops/platform/models/README.md#model-lifecycle) without a new qualification, but only if all of this is the same as [approved](../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision):
+
+| What | How to compare it before stage 11 |
+| --- | --- |
+| Artifact and serving configuration | The first command below prints nothing |
+| Audience and budget | The second command prints nothing |
+| Running images | The third command prints the [recorded digests](../gitops/platform/models/qwen3-8-27b/README.md#what-ran-at-the-qualification) |
+| Hardware | The fourth command prints the [recorded GPU and machine type](../gitops/platform/models/qwen3-8-27b/README.md#what-ran-at-the-qualification) |
+| Intended use | A person confirms chat and demonstrations, with synthetic data |
+
+```bash
+git diff --stat ea7e8a9 HEAD -- gitops/platform/models/qwen3-8-27b gitops/platform/cluster-configs/hardware-profiles gitops/platform/cluster-configs/gpu-workers versions.yaml ':(exclude)*.md'
+```
+
+```bash
+git diff --stat 3b206c0 HEAD -- gitops/platform/models/model-publication ':(exclude)*.md'
+```
+
+```bash
+oc get pods -n private-models -l app.kubernetes.io/name=qwen3-8-27b -o json | jq -r '.items[].spec.containers[].image'
+```
+
+```bash
+oc get nodes -l nvidia.com/gpu.present=true -L nvidia.com/gpu.product,node.kubernetes.io/instance-type
+```
+
+**If anything differs, stop before stage 11 and report it.** The owner decides whether the difference is material. Until then the candidate counts as new.
+
+The approval carries over, the evidence for access control does not. Right after stage 11 run both [mandatory tests](../gitops/platform/ARCHITECTURE.md#acceptance), and tell nobody about the service before they pass. If one fails, [close the access](../gitops/platform/models/model-publication/README.md#recovery-and-removal).
 
 ### Add the Platform extensions
 
@@ -282,7 +318,7 @@ This runs the four [benchmarks](../gitops/platform/components/evalhub/README.md#
 - **Cleanup** — At the end, after a failure and after Ctrl+C, it cancels the open run, revokes the key and removes the Secret. If the computer stops, the key ends by itself and the next `qualify` removes the rest.
 - **Limits** — It does not start while another evaluation is running, and leaves a Secret `model-access` that someone else created alone.
 
-It measures and records. A person decides about the [promotion](../gitops/platform/models/README.md#model-lifecycle).
+It measures and records. The approved Qwen [needs no new run](#who-gets-access-at-stage-11) on another cluster. A person decides about the [promotion](../gitops/platform/models/README.md#model-lifecycle).
 
 ## Pause and resume the GPU
 

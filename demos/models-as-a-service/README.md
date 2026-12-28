@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and application developers.
 
-**Status** — The owner [approved the promotion](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) of Qwen on 2026-12-28, which opens it to [developers](../../gitops/platform/models/model-publication/README.md#developer-access) in [`models-as-a-service`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). The [results at `medium`](../../gitops/platform/models/qwen3-8-27b/README.md#results-at-medium-reasoning-2026-12-28) and the December 26 baseline are available for review. Developer requests are pending. The [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal) already shows how access differs between accounts. Use the [readiness table](#profile-acceptance) to choose scenes now and the [15-minute path](#the-15-minute-path) after promotion.
+**Status** — The owner [approved the promotion](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) of Qwen on 2026-12-28, which opens it to [developers](../../gitops/platform/models/model-publication/README.md#developer-access) in [`models-as-a-service`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). Access is live since that day at `a356eb3`, and both mandatory tests passed. **Nobody has used Qwen as `ai-developer` yet**, so steps 6–9 still need their live check. The visuals were captured before the promotion and show the restricted candidate. The [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal) already shows how access differs between accounts. Use the [readiness table](#profile-acceptance) to choose scenes. On another cluster, present the measurements as [results of the previous one](../../gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is).
 
 ## Why this matters
 
@@ -14,11 +14,11 @@ Follow one Qwen deployment from private inference to a shared service. First dec
 
 ## The 15-minute path
 
-One developer of the order service needs help today. Follow them from the decision to the revoked key. This path needs the promotion and a running Qwen, so it cannot be shown yet.
+One developer of the order service needs help today. Follow them from the decision to the revoked key. This path needs a running Qwen. Rehearse it once before you show it, because no developer has gone through it yet.
 
 | Minutes | Scene | Say | Where |
 | --- | --- | --- | --- |
-| 2 | **The decision** | A person approved this exact model for coding assistance, with this evidence and these limits. | [Step 4](#step-4--review-the-decision-to-approve-and-publish-qwen) |
+| 2 | **The decision** | A person approved this exact model for chat and demonstrations of coding assistance, with this evidence and these limits. | [Step 4](#step-4--review-the-decision-to-approve-and-publish-qwen) |
 | 2 | **Find the model** | The developer sees a service. No project, no GPU, no ticket. | [Step 7](#step-7--discover-and-consume-ai-as-a-service), Discover |
 | 1 | **Know the budget** | Finding a model gives no access. The subscription does, and it says how much. | Step 7, Know the budget |
 | 2 | **Get a key** | The application gets a key of its own. It ends by itself. | Step 7, Get a key |
@@ -31,38 +31,38 @@ Everything else is optional. Steps 1–3 prove how the model was measured, step 
 
 ## Before you begin
 
-- **Today** you can show steps 1–5, 8 and 9 up to the promotion. Steps 1, 5 and 8 need a running Qwen. The [readiness table](#profile-acceptance) says what each step needs. Follow the [deployment guide](../../deployment/README.md) for setup and recovery.
-- **For the full session**, use separate browser sessions for `ai-admin` and `ai-developer`. The administrator acts as evaluator under the restricted policy. Only administrators can [start evaluations](../../gitops/platform/components/evalhub/README.md#architecture) in `model-evaluation`. Bring a denied request from outside the approved audience.
+- **Today** you can show steps 1–5, and step 8 with the test. Steps 6, 7 and 9 wait for the first check as `ai-developer`. Steps 1 and 5–8 need a running Qwen. The [readiness table](#profile-acceptance) says what each step needs. Follow the [deployment guide](../../deployment/README.md) for setup and recovery.
+- **For the full session**, use separate browser sessions for `ai-admin` and `ai-developer`. The administrator acts as evaluator under the restricted policy, the developer uses the policy of the developers. Only administrators can [start evaluations](../../gitops/platform/components/evalhub/README.md#architecture) in `model-evaluation`. Bring a denied request from outside the approved audience.
 - **Prepare the evidence** from the [model lifecycle](../../gitops/platform/models/README.md#model-lifecycle). Use the existing runs, decision and bounded quota test for the same candidate. Agree on the evaluation budget in advance. A presentation needs no new load test, gateway change or access grant.
 - **Keep the session private.** Use only approved synthetic prompts and public benchmark problems. Qwen processes them on the cluster. Tracing can retain prompts and answers in MLflow. Keep keys, addresses, raw traces and private data off screen. Send live requests only with approval.
 - **Preview features** include the [MaaS Portal](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-access_models_with_maas), the [MaaS governance flag](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference), the metrics dashboard and the Playground database. Confirm which views the presenter can open before the session.
 
 ## Step 1 — Follow Qwen from private inference to MaaS
 
-Turning on Models-as-a-Service gave nobody access. The candidate is open to evaluators and automated checks only. In the developer session, open **Gen AI studio → AI asset endpoints**. Before the promotion there should be no MaaS model.
+Turning on Models-as-a-Service gave nobody access. From 2026-12-26 until the promotion on 2026-12-28 the candidate was open to evaluators and automated checks only. Today developers may call it as well, through a policy and a subscription of their own.
 
-Then follow the candidate across three views as `ai-admin`. You can show the restricted budgets in [step 5](#step-5--govern-access-and-consumption) alongside this step.
+Follow the model across three views as `ai-admin`. You can show the restricted budgets in [step 5](#step-5--govern-access-and-consumption) alongside this step.
 
 1. In **AI hub → Models → Deployments**, select **Private models**. Find the single running **Qwen3.8 27B** deployment.
-2. In **Settings → MaaS governance → Overview**, expand Qwen. Point out the **Evaluators** and **Platform checks** subscriptions and the **Qwen3.8 27B, restricted** policy.
+2. In **Settings → MaaS governance → Overview**, expand Qwen. Point out the subscriptions **Evaluators**, **Platform checks** and **Developers**, the policy **Qwen3.8 27B, restricted** and the separate one for the developers.
 3. In **Gen AI studio → AI asset endpoints**, select **Demo sandbox**. Find Qwen once, marked **Ready**. The administrator can see the shared endpoint here without deploying another model.
 
 **What you should see** — One deployment in **Private models** and one entry for the same model in the administrator’s **Demo sandbox** view. Access depends on the signed-in user.
 
 <details>
-<summary>Watch Qwen move from the deployment list to MaaS governance and AI asset endpoints (12 seconds)</summary>
+<summary>Before the promotion, watch the restricted candidate move from the deployment list to MaaS governance and AI asset endpoints (12 seconds)</summary>
 
 ![As ai-admin, follow Qwen3.8 27B from Private models to two subscriptions and one restricted policy, then find it listed once in Demo sandbox.](media/qwen-restricted.gif)
 
 </details>
 
-**Verify access separately.** A visible endpoint alone cannot prove who can call it. Review the [access, metering and rollback evidence](../../gitops/platform/ARCHITECTURE.md#readiness-gates) before qualification.
+**Verify access separately.** A visible endpoint alone cannot prove who can call it. The [access, metering and rollback evidence](../../gitops/platform/ARCHITECTURE.md#readiness-gates) had to be complete before the qualification.
 
 1. Match the registry version, artifact digest and deployment identity to Foundation. Show the [gateway change](../../gitops/platform/ARCHITECTURE.md#private-model-serving) from `openshift-ai-inference` to `maas-default-gateway`.
-2. Verify `ModelsAsAServiceReady=True` and `Enforced=True` on the required authentication and token policies. Show the evaluator subscription and its matching authorization policy.
-3. Compare the evaluator’s successful request with refusals for `ai-developer` and missing or invalid credentials. Show that the former route no longer answers even for a previously authorized caller.
+2. Verify `ModelsAsAServiceReady=True` and `Enforced=True` on the required authentication and token policies. Show each subscription with its matching authorization policy.
+3. Compare the evaluator’s successful request with the refusals for an account outside every audience and for missing or invalid credentials. `ai-developer` was such an account until the promotion. Show that the former route no longer answers even for a previously authorized caller.
 
-Stop before qualification if these checks are incomplete.
+If one of these checks fails, stop and [close the access](../../gitops/platform/models/model-publication/README.md#recovery-and-removal).
 
 ## Step 2 — Measure inference performance
 
@@ -101,7 +101,7 @@ In the separate maximum throughput run, the gateway refused 10 of 128 requests a
 
 </details>
 
-The 30% threshold is a diagnostic reference. The [agreed criterion](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-criteria) is 40%. At `medium`, Qwen solved 23 of the same 50 problems on 2026-12-28, 46%. With 50 problems that is no reliable improvement. Applying Qwen to an actual code change comes later in [Enterprise AI Development](../enterprise-development/README.md).
+The 30% threshold is a diagnostic reference. The [agreed criterion](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-criteria) is 40%. At `medium`, Qwen solved 23 of the same 50 problems on 2026-12-28, 46%. With 50 problems that is no reliable improvement. By our estimate another 22 ended at the token limit. That number is [inferred from the total counters](../../gitops/platform/models/qwen3-8-27b/README.md#results-at-medium-reasoning-2026-12-28), because no report names single problems. Applying Qwen to an actual code change comes later in [Enterprise AI Development](../enterprise-development/README.md).
 
 ## Step 4 — Review the decision to approve and publish Qwen
 
@@ -111,22 +111,22 @@ Open the candidate’s MLflow experiment. Compare the evidence with the [criteri
 | --- | --- |
 | Are the access rules and token limits enforced? | Restricted access, denial, metering, throttling and the closed direct route |
 | Is it fast and capable enough for coding assistance? | The eight-request latency and the coding result |
-| Does it match what Red Hat published? | [AIME 2025 and MATH-500](../../gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28). MATH-500 agrees. AIME is inconclusive, because our evaluation ends an answer at 11,000 tokens and 7 of 30 problems needed more. |
-| Can we afford it? | Estimated [GPU cost per million generated tokens](../../gitops/platform/models/qwen3-8-27b/README.md#qualification) at eight concurrent requests, about $3.00, and at maximum throughput, about $1.49 |
+| Does it match what Red Hat published? | [AIME 2025 and MATH-500](../../gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28). MATH-500 agrees. AIME is inconclusive, because our evaluation ends an answer at 11,000 tokens and an estimated 7 of 30 problems needed more. |
+| Can we afford it? | Estimated [GPU cost per million generated tokens](../../gitops/platform/models/qwen3-8-27b/README.md#qualification) at eight concurrent requests, $3.03 for the approved candidate. At maximum throughput, about $1.49 in the baseline. |
 
-Identify the human decision, artifact digest, serving configuration, intended use and audience. **Stop here** if evidence is missing, failed or mismatched, or the owner has yet to approve. Keep the candidate restricted. Advanced security evaluation and application guardrails belong to [later solution work](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion).
+Then show the [decision](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision): on 2026-12-28 the owner approved this artifact digest and serving configuration for chat and demonstrations by `ai-developers`. In MLflow, the [two runs behind it](../../gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is) carry the tag `promotion_decision`. For any other candidate, **stop here** while evidence is missing, failed or mismatched, or the owner has yet to approve, and keep it restricted. Advanced security evaluation and application guardrails belong to [later solution work](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion).
 
-After approval and verified enforcement, show the separate Git change that opened access to the developer group. Review the [publication checks](../../gitops/platform/ARCHITECTURE.md#readiness-gates) for an approved consumer and a caller outside the group.
+Show the separate Git change that opened access to the developer group, commit `3b206c0`. Review the [publication checks](../../gitops/platform/ARCHITECTURE.md#readiness-gates) for an approved consumer and a caller outside the group.
 
-**What you should see** — Before approval, Qwen stays restricted. In **Compare Runs**, the eight-user baseline on the left costs about $3 per million output tokens. The maximum throughput run on the right costs $1.49 but includes 10 refusals. Ask whether the lower cost justifies that trade-off.
+**What you should see** — Qwen stayed restricted until the approval. The visual compares two runs of the December 26 baseline, before the promotion. In **Compare Runs**, the eight-user baseline on the left costs about $3 per million output tokens. The maximum throughput run on the right costs $1.49 but includes 10 refusals. Ask whether the lower cost justifies that trade-off.
 
 ![As ai-admin in Model evaluation, compare the cost per million output tokens for Qwen in the concurrent and throughput runs. Both runs use the same private model.](media/qwen-cost.jpg)
 
-After promotion, show who authorized this exact candidate for coding assistance and confirm that the audience changed while the deployment stayed the same.
+Close with the point of this step: the audience changed, and the deployment stayed the same.
 
 ## Step 5 — Govern access and consumption
 
-As `ai-admin`, return to **Settings → MaaS governance**. This is the provider’s side of the service. Ask the team why the same model needs two different budgets.
+As `ai-admin`, return to **Settings → MaaS governance**. This is the provider’s side of the service. Ask the team why the same model needs three different budgets.
 
 | Question of the provider | Where the answer is |
 | --- | --- |
@@ -135,15 +135,15 @@ As `ai-admin`, return to **Settings → MaaS governance**. This is the provider�
 | Who goes first when the model is full? | The inference priority of the subscription |
 | Who changed it, and when? | The history in Git |
 
-1. Under **Authorization policies**, open **Qwen3.8 27B, restricted**. Find `rhods-admins` under **Groups** and Qwen under **Models**.
-2. Under **Subscriptions**, open **Evaluators**, then **Platform checks**. Compare **Token limits** for Qwen. Then compare **Inference priority**: 50 for the evaluators, none for the checks. When the model is full, requests of the evaluators go first. Keep it apart from the [priority of the subscription](../../gitops/platform/models/model-publication/README.md#two-kinds-of-priority), which only chooses a budget for a new key. Leave all settings unchanged.
-3. Under **Overview**, expand Qwen and choose **Expand all** under **Subscriptions**. Compare both allowances side by side. **Platform checks** shows no group because it belongs to the [check service account](../../gitops/platform/models/model-publication/instance/platform-checks-subscription.yaml).
+1. Under **Authorization policies**, open **Qwen3.8 27B, restricted**. Find `rhods-admins` under **Groups** and Qwen under **Models**. Then open the policy of the developers and find `ai-developers`.
+2. Under **Subscriptions**, open **Evaluators**, **Platform checks** and **Developers**. Compare **Token limits** for Qwen. Then compare **Inference priority**: 100 for the developers, 50 for the evaluators, none for the checks. When the model is full, requests of the developers go first. Keep it apart from the [priority of the subscription](../../gitops/platform/models/model-publication/README.md#two-kinds-of-priority), which only chooses a budget for a new key. Leave all settings unchanged.
+3. Under **Overview**, expand Qwen and choose **Expand all** under **Subscriptions**. Compare the allowances side by side. **Platform checks** shows no group because it belongs to the [check service account](../../gitops/platform/models/model-publication/instance/platform-checks-subscription.yaml).
 4. Show the same budget as [a file in Git](../../gitops/platform/models/model-publication/instance/evaluators-subscription.yaml). The page explains the rules, and Git changes them. Argo CD reverts a change made in the page.
 
-**What you should see** — Evaluators have 1,000,000 tokens per minute for the benchmarks. The automated checks have a separate 3,000 tokens per minute so they can demonstrate throttling without exhausting the evaluator budget. Nobody gets access by finding the model. It takes a policy and a subscription.
+**What you should see** — Evaluators have 1,000,000 tokens per minute for the benchmarks. The automated checks have a separate 3,000 tokens per minute so they can demonstrate throttling without exhausting the evaluator budget. Each developer has 6,000 tokens per minute. Nobody gets access by finding the model. It takes a policy and a subscription.
 
 <details>
-<summary>Compare the restricted policy and both Qwen subscriptions (16 seconds)</summary>
+<summary>Before the promotion, compare the restricted policy and both Qwen subscriptions of that time (16 seconds)</summary>
 
 ![The administrator opens the restricted policy, reviews each subscription’s token limit and compares both budgets in the MaaS governance overview.](media/qwen-budgets.gif)
 
@@ -151,7 +151,7 @@ As `ai-admin`, return to **Settings → MaaS governance**. This is the provider�
 
 **Say what the priority does not do** — It keeps no part of the GPU free and promises no speed. With room on the model, nobody waits and it changes nothing. It is a Technology Preview.
 
-**After promotion** — Find the developer group in its authorization policy and open its subscription. Compare the model, token limit and time window with **Evaluators**. Subscription priority helps select a subscription when a key is created without an explicit choice. Confirm the developer still has no access to **Private models** before continuing.
+**Before you continue** — Subscription priority helps select a subscription when a key is created without an explicit choice. Confirm the developer still has no access to **Private models** before continuing.
 
 ## Step 6 — Explore the approved model
 
@@ -218,21 +218,21 @@ Most consumers never open OpenShift AI. They want a model, a key and an address.
 
 </details>
 
-**Compare the two accounts** — Open the Portal as `ai-admin` in the second browser session. Each account finds only the models of its own subscriptions. Before the promotion `ai-developer` finds no model, no subscription and no key, as the owner saw on 2026-12-28. The button **Create API key** is visible all the same. Whether it refuses is not tested yet. This part works without a GPU.
+**Compare the two accounts** — Open the Portal as `ai-admin` in the second browser session. Each account finds only the models of its own subscriptions. Before the promotion `ai-developer` found no model, no subscription and no key, as the owner saw on 2026-12-28. The button **Create API key** was visible all the same. Now *expect* Qwen with the subscription **Developers**. That is still to be checked.
 
 **Say this too** — The Portal is a Technology Preview. It is a place to consume models and not to manage them. Keep the key until the end of step 9.
 
 ## Step 8 — Show the subscription budget in action
 
-**After the promotion, with the developer’s own key** — This is the version for the audience. In the terminal of step 7, repeat the request until the budget is used up. It stops at the first refusal:
+**With the developer’s own key** — This is the version for the audience. In the terminal of step 7, repeat the request until the budget is used up. It stops at the first refusal:
 
 ```bash
 for attempt in 1 2 3 4 5; do python3 ask.py || break; done
 ```
 
-*Expect* some answers, then `RateLimitError` with HTTP 429. After the window the same key works again. This needs a developer subscription whose limit a few answers can reach. Its size is part of the [promotion decision](../../BACKLOG.md#decisions-required). If the limit is larger, use the test below, and do not lower a limit for the presentation. This has not been shown live yet.
+*Expect* some answers, then `RateLimitError` with HTTP 429. After the window the same key works again. The developer has [6,000 tokens a minute](../../gitops/platform/models/model-publication/README.md#developer-access). If the answers stay below that, use the test below, and do not lower a limit for the presentation. This has not been shown live yet.
 
-**Before the promotion, or as a fallback** — Replay the [quota test](../../gitops/platform/components/models-as-a-service/README.md#verify) in a terminal. It takes about two minutes, needs a running Qwen and uses only the small budget of the subscription **Platform checks**. Keep the shared limits unchanged.
+**As a fallback** — Replay the [quota test](../../gitops/platform/components/models-as-a-service/README.md#verify) in a terminal. It takes about two minutes, needs a running Qwen and uses only the small budget of the subscription **Platform checks**. Keep the shared limits unchanged.
 
 ```bash
 ./deployment/deploy.sh test --component platform-maas
@@ -279,7 +279,7 @@ unset MAAS_API_KEY
 
 ![Before promotion over the last seven days, ai-developer sees zero requests in the Portal’s My Usage above. In OpenShift AI below, ai-admin sees 11 requests, 184 tokens and one active user across all accounts.](media/maas-usage.jpg)
 
-**Before promotion** — Set both views to **Last 7 days**. Compare the developer’s personal totals above with the provider’s totals below. The developer saw no requests, so the displayed 100% success rate tells us nothing about access. Repeat the comparison after the developer’s first request.
+**About this visual** — It was captured before the promotion, with both views set to **Last 7 days**. The developer saw no requests, so the displayed 100% success rate tells us nothing about access. Repeat the comparison after the developer’s first request.
 
 ## Profile acceptance
 
@@ -291,15 +291,15 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 
 | Step | Can be shown | Evidence still needed | One live visual |
 | --- | --- | --- | --- |
-| 1 | With Qwen | Developer view and real-user access checks. Keep the results for service accounts separate. | [Captured as ai-admin](#step-1--follow-qwen-from-private-inference-to-maas) on 2026-12-26 at `d997623`. One ready deployment, two subscriptions, one restricted policy and one listing in Demo sandbox. |
+| 1 | With Qwen | Developer view and real-user access checks. Keep the results for service accounts separate. | Before the promotion. [Captured as ai-admin](#step-1--follow-qwen-from-private-inference-to-maas) on 2026-12-26 at `d997623`. One ready deployment, two subscriptions, one restricted policy and one listing in Demo sandbox. |
 | 2 | Now, from MLflow | None. The run with eight users was repeated on the candidate on 2026-12-28. | [Captured as ai-admin](#step-2--measure-inference-performance) on 2026-12-28 at `0a092d2`. The 2026-12-26 MLflow runs show 50.43 and 311 output tokens per second. |
-| 3 | Now | None. The run at `medium` scored 46% on 2026-12-28. The visual shows the earlier run. | [Captured as ai-admin](#step-3--evaluate-coding-capabilities) on 2026-12-28 at `0a092d2`. The 2026-12-26 run scored 42% and recorded 56 truncated answers. |
-| 4 | Now | A visual of the decision and of the separate publication | [Captured as ai-admin](#step-4--review-the-decision-to-approve-and-publish-qwen) on 2026-12-28 at `0a092d2`. MLflow shows the December 26 cost comparison only. Promotion is pending. |
-| 5 | With Qwen, restricted part | Developer policy and subscription after approval. Show enforcement separately in step 8. | [Captured as ai-admin](#step-5--govern-access-and-consumption) on 2026-12-26 after Qwen returned at `198acb2`. The restricted policy and both one-minute budgets were visible. |
-| 6 | After promotion, with Qwen | Developer access without private project access, Playground creation and isolated token debit | **Missing** — GIF from the endpoint in Gen AI Studio to the answer of Qwen |
-| 7 | Now, Portal discovery. Developer consumption after promotion. | Developer key, application request and separately metered use. | [Captured both roles](#step-7--discover-and-consume-ai-as-a-service) on 2026-12-28 at `0a092d2`. The developer [had no subscription](../../gitops/platform/components/openshift-ai/README.md#after-stage-13). The administrator saw Qwen and the Evaluators budget. No key was issued. |
-| 8 | With Qwen, as the test. With the developer’s key after promotion. | The 429 with the key of `ai-developer`. The test passed on 2026-12-26 at `cdaf2d3`: 429 after 3,578 tokens, then an answer with the same key | **Missing** — Screenshot of success, 429 and retry |
-| 9 | Now, personal and provider views. Developer accounting after promotion. | Match the developer’s request to their subscription and verify revocation. | [Captured both roles](#step-9--understand-usage-and-cost) on 2026-12-28 at `0a092d2`. Over seven days both personal views showed zero requests. The provider saw 11 requests and 184 tokens. The developer’s OpenShift AI tabs were **Models** and **My Usage** only. |
+| 3 | Now | None. The run at `medium` scored 46% on 2026-12-28, with an estimated 22 of 50 problems cut. The visual shows the earlier run. | [Captured as ai-admin](#step-3--evaluate-coding-capabilities) on 2026-12-28 at `0a092d2`. The 2026-12-26 run scored 42% and recorded 56 truncated answers. |
+| 4 | Now. Approved on 2026-12-28 and published separately at `3b206c0`. | A visual of the decision and of the separate publication | Before the promotion. [Captured as ai-admin](#step-4--review-the-decision-to-approve-and-publish-qwen) on 2026-12-28 at `0a092d2`. MLflow shows the December 26 cost comparison only. |
+| 5 | With Qwen. All three subscriptions are active since 2026-12-28 at `a356eb3`. | A visual with the developer policy and subscription. Show enforcement separately in step 8. | Before the promotion. [Captured as ai-admin](#step-5--govern-access-and-consumption) on 2026-12-26 after Qwen returned at `198acb2`. The restricted policy and both one-minute budgets were visible. |
+| 6 | With Qwen, after the first check as `ai-developer` | Developer access without private project access, Playground creation and isolated token debit | **Missing** — GIF from the endpoint in Gen AI Studio to the answer of Qwen |
+| 7 | With Qwen, after the first check as `ai-developer` | Discovery as a developer with access, developer key, application request and separately metered use | Before the promotion. [Captured both roles](#step-7--discover-and-consume-ai-as-a-service) on 2026-12-28 at `0a092d2`. The developer had no subscription. The administrator saw Qwen and the Evaluators budget. No key was issued. |
+| 8 | With Qwen, as the test. With the developer’s key after the first check as `ai-developer`. | The 429 with the key of `ai-developer`. The test passed again on 2026-12-28 at `a356eb3`: 429 after 3,536 tokens, then an answer with the same key | **Missing** — Screenshot of success, 429 and retry |
+| 9 | Now, personal and provider views. Developer accounting after the first check as `ai-developer`. | Match the developer’s request to their subscription and verify revocation. | Before the promotion. [Captured both roles](#step-9--understand-usage-and-cost) on 2026-12-28 at `0a092d2`. Over seven days both personal views showed zero requests. The provider saw 11 requests and 184 tokens. The developer’s OpenShift AI tabs were **Models** and **My Usage** only. |
 
 ## Explore more
 

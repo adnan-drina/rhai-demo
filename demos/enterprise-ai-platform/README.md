@@ -212,7 +212,7 @@ The mandatory tests are `platform-object-storage`, `platform-nvidia-gpu-operator
 | 7, point 5 | A traced Playground produces a trace | **Verified** — The owner turned tracing on and opened a trace with **View trace**. All recorded steps of the request were in MLflow. |
 | 7, points 1–3 and 6 | An administrator finds the model and gets an answer in a Playground. A developer finds none. | **Verified** — The owner got answers from Qwen in a Playground as `ai-admin`. As `ai-developer`, the owner found neither **Private models** nor a model in **Demo sandbox**. |
 
-**Accepted by the owner on 2026-12-25**, for the reference cluster at `ed28a3b`. The owner waived the three checks marked in the table. They were not run, so they count as unproven, and the [backlog](../../BACKLOG.md#component-deployment) keeps them open. The acceptance neither publishes the model nor starts Models-as-a-Service.
+**Accepted by the owner on 2026-12-25**, for the reference cluster at `ed28a3b`. The owner waived the three checks marked in the table. They were not run, so they count as unproven, and the [backlog](../../BACKLOG.md#component-deployment) keeps them open. The waivers hold for this cluster only. On a new one every check is required. The acceptance neither publishes the model nor starts Models-as-a-Service.
 
 Point 4 of step 7 belongs to the demonstration, not to the acceptance. On a new environment the Foundation can be accepted when all 17 components pass at one revision with a running GPU and every step in this table is verified. Evaluation needs a ready EvalHub and a visit to the Evaluation Gallery, but no benchmark.
 

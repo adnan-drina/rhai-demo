@@ -13,11 +13,11 @@ The owner set this order on 2026-12-26 to finish the Platform. Reuse existing ev
    - List the visuals that the [walkthrough](demos/models-as-a-service/README.md#profile-acceptance) still misses.
 2. **Complete the qualification of Qwen.** The owner approved one GPU worker on 2026-12-28.
    - The [results at `medium`](gitops/platform/models/qwen3-8-27b/README.md#results-at-medium-reasoning-2026-12-28) meet the agreed criteria, and the functional tests passed.
-   - The [comparison with Red Hat’s published scores](gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28) is done. MATH-500 agrees. AIME 2025 is inconclusive, because 7 of 30 problems ended at the limit for each answer. Repeat it when EvalHub allows longer answers.
+   - The [comparison with Red Hat’s published scores](gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28) is done. MATH-500 agrees. AIME 2025 is inconclusive, because an estimated 7 of 30 problems ended at the limit for each answer. Repeat it when EvalHub allows longer answers.
    - Try [documents](demos/enterprise-ai-platform/README.md#ground-the-answer-in-a-document) and images in a Playground.
 3. **Verify the developer access.** The owner [approved the promotion](gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. Check as `ai-developer` that Qwen answers, that the budget throttles, that the Portal shows only own usage, and that **Private models** stays closed.
 4. **Finish the MaaS walkthrough.** Go through [steps 6–9](demos/models-as-a-service/README.md#step-6--explore-the-approved-model) as `ai-developer`, from finding the model to the revoked key, and capture one visual for each step.
-5. **Accept both profiles.** Compare them with their [criteria](gitops/platform/ARCHITECTURE.md#acceptance), and separate what blocks from what is optional or deferred. The next milestone is a deployment on a [fresh environment](#rhdp-validation). Until then no release can be tagged.
+5. **Accept both profiles.** Compare them with their [criteria](gitops/platform/ARCHITECTURE.md#acceptance), and separate what blocks from what is optional or deferred. The next milestone is a deployment on a [fresh environment](#checklist-for-the-fresh-environment). Until it is validated, no new capability is added and no release can be tagged.
 
 Apart from this order, [OBS-1](#known-limitations) needs an answer of Red Hat Support before its exception ends on 2027-01-24.
 
@@ -68,7 +68,7 @@ Tasks 005.1–005.5 delivered the Foundation, which the owner [accepted](demos/e
 
 Follow-up of Task 005. Close each item with live evidence.
 
-- **Three waived checks** — Steps 1–3 of the walkthrough with both users, storage from a workbench, and a direct request to the model by each user. Use the [acceptance session](demos/enterprise-ai-platform/README.md#acceptance-session).
+- **Three waived checks** — The waivers end with the reference cluster. Steps 1–3 of the walkthrough with both users, storage from a workbench, and a direct request to the model by each user. Use the [acceptance session](demos/enterprise-ai-platform/README.md#acceptance-session).
 - **Native checks in the walkthrough** — Verify a [connection](demos/enterprise-ai-platform/README.md#step-2--explore-demo-sandbox) in the dashboard, and look whether the catalog has [safety scores](demos/enterprise-ai-platform/README.md#step-4--follow-one-model-through-ai-hub) for Qwen.
 - **OpenShift AI after a restart** — Two controllers of 3.6 keep a failure that the restart caused. The Model Catalog stays at zero until somebody [asks for a retry](deployment/README.md#return-after-a-shutdown), which worked on 2026-12-28. The OGX module keeps reporting an unhealthy Playground server, although it became ready seconds later, because it does not watch these servers. A change to its resource makes it check again, which also worked. `DataScienceCluster` is not ready until both are repaired, which holds up any stage deployed alone. Report both to Red Hat, and check them at the next upgrade.
 - **Restart** — Validate all components after an overnight stop. Confirm that `default-dsci` and `odh-dashboard-config` keep our settings when the OpenShift AI Operator restarts, and that EvalHub finds MLflow again, which failed in an earlier project.
@@ -91,7 +91,7 @@ Follow-up of Task 005. Close each item with live evidence.
 - **Inference priority** — [Configured, and requests are classified](gitops/platform/models/model-publication/README.md#two-kinds-of-priority) since 2026-12-28. The order under load stays unproven until the [owner](PROJECT.md#who-decides) approves a demonstration with a temporary lower threshold.
 - **Key of another subscription** — Show that the external model refuses it. The [test](gitops/platform/models/external-models/README.md#verify) reports it as pending until Qwen runs.
 - **HTTPS for the read-write MCP server** — [Recommended](gitops/platform/components/openshift-mcp-servers/README.md#limitations) before anyone else gets token-bearing access. Two questions about certificates are open.
-- **View before the promotion** — Confirm that `ai-developer` finds no MaaS model under **AI asset endpoints**.
+- **View without access** — On this cluster the promotion came first. On the fresh one, confirm between stages 10 and 11 that `ai-developer` finds no MaaS model under **AI asset endpoints**.
 - **Developer access after the promotion** — As `ai-developer`, find Qwen exactly once with its public address, create a Playground in `demo-sandbox`, and see its requests consume the subscription. Red Hat documents that `/v1/responses` is not counted, so check the counters.
 - **MAAS-1** — [Our own route rules](gitops/platform/models/qwen3-8-27b/README.md#limitations) open only the counted endpoint. Compare them with the product at every upgrade. Close when MaaS counts every endpoint or can close them itself.
 - **Further external models** — GPT-6 Luna needs its own qualification before any promotion. Claude and Nemotron come later.
@@ -99,10 +99,47 @@ Follow-up of Task 005. Close each item with live evidence.
 
 ### RHDP validation
 
-- **Reproduce both Platform profiles** — Deploy the Foundation on a fresh RHDP environment and accept it on its own, with its functional tests and its [walkthrough](demos/enterprise-ai-platform/README.md#foundation-acceptance). Only then continue with Models-as-a-Service and its [walkthrough](demos/models-as-a-service/README.md#profile-acceptance). Follow the [manual steps](deployment/README.md#where-a-person-steps-in) and record every difference. Close when both profiles pass without an undocumented step.
+- **Reproduce both Platform profiles** — Follow the [checklist](#checklist-for-the-fresh-environment). Close when both profiles pass without an undocumented step.
 - **Manual steps under observation** — The restarts of the OpenTelemetry Operator and of Gen AI Studio, the temporary route for gateway authentication, and Kueue’s 30 minutes for the first start of a model. The [architecture](gitops/platform/ARCHITECTURE.md#readiness-gates) keeps them manual unless the fresh deployment shows a recurring problem.
 - **Lifecycle of the environment** — Verify a stop and restart, and a replacement cluster, with demo logins and retained data. Check whether RHDP also stops and removes our GPU machines before relying on cost savings, and check the regional AWS quota.
 - **Bootstrap** — Repeat its [validation](deployment/bootstrap/README.md) after an overnight stop, on a replacement cluster and with the first Operator upgrade.
+
+#### Checklist for the fresh environment
+
+The owner decides when to switch. Until then the reference cluster, its GPU and `.env` stay as they are. The [deployment guide](deployment/README.md#start-on-a-new-cluster) holds the commands. Record every difference and every step that it does not name.
+
+**Before the switch**
+
+- [ ] The owner approved the deployment revision, and it is published on `main`. No new capability until both profiles are accepted.
+- [ ] The checks as `ai-developer` and the visuals on the reference cluster are done, or the owner gives them up.
+- [ ] The [private copy of the evidence](gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is) is complete and stored in a second place.
+- [ ] The AWS quota for the GPU machine and the end date of the new environment are known.
+- [ ] The old GPU is paused, so that only one is billed. This needs approval and stops Qwen there.
+- [ ] `.env` names the new cluster, and a person signed in with `oc`.
+
+**Foundation, stages 01–08**
+
+- [ ] [Preflight](deployment/environments/rhdp-aws/README.md#preflight) ends with exit code 0.
+- [ ] The [GitOps bootstrap](deployment/bootstrap/README.md) is installed, validated and tested.
+- [ ] Every [pinned Operator build](deployment/README.md#compare-the-operator-builds) is in the catalogs. If one is missing, stop.
+- [ ] Each [manual step](deployment/README.md#where-a-person-steps-in) is done and recorded: approval of each Operator build, two takeovers, two restarts, the temporary route.
+- [ ] The owner approves the cost and zone of the GPU before stage 08.
+- [ ] Once Qwen runs, the [temporary route](gitops/platform/components/redhat-connectivity-link/README.md#operations) is deleted, and authentication is checked again.
+- [ ] All five [mandatory tests](gitops/platform/ARCHITECTURE.md#acceptance) pass at one revision.
+- [ ] The complete [walkthrough](demos/enterprise-ai-platform/README.md#foundation-acceptance) is done, with the [acceptance session](demos/enterprise-ai-platform/README.md#acceptance-session). The three waivers of 2026-12-25 do not apply here.
+- [ ] The owner accepts the Foundation.
+
+**Models-as-a-Service, stages 09–13**
+
+- [ ] Stages 09 and 10 are deployed one by one, each with its [check](deployment/README.md#continue-with-models-as-a-service).
+- [ ] Before stage 11, the [comparison with the approved Qwen](deployment/README.md#who-gets-access-at-stage-11) shows no difference. Otherwise stop, because stage 11 opens access for developers.
+- [ ] Right after stage 11, both mandatory tests pass: `platform-maas` and `platform-model-publication`.
+- [ ] Stages 12 and 13 are deployed with `apply models-as-a-service`, and both tests still pass.
+- [ ] A person repeats the [developer checks](gitops/platform/components/openshift-ai/README.md#after-stage-13) as `ai-developer`: find Qwen, use a key, reach the 429, see only own usage, revoke the key.
+- [ ] The benchmark results are shown as [measured on the previous cluster](gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is). No benchmark is repeated.
+- [ ] The owner accepts the profile.
+
+**Afterwards** — Stage 14 with the [extensions](deployment/README.md#add-the-platform-extensions) follows only when both profiles are accepted. `apply models-as-a-service` ends before it.
 
 ### Platform ordering
 

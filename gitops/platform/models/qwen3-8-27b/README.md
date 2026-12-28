@@ -52,8 +52,8 @@ The candidate is the artifact `sha256:302ea228a61d6338cea42dbc224928763adb62d8b2
 | GPU cost per million generated tokens | At most $4.00 | $3.00 | $3.03 | Pass |
 
 - **Coding score** — The 95% interval reaches from 0.32 to 0.60, so the two scores do not differ reliably. Both runs used the same problems and the temperature 0.
-- **Answers cut at the limit** — LightEval asks once more when an answer has no visible text. Qwen gave 83 answers to the 50 problems, so 33 problems were asked twice, almost certainly because Qwen was still thinking at 11,000 tokens. After the second try, 22 problems still ended at the limit. The numbers come from the counters of vLLM and the [retry in LightEval](https://github.com/huggingface/lighteval/blob/v0.13.0/src/lighteval/models/endpoints/litellm_model.py), because no record of single problems remains.
-- **What the score shows** — The 22 cut problems count as unsolved. If Qwen had solved them all, the score would be 90%. The score therefore meets the threshold either way, but says little about how well Qwen codes when it has time to finish.
+- **Answers cut at the limit** — LightEval asks once more when an answer has no visible text. Qwen gave 83 answers to the 50 problems, so 33 problems were asked twice, almost certainly because Qwen was still thinking at 11,000 tokens. After the second try, **an estimated 22 problems** still ended at the limit. This number is inferred and not measured: 55 cut answers minus 33 second tries, if every second try followed a cut answer. The totals come from the counters of vLLM, and the second tries from the [retry in LightEval](https://github.com/huggingface/lighteval/blob/v0.13.0/src/lighteval/models/endpoints/litellm_model.py), because no record of single problems remains.
+- **What the score shows** — The 23 solved problems are measured, and they meet the threshold whatever the estimate. If Qwen had also solved the estimated 22, the score would be 90%. It therefore says little about how well Qwen codes when it has time to finish. No record shows whether a solved problem was cut as well. That is unlikely, because a cut answer rarely holds finished code.
 - **Tokens** — 619,540 generated, about 7,500 for each answer, against 8,200 before. `medium` hardly shortens the answers to these hard problems. The run took 35 minutes at 305 tokens per second, with the GPU at 97%.
 - **What a person waits for** — The first token above is the first token of thinking. Visible text began after 4.1 to 6.7 seconds, and 78 of the 217 answers showed none within their 256 tokens.
 - **Flow control** — 57 of the 226 requests of the evaluators waited in the scheduler, at most half a second. The latency did not change noticeably.
@@ -70,21 +70,21 @@ Red Hat tested the same artifact and published the scores on its [model card](ht
 | Red Hat | 95.00% | 84.27% |
 | Our run | 70%, 21 of 30 | 88%, 88 of 100 |
 | 95% interval of our run | 52% to 83% | 80% to 93% |
-| Problems cut at 11,000 tokens | 7 | 1 |
-| Score if all cut problems were solved | 93% | 89% |
+| Problems cut at 11,000 tokens, estimated | 7 | 1 |
+| Score if all of these were solved | 93% | 89% |
 | Reading | **Inconclusive**, constrained by the generation limit | Usable |
 | Answers, second tries included | 39, of which 16 cut | 102, of which 3 cut |
 | Generated tokens | 292,075, about 7,500 for each answer | 161,885, about 1,600 for each answer |
 | Duration | 19 minutes | 10 minutes |
 
 - **MATH-500 agrees with the card.** Its score lies inside our interval. With 100 problems the higher number does not show that our deployment is better.
-- **AIME 2025 is inconclusive.** Qwen could not finish 7 of the 30 problems within 11,000 tokens. Red Hat allowed 65,536. We cannot tell how many of the seven it would have solved, so 70% does not measure what the model can do and is not compared with the card. It does show that our evaluation path is too short for such problems.
+- **AIME 2025 is inconclusive.** By our estimate Qwen could not finish 7 of the 30 problems within 11,000 tokens. Red Hat allowed 65,536. We cannot tell how many of the seven it would have solved, so 70% does not measure what the model can do and is not compared with the card. It does show that our evaluation path is too short for such problems.
 - **The method follows the card where it can** — LightEval, no examples in the prompt, temperature 1.0, `top_p` 0.95, `top_k` 20 and seed 1234.
 - **It differs in** the tokens for each answer, [five minutes](../../components/evalhub/README.md#limitations) instead of an hour for each request, 8 requests at a time instead of 32, one run instead of 8 for AIME and 3 for MATH-500, 100 of the 500 MATH problems, `medium` reasoning, the GPU, and the way through Models-as-a-Service. The card names no reasoning effort.
 - **Not repeated** — GPQA Diamond, IFEval and SWE-Bench are deferred.
 - **First requests after a pause** — Six of the first eight requests of AIME waited 2.5 to 5 seconds for their first token, after 13 minutes without work. It did not happen again in these runs, and the cause is unknown. The run with eight requests measures steady work and does not show this.
 
-The numbers of cut answers come from the counters of vLLM, as for coding above.
+The numbers of cut answers come from the counters of vLLM. The cut problems are inferred from them, as for coding above.
 
 ### Baseline at the highest reasoning effort, 2026-12-26
 
@@ -116,7 +116,7 @@ Serving revision `cdaf2d3`, before flow control.
 - **Scope** — Use the benchmark for the [MaaS coding assessment](../../../../demos/models-as-a-service/README.md#step-3--evaluate-coding-capabilities). The team will review a practical code change in [Enterprise AI Development](../../../../demos/enterprise-development/README.md). Human approval of the model is still required.
 - **Baseline** — The runs measure the deployment as it is, including the disabled [kernel tuning](#limitations). Tuning and other quantizations follow later as [optimization](../../../../BACKLOG.md#inference-optimization).
 - **Cost** — Hourly price of the GPU machine × 1,000,000 ÷ (generated tokens per second × 3,600). The [price](../../cluster-configs/gpu-workers/README.md#operations) covers the whole machine. Input tokens, idle time, storage and the rest of the cluster are left out. The result at maximum throughput is therefore a lower bound. Calculate it for eight users as well.
-- **Decision** — Open. It names the artifact digest, the serving commit and the intended use. MLflow keeps it with the evidence.
+- **Decision** — [Made on 2026-12-28](#promotion-decision) for the later candidate at `medium`. It names the artifact digest, the serving commit and the intended use. MLflow keeps it with the evidence.
 
 ### Promotion criteria
 
@@ -158,10 +158,41 @@ Missing or inconclusive evidence leaves a criterion pending.
 | Audience | The group `ai-developers`, with [6,000 tokens a minute](../model-publication/README.md#developer-access) for each person |
 
 - **Not included** — Coding assistants in an IDE, for which the budget is too small, and real users or real data, where the [exception for uncounted usage](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage) ends.
-- **Known when deciding** — The coding score meets the threshold although 22 cut problems count as unsolved. It does not measure the full ability of the model. The owner confirmed the approval with this in mind. Also, the order under load is not shown, and the GPU is [not on the tested list](#limitations) for this model.
+- **Known when deciding** — The coding score meets the threshold although an estimated 22 cut problems count as unsolved. It does not measure the full ability of the model. The owner confirmed the approval with this in mind. Also, the order under load is not shown, and the GPU is [not on the tested list](#limitations) for this model.
 - **A new decision is needed** for another artifact, a material change of the configuration, another use or a wider audience.
 
 Advanced security evaluation is [later solution work](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) and not part of this.
+
+#### What ran at the qualification
+
+Read from the running pod and its machine on 2026-12-28. The pod started before the qualification and has run since. A [new deployment](../../../../deployment/README.md#who-gets-access-at-stage-11) is compared with these values.
+
+| | Value |
+| --- | --- |
+| Model | `modelcar-redhatai-qwen3-8-27b-nvfp4@sha256:302ea228a61d6338cea42dbc224928763adb62d8b27b23b887a5cdcd1481688e` |
+| vLLM | `vllm-cuda-rhel9@sha256:dd52343af134f3cd55b95c699e4ce8a7fe3cdf5ceb7d4117259c8aa34603e35d` |
+| Scheduler | `odh-llm-d-router-endpoint-picker-rhel9@sha256:10b03b6e5ffc607f5c843119ba04a5747872600a09e0cc551cafd7b2bdbc97e6` |
+| GPU | One `NVIDIA-RTX-PRO-6000-Blackwell-Server-Edition` in a `g7e.2xlarge`, driver 595.112.07 |
+
+OpenShift AI chooses the images of vLLM and the scheduler, so another build of the product can bring others.
+
+#### Where the evidence is
+
+The runs are in MLflow on the reference cluster, experiment `qwen3-8-27b-qualification`. The tags `promotion_decision`, `promotion_decided_by`, `promotion_decided_on` and `promotion_scope` link the decision to the runs of the approved candidate. These runs also carry the digest and both revisions.
+
+| Run on 2026-12-28 | MLflow run | Decision tagged |
+| --- | --- | --- |
+| Eight requests at a time | `2433b99666074d609cfb03ecc957b1cf` | Yes |
+| Coding | `bd9933ca3a84457fbd341f3faa3fd846` | Yes |
+| AIME 2025 | `648b07ea5ca84f55a2be15880523035b` | No, a reference only |
+| MATH-500 | `0c35e1c2e942420ea1b94a54a9ad651b` | No, a reference only |
+
+- **Private copy** — The owner’s workstation holds an export of 2026-12-28 outside Git: the original reports, all runs with their tags, the settings of the evaluation jobs and the raw counters. Prometheus deletes the counters after seven days.
+- **Tags are no signature** — Anyone with write access to the experiment can change them. The decision above, with its history in Git, is authoritative.
+- **Missing** — No report names single problems or holds the answers of the capability tests.
+- **Runs that never end** — EvalHub also creates one run for each job, which stays **Running** in MLflow. It holds no result. Use the runs in the table.
+
+**On a new cluster** MLflow starts empty, and that is correct. Present these results as what they are: *measured on the previous cluster on 2026-12-28, with the same artifact and configuration*. Show the tables above and the dated visuals of the [walkthrough](../../../../demos/models-as-a-service/README.md). Do not copy runs or decision tags into the new MLflow, because they would look as if they had happened there. What the new cluster proves itself are its functional tests, with their own date and revision.
 
 ## Dependencies
 

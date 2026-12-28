@@ -388,11 +388,11 @@ A person checks the Portal once. The first part needs no GPU. On 2026-12-26 step
 
 3. **Login** — Open `/maas-portal/` at the address of the dashboard in a private window. *Expect* the usual login first, then the Portal. Without a login, no page and no data.
 4. **`ai-admin`** — *Expect* the subscriptions of the evaluators, as far as their models are ready. While Qwen is stopped, only **External model evaluators** with GPT-6 Luna appears. The form for a key then offers this subscription. Create none for this check.
-5. **`ai-developer`** — Before the promotion, *expect* no model and no subscription. *Expect* that no key can be created and that **Model access** is missing. If a model or a subscription appears, stop and report it.
+5. **`ai-developer`** — *Expect* Qwen with the subscription **Developers** and nothing else. If another model or subscription appears, stop and report it. While Git grants developers no access, as before the promotion on 2026-12-28, *expect* no model, no subscription and no **Model access**.
 6. **Usage** — As `ai-developer`, *expect* **My Usage** at most, in the Portal and in the dashboard, and no record of anyone else. If one appears, stop and report it. As `ai-admin`, *expect* only own records in the Portal, and all users in the dashboard under **Usage**.
 7. **The dashboard still works** — *Expect* the pages of the dashboard and its login as before.
 
-With a running Qwen, and for `ai-developer` only after the promotion:
+With a running Qwen, also as `ai-developer`:
 
 8. Find Qwen with its address and model ID, create a key, send one request to `/v1/chat/completions`, and find it under **My Usage**.
 9. Revoke the key, wait 90 seconds and send the request again. *Expect* HTTP 401. An earlier request can still be answered from the cache of the gateway.

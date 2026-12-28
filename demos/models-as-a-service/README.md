@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and application developers.
 
-**Status** — The owner [approved Qwen for developer chat and demonstrations](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. `ai-developer` used the Playground and a personal API key on the reference cluster and again on the fresh one. Step 1 follows the deployment. Steps 2–4 use the restricted candidate’s history. Steps 5–9 show the promoted service. Steps 10 and 11 add models of external providers and governed tools. Both are written and have not run on this environment. See [profile acceptance](#profile-acceptance) for the evidence, and the [fresh environment](#fresh-environment) for the results there and the owner’s acceptance.
+**Status** — The owner [approved Qwen for developer chat and demonstrations](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. `ai-developer` used the Playground and a personal API key on the reference cluster and again on the fresh one. Step 1 follows the deployment. Steps 2–4 use the restricted candidate’s history. Steps 5–9 show the promoted service. Steps 10 and 11 add models of external providers and governed tools. Both run on this environment since 2026-12-28 and passed their functional tests. Nobody has walked through them in the browser yet. See [profile acceptance](#profile-acceptance) for the evidence, and the [fresh environment](#fresh-environment) for the results there and the owner’s acceptance.
 
 ## Why this matters
 
@@ -268,7 +268,7 @@ Some tasks may need a model that the team cannot run itself. Do developers then 
 
    > Explain in one sentence why a team would share one model service.
 
-4. **Find the tokens** — In **Observe & monitor → Metrics → Usage**, select the external model. Its tokens stand in the same place as those of Qwen.
+4. **Find the tokens** — In **Observe & monitor → Metrics → Usage**, select the external model. Its tokens stand in the same place as those of Qwen. Use Claude or Nemotron for this. MaaS counts only [streamed chats](../../gitops/platform/models/external-models/README.md#limitations) of GPT-6 Luna.
 
 | | Private Qwen | External models |
 | --- | --- | --- |
@@ -349,8 +349,8 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 | 7 | With Qwen | Key created off screen at `0772e99`. | [Captured as ai-developer](#step-7--discover-and-consume-ai-as-a-service) on 2026-12-28 at `5ef3faf`. One Ready model, one subscription, 6,000 tokens per minute and zero active keys. |
 | 8 | With Qwen | None for this cluster. | [Live response excerpt](#step-8--ask-qwen-from-an-application) at `0772e99`. The client reported 552 tokens. |
 | 9 | With recent traffic | None for this cluster. | [Developer Portal](#step-9--understand-usage-and-cost) at `0772e99`. Personal usage, limit recovery and key revocation confirmed. [Before promotion](media/maas-usage.jpg), this developer had no usage. |
-| 10 | After stage 15, with Qwen | An answer of each provider, its usage record, and the four models in one list | Pending |
-| 11 | After stage 14 | The view of both users on the fresh environment. `ai-admin` found both servers on the reference cluster on 2026-12-26. The read-only one [showed an error](../../gitops/platform/components/openshift-mcp-servers/README.md#further-limitations). | Pending |
+| 10 | With Qwen, and approval for a few paid requests | The four models in one list, and the walkthrough by a person. The [automated account](../../gitops/platform/models/external-models/README.md#verify) got an answer of each provider on 2026-12-28. Show the tokens of Claude or Nemotron, because MaaS does not count [plain chats of GPT-6 Luna](../../gitops/platform/models/external-models/README.md#limitations). | Pending |
+| 11 | Now | The view of both users on the fresh environment. `ai-admin` found both servers on the reference cluster on 2026-12-26. The read-only one [showed an error](../../gitops/platform/components/openshift-mcp-servers/README.md#further-limitations) there. Its configuration has changed since, so look whether the error is gone. | Pending |
 
 ### Fresh environment
 

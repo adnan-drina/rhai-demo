@@ -56,6 +56,7 @@ An assistant such as [OpenShift Lightspeed](../../../solutions/ai-ops/README.md)
 | Tools | `openshift_resources_list`, `openshift_resources_get`, `openshift_pods_list_in_namespace`, `openshift_pods_get`, `openshift_pods_log`, `openshift_events_list` |
 
 - **Three layers decide** — The gateway checks who may enter. The [configuration of the server](instance/openshift-mcp-readonly-config.yaml) offers six reading tools and refuses Secrets to everyone. OpenShift applies the permissions of the caller to each request.
+- **Marked as reading** — The six tools carry `readOnlyHint: true`, as the AI Ops team read through the gateway on 2026-12-28. The mark is a statement of the server and no protection.
 - **The virtual server is no permission** — It selects what is listed. A caller can still name a tool that is not in the list. So the server itself must never offer more than any caller may use.
 - **Native registration** — `spec.gateway` of the server names the provider `kuadrant`. The MCP Lifecycle Operator then creates the route and the registration, and nobody edits them.
 - **One listener without a host name** — Red Hat’s example uses a wildcard host name, which needs a certificate that OpenShift does not issue for services. This listener takes both names of its service instead, as our two gateways for models do. The broker answers under the short name and the server under the long one. A second server behind this gateway therefore needs a wildcard certificate first.

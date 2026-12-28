@@ -105,12 +105,13 @@ The 30% threshold is a diagnostic reference. The [agreed criterion](../../gitops
 
 ## Step 4 — Review the decision to approve and publish Qwen
 
-Open the candidate’s MLflow experiment. Compare the evidence with the criteria agreed by the owner before the decision.
+Open the candidate’s MLflow experiment. Compare the evidence with the [criteria](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-criteria) agreed by the owner before the decision.
 
 | Decision | Evidence to show |
 | --- | --- |
 | Are the access rules and token limits enforced? | Restricted access, denial, metering, throttling and the closed direct route |
 | Is it fast and capable enough for coding assistance? | The eight-request latency and the coding result |
+| Does it match what Red Hat published? | [AIME 2025 and MATH-500](../../gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28). MATH-500 agrees. AIME is lower, mostly because our platform ends an answer at 11,000 tokens. |
 | Can we afford it? | Estimated [GPU cost per million generated tokens](../../gitops/platform/models/qwen3-8-27b/README.md#qualification) at eight concurrent requests, about $3.00, and at maximum throughput, about $1.49 |
 
 Identify the human decision, artifact digest, serving configuration, intended use and audience. **Stop here** if evidence is missing, failed or mismatched, or the owner has yet to approve. Keep the candidate restricted. Advanced security evaluation and application guardrails belong to [later solution work](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion).

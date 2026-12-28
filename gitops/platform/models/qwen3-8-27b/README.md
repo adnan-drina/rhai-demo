@@ -60,6 +60,30 @@ The candidate is the artifact `sha256:302ea228a61d6338cea42dbc224928763adb62d8b2
 
 The promotion stays [open](#promotion-criteria).
 
+### Comparison with Red Hat’s published scores, 2026-12-28
+
+Red Hat tested the same artifact and published the scores on its [model card](https://huggingface.co/RedHatAI/Qwen3.8-27B-NVFP4). We repeated two of the tests on our platform, at serving and benchmark revision `e8ff642`. The scores are references, not criteria.
+
+| | AIME 2025 | MATH-500 |
+| --- | --- | --- |
+| Red Hat | 95.00% | 84.27% |
+| Our run | 70%, 21 of 30 | 88%, 88 of 100 |
+| 95% interval of our run | 52% to 83% | 80% to 93% |
+| Problems with a complete answer | 23, of which 21 solved | 99, of which 88 solved |
+| Problems cut at 11,000 tokens | 7 | 1 |
+| Answers, second tries included | 39, of which 16 cut | 102, of which 3 cut |
+| Generated tokens | 292,075, about 7,500 for each answer | 161,885, about 1,600 for each answer |
+| Duration | 19 minutes | 10 minutes |
+
+- **MATH-500 agrees with the card.** Its score lies inside our interval. With 100 problems the higher number does not show that our deployment is better.
+- **AIME 2025 is lower, mostly because of our limit.** Seven of the nine unsolved problems ended at 11,000 tokens, and two were answered wrongly. Red Hat allowed 65,536 tokens. Even if all seven had been solved, the score would be 93%. We cannot tell how many of them Qwen would have solved.
+- **The method follows the card where it can** — LightEval, no examples in the prompt, temperature 1.0, `top_p` 0.95, `top_k` 20 and seed 1234.
+- **It differs in** the tokens for each answer, [five minutes](../../components/evalhub/README.md#limitations) instead of an hour for each request, 8 requests at a time instead of 32, one run instead of 8 for AIME and 3 for MATH-500, 100 of the 500 MATH problems, `medium` reasoning, the GPU, and the way through Models-as-a-Service. The card names no reasoning effort.
+- **Not repeated** — GPQA Diamond, IFEval and SWE-Bench are deferred.
+- **First requests after a pause** — Six of the first eight requests of AIME waited 2.5 to 5 seconds for their first token, after 13 minutes without work. It did not happen again in these runs, and the cause is unknown. The run with eight requests measures steady work and does not show this.
+
+The numbers of cut answers come from the counters of vLLM, as for coding above.
+
 ### Baseline at the highest reasoning effort, 2026-12-26
 
 Serving revision `cdaf2d3`, before flow control.

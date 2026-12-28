@@ -85,14 +85,14 @@ The Platform provides the following. On a new cluster, confirm it before the fir
 
 ## Deploy
 
-[Deployment](../../../../../deployment/README.md#deploy) explains the commands and exit codes. Review the plan, then approve this one Operator build.
+[Deployment](../../../../../deployment/README.md#deploy) explains the commands and exit codes. Review the plan first. Starting the deployment approves the Operator build that Git pins.
 
 ```bash
 ./deployment/deploy.sh plan lightspeed
 ```
 
 ```bash
-./deployment/deploy.sh apply lightspeed --approve-install-plan lightspeed-operator.v2.0.3
+./deployment/deploy.sh apply lightspeed
 ```
 
 The second stage follows once the first one is accepted and the MCP Gateway runs. `apply cluster-tools` deploys both.

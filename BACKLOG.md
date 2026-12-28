@@ -40,7 +40,7 @@ Only the [owner](PROJECT.md#who-decides) decides these.
 | Read access for the metrics of the pipelines controller | They [do not arrive](gitops/platform/components/openshift-ai/README.md#core) without a further permission | When somebody needs them |
 | Another name for the AI Ops demo | The demo and the solution would create an ApplicationSet of the same name | Before its first component |
 | Metrics of the whole cluster for `ai-admin` | With **All Projects**, console dashboards [show `Bad Request`](gitops/platform/components/gpu-operator-certified/README.md#operations). Selecting a project avoids it, but then the page lists only the dashboards made for projects, and NVIDIA’s. Binding `cluster-monitoring-view` for the whole cluster should make every dashboard work, but widens a permission. Recommendation: leave it, unless `ai-admin` should watch the whole cluster there. | When a demonstration needs it |
-| **DEPLOY-1** · One start without approvals on the way | The owner wants a deployment that runs through by itself. Today it needs [approvals on the way](#one-start-without-approvals). Recommendation: approve the revision once, before the start. This changes [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md) and the [readiness gates](gitops/platform/ARCHITECTURE.md#readiness-gates). | Before the next redeployment |
+| **DEPLOY-1** · One start without approvals on the way | The owner wants a deployment that runs through by itself. Today it needs [approvals on the way](#one-start-without-approvals). The owner set the [scope and order](#scope-and-order) on 2026-12-28 and decides about the proposal after both profiles are accepted. It changes [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md) and the [readiness gates](gitops/platform/ARCHITECTURE.md#readiness-gates). | Before the next redeployment |
 | Shared enforcement of governance | The local hook cannot authenticate a reviewer, and `main` has no branch protection. Close when an unapproved governance change cannot merge. | Before others contribute |
 
 ### Investigated capabilities
@@ -146,6 +146,25 @@ The owner switched on 2026-12-28. A checked item is done and has its evidence in
 ### Improvements before the next redeployment
 
 Found while stages 01–10 were deployed on a fresh cluster on 2026-12-28. Nothing here is implemented. Add what stages 11–13 show, then agree the order in the joint review. The [stage consolidation](#stage-consolidation-after-the-fresh-deployment) is reviewed together with this list.
+
+#### Scope and order
+
+The owner set this scope on 2026-12-28. **It starts only after both profiles are accepted on the fresh environment.** Until then the current rules apply.
+
+> Approve the intent and boundaries once. Delegate execution. Intervene only when a decision falls outside those boundaries or an unexpected material risk arises.
+
+One coordinated improvement covers four parts:
+
+1. **Unattended deployment** — [DEPLOY-1](#one-start-without-approvals) with the findings below. One authorization at the start covers the revision, environment, builds, dependencies, takeovers, storage and GPU cost. Subscriptions stay on manual approval, and ODF-1 stays.
+2. **Fewer stages** — The [four milestones and the candidates](#stage-consolidation-after-the-fresh-deployment). Publication of a model stays a separate operation.
+3. **Acceptance by kind of release** — A new or materially changed release needs the relevant tests, the walkthroughs, human acceptance, and approval of its models and audiences. A release that was already qualified deploys both profiles without approvals in between. The Foundation tests run before Qwen moves to MaaS, and the MaaS tests after the publication. It stops only at failures, unexpected differences or decisions outside the scope. Tests with service accounts never count as evidence for real users.
+4. **Simpler governance** — No approval is requested twice, approved tasks cover the Git operations they name, and run evidence stays out of protected documents. Review [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md), [ADR 0017](docs/decisions/0017-git-workflow-and-demo-releases.md), the [Platform architecture](gitops/platform/ARCHITECTURE.md), [AGENTS.md](AGENTS.md) and the [deployment guide](deployment/README.md). The owner still decides about architecture, products, upgrades, model promotion and material exceptions.
+
+**Limits** — Use `deploy.sh`, and prefer removing code. No simulations, regression or deployment frameworks, approval tracking, state database, custom controllers, permanent recovery automation or further governance tools.
+
+**First result** — One proposal for the owner’s approval: what to remove, which stages and manual steps go, the command and its use, the smallest governance changes, and what remains. It may challenge every assumption. Protected documents change only afterwards. Validate the result on the next fresh environment.
+
+**Done when** — Somebody orders an environment, fills in `.env`, starts one command and returns to a working, validated Platform.
 
 #### One start without approvals
 

@@ -20,7 +20,7 @@ No other component. A project needs a volume from the default storage class for 
 
 ## Deploy
 
-[Deploy the stage](../../README.md#deploy) `30-delivery`. It asks for the approval of `openshift-pipelines-operator-rh.v1.25.0`.
+[Deploy the stage](../../README.md#deploy) `30-delivery`. It installs `openshift-pipelines-operator-rh.v1.25.0`.
 
 ## Verify
 

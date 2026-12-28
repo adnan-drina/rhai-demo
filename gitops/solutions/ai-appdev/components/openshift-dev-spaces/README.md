@@ -25,7 +25,7 @@ No other component in stage `10-workspaces`. The login needs GitLab, which that 
 
 ## Deploy
 
-[Deploy the stage](../../README.md#deploy) `10-workspaces`. It asks for the approval of `devspacesoperator.v3.32.1`. Stage `20-coding` adds the login.
+[Deploy the stage](../../README.md#deploy) `10-workspaces`. It installs `devspacesoperator.v3.32.1`. Stage `20-coding` adds the login.
 
 ## Verify
 

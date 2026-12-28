@@ -29,7 +29,7 @@ A [deployment step](../../../../../deployment/lib/ai-appdev/gitlab.sh) adds what
 
 ## Deploy
 
-[Deploy the stage](../../README.md#deploy) `10-workspaces`. It asks for the approval of `gitlab-operator-kubernetes.v3.7.0`. The first start prepares the database and can take longer than the deployment waits. In that case run the same command again.
+[Deploy the stage](../../README.md#deploy) `10-workspaces`. It installs `gitlab-operator-kubernetes.v3.7.0`. The first start prepares the database and can take longer than the deployment waits. In that case run the same command again.
 
 On the reference cluster, GitLab was available about six minutes after its database could start the migration.
 

@@ -17,32 +17,26 @@ The components of the first stage do not depend on each other. What connects the
 
 ## Deploy
 
-The [complete and validated Platform](../../README.md#solutions) comes first. Review the plan, then deploy, then approve each build when the deployment asks for it. [Deployment](../../../deployment/README.md#deploy) explains the commands and exit codes.
+The [complete and validated Platform](../../README.md#solutions) comes first. Review the plan, then deploy. Starting an approved revision also approves the Operator builds that it pins. [Deployment](../../../deployment/README.md#deploy) explains this, the commands and the exit codes.
 
 ```bash
 ./deployment/deploy.sh plan ai-appdev/workspaces
 ```
 
 ```bash
-./deployment/deploy.sh apply ai-appdev/workspaces --approve-install-plan devspacesoperator.v3.32.1 --approve-install-plan gitlab-operator-kubernetes.v3.7.0
+./deployment/deploy.sh apply ai-appdev/workspaces
 ```
-
-The next stage installs no Operator:
 
 ```bash
 ./deployment/deploy.sh apply ai-appdev/coding
 ```
 
-Delivery installs OpenShift Pipelines, so it asks for one more approval:
-
 ```bash
-./deployment/deploy.sh apply ai-appdev/delivery --approve-install-plan openshift-pipelines-operator-rh.v1.25.0
+./deployment/deploy.sh apply ai-appdev/delivery
 ```
 
-The portal has an Operator of its own:
-
 ```bash
-./deployment/deploy.sh apply ai-appdev/portal --approve-install-plan rhdh-operator.v2.1.1
+./deployment/deploy.sh apply ai-appdev/portal
 ```
 
 ## What belongs elsewhere

@@ -21,7 +21,26 @@ A caller needs both: a policy that allows the model and a subscription with a bu
 
 **The gateway comes first.** Before the stage writes anything, the deployment checks that the gateway already enforces authentication and refuses every model without a limit. After that the order does not matter. Argo CD deploys the three at the same time. If the model arrives first, the gateway refuses everyone. If the policies arrive first, they have no route yet.
 
-**Promotion** adds a policy and a subscription for `ai-developers`, in a change of its own. The restricted policy and the model stay as they are.
+**Promotion** adds a policy and a subscription for `ai-developers`, in a change of its own. The restricted policy, the two subscriptions above and the model stay as they are.
+
+### Developer subscription, agreed but not deployed
+
+The owner approved this design on 2026-12-28. It grants nobody access. No manifest exists for it until the owner [approves the promotion](../qwen3-8-27b/README.md#promotion-criteria).
+
+| Setting | Agreed value |
+| --- | --- |
+| Name and display name | `developers`, **Developers** |
+| OpenShift group | `ai-developers` |
+| Model | Qwen3.8 27B |
+| Token limit | 6,000 tokens a minute, no daily limit |
+| Subscription priority | 5 |
+| Inference priority | 100 |
+| External models | No access |
+| Project `private-models` | No access |
+| API keys | Self-service, short-lived |
+
+- **No limit on simultaneous requests** — MaaS offers none for each developer. The owner accepts this for the small audience of the demonstration. See the [limitation](#limitations).
+- **Uncounted output** — The [exception of ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage) stays. Endpoints that count nothing stay [closed](../qwen3-8-27b/README.md#limitations).
 
 ### Two kinds of priority
 
@@ -34,7 +53,7 @@ A subscription has two fields with similar names. They have nothing to do with e
 
 [Inference priority](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_subscriptions_dashboard) is a Technology Preview that the owner approved. A higher number goes first, and a negative one goes last. It orders only requests that have to wait. It reserves no capacity, promises no speed and changes no token budget. OpenShift AI writes it into an `InferenceObjective` for the scheduler of the model. That alone changes nothing, because the scheduler lets requests wait only with [flow control](../qwen3-8-27b/README.md#access-through-models-as-a-service), which is off by default.
 
-- **For the promotion** — We propose 100 for `ai-developers`, so that people at work go before a benchmark. The owner decides with the promotion.
+- **For the promotion** — [Agreed](#developer-subscription-agreed-but-not-deployed) are 100 for `ai-developers`, so that people at work go before a benchmark.
 - **External models** — They have no scheduler here. Their status says `NotApplicable`.
 - **Not in effect yet** — Both parts are deployed since 2026-12-26 at `d0dfa34`. The subscriptions report `PoolPending` until Qwen runs.
 

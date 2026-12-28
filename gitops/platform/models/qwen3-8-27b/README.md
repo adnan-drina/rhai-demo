@@ -66,8 +66,35 @@ The deployment [links the model](../../../../deployment/lib/platform/models.sh) 
 - **Scope** — Use the benchmark for the [MaaS coding assessment](../../../../demos/models-as-a-service/README.md#step-3--evaluate-coding-capabilities). The team will review a practical code change in [Enterprise AI Development](../../../../demos/enterprise-development/README.md). Human approval of the model is still required.
 - **Baseline** — The runs measure the deployment as it is, including the disabled [kernel tuning](#limitations). Tuning and other quantizations follow later as [optimization](../../../../BACKLOG.md#inference-optimization).
 - **Cost** — Hourly price of the GPU machine × 1,000,000 ÷ (generated tokens per second × 3,600). The [price](../../cluster-configs/gpu-workers/README.md#operations) covers the whole machine. Input tokens, idle time, storage and the rest of the cluster are left out. The result at maximum throughput is therefore a lower bound. Calculate it for eight users as well.
-- **Criteria** — Open. The owner agrees on them before the decision.
 - **Decision** — Open. It names the artifact digest, the serving commit and the intended use. MLflow keeps it with the evidence.
+
+### Promotion criteria
+
+The owner approved these criteria on 2026-12-28, before the runs at `medium` started. They follow [ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) and stay unchanged while the results are reviewed. They hold for this intended use: **AI-assisted software development, including code generation, explanation, troubleshooting and review.**
+
+| Criterion | Threshold | Source |
+| --- | --- | --- |
+| LiveCodeBench v6, `pass@1` | At least 40%, 20 of 50 problems | **Coding v1** |
+| Successful requests | At least 99% | GuideLLM |
+| Generated tokens per second, all users together | At least 250 | GuideLLM |
+| Request latency at P95 | At most 8 s | GuideLLM |
+| Time to first token at P95 | At most 3 s | vLLM |
+| Time between tokens at P95 | At most 30 ms | vLLM |
+| GPU cost per million generated tokens | At most $4.00 | Price of the GPU machine and GuideLLM |
+
+All but the first use the [run with eight requests at a time](../../components/evalhub/README.md#architecture), 2,000 tokens in and 256 out.
+
+**Mandatory in addition**, whatever the numbers say:
+
+- Authentication, authorization and isolation are enforced.
+- Unauthorized access is refused, and the former direct gateway is closed.
+- Token limits, throttling, recovery and usage attribution are verified.
+- Flow control works, and the inference priority is applied.
+- The exact model digest, serving configuration and benchmark revision are recorded.
+- The way back is documented.
+- A person explicitly approves the promotion.
+
+Missing or inconclusive evidence leaves a criterion pending.
 
 Advanced security evaluation is [later solution work](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) and not part of this.
 

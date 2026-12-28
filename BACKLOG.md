@@ -157,14 +157,16 @@ One coordinated improvement covers four parts:
 
 1. **Unattended deployment** — [DEPLOY-1](#one-start-without-approvals) with the findings below. One authorization at the start covers the revision, environment, builds, dependencies, takeovers, storage and GPU cost. Subscriptions stay on manual approval, and ODF-1 stays.
 2. **Fewer stages** — The [four milestones and the candidates](#stage-consolidation-after-the-fresh-deployment). Publication of a model stays a separate operation.
-3. **Acceptance by kind of release** — A new or materially changed release needs the relevant tests, the walkthroughs, human acceptance, and approval of its models and audiences. A release that was already qualified deploys both profiles without approvals in between. The Foundation tests run before Qwen moves to MaaS, and the MaaS tests after the publication. It stops only at failures, unexpected differences or decisions outside the scope. Tests with service accounts never count as evidence for real users.
+3. **Acceptance by kind of release** — A new or materially changed release needs the relevant tests, the walkthroughs, human acceptance, and approval of its models and audiences. A release that was already qualified deploys both profiles without approvals in between. The Foundation tests run before Qwen moves to MaaS, and the MaaS tests after the publication. It stops only at failures, unexpected differences or decisions outside the scope. Tests with service accounts never count as evidence for real users. The direct requests to Qwen as `ai-admin` and `ai-developer` belong to a delivery of the Foundation alone. A run that continues to MaaS does not need them.
 4. **Simpler governance** — No approval is requested twice, approved tasks cover the Git operations they name, and run evidence stays out of protected documents. Review [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md), [ADR 0017](docs/decisions/0017-git-workflow-and-demo-releases.md), the [Platform architecture](gitops/platform/ARCHITECTURE.md), [AGENTS.md](AGENTS.md) and the [deployment guide](deployment/README.md). The owner still decides about architecture, products, upgrades, model promotion and material exceptions.
 
 **Limits** — Use `deploy.sh`, and prefer removing code. No simulations, regression or deployment frameworks, approval tracking, state database, custom controllers, permanent recovery automation or further governance tools.
 
 **First result** — One proposal for the owner’s approval: what to remove, which stages and manual steps go, the command and its use, the smallest governance changes, and what remains. It may challenge every assumption. Protected documents change only afterwards. Validate the result on the next fresh environment.
 
-**Done when** — Somebody orders an environment, fills in `.env`, starts one command and returns to a working, validated Platform.
+**Commands** — The bootstrap stays a command of its own, and each profile can be deployed separately. One command for both profiles is desirable. `apply models-as-a-service` already walks through all stages before it, so check first whether anything has to be added. An interrupted run needs no new mechanism.
+
+**Done when** — Somebody orders an environment, fills in `.env`, runs the bootstrap, starts the deployment of the profiles and returns to a working, validated Platform.
 
 #### One start without approvals
 
@@ -181,7 +183,7 @@ One coordinated improvement covers four parts:
 | Temporary route for gateway authentication | The deployment creates it in stage 07 and removes it once the model has its own. The check stays before the first model. | Authentication is not enforced |
 | `gpu resume` with zone and cost | One option on the start command accepts the cost and names the zone | AWS has no capacity |
 | Comparison with the approved Qwen before stage 11, by hand | A read-only check compares the running images and the hardware with the approved ones in Git | Anything differs |
-| A person accepts the Foundation before MaaS starts | The five mandatory tests decide whether MaaS starts. People accept both profiles at the end. The checks with real users on the private gateway have to move, because Qwen leaves it in stage 11. | A mandatory test fails or does not run |
+| A person accepts the Foundation before MaaS starts | The five mandatory tests decide whether MaaS starts. People accept both profiles at the end. The direct requests of real users to the private gateway apply only when the Foundation is delivered alone. | A mandatory test fails or does not run |
 
 **What stays with people** — Publishing a revision or a new version, promoting a new model or audience, and the final acceptance. These happen before or after a deployment, not during it.
 

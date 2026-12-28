@@ -34,7 +34,8 @@ spec:
           configMap:
             name: openshift-mcp-readwrite
   mcp:
-    stateless: true
+    # Gen AI Studio opens a stream, which needs a session. Keep it equal to the configuration of the server.
+    stateless: false
   runtime:
     replicas: 1
     security:

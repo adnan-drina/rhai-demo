@@ -94,6 +94,7 @@ The result is what the [Foundation delivers](../gitops/platform/README.md#the-fo
 | When | What to do |
 | --- | --- |
 | Before the start | Prepare the [environment](environments/rhdp-aws/README.md), fill in `.env` from [env.example](../env.example) with a password for each demo user, then run the bootstrap |
+| After the bootstrap | [Compare the pinned Operator builds with the catalogs](#compare-the-operator-builds) of this cluster |
 | At each Operator | [Approve its build](#deploy). The plan lists all of them. Review the dependencies of `odf-operator` with it, because this approval [includes them](../gitops/platform/components/openshift-data-foundation/README.md#approval-of-dependencies). |
 | Stage 02 | [Take over](#deploy) the two resources that OpenShift AI creates |
 | Stage 02 stops, because `DSCInitialization` is not ready | [Restart the OpenTelemetry Operator](../gitops/platform/components/observability-operators/README.md#operations) once. OpenShift AI can need 17 minutes to try again. |
@@ -105,6 +106,16 @@ The result is what the [Foundation delivers](../gitops/platform/README.md#the-fo
 | At the end | Run the [five functional tests](#test) and follow the [walkthrough](../demos/enterprise-ai-platform/README.md#foundation-acceptance). The owner accepts the Foundation. |
 
 The reference cluster grew over several days, so this order combines its records with what the checks require. The [first fresh environment](../BACKLOG.md#rhdp-validation) has to confirm it. There the Foundation is deployed and accepted on its own before Models-as-a-Service follows. The two restarts and the route stay manual until then.
+
+### Compare the Operator builds
+
+A catalog can drop an old build. OLM then never offers it, and `apply` waits until it gives up. This command only reads. It lists each build that Git pins and no catalog offers:
+
+```bash
+git grep -h '^  startingCSV:' -- '*.yaml' | awk '{print $2}' | grep -vxFf <(oc get packagemanifests -n openshift-marketplace -o json | jq -r '.items[].status.channels[].entries[]?.name')
+```
+
+*Expect* no output. If a build is listed, stop. The owner decides about another one under [ADR 0015](../docs/decisions/0015-product-version-management-and-controlled-upgrades.md). On 2026-12-28 the catalogs of the reference cluster offered all of them.
 
 ### Continue with Models-as-a-Service
 
@@ -221,6 +232,10 @@ Functional tests show a user outcome, so they write to the cluster. They run onl
 | `platform-observability` | One synthetic trace without content | Expires with the retention |
 | `platform-mlflow` | One experiment in the project `model-evaluation` | Deleted at the end. MLflow keeps a deleted experiment until garbage collection. |
 | `platform-model-qwen3-8-27b` | Nothing. It requests two tokens and sends three short synthetic prompts, which needs a running GPU. | The tokens expire after 10 minutes |
+| `platform-maas` | Two API keys. It sends a few short prompts and uses up the small budget of the check account, which needs a running GPU. | Both keys are revoked. The budget returns within about two minutes. |
+| `platform-model-publication` | One API key. It requests two tokens and sends a few short prompts, which needs a running GPU. | The key is revoked, and the tokens expire after 10 minutes |
+| `platform-mcp-servers` | Nothing. It requests two tokens and only reads. | The tokens expire after 10 minutes |
+| `platform-external-models` | Two API keys. It requests two tokens and sends one short prompt to OpenAI, which costs a fraction of a cent. One check needs a running GPU. | Both keys are revoked, and the tokens expire after 10 minutes |
 
 ## Qualify a model
 

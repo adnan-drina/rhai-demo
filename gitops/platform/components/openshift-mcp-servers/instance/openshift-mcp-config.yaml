@@ -6,7 +6,7 @@ metadata:
 data:
   config.toml: |
     port = "8080"
-    stateless = true
+    stateless = false
     list_output = "yaml"
 
     read_only = true

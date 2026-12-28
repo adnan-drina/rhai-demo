@@ -162,7 +162,8 @@ validate_platform_observability() {
     if [[ $(read_resource ServiceMonitor.v1.monitoring.coreos.com nvidia-dcgm-exporter nvidia-gpu-operator) != null ]]; then report PASS "GPU metrics have a monitoring target"; else
         report PENDING "GPU metrics have no monitoring target" "Inspect: oc get servicemonitors -n nvidia-gpu-operator"; fi
     # OBS-1 allows the Operators without confirmed support until this day. See components/observability-operators/README.md.
-    if [[ $(date +%Y%m%d) > 20270124 ]]; then report FAIL "The exception OBS-1 for tracing has expired" "Upgrade to a supported release, or ask the owner for a new decision."; else
+    # Afterwards it warns and does not fail, because a failure would stop every deployment, also of components without tracing.
+    if [[ $(date +%Y%m%d) > 20270124 ]]; then report INFO "WARNING: the exception OBS-1 for tracing ended on 2027-01-24" "Upgrade to a supported release, or ask the owner for a new decision."; else
         report INFO "Tracing runs under the exception OBS-1 until 2027-01-24, with synthetic data only"; fi
     finish
 }

@@ -34,7 +34,7 @@ The first deployment restarts the monitoring pods one by one, because they move 
 ./deployment/deploy.sh validate --component platform-observability
 ```
 
-The settings are ConfigMaps, which report no result, and OpenShift AI creates the telemetry itself. A [step of its own](../../../../deployment/lib/platform/services.sh) therefore checks the outcome: Prometheus, Alertmanager and Thanos Ruler keep their data on volumes, the telemetry of OpenShift AI is available and GPU metrics have a target. It also ends the exception OBS-1 on its date. While a GPU runs, open the GPU dashboard and confirm that it shows values.
+The settings are ConfigMaps, which report no result, and OpenShift AI creates the telemetry itself. A [step of its own](../../../../deployment/lib/platform/services.sh) therefore checks the outcome: Prometheus, Alertmanager and Thanos Ruler keep their data on volumes, the telemetry of OpenShift AI is available and GPU metrics have a target. It also warns once the exception OBS-1 has ended. While a GPU runs, open the GPU dashboard and confirm that it shows values.
 
 The [functional test](../../../../deployment/tests/functional/platform-observability.sh) sends a synthetic trace through the collector, reads it back from Tempo by its ID and queries current metrics. With a running GPU it also reads the GPU’s utilization.
 
@@ -45,7 +45,7 @@ The [functional test](../../../../deployment/tests/functional/platform-observabi
 ## Operations
 
 - **Storage** — For each of two replicas: Prometheus has 40 GiB for the cluster and 20 GiB for projects, Alertmanager 2 GiB and Thanos Ruler 5 GiB. Red Hat [requires volumes](https://docs.redhat.com/en/documentation/monitoring_stack_for_red_hat_openshift/5.0/configure-monitoring_configuring_persistent_storage) for all three in clusters with several nodes. Volumes can grow but not shrink. Watch them before extending the retention or adding many rules.
-- **Traces** — Send only synthetic data while [exception OBS-1](../../components/observability-operators/README.md#support) is in force. The verification fails after 2027-01-24.
+- **Traces** — Send only synthetic data while [exception OBS-1](../../components/observability-operators/README.md#support) is in force. After 2027-01-24 the verification warns, but stops no deployment. The owner then has to [decide](../../components/observability-operators/README.md#support).
 
 ## Recovery and removal
 
@@ -61,7 +61,7 @@ Core owns `DSCInitialization`. Check the reconciled monitoring resource without 
 | --- | --- | --- | --- | --- |
 | Monitoring | [Monitoring resource](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/observe-enabling_the_observability_stack_and_metrics) | Review `spec.monitoring` and the controller-managed singleton `default-monitoring`. Confirm metrics storage and retention. | Live, 2026-12-25. Platform and GPU metrics arrive. Dashboard access of both users is still open. | Pending |
 | Migration | [User workload monitoring migration](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/observe-enabling_the_observability_stack_and_metrics) | Map existing queries and alerts before changing collectors. Enabling the stack does not automatically replace user workload monitoring. | Compare coverage and duplicate collection before retiring any existing path. | Pending |
-| MaaS | [Platform prerequisites](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | Confirm the metrics path before accepting MaaS. Separate platform metrics from usage evidence for a published model. | Verify collection first, then compare usage with a known authenticated request. | Pending |
+| MaaS | [Platform prerequisites](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass) | Confirm the metrics path before accepting MaaS. Separate platform metrics from usage evidence for a published model. | Live, 2026-12-26. The [functional test](../../components/models-as-a-service/README.md#verify) compares the counters with its own authenticated requests, and it passed. | Aligned |
 
 ## Limitations
 

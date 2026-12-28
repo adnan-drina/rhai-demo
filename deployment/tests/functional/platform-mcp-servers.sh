@@ -6,13 +6,23 @@
 #   Your own token never goes to a server. Changes nothing.
 #   Reaches the servers through a forwarded port, so it does not test their network policies.
 test_platform_mcp_servers() {
-    # ask <header file or ""> <method> <parameters as JSON>: print the status code and leave the message in $work/answer.
+    # post <file with the message> [<curl option>...]: print the status code.
+    post() {
+        local message=$1
+        shift
+        curl --silent --max-time 30 --write-out '%{http_code}' "$@" --header "Content-Type: application/json" \
+            --header "Accept: application/json, text/event-stream" --data "@$message" "http://127.0.0.1:$local_port/mcp" || echo none
+    }
+    # ask <header file or ""> <method> <parameters as JSON>: start a session, ask in it, print the status code and leave the message in $work/answer.
     ask() {
-        local args=()
+        local args=() code
         [[ -z $1 ]] || args=(--header "@$1")
+        # The servers answer nothing outside a session. If one refuses the session, its status code is the result.
+        code=$(post "$work/initialize" ${args[@]+"${args[@]}"} --dump-header "$work/headers" --output /dev/null)
+        [[ $code == 200 ]] || { echo "$code"; return; }
+        tr -d '\r' <"$work/headers" | grep -i '^mcp-session-id:' >"$work/session" || true
         jq -nc --arg method "$2" --argjson params "$3" '{jsonrpc: "2.0", id: 1, method: $method, params: $params}' >"$work/request"
-        curl --silent --max-time 30 --output "$work/raw" --write-out '%{http_code}' ${args[@]+"${args[@]}"} --header "Content-Type: application/json" \
-            --header "Accept: application/json, text/event-stream" --data "@$work/request" "http://127.0.0.1:$local_port/mcp" || echo none
+        post "$work/request" ${args[@]+"${args[@]}"} --header "@$work/session" --output "$work/raw"
         # The server answers as events. A notice can come before the answer, which carries the ID of the request.
         if grep -q '^data: ' "$work/raw"; then sed -n 's/^data: //p' "$work/raw" | jq -c 'select(.id == 1)'; else cat "$work/raw"; fi >"$work/answer"
     }
@@ -36,6 +46,7 @@ test_platform_mcp_servers() {
     }
     tools() { [[ $(ask "$1" tools/list '{}') == 200 ]] && jq -r '[.result.tools[].name] | sort | join(" ")' "$work/answer"; }
     open() { forward mcp-servers "service/$1" 8080 || stop FAIL "The server $1 could not be reached" "Run: ./deployment/deploy.sh validate --component platform-mcp-servers"; }
+    echo '{"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "functional-test", "version": "1"}}}' >"$work/initialize"
     models='{"apiVersion": "maas.opendatahub.io/v1alpha1", "kind": "MaaSModelRef", "namespace": "private-models"}'
     secrets='{"apiVersion": "v1", "kind": "Secret", "namespace": "private-models"}'
 

@@ -153,17 +153,22 @@ Most consumers never open OpenShift AI. They want a model, a key and an address.
        base_url=os.environ["MAAS_BASE_URL"],
        max_retries=0,
    )
-   answer = client.chat.completions.create(
+   stream = client.chat.completions.create(
        model=os.environ["MODEL"],
        messages=[{"role": "user", "content": "In one sentence, explain the difference between latency and throughput."}],
+       stream=True,
+       stream_options={"include_usage": True},
    )
-   print(answer.choices[0].message.content)
-   print(answer.usage)
+   for chunk in stream:
+       if chunk.choices:
+           print(chunk.choices[0].delta.content or "", end="", flush=True)
+       if chunk.usage:
+           print("\n", chunk.usage)
    ```
 
-   Name both values as shown. Without a base URL the client would send our key to the public address of OpenAI. Here a missing variable stops the program before it sends anything. Without retries, one run is one request.
+   Name both values as shown. Without a base URL the client would send our key to the public address of OpenAI. Here a missing variable stops the program before it sends anything. Without retries, one run is one request. Keep `stream_options` as shown. With `continuous_usage_stats` the output [would not be counted](../../gitops/platform/components/models-as-a-service/README.md#limitations).
 
-5. Show only the answer and the token counts. A real application should stream, because the public address [cuts a connection that is silent for 60 seconds](../../gitops/platform/components/redhat-connectivity-link/README.md#limitations).
+5. Show only the answer and the token counts, which come at the end. Qwen reasons first, so nothing appears for a while. The program streams, because the public address [cuts a connection that is silent for 60 seconds](../../gitops/platform/components/redhat-connectivity-link/README.md#limitations).
 
 **What you should see** — From finding the model to the first answer in a few minutes, without a ticket and without access to **Private models**. The answer carries input, output and total tokens, and they count against the developer’s subscription. This request cannot establish what the Playground consumed.
 

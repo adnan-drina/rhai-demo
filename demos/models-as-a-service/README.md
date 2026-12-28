@@ -262,9 +262,9 @@ Some tasks may need a model that the team cannot run itself. Do developers then 
 
 **Before you start** — Stage 15 is optional. Present this step only with the [limits at each provider](../../gitops/platform/models/external-models/README.md#limit-the-spending) in place and approval for a few paid requests, less than a cent together. **Everything you type here leaves the cluster.** Use only the prompt below.
 
-1. **Find them in one place** — In **Gen AI studio → AI asset endpoints**, select **Demo sandbox**. Find Qwen beside **GPT-6 Luna (external)**, **Claude Sonnet 5.5 (external)** and **Nemotron 3 Ultra (external)**. Their descriptions say where each one runs.
+1. **Find them in one place** — In **Gen AI studio → AI asset endpoints**, select **Demo sandbox**. Find Qwen beside **GPT-6 Luna (external)**, **Claude Sonnet 5.5 (external)** and **Nemotron 3.5 Super (external)**. Their descriptions say where each one runs.
 2. **Compare the rules** — In **Settings → MaaS governance**, open the subscription **External model evaluators**. Each model has its own budget for 24 hours. The policy **External models, restricted** admits evaluators and automated checks only.
-3. **Ask one of them** — Pause sharing. Under **AI asset endpoints → View**, create a key for **External model evaluators** that lasts one hour. Run the program of [step 8](#step-8--ask-qwen-from-an-application) with this key, the address and the ID of the external model, and this prompt in place of the one about the orders API:
+3. **Ask one of them** — Pause sharing. Under **AI asset endpoints → View**, create a key for **External model evaluators** that lasts one hour. Run the program of [step 8](#step-8--ask-qwen-from-an-application) with this key, the [address for all models](../../gitops/platform/models/external-models/README.md#architecture), the ID of the external model, and this prompt in place of the one about the orders API:
 
    > Explain in one sentence why a team would share one model service.
 

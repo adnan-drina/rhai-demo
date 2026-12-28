@@ -9,7 +9,7 @@ The owner accepted both profiles on the [fresh environment](demos/models-as-a-se
 1. **Complete Models-as-a-Service.** Stage 14 with the [MCP Gateway](gitops/platform/components/openshift-mcp-servers/README.md#mcp-gateway-for-assistants) runs since 2026-12-28.
    - Measure the [memory](gitops/platform/components/redhat-connectivity-link/README.md#product-alignment) of the Connectivity Link Operator again after a day. The higher limit is live since 2026-12-28.
    - Verify the gateway with Lightspeed and two users of different permissions, and read the log of a pod through it.
-   - Set the [limits at each provider](gitops/platform/models/external-models/README.md#limit-the-spending), then deploy the three external models in stage 15.
+   - Find out why MaaS counts [no plain chats of GPT-6 Luna](gitops/platform/models/external-models/README.md#limitations). All three external models run since 2026-12-28.
    - Run steps 10 and 11 of the [walkthrough](demos/models-as-a-service/README.md#step-10--compare-private-and-external-models) and capture their visuals.
 2. **Finish what the acceptance left open.**
    - AIME 2025 is [inconclusive](gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28). Repeat it when EvalHub allows longer answers.
@@ -25,7 +25,7 @@ Only the [owner](PROJECT.md#who-decides) decides these.
 
 | Decision | Why it matters | Needed |
 | --- | --- | --- |
-| **EXT-1** · Accounting gaps of external models | Accepted for evaluators only, under the [conditions of ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage). `/v1/responses` [answers without counting tokens](gitops/platform/models/external-models/README.md#limitations), and one kind of streaming counts only its input. A restricted key might not close the endpoint, because the gateway translates requests. Verify that for each of the three providers. | Before anyone but evaluators gets access |
+| **EXT-1** · Accounting gaps of external models | Accepted for evaluators only, under the [conditions of ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage). GPT-6 Luna answers `/v1/responses` [without counting tokens](gitops/platform/models/external-models/README.md#limitations). Since 2026-12-28 its plain chats are missing too, which the conditions do not cover yet. *Recommendation* — Keep it for evaluators, because the hard limit of $5 at OpenAI holds in any case. | Before anyone but evaluators gets access |
 | Spending limits at the providers | The token budget [does not limit the bill](gitops/platform/models/external-models/README.md#limit-the-spending). The [exception](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage) depends on the limit. Only the owner of an account can set and confirm it: the hard limit at OpenAI, the limit of a workspace at Anthropic. For NVIDIA no such setting was found. Its trial ends with its credits. | Before the first request to each provider |
 | **MCP-3** · Error of the read-only MCP server in Gen AI Studio | Both servers [keep sessions](gitops/platform/components/openshift-mcp-servers/README.md#further-limitations) since 2026-12-28, and the functional test passes. The browser still has to confirm that the error is gone. | Before the first session of the Ops Assistant |
 | **MCP-2** · Selection of write tools | The read-write server [offers only reads](gitops/platform/components/openshift-mcp-servers/README.md#limitations) today | With the first remediation scene |
@@ -83,7 +83,6 @@ Follow-up of Task 005. Close each item with live evidence.
 - **Later for MaaS** — Consumers without an OpenShift account through an external identity provider, several tenants, and AI Grid. Each needs a decision about [trust boundaries](PROJECT.md#who-decides) first.
 - **MCP pages** — Use the servers with Qwen once MCP-3 is closed. As `ai-developer`, confirm that no server appears in `demo-sandbox`, and that `private-models` cannot be opened.
 - **Inference priority** — [Configured, and requests are classified](gitops/platform/models/model-publication/README.md#two-kinds-of-priority) since 2026-12-28. The order under load stays unproven until the [owner](PROJECT.md#who-decides) approves a demonstration with a temporary lower threshold.
-- **Key of another subscription** — Show that all external models refuse it. The [test](gitops/platform/models/external-models/README.md#verify) reports it as pending until Qwen runs.
 - **HTTPS for the read-write MCP server** — [Recommended](gitops/platform/components/openshift-mcp-servers/README.md#limitations) before anyone else gets token-bearing access. Two questions about certificates are open.
 - **MAAS-1** — [Our own route rules](gitops/platform/models/qwen3-8-27b/README.md#limitations) open only the counted endpoint. Compare them with the product at every upgrade. Close when MaaS counts every endpoint or can close them itself.
 - **Further use of external models** — Each needs its own qualification before any promotion.

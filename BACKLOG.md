@@ -63,7 +63,7 @@ Read in the documentation of OpenShift AI 3.6 on 2026-12-26. Nothing was deploye
 
 ## Platform
 
-Tasks 005.1–005.5 delivered the Foundation, which the owner [accepted](demos/enterprise-ai-platform/README.md#foundation-acceptance) on 2026-12-25. Tasks 006.1–006.6 delivered Models-as-a-Service with restricted access, and the extensions.
+Tasks 005.1–005.5 delivered the Foundation, which the owner [accepted](demos/enterprise-ai-platform/README.md#foundation-acceptance) on 2026-12-25, and again without waivers on a [fresh environment](demos/enterprise-ai-platform/README.md#fresh-environment) on 2026-12-28. Tasks 006.1–006.6 delivered Models-as-a-Service with restricted access, and the extensions.
 
 ### Component deployment
 
@@ -126,8 +126,8 @@ The owner switched on 2026-12-28. A checked item is done and has its evidence in
 - [x] The owner approves the cost and zone of the GPU before stage 08.
 - [x] Once Qwen runs, the [temporary route](gitops/platform/components/redhat-connectivity-link/README.md#operations) is deleted, and authentication is checked again.
 - [x] All five [mandatory tests](gitops/platform/ARCHITECTURE.md#acceptance) pass at one revision.
-- [ ] The complete [walkthrough](demos/enterprise-ai-platform/README.md#foundation-acceptance) is done, with the [acceptance session](demos/enterprise-ai-platform/README.md#acceptance-session). The three waivers of 2026-12-25 do not apply here.
-- [ ] The owner accepts the Foundation.
+- [x] The complete [walkthrough](demos/enterprise-ai-platform/README.md#foundation-acceptance) is done, with the [acceptance session](demos/enterprise-ai-platform/README.md#acceptance-session). The three waivers of 2026-12-25 do not apply here.
+- [x] The owner accepts the Foundation. Done on 2026-12-28 at `c0b9a9e`, with the three earlier waivers resolved.
 
 **Models-as-a-Service, stages 09–13**
 

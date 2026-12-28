@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and developers.
 
-**Status** — Walkthrough for the profile [`openshift-ai-foundation`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). All steps are deployed, and the five mandatory tests pass. The owner [accepted the Foundation](#foundation-acceptance) on the reference cluster on 2026-12-25 and waived three checks. On the [fresh environment](#fresh-environment) the acceptance is pending. Steps 4–7 need a running GPU. See [what is verified](#foundation-acceptance).
+**Status** — Walkthrough for the profile [`openshift-ai-foundation`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). All steps are deployed, and the five mandatory tests pass. The owner [accepted the Foundation](#foundation-acceptance) on the reference cluster on 2026-12-25 and waived three checks. On the [fresh environment](#fresh-environment) the owner accepted it on 2026-12-28 without waivers. Steps 4–7 need a running GPU. See [what is verified](#foundation-acceptance).
 
 ## Why this matters
 
@@ -224,7 +224,7 @@ These limits are known and do not stand in the way: [no confirmed Red Hat suppor
 
 ### Fresh environment
 
-A new cluster with OpenShift 5.0.6 was deployed from Git on 2026-12-28. **The owner has not accepted the Foundation on it yet.** Two kinds of evidence are kept apart.
+A new cluster with OpenShift 5.0.6 was deployed from Git on 2026-12-28. **The owner accepted the Foundation on it the same day at `c0b9a9e`, without waivers.** Two kinds of evidence are kept apart.
 
 **Automated** — All five mandatory tests passed at `0772e99`, with 108 passed checks and none failed or pending. Up to `f80bb57` only guides and media changed. The Qwen test passed again at that commit.
 
@@ -247,11 +247,11 @@ A new cluster with OpenShift 5.0.6 was deployed from Git on 2026-12-28. **The ow
 
 So all three checks that were waived on the reference cluster are now verified here.
 
-**NVIDIA dashboard** — The page needs the right to read metrics in all namespaces, and `ai-admin` had it only in one. The owner approved OpenShift’s role `cluster-monitoring-view`. At `c0b9a9e` all eight panels showed data for `ai-admin`. The Platform agent checked that in a session that the owner signed in, so the architect has not repeated it. The [cause](../../gitops/platform/components/gpu-operator-certified/README.md#operations) is documented with the component.
+**NVIDIA dashboard** — The page needs the right to read metrics in all namespaces, and `ai-admin` had it only in one. The owner approved OpenShift’s role `cluster-monitoring-view`. At `c0b9a9e` all eight panels showed data for `ai-admin`. The Platform agent saw that first, in a session that the owner signed in. The architect then verified all eight independently under **All Projects**. The [cause](../../gitops/platform/components/gpu-operator-certified/README.md#operations) is documented with the component.
 
 **Unplanned restart** — The environment stopped and started again on the same day, with a running GPU. The Model Catalog and OGX needed their two [documented steps](../../deployment/README.md#return-after-a-shutdown). Qwen was ready 8.5 minutes after its new pod was created, and its functional test passed again. The validation of stages 01–10 passed once Qwen was ready.
 
-**Deviation** — Stages 09 and 10 were deployed before this acceptance, although the Foundation comes first. Nothing has to be rolled back: Qwen still uses its private gateway, and MaaS holds no subscription or policy. Stage 11 waits for the acceptance.
+**Deviation** — Stages 09 and 10 were deployed before this acceptance, although the Foundation comes first. Nothing has to be rolled back: Qwen still uses its private gateway, and MaaS held no subscription or policy. Stage 11 waited for the acceptance.
 
 **Kept on purpose** — The stopped workbench `test-wb` with its volume of 20 GiB, and the traced Playground with 5 GiB.
 

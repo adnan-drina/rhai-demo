@@ -7,7 +7,7 @@ Outstanding work, open decisions and known limitations. Each item names the prob
 The owner accepted both profiles on the [fresh environment](demos/models-as-a-service/README.md#fresh-environment) on 2026-12-28. Reuse that evidence and repeat only what a change made uncertain.
 
 1. **Complete Models-as-a-Service.** Stage 14 with the [MCP Gateway](gitops/platform/components/openshift-mcp-servers/README.md#mcp-gateway-for-assistants) runs since 2026-12-28.
-   - Publish the [higher memory limit](gitops/platform/components/redhat-connectivity-link/README.md#product-alignment) of the Connectivity Link Operator, then measure its use again.
+   - Measure the [memory](gitops/platform/components/redhat-connectivity-link/README.md#product-alignment) of the Connectivity Link Operator again after a day. The higher limit is live since 2026-12-28.
    - Verify the gateway with Lightspeed and two users of different permissions, and read the log of a pod through it.
    - Set the [limits at each provider](gitops/platform/models/external-models/README.md#limit-the-spending), then deploy the three external models in stage 15.
    - Run steps 10 and 11 of the [walkthrough](demos/models-as-a-service/README.md#step-10--compare-private-and-external-models) and capture their visuals.
@@ -87,7 +87,7 @@ Follow-up of Task 005. Close each item with live evidence.
 - **HTTPS for the read-write MCP server** — [Recommended](gitops/platform/components/openshift-mcp-servers/README.md#limitations) before anyone else gets token-bearing access. Two questions about certificates are open.
 - **MAAS-1** — [Our own route rules](gitops/platform/models/qwen3-8-27b/README.md#limitations) open only the counted endpoint. Compare them with the product at every upgrade. Close when MaaS counts every endpoint or can close them itself.
 - **Further use of external models** — Each needs its own qualification before any promotion.
-- **Budgets of assistants** — Measure a real coding assistant and OpenShift Lightspeed, then confirm or change the [60,000](gitops/platform/models/model-publication/README.md#coding-assistants) and [200,000 tokens a minute](gitops/platform/models/model-publication/README.md#openshift-lightspeed). The first is less than one full context of 65,536.
+- **Budgets of assistants** — Measure a real coding assistant, and OpenShift Lightspeed with cluster tools, then confirm or change the [60,000](gitops/platform/models/model-publication/README.md#coding-assistants) and [200,000 tokens a minute](gitops/platform/models/model-publication/README.md#openshift-lightspeed). The first is less than one full context of 65,536.
 - **Mandatory tests** — They passed on the [fresh environment](demos/models-as-a-service/README.md#fresh-environment). Repeat them before the first solution starts.
 
 ### RHDP validation

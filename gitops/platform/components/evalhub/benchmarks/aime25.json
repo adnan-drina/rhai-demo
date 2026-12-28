@@ -1,0 +1,46 @@
+{
+  "name": "AIME 2025",
+  "model": {
+    "name": "publishers/private-models/models/qwen3-8-27b",
+    "url": "GATEWAY_URL",
+    "auth": {
+      "secret_ref": "model-access"
+    }
+  },
+  "benchmarks": [
+    {
+      "id": "aime25",
+      "provider_id": "lighteval",
+      "parameters": {
+        "num_few_shot": 0,
+        "num_examples": 30,
+        "parameters": {
+          "concurrent_requests": 8,
+          "generation_parameters": {
+            "max_new_tokens": 11000,
+            "temperature": 1.0,
+            "top_p": 0.95,
+            "seed": 1234
+          }
+        }
+      }
+    }
+  ],
+  "experiment": {
+    "name": "qwen3-8-27b-qualification",
+    "tags": [
+      {
+        "key": "model_digest",
+        "value": "MODEL_DIGEST"
+      },
+      {
+        "key": "serving_commit",
+        "value": "SERVING_COMMIT"
+      },
+      {
+        "key": "benchmark_commit",
+        "value": "BENCHMARK_COMMIT"
+      }
+    ]
+  }
+}

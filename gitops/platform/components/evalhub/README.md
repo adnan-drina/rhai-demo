@@ -2,7 +2,7 @@
 
 EvalHub runs benchmarks and standard evaluations as jobs and records the results in MLflow.
 
-> **Status, 2026-12-26** — Deployed on the reference cluster. EvalHub is ready with its tools and collections and prepared the evaluation project. On 2026-12-26 the [benchmarks of Qwen](../../models/qwen3-8-27b/README.md#qualification) ran, and their results and reports reached MLflow.
+> **Status, 2026-12-28** — Deployed on the reference cluster. EvalHub is ready with its tools and collections and prepared the evaluation project. The [benchmarks of Qwen](../../models/qwen3-8-27b/README.md#qualification) ran on 2026-12-26 and, at `medium` reasoning, on 2026-12-28. Their results and reports reached MLflow.
 
 ## Architecture
 
@@ -22,6 +22,10 @@ Argo CD owns the project `evalhub` with the EvalHub instance and its PostgreSQL 
 | [concurrency.json](benchmarks/concurrency.json) | How does that change with eight users at once? | 8 requests at a time, 180 seconds |
 | [throughput.json](benchmarks/throughput.json) | How much can this GPU serve in total? | 128 requests, 16 at a time, at most 180 seconds |
 | [coding.json](benchmarks/coding.json) | How often does its first solution pass the tests? | 50 problems of LiveCodeBench v6 from **Coding v1**, metric `pass@1` |
+| [aime25.json](benchmarks/aime25.json) | How close do we come to the score that Red Hat published? | All 30 problems of AIME 2025, `pass@1` |
+| [math500.json](benchmarks/math500.json) | The same, with another test | 100 problems of MATH-500, `pass@1` |
+
+The last two are references, not criteria for a promotion, and `qualify` runs them only by name. They take the temperature 1.0, `top_p` 0.95 and seed 1234 from Red Hat’s [model card](https://huggingface.co/RedHatAI/Qwen3.8-27B-NVFP4). LightEval does not pass `top_k` on, so the default of the model applies, which is the same 20. LightEval shuffles the problems with a fixed seed, so every run takes the same 100.
 
 The definitions match the published API of EvalHub 3.6. In the dashboard, choose **Customize** on **Coding v1** to set 50 samples.
 
@@ -39,7 +43,7 @@ The definitions match the published API of EvalHub 3.6. In the dashboard, choose
 
 - **Eight requests for each gateway pod** — OpenShift AI 3.6 sets this limit itself, and further requests get 500. See the [limitations of the gateway](../redhat-connectivity-link/README.md#limitations). Two pods therefore serve 16 at most, which is the load of the throughput run. Expect some of its requests to fail.
 - **60 silent seconds on the public address** — The load balancer of AWS then cuts the connection, while the model keeps working on the lost answer. Streamed answers are not affected. LightEval does not stream, so the coding run uses the address of the same gateway inside the cluster, with the same key and limits.
-- **Five minutes for each answer** — The proxy has no setting for it in 3.6. The coding run therefore ends each answer at 11,000 tokens, thinking included. A problem that needs more counts as unsolved, so the score is a lower bound.
+- **Five minutes for each answer** — The three capability runs therefore end each answer at 11,000 tokens, thinking included. A problem that needs more counts as unsolved, so the score is a lower bound. We found [no supported way](#limitations) to allow more.
 
 **Credential** — Red Hat’s procedure keeps the key under `api-key` in a [Secret of the evaluation project](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-securing_the_evaluation_platform). Ours is named `model-access` and exists only during a run. MaaS gives a key only to the identity that asks for it, so the runs have [an account of their own](instance/evaluator-service-account.yaml), `model-evaluator`. The owner approved it on 2026-12-26. Whoever may run evaluations here can use the Secret and create a token for that account, so only administrators may.
 
@@ -98,6 +102,10 @@ An interrupted deployment continues with the same command. Without its database 
 - The standard collections download their datasets from Hugging Face during a run, so the jobs need internet access.
 - The benchmark `ifeval` [cannot load its dataset in 3.6](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes), so `instruction-following-v1` fails and `standard-llm-evals-v1` ends partially failed. We need neither to qualify a coding model.
 - **What Coding v1 can show** — Red Hat’s definition calls its threshold of 0.30 a diagnostic target and no qualification for deployment. The problems come from programming contests, and the model may have seen some of them in training. The score says little about repairing an application. 50 problems give a rough first figure.
+- **Five minutes for each answer, checked on 2026-12-28** — The server of EvalHub can read [another value](https://github.com/red-hat-data-services/eval-hub/blob/rhoai-3.6/internal/eval_hub/runtimes/k8s/sidecar_config_json.go#L50-L63), `sidecar.model.http_timeout`, from its configuration file. The TrustyAI Operator [writes that file](https://github.com/red-hat-data-services/trustyai-service-operator/blob/rhoai-3.6/controllers/evalhub/configmap.go) without the value and replaces it on every reconcile. The `EvalHub` resource has no field for it, its `env` reaches only the settings that the file maps, and Red Hat’s documentation describes none. Changing the generated file would be an unsupported workaround, so we keep the default.
+- **One hour for each LightEval run** — The [adapter for 3.6](https://github.com/red-hat-data-services/eval-hub-contrib/blob/rhoai-3.6/adapters/lighteval/main.py) stops LightEval after 3,600 seconds. Together with eight requests at a time this limits how many problems fit into one run.
+- **Coding v1 answers at temperature 0** — That is LightEval’s default when a run names none. The model card recommends 1.0 for thinking. Both coding runs of Qwen used 0, so they can be compared with each other, but not directly with published scores.
+- **No record of single problems** — LightEval’s details stay in the job and are lost with it. MLflow keeps the score and the settings.
 - LiveCodeBench runs the code that the model wrote, inside the container of the job. A solution that needs too much memory counts as failed.
 - MLflow shows a second entry above each run that carries its name and stays **Running**. EvalHub does not close it. The entry below it holds the results.
 - Some tools use community images that OpenShift AI selects. Review them before evaluating anything confidential.

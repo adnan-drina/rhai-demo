@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and application developers.
 
-**Status** — Qwen remains [restricted to evaluators and platform checks](../../gitops/platform/models/model-publication/README.md) in [`models-as-a-service`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). The [December 26 baseline](../../gitops/platform/models/qwen3-8-27b/README.md#qualification) is available for review. Qualification at `medium`, promotion and developer requests are pending. The [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal) already shows how access differs between accounts. Use the [readiness table](#profile-acceptance) to choose scenes now and the [15-minute path](#the-15-minute-path) after promotion.
+**Status** — Qwen remains [restricted to evaluators and platform checks](../../gitops/platform/models/model-publication/README.md) in [`models-as-a-service`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). The [results at `medium`](../../gitops/platform/models/qwen3-8-27b/README.md#results-at-medium-reasoning-2026-12-28) and the December 26 baseline are available for review. Promotion and developer requests are pending. The [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal) already shows how access differs between accounts. Use the [readiness table](#profile-acceptance) to choose scenes now and the [15-minute path](#the-15-minute-path) after promotion.
 
 ## Why this matters
 
@@ -84,7 +84,7 @@ In **Develop & train → Experiments**, choose **Model evaluation** and open `qw
 
 ![As ai-admin in Model evaluation, MLflow compares Qwen at one and eight concurrent requests. Throughput rose from 50.43 to 311 output tokens per second and mean latency rose from 5.312 to 6.589 seconds.](media/qwen-concurrency.jpg)
 
-In the separate maximum throughput run, the gateway refused 10 of 128 requests at its [limit of eight for each pod](../../gitops/platform/components/redhat-connectivity-link/README.md#limitations). These are the 2026-12-26 baseline results with [kernel tuning disabled](../../gitops/platform/models/qwen3-8-27b/README.md#limitations), before flow control and the change to `medium` reasoning.
+In the separate maximum throughput run, the gateway refused 10 of 128 requests at its [limit of eight for each pod](../../gitops/platform/components/redhat-connectivity-link/README.md#limitations). These are the 2026-12-26 baseline results with [kernel tuning disabled](../../gitops/platform/models/qwen3-8-27b/README.md#limitations), before flow control and the change to `medium` reasoning. The [repeated run](../../gitops/platform/models/qwen3-8-27b/README.md#results-at-medium-reasoning-2026-12-28) with eight users on 2026-12-28 had the same latency at 308 tokens per second.
 
 ## Step 3 — Evaluate coding capabilities
 
@@ -101,7 +101,7 @@ In the separate maximum throughput run, the gateway refused 10 of 128 requests a
 
 </details>
 
-The threshold is a diagnostic reference. Repeat the evaluation at [`medium`](../../gitops/platform/models/qwen3-8-27b/README.md#qualification) before the promotion decision. Applying Qwen to an actual code change comes later in [Enterprise AI Development](../enterprise-development/README.md).
+The 30% threshold is a diagnostic reference. The [agreed criterion](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-criteria) is 40%. At `medium`, Qwen solved 23 of the same 50 problems on 2026-12-28, 46%. With 50 problems that is no reliable improvement. Applying Qwen to an actual code change comes later in [Enterprise AI Development](../enterprise-development/README.md).
 
 ## Step 4 — Review the decision to approve and publish Qwen
 
@@ -291,10 +291,10 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 | Step | Can be shown | Evidence still needed | One live visual |
 | --- | --- | --- | --- |
 | 1 | With Qwen | Developer view and real-user access checks. Keep the results for service accounts separate. | [Captured as ai-admin](#step-1--follow-qwen-from-private-inference-to-maas) on 2026-12-26 at `d997623`. One ready deployment, two subscriptions, one restricted policy and one listing in Demo sandbox. |
-| 2 | Now, from MLflow | Repeat the concurrency measurement on the candidate before promotion. | [Captured as ai-admin](#step-2--measure-inference-performance) on 2026-12-28 at `0a092d2`. The 2026-12-26 MLflow runs show 50.43 and 311 output tokens per second. |
-| 3 | Now, for the highest reasoning effort | A completed coding run at `medium`. | [Captured as ai-admin](#step-3--evaluate-coding-capabilities) on 2026-12-28 at `0a092d2`. The 2026-12-26 run scored 42% and recorded 56 truncated answers. |
-| 4 | Now, up to the decision | Agreed criteria, human approval and separate publication for the same candidate, gate 8 | [Captured as ai-admin](#step-4--review-the-decision-to-approve-and-publish-qwen) on 2026-12-28 at `0a092d2`. MLflow shows the December 26 cost comparison only. Promotion is pending. |
-| 5 | With Qwen, restricted part | The inference priority with a running Qwen. Developer policy and subscription after approval. Show enforcement separately in step 8. | [Captured as ai-admin](#step-5--govern-access-and-consumption) on 2026-12-26 after Qwen returned at `198acb2`. The restricted policy and both one-minute budgets were visible. |
+| 2 | Now, from MLflow | None. The run with eight users was repeated on the candidate on 2026-12-28. | [Captured as ai-admin](#step-2--measure-inference-performance) on 2026-12-28 at `0a092d2`. The 2026-12-26 MLflow runs show 50.43 and 311 output tokens per second. |
+| 3 | Now | None. The run at `medium` scored 46% on 2026-12-28. The visual shows the earlier run. | [Captured as ai-admin](#step-3--evaluate-coding-capabilities) on 2026-12-28 at `0a092d2`. The 2026-12-26 run scored 42% and recorded 56 truncated answers. |
+| 4 | Now, up to the decision | Human approval and separate publication for the same candidate, gate 8 | [Captured as ai-admin](#step-4--review-the-decision-to-approve-and-publish-qwen) on 2026-12-28 at `0a092d2`. MLflow shows the December 26 cost comparison only. Promotion is pending. |
+| 5 | With Qwen, restricted part | Developer policy and subscription after approval. Show enforcement separately in step 8. | [Captured as ai-admin](#step-5--govern-access-and-consumption) on 2026-12-26 after Qwen returned at `198acb2`. The restricted policy and both one-minute budgets were visible. |
 | 6 | After promotion, with Qwen | Developer access without private project access, Playground creation and isolated token debit | **Missing** — GIF from the endpoint in Gen AI Studio to the answer of Qwen |
 | 7 | Now, Portal discovery. Developer consumption after promotion. | Developer key, application request and separately metered use. | [Captured both roles](#step-7--discover-and-consume-ai-as-a-service) on 2026-12-28 at `0a092d2`. The developer [had no subscription](../../gitops/platform/components/openshift-ai/README.md#after-stage-13). The administrator saw Qwen and the Evaluators budget. No key was issued. |
 | 8 | With Qwen, as the test. With the developer’s key after promotion. | The 429 with the key of `ai-developer`. The test passed on 2026-12-26 at `cdaf2d3`: 429 after 3,578 tokens, then an answer with the same key | **Missing** — Screenshot of success, 429 and retry |

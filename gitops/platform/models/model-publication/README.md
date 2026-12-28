@@ -55,7 +55,7 @@ A subscription has two fields with similar names. They have nothing to do with e
 
 - **For the promotion** — [Agreed](#developer-subscription-agreed-but-not-deployed) are 100 for `ai-developers`, so that people at work go before a benchmark.
 - **External models** — They have no scheduler here. Their status says `NotApplicable`.
-- **Not in effect yet** — Both parts are deployed since 2026-12-26 at `d0dfa34`. The subscriptions report `PoolPending` until Qwen runs.
+- **In effect since 2026-12-28** — At `ea7e8a9` the **Evaluators** report `ObjectiveReconciled` and the **Platform checks** `PriorityUnset`. The scheduler counted their requests with the priorities 50 and 0. That a higher priority goes first under load is not shown.
 
 ## Dependencies
 

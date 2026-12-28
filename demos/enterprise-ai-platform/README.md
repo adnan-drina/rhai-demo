@@ -241,7 +241,7 @@ A new cluster with OpenShift 5.0.6 was deployed from Git on 2026-12-28. **The ow
 | 6 | Direct request to Qwen | HTTP 200 with an answer as `ai-admin`, HTTP 403 as `ai-developer`. Waived before. |
 | 7 | Playground answer and its trace in MLflow | Passed |
 | Platform | Console page of Data Foundation | Passed |
-| Platform | NVIDIA dashboard | **Pending.** The charts returned `Bad Request` while no project was selected. The [cause is known](../../gitops/platform/components/gpu-operator-certified/README.md#operations) and needs no change of the configuration. The page still has to be seen as `ai-admin` with the project selected. |
+| Platform | NVIDIA dashboard | **Pending.** The charts returned `Bad Request` with **All Projects**, and selecting the project hid the dashboard. [Both causes](../../gitops/platform/components/gpu-operator-certified/README.md#operations) are known. Git now sets a label that was missing, and `ai-admin` selects the project. The page still has to be seen as `ai-admin` once it is deployed. |
 | Before stage 11 | No access through MaaS, and nothing visible for developers | Passed |
 | Before stage 11 | Configuration and hardware equal the approved Qwen | Passed |
 
@@ -315,7 +315,7 @@ unset TOKEN
 
 `401` shows only that the token is not valid. It says nothing about permission, so copy a new token and repeat.
 
-**5. Confirm observability.** On a fresh cluster, check both console pages listed in the acceptance table and the trace from step 7. For the NVIDIA dashboard, first select the project `nvidia-gpu-operator` above the page. With **All Projects**, `ai-admin` gets [`Bad Request`](../../gitops/platform/components/gpu-operator-certified/README.md#operations). Reuse evidence from this cluster if already collected for the same deployment.
+**5. Confirm observability.** On a fresh cluster, check both console pages listed in the acceptance table and the trace from step 7. For the NVIDIA dashboard, first select the project `nvidia-gpu-operator` at the top of the page, then the dashboard. With **All Projects**, `ai-admin` gets [`Bad Request`](../../gitops/platform/components/gpu-operator-certified/README.md#operations). Reuse evidence from this cluster if already collected for the same deployment.
 
 **6. Finish.** Stop the port-forward and the workbench. Keep no copy of a token, because it stays valid for up to a day by OpenShift’s default. Record the date, the revision and each result in the table. Then the owner decides about the acceptance.
 

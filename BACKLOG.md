@@ -15,7 +15,7 @@ The owner accepted both profiles on the [fresh environment](demos/models-as-a-se
    - AIME 2025 is [inconclusive](gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28). Repeat it when EvalHub allows longer answers.
    - Try [documents](demos/enterprise-ai-platform/README.md#ground-the-answer-in-a-document) and images in a Playground.
    - Look at the [GPU showback](gitops/platform/cluster-configs/gpu-quotas/README.md#gpu-showback) and at the MCP servers in Gen AI Studio, for MCP-3.
-3. **Decide about the [proposal for Task 007](#task-007-unattended-deployment-and-fewer-stages)**, an unattended deployment with fewer stages.
+3. **Implement [Task 007](#task-007-unattended-deployment-and-fewer-stages)**, the unattended deployment with fewer stages. The owner approved it on 2026-12-28.
 
 Apart from this order, [OBS-1](#known-limitations) needs an answer of Red Hat Support before its exception ends on 2027-01-24.
 
@@ -103,7 +103,7 @@ Open from the switch on 2026-12-28:
 
 ### Task 007: Unattended deployment and fewer stages
 
-**Proposal of 2026-12-28, waiting for the owner.** It replaces the earlier lists of findings, candidates and options. Nothing of it is implemented. Until the owner approves it, the current rules apply.
+**Approved by the owner on 2026-12-28, with all [five decisions](#decisions-of-the-owner).** It replaces the earlier lists of findings, candidates and options. Nothing of it is implemented yet. Until the protected documents say so and the owner has accepted them, the current rules apply.
 
 > Approve the intent and boundaries once. Delegate execution. Intervene only when a decision falls outside those boundaries or an unexpected material risk arises.
 
@@ -124,7 +124,7 @@ The command exists and already walks through all stages of both profiles. New is
 | Today a person | Proposed |
 | --- | --- |
 | Approves 11 Operator builds by name | The deployment approves a build if Git pins exactly this one. Subscriptions stay on manual approval, so no later upgrade installs itself. The exception for OpenShift Data Foundation stays. |
-| Allows two takeovers with `--take-over` | The two that the [architecture](gitops/platform/ARCHITECTURE.md#shared-resource-ownership) names need no option. A third one still stops. |
+| Allows three takeovers with `--take-over` | The three that the [architecture](gitops/platform/ARCHITECTURE.md#shared-resource-ownership) names need no option. Any other still stops. |
 | Starts the GPU before the model | `--gpu` starts it at stage 04, while the platform services deploy. The machine took 7.5 minutes on 2026-12-28. |
 | Creates and deletes a temporary route, to prove that the gateway enforces authentication | The step of the inference gateway does both. The check stays before the first model. |
 | Restarts the OpenTelemetry Operator and Gen AI Studio | One restart of each during the installation, and only if the symptom is there. Both were needed on both clusters. Validation never restarts anything. |
@@ -163,7 +163,7 @@ A stage is needed only where something must exist before the next part can start
 
 | Document | Change |
 | --- | --- |
-| [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md) | Starting an approved revision approves its pinned builds, its two takeovers and, with `--gpu`, one GPU worker. Between the Platform profiles the mandatory tests decide instead of a person. |
+| [ADR 0012](docs/decisions/0012-modular-component-and-deployment-contract.md) | Starting an approved revision approves its pinned builds, its three takeovers and, with `--gpu`, one GPU worker. Between the Platform profiles the mandatory tests decide instead of a person. |
 | [ADR 0017](docs/decisions/0017-git-workflow-and-demo-releases.md), [AGENTS.md](AGENTS.md) | An approved task covers the Git operations that it names. If it names the merge and the push, nobody asks again. A branch with clean commits may be fast-forwarded, so Git can delete it safely afterwards. |
 | [Platform architecture](gitops/platform/ARCHITECTURE.md) | The new stages, gates 4–6, and the end of the manual steps that the deployment takes over |
 | [Deployment guide](deployment/README.md), component guides | Stage numbers, and about a dozen manual steps less |
@@ -180,13 +180,15 @@ The owner still decides about architecture, products, upgrades, models, audience
 
 **Order of work** — One change for the unattended start, one for the stages, each with its documents. Then a deployment on the next fresh environment, which nobody touches between the start and the acceptance.
 
-#### Decisions for the owner
+#### Decisions of the owner
 
-1. **Approval by revision** — Starting an approved revision covers its builds, takeovers and, with `--gpu`, the cost of one GPU worker.
-2. **Automatic steps** — The deployment may do the two restarts and the temporary route itself. This is an exception from the rule against automated recovery, limited to the installation.
-3. **Tests between the profiles** — They replace the acceptance of the Foundation by a person in the middle of a run.
-4. **Stages** — Eleven instead of fifteen, as above.
-5. **Git** — An approved task covers the merge and the push that it names, and a fast-forward is allowed.
+All approved on 2026-12-28:
+
+1. **Approval by revision** — Starting an approved revision covers the builds and takeovers that Git names and, with `--gpu`, the cost of one GPU worker.
+2. **Automatic steps** — The deployment does the two restarts and the temporary route itself. This is an exception from the rule against automated recovery, limited to the installation. Each restart happens at most once and only if the known symptom is there.
+3. **Tests between the profiles** — They replace the acceptance of the Foundation by a person in the middle of a run. A person still accepts both profiles at the end.
+4. **Stages** — Eleven instead of fifteen, as above, in a change of their own after the unattended start.
+5. **Git** — An approved task covers the merge and the push that it names, and a fast-forward is allowed. Release tags, force pushes and the acceptance of the baseline stay as they are.
 
 #### Small corrections in the same work
 

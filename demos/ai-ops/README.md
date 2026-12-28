@@ -42,7 +42,7 @@ You are an administrator and want to know how OpenShift updates an application.
 
 **What you should see** — An answer that explains the stalled rollout and says that nothing rolls back by itself. The correct numbers are 8 old and 5 new pods. On 2026-12-28 Qwen said 10 and 3. If that happens again, show the mistake: this is why a person checks the answer. For the second question, Lightspeed says that it cannot see the cluster, because no tool is connected. Stop if it names pods. It invented them.
 
-**If the answer stays at “Loading message”** for more than two minutes, Qwen [used up its tokens for reasoning](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations). Start a new chat with a narrower question.
+**If the answer stays at “Loading message”** for more than five minutes, Qwen probably [used up its tokens for reasoning](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations). Start a new chat with a narrower question.
 
 **Still to capture** — One GIF of the first question and its answer.
 

@@ -22,8 +22,9 @@ spec:
             # What Qwen accepts here (--max-model-len). Lightspeed assumes 128,000 otherwise and would send too much.
             contextWindowSize: 65536
             parameters:
-              # Qwen reasons before it answers, and that counts too. The default of 2,048 can end before the answer.
-              maxTokensForResponse: 4096
+              # Qwen reasons before it answers, and that counts too. At about 50 tokens a second, this takes at most 288 seconds.
+              # More would pass the 5 minutes after which the load balancer cuts a silent connection.
+              maxTokensForResponse: 14336
   ols:
     defaultProvider: maas
     defaultModel: publishers/private-models/models/qwen3-8-27b

@@ -312,7 +312,7 @@ Stages 11–13 were deployed from Git on 2026-12-28 at `ec16f9c`, after the owne
 | Usage records | Loki holds account, subscription, model and result. An account got only its own records. |
 | MaaS Portal | Available. Without a login it leads to the login page. |
 
-**Usage pages do not work yet** — **Usage** shows an error in every panel, because the [secret of its data source is missing](../../gitops/platform/components/openshift-ai/README.md#usage-pages-without-a-secret). The same is expected of **My Usage** and the Portal. The records themselves are complete.
+**One repair after the deployment** — **Usage** showed an error in every panel, because its data source had [lost its login](../../gitops/platform/components/openshift-ai/README.md#login-of-the-page-usage). It works since the repair on 2026-12-28, which is now part of stage 13.
 
 **Two further defects of the product** — The cleanup of old API keys fails, and `maas-api` delivers no metrics of its own. Neither affects access, limits or accounting. See the [limitations](../../gitops/platform/components/models-as-a-service/README.md#limitations).
 

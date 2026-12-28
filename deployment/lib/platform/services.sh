@@ -88,8 +88,17 @@ usage_store_ca() {
         jq -r 'if . == null then "absent" else .spec.storage.tls.caName // "none" end'
 }
 
-# Record the user and the organization of each request and let the store trust its bucket, in the stage that turns usage logs on.
-# Side effects: sets spec.telemetry of the default tenant of Models-as-a-Service, as Red Hat documents it, and storage.tls.caName of the generated LokiStack.
+# The page Usage reads the store through this data source. Stage 10 creates it before the store has a certificate, so the Perses Operator cannot create its secret. Later its login is lost. See MAAS-4 in BACKLOG.md.
+USAGE_SOURCE_CA=data-science-usage-logs-lokistack-gateway-ca-bundle
+USAGE_SOURCE_LOGIN='{"spec": {"client": {"kubernetesAuth": {"enable": true}, "tls": {"enable": true, "caCert": {"type": "configmap", "name": "'$USAGE_SOURCE_CA'", "namespace": "redhat-ods-monitoring", "certPath": "service-ca.crt"}}}}}'
+# usage_source_login: present, missing, or "absent" without a data source.
+usage_source_login() {
+    read_resource PersesDatasource.v1alpha2.perses.dev usage-logs-all redhat-ods-monitoring |
+        jq -r 'if . == null then "absent" elif .spec.client then "present" else "missing" end'
+}
+
+# Record the user and the organization of each request, let the store trust its bucket and let the page Usage reach the store, in the stage that turns usage logs on.
+# Side effects: sets spec.telemetry of the default tenant of Models-as-a-Service, as Red Hat documents it, storage.tls.caName of the generated LokiStack, and the login of the generated data source usage-logs-all.
 # Changes nothing on a rerun.
 configure_platform_rhoai_core() {
     usage_logs_on || finish
@@ -105,16 +114,27 @@ configure_platform_rhoai_core() {
     fi
     if [[ ${1:-} == --plan ]]; then
         [[ $(usage_store_ca) == "$USAGE_STORE_CA" ]] || report INFO "Would let the store of the usage logs trust the certificate of its bucket"
+        [[ $(usage_source_login) == present ]] || report INFO "Would give the page Usage its login to the store"
         finish
     fi
     # OpenShift AI creates the store some time after the setting.
     store_exists() { state=$(usage_store_ca) && [[ $state != absent ]]; }
     wait_for store_exists || stop PENDING "OpenShift AI has not created the store of the usage logs" "Inspect: oc describe monitorings.services.platform.opendatahub.io default-monitoring"
-    if [[ $state == "$USAGE_STORE_CA" ]]; then report PASS "The store of the usage logs trusts the certificate of its bucket"; finish; fi
+    if [[ $state == "$USAGE_STORE_CA" ]]; then report PASS "The store of the usage logs trusts the certificate of its bucket"
+    else
+        guard
+        oc --request-timeout=15s patch lokistacks.loki.grafana.com data-science-usage-logs-lokistack -n redhat-ods-monitoring --type=merge \
+            -p "{\"spec\": {\"storage\": {\"tls\": {\"caName\": \"$USAGE_STORE_CA\"}}}}" >/dev/null 2>"$work/error" || stop FAIL "The certificate of the bucket could not be set" "Check permissions, then rerun."
+        report PASS "The store of the usage logs now trusts the certificate of its bucket"
+    fi
+    # The Perses Operator needs the certificate of the store when it reads the login.
+    source_ready() { exists ConfigMap "$USAGE_SOURCE_CA" redhat-ods-monitoring && state=$(usage_source_login) && [[ $state != absent ]]; }
+    wait_for source_ready || stop PENDING "The page Usage has no data source, or the store has no certificate yet" "Inspect: oc get persesdatasources,configmaps -n redhat-ods-monitoring"
+    if [[ $state == present ]]; then report PASS "The page Usage has its login to the store"; finish; fi
     guard
-    oc --request-timeout=15s patch lokistacks.loki.grafana.com data-science-usage-logs-lokistack -n redhat-ods-monitoring --type=merge \
-        -p "{\"spec\": {\"storage\": {\"tls\": {\"caName\": \"$USAGE_STORE_CA\"}}}}" >/dev/null 2>"$work/error" || stop FAIL "The certificate of the bucket could not be set" "Check permissions, then rerun."
-    report PASS "The store of the usage logs now trusts the certificate of its bucket"
+    oc --request-timeout=15s patch persesdatasources.v1alpha2.perses.dev usage-logs-all -n redhat-ods-monitoring --type=merge \
+        -p "$USAGE_SOURCE_LOGIN" >/dev/null 2>"$work/error" || stop FAIL "The login of the page Usage could not be set" "Check permissions, then rerun."
+    report PASS "The page Usage now has its login to the store"
     finish
 }
 

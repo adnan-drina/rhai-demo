@@ -48,7 +48,7 @@ oc get route gitlab -n gitlab-system
 ## Operations
 
 - **Administrator** — The Operator generates the password of `root` once, in the Secret `gitlab-gitlab-initial-root-password`. Use this account only for administration.
-- **Setup of projects** — The steps of this solution use a temporary token of `root`, named `rhai-demo`. They revoke it at the end, after a failure and after Ctrl+C. If GitLab does not answer or the computer stops, the token ends within a day.
+- **Setup of projects** — The steps of this solution use a temporary token of `root`, named `rhai-demo`. They revoke it at the end, which we checked after the first use on 2026-12-28, and also after a failure and after Ctrl+C. If GitLab does not answer or the computer stops, the token ends within a day.
 - **Git access** — Over HTTPS only. A Route carries no SSH.
 - **Replace a credential** — Needed if the bucket or the address is new. Delete its Secret and deploy the stage again. For the sign-in, also delete the client `gitlab` in Keycloak.
 - **The first migration failed** — The Operator does not repeat a failed Job, so GitLab stays at **Preparing**. Find the cause in the log of the Job’s pod and correct it. Then delete only the failed Job, and the Operator creates it again:

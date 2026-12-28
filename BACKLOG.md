@@ -209,9 +209,9 @@ None is implemented. Each starts only on a complete and validated Platform.
 
 ### AI Development
 
-[AI Development Platform](gitops/solutions/ai-appdev/README.md) has its four stages in Git, with Dev Spaces, GitLab, Kilo Code, OpenShift Pipelines, SonarQube and Developer Hub. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md) is the sample project. Stage `10-workspaces` is live since 2026-12-28 and passes validation. The other stages are not deployed.
+[AI Development Platform](gitops/solutions/ai-appdev/README.md) has its four stages in Git, with Dev Spaces, GitLab, Kilo Code, OpenShift Pipelines, SonarQube and Developer Hub. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md) is the sample project. The stages `10-workspaces` and `20-coding` are live since 2026-12-28 and pass validation. The other stages are not deployed.
 
-**Next** — Deploy `20-coding`, which the owner approved together with the first stage. It needs the running GPU, a sign-in as `ai-developer` and a key of that user for **Coding assistants**. Kilo Code comes with the devfile of a project, and Coolstore is not deployed yet, so the check needs a small temporary project in GitLab. Stop after this stage for the joint review.
+**Next** — The [walkthrough](demos/enterprise-development/README.md) is written and waits for its first live run. Steps 1–4 need the running GPU, a sign-in as `ai-developer` and a key of that user for **Coding assistants**. They also need Coolstore in its first stage `project`, which installs no Operator.
 
 **APP-8 is decided.** On 2026-12-28 the owner approved that Argo CD deploys Coolstore from `coolstore/coolstore-gitops` in GitLab, limited by an AppProject. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md#what-argo-cd-may-do-here) describes the limits. The owner also approved that the deployment step applies this one Application, as an exception to ADR 0012.
 
@@ -227,6 +227,10 @@ Still to show:
 - **Argo CD and GitLab** — Argo CD can clone through the Service of GitLab, and refuses a kind that the AppProject does not allow.
 - **Developer Hub** — Its Kubernetes plugin works with the account of the pod. The Platform has already tested its account in Argo CD.
 - **Coding budget** — Measure what Kilo Code uses before anyone changes the limit of 60,000 tokens per minute.
+
+Taken out of the walkthrough when it moved from the order service to Coolstore:
+
+- **Serving configurations and cost** — Compare two configurations with the same coding tasks, and calculate the GPU cost of an accepted change. This needs several comparable tasks, authorized evaluators and a price.
 
 Deferred by the owner on 2026-12-28:
 

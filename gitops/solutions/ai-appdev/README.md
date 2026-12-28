@@ -2,14 +2,14 @@
 
 Give developers a workspace where they can use an approved coding model, run tests and submit changes for human review. This solution builds on [Enterprise AI Platform](../../platform/README.md) and uses its approved models through MaaS. It needs no other solution.
 
-> **Status, 2026-12-28** — Stage `10-workspaces` is deployed on the reference cluster and passes validation. Nobody has signed in yet. The other stages are written and not deployed.
+> **Status, 2026-12-28** — The stages `10-workspaces` and `20-coding` are deployed on the reference cluster and pass validation. Nobody has signed in or used Kilo Code yet. The other stages are written and not deployed.
 
 ## Stages
 
 | Stage | Adds | State |
 | --- | --- | --- |
 | `10-workspaces` | [OpenShift Dev Spaces](components/openshift-dev-spaces/README.md) and [GitLab](components/gitlab/README.md), each by itself | Deployed on 2026-12-28, validation passes |
-| `20-coding` | GitLab login in the [workspaces](components/openshift-dev-spaces/README.md#login-at-gitlab) and [Kilo Code](components/kilo-code/README.md) with the approved private model | Written, not deployed |
+| `20-coding` | GitLab login in the [workspaces](components/openshift-dev-spaces/README.md#login-at-gitlab) and [Kilo Code](components/kilo-code/README.md) with the approved private model | Deployed on 2026-12-28, validation passes |
 | `30-delivery` | [OpenShift Pipelines](components/openshift-pipelines/README.md) and [SonarQube](components/sonarqube/README.md) | Written, not deployed |
 | `40-portal` | [Red Hat Developer Hub](components/developer-hub/README.md) with the projects and their pipelines | Written, not deployed |
 

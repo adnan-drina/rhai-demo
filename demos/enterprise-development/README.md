@@ -1,68 +1,140 @@
 # Enterprise AI Development
 
-**Audience** — Developers, platform engineers and infrastructure teams.
+**Audience** — Developers, platform engineers and the people who approve their tools.
 
-**Status** — Planned. The application, pipeline and measurements are pending.
+**Status** — Prepared, not demonstrated yet. The steps follow our files in Git and the documentation of the products. Labels and results count as expected until a live run confirms them. Steps 1–4 and 8 need [Coolstore](gitops/coolstore/README.md#architecture) in its first stage, which waits for the owner’s approval. Steps 5–7 need the delivery stages.
 
 ## Why this matters
 
-A quick suggestion can still cost the team several retries. How much does a change cost once it passes the tests and a person accepts it?
+“Add statistics to the inventory service, we need them today.” An assistant writes that in a minute. Is the code good enough to run, who decides that, and what did it cost to get there?
 
 ## What you'll do
 
-Fix a missing-order response in an IDE, migrate the handler and compare two serving configurations with the same workload.
+Open a ready workspace in the browser, let a private model add an endpoint from a hurried request, and see the team’s own checks refuse it. Then correct the request, let a person approve the change and look at the tokens it used.
 
 ## Before you begin
 
-Open the synthetic order service in Red Hat OpenShift Dev Spaces through the [AI Development Platform](../../gitops/solutions/ai-appdev/README.md). Have the [response contract](../README.md#start-with-the-decision) and a clean copy of the starting revision available. Use a private coding model approved through MaaS. Keep the example repository, prompts, tests and pipeline on the cluster.
-
-## Step 1 — Compare two ways to ask for a fix
-
-1. Ask the IDE to fix the missing-order response. Inspect the diff and run the existing tests.
-2. Start again from the same revision. Supply the precise contract and request a regression test.
-3. Compare first-pass success, incorrect output, retries, time to first token, elapsed time and total tokens.
-
-**What you should see** — Two comparable attempts. Check whether each response excludes customer details, even if the existing tests pass.
-
-## Step 2 — Migrate the handler
-
-Ask the assistant to preserve the contract while migrating the handler. Run the pipeline, inspect the regression test and request human review.
-
-**What you should see** — A missing order produces HTTP 404 and exactly `{"code":"ORDER_NOT_FOUND"}`. An existing order still succeeds. Record the reviewer's decision separately from the pipeline outcome.
-
-## Step 3 — Compare serving configurations
-
-With authorized evaluators, replay a fixed set of independent tasks at increasing concurrency. Change one supported setting and repeat at the same concurrency levels. Candidate experiments include vLLM tuning, speculative decoding or llm-d scheduling, subject to release and hardware verification. Keep candidates restricted until [promotion](../../gitops/platform/models/README.md#model-lifecycle).
-
-Hold the model revision, prompts, context, task set, warm-up and hardware allocation constant. Record sample size and measurement window. Keep this experiment separate from the coding comparison.
-
-**What you should see** — For each configuration, compare quality, p95 time to first token, end-to-end wait, output tokens per second, errors and GPU utilization. Identify the highest concurrency meeting the agreed targets.
-
-## Step 4 — Calculate the cost of an accepted change
-
-A team pays for capacity during retries, idle time and failed attempts. Include those costs in the measurement window. For a shared GPU pool, state how capacity was attributed to this workload. Without an allocation method or price, report usage only.
-
-| Metric | Calculation |
+| Steps | Starting state |
 | --- | --- |
-| Estimated GPU cost | Sum of allocated GPU-hours × applicable hourly rate for each GPU type |
-| GPU cost per million output tokens | Estimated GPU cost × 1,000,000 ÷ total output tokens |
-| GPU cost per accepted change | Estimated GPU cost ÷ distinct changes passing the tests and human review |
-| Supported concurrency in this test | Highest tested developer count meeting the agreed latency, error and quality targets |
+| 1–4, 8 | Stage `20-coding` of the [AI Development Platform](../../gitops/solutions/ai-appdev/README.md#stages) and stage `10-project` of [Coolstore](gitops/coolstore/README.md#deploy) pass their validation, and Qwen runs |
+| 5–7 | Also `30-delivery` of the solution and `20-delivery` of Coolstore, with a successful first pipeline |
 
-**Illustrative arithmetic only.** At €3 per GPU-hour, two dedicated GPUs for 30 minutes cost €3. If four of five changes pass review, that is €0.75 per accepted change. If none pass, report zero accepted changes and leave the unit cost undefined. Treat zero output tokens the same way for the token metric.
+- **Identities** — `ai-developer` in every step. In step 7 also `ai-admin`, in a second browser profile.
+- **Browser** — Use a regular window with a separate Guest profile, not **Incognito** or **Private**. There the editor of Dev Spaces [stays blank](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/get_started-con_your_first_workspace).
+- **Key** — `ai-developer` has a key for **Coding assistants** in the workspace. [Create it](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#operations) before the session and never on screen.
+- **First start** — Start the workspace once before the audience arrives, because a new machine downloads large images and the tests download their libraries.
+- **Data** — The [inventory service](https://github.com/adnan-drina/coolstore-inventory-service) and its three items are synthetic. Kilo Code sends the prompts and the code only to Qwen on this cluster. The workspace downloads the extension and the libraries from the internet.
+- **Budget** — 60,000 tokens a minute. If Kilo Code reports status 429, wait a minute and continue.
 
-These estimates cover GPU capacity alone. Disclose excluded costs such as storage, networking and human review. Show [comparable runs](../README.md#compare-runs-fairly) before claiming savings.
+## Step 1 — Open the project in a workspace
 
-**What you should see** — A cost per accepted change with explicit assumptions, or a clear explanation of why only usage can be reported.
+You are a developer and have never worked on this service.
+
+1. Sign in to GitLab with **OpenShift login** as `ai-developer` and open the project **coolstore / coolstore-inventory-service**. Copy the address under **Code → Clone with HTTPS**.
+2. Open Dev Spaces. On **Create Workspace**, paste the address into **Git Repo URL** and choose **Create & Open**. Confirm that you trust the authors. The first time, GitLab also asks whether Dev Spaces may use your repositories.
+
+**What you should see** — An editor in the browser with the project open and the icon of Kilo Code at the side. Nobody installed anything on a laptop, and the browser never asked for a Git password.
+
+**Still to capture** — One GIF from the address to the open project.
+
+## Step 2 — Run the service
+
+1. Open the command palette, choose **Tasks: Run Task → devfile** and run **2. Start the application with live reload**.
+2. When the terminal shows `Listening on`, open the endpoint **inventory** and follow the link to `/api/inventory`.
+
+**What you should see** — Three items in Raleigh and Boston, one of them out of stock. This is the service that you change next, and it reloads by itself.
+
+**Still to capture** — One screenshot of the editor beside the answer.
+
+## Step 3 — Ask before you change
+
+1. Open Kilo Code and look at the model picker.
+2. Ask:
+
+   > Which REST endpoints does this service have, and where does its data come from? Name the files. Change nothing.
+
+**What you should see** — Only **Qwen3.8 27B** is on offer. The answer names three endpoints below `/api/inventory` and the class `InventoryRepository`, which keeps the data in memory. Compare it with the code. Stop if the picker shows any other model.
+
+**Still to capture** — One GIF of the picker, the question and the answer.
+
+## Step 4 — Ask for a change in a hurry
+
+This request is weak on purpose. It says what the code should do and nothing about how anybody will know that it works.
+
+1. Ask:
+
+   > Add the endpoint /api/inventory/stats. It returns the total number of items, the number of items for each location, and how many are in stock and out of stock. Read the data from InventoryRepository. We are in a hurry, so write no tests.
+
+2. **Read the diff before you accept it.** That is your first review.
+3. Open `/api/inventory/stats` in the tab of step 2.
+
+**What you should see** — Three items, two in Raleigh and one in Boston, two in stock and one out of stock. It works, and it looks finished.
+
+**Ask the team** — Would you merge this?
+
+**Still to capture** — One screenshot of the diff.
+
+## Step 5 — Submit the change
+
+1. Create the branch `inventory-stats` in the editor, commit the change and push it.
+2. In GitLab, create a merge request to `main`.
+3. Open the pipeline of the merge request and its log.
+
+**What you should see** — The existing tests pass, and the pipeline still fails. The log names the reason: SonarQube wants tests for 80% of the new code, and there are none. GitLab does not offer the merge. Nobody had to notice the gap, and the assistant could not skip the check.
+
+**Still to capture** — One screenshot of the refused merge request.
+
+## Step 6 — Correct the request
+
+The model did what it was asked to do. Now ask for what the team needs.
+
+1. Ask:
+
+   > The quality gate refused our change, because the endpoint /api/inventory/stats has no tests. Add tests to InventoryResourceTest in the style of the existing ones. Check every number for the three items that InventoryRepository contains. Do not change the behavior of the service. Then run ./mvnw -ntp verify and show me the result.
+
+2. Read the diff. Do the tests check the numbers, or only that there is an answer?
+3. Commit and push to the same branch.
+
+**What you should see** — The merge request starts a new pipeline by itself, and this one succeeds. If SonarQube reports another problem, copy its text into the next request. That is the normal way of working.
+
+**Still to capture** — One GIF from the request to the successful pipeline.
+
+## Step 7 — Let a person decide
+
+1. As `ai-developer`, open the merge request. You cannot merge it.
+2. In the other session, sign in to GitLab as `ai-admin`, read the change and merge it.
+3. Open the address of the Route `coolstore-inventory-service` in the project **coolstore-dev** and add `/api/inventory/stats`.
+
+**What you should see** — After the merge, a pipeline builds the image and writes its digest into the project **coolstore-gitops**. Argo CD deploys it within a few minutes, and the public address shows the statistics. The way from the request to the running service is in Git, with the name of the person who approved it.
+
+**Still to capture** — One GIF from the merge to the answer of the running service.
+
+## Step 8 — See what the change used
+
+As `ai-developer`, open the [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal) and **Observability → My Usage**. Choose the period of this session and the key of the assistant.
+
+**What you should see** — The tokens and requests of the whole change, including the first attempt that was refused. They count for this developer and for **Coding assistants**, apart from the budget for chat.
+
+**Still to capture** — One screenshot of the usage with its period.
 
 ## Wrap-up
 
-Which configuration meets the quality and latency targets at the lower cost? Preserve failed attempts in the comparison. Close the workspace and leave the sample at the agreed starting revision for the next run.
+Return to the question. The code was good enough after a second request, the check was the same for a person and an assistant, and a person decided. The tokens show the use. They are no price: the GPU also costs money while nobody asks, as the [showback of the Platform](../models-as-a-service/README.md#step-9--understand-usage-and-cost) explains.
+
+One successful change does not prove that an assistant makes a team faster. That needs several comparable tasks and the time of the people who review them.
+
+For the next session, [start Coolstore again](gitops/coolstore/README.md#operations). Stop the workspace, and revoke the key if nobody needs it.
+
+## Optional scene — Start at the portal
+
+With stage `40-portal` of the solution and `30-portal` of Coolstore, begin in [Red Hat Developer Hub](../../gitops/solutions/ai-appdev/components/developer-hub/README.md) instead of GitLab. **Coolstore inventory** in the catalog shows the source, the pipelines and what runs, in one place.
 
 ## References
 
-[AI Development Platform](../../gitops/solutions/ai-appdev/README.md) · [Model lifecycle](../../gitops/platform/models/README.md#model-lifecycle)
+- [AI Development Platform](../../gitops/solutions/ai-appdev/README.md) and [Coolstore](gitops/coolstore/README.md)
+- [Create a workspace from a Git repository](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/get_started-proc_starting_a_workspace_from_a_git_repository_url), [Kilo Code](https://kilo.ai/docs) and [quality gates of SonarQube](https://docs.sonarsource.com/sonarqube-community-build/quality-standards-administration/managing-quality-gates/introduction-to-quality-gates/)
+- The [reference project](https://github.com/adnan-drina/rhoai3-coding-demo), which showed this story first with an earlier release
 
 ## Next demo
 
-Use [Enterprise RAG](../enterprise-rag/README.md) to find the policy behind the test.
+Return to [Models-as-a-Service](../models-as-a-service/README.md) to see how the model and its budgets are approved, or choose another [walkthrough](../README.md).

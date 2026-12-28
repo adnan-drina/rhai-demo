@@ -2,7 +2,7 @@
 
 A coding assistant in the editor of every workspace. It explains code, changes files and runs commands, and it uses only the approved private model.
 
-> **Status, 2026-12-28** — Written and not deployed yet. No statement here is verified on a cluster.
+> **Status, 2026-12-28** — The settings are deployed on the reference cluster and pass validation. Nobody has opened Kilo Code yet, because that needs a workspace, a key and a running Qwen.
 
 ## Architecture
 
@@ -65,7 +65,7 @@ The ConfigMaps hold no data of their own, so deploying the stage again restores 
 | --- | --- | --- | --- | --- |
 | Settings for everyone | [Synchronize resources](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/configure-proc_configuring_a_user_namespace) | ConfigMaps in `openshift-devspaces` with the label `workspaces-config` | Both appear in the project of `ai-developer`. | Pending |
 | Editor | [Apply IDE settings](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_applying_editor_configurations) | The name `vscode-editor-configurations` is fixed | The model picker shows Qwen. | Pending |
-| Certificates | [Import certificates](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.28/html/administration_guide/assembly_configuring-networking_administration_guide) and [CA of services](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/secure-customize_certificates_add_service_serving_configmap) | The label `ca-bundle` and the annotation `inject-cabundle`. The first procedure is from the guide for 3.28, because the pages for 3.32 only refer to it. | Kilo Code reaches the model without a certificate warning. | Pending |
+| Certificates | [Import certificates](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.28/html/administration_guide/assembly_configuring-networking_administration_guide) and [CA of services](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/secure-customize_certificates_add_service_serving_configmap) | The label `ca-bundle` and the annotation `inject-cabundle`. The first procedure is from the guide for 3.28, because the pages for 3.32 only refer to it. | Kilo Code reaches the model without a certificate warning. | Partly. Dev Spaces merged the certificate on 2026-12-28, and a request from another pod trusted the gateway with it. |
 | Extension | [Default extensions](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_configuring_default_extensions) | Downloaded when the workspace starts, with a checksum | The editor shows version 7.4.8. | Pending |
 | Key | [Mount Secrets](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/develop-proc_mounting_secrets) | An environment variable, added when a workspace starts | A request counts for `ai-developer` under **Coding assistants**. | Pending |
 | Managed settings | [Source of 7.4.8](https://github.com/Kilo-Org/kilocode/blob/v7.4.8/packages/opencode/src/config/managed.ts) | `/etc/kilo` overrides the other files. We found this in the source, not in the documentation. | No other provider can be selected. | Pending |

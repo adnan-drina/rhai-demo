@@ -5,6 +5,7 @@ resources:
   - cache-service.yaml
   - cache.yaml
   - data-network-policy.yaml
+  - database-options.yaml
   - database-service.yaml
   - database.yaml
   - gitlab.yaml

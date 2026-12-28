@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gitlab-database
+  namespace: gitlab-system
+data:
+  # The image includes every .conf file of this directory.
+  # GitLab creates its schema of about 11,000 tables, indexes and constraints in one transaction. PostgreSQL has room for this number of locks
+  # times max_connections, which the image sets to 100. Its default of 64 is too small and ends with "out of shared memory".
+  gitlab.conf: |
+    max_locks_per_transaction = 512

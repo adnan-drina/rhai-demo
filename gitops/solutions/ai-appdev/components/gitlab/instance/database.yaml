@@ -84,6 +84,13 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/pgsql/data
+            - name: options
+              mountPath: /opt/app-root/src/postgresql-cfg
+              readOnly: true
+      volumes:
+        - name: options
+          configMap:
+            name: gitlab-database
   volumeClaimTemplates:
     - apiVersion: v1
       kind: PersistentVolumeClaim

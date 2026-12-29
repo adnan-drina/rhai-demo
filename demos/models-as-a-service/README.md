@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and application developers.
 
-**Status** — The owner [approved Qwen for developer chat and demonstrations](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. `ai-developer` used the Playground and a personal API key on the reference cluster and again on the fresh one. Step 1 follows the deployment. Steps 2–4 use the restricted candidate’s history. Steps 5–9 show the promoted service. Step 10 adds models of external providers, and steps 11 and 12 add governed tools. All three are deployed and passed their functional tests. Steps 10 and 11 still need a run in the browser. The owner [approved the tools for Qwen](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1) in step 11 on 2026-12-29. See [profile acceptance](#profile-acceptance) for the evidence, and the [fresh environment](#fresh-environment) for the results there and the owner’s acceptance.
+**Status** — The owner [approved Qwen for developer chat and demonstrations](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. `ai-developer` used the Playground and a personal API key on the reference cluster and again on the fresh one. Step 1 follows the deployment. Steps 2–4 use the restricted candidate’s history. Steps 5–9 show the promoted service. Step 10 adds models of external providers, and steps 11 and 12 add governed tools. All three are deployed and passed their functional tests. Step 11 ran in the browser as `ai-developer` on 2026-12-29, after the owner [approved the tools for Qwen](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1). Step 10 still needs such a run. See [profile acceptance](#profile-acceptance) for the evidence, and the [fresh environment](#fresh-environment) for the results there and the owner’s acceptance.
 
 ## Why this matters
 
@@ -300,7 +300,7 @@ Ask Qwen which models run on our platform, and it can only guess. A model needs 
 
    > Which private models are deployed on our platform? Check their actual status and tell me whether they are ready to serve requests.
 
-5. After a minute, ask who may use what you just found.
+5. Ask who may use what you just found.
 
    > Who can use Qwen, and what are their token budgets?
 
@@ -308,11 +308,13 @@ Ask Qwen which models run on our platform, and it can only guess. A model needs 
 
 **Whose permission was that?** — Not the developer’s, who cannot open **Private models**. OpenShift-MCP reads with an account of its own, which the Platform limited to this information. Everybody who may use this project gets the same answer. Step 12 shows the other way.
 
-**Why another subscription** — Each look at the cluster goes back to the model as text. One question therefore uses many times the tokens of a chat, more than the 6,000 a minute of **Developers**.
+**Why another subscription** — Each look at the cluster goes back to the model as text. Our two questions used 18,745 and 16,483 tokens, while **Developers** allows 6,000 a minute.
 
 **Keep it private** — Never choose an external model here. The tool results describe the cluster and would go to its provider. The Playground, the catalog, the registry and this discovery are Technology Previews. The assistant is a set of settings and no saved agent, so it ends with the session.
 
-*Visual pending* — One question, its tool calls and the answer, as `ai-developer`.
+![As ai-developer, find two approved MCP servers in Demo sandbox. Qwen reports one private model as ready, shows the two tool calls behind the answer, and lists five callers with their token budgets.](media/ops-assistant.gif)
+
+*Captured as `ai-developer` on 2026-12-29 at `577ed49`. Every statement matched the cluster.*
 
 ## Step 12 — Govern access to tools
 
@@ -396,7 +398,7 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 | 8 | With Qwen | None for this cluster. | [Live response excerpt](#step-8--ask-qwen-from-an-application) at `0772e99`. The client reported 552 tokens. |
 | 9 | With recent traffic | None for this cluster. | [Developer Portal](#step-9--understand-usage-and-cost) at `0772e99`. Personal usage, limit recovery and key revocation confirmed. [Before promotion](media/maas-usage.jpg), this developer had no usage. |
 | 10 | With Qwen, and approval for a few paid requests | The walkthrough by a person, with a request to an external model. The [automated account](../../gitops/platform/models/external-models/README.md#verify) got an answer of each provider on 2026-12-28. Show the tokens of Claude or Nemotron, because MaaS does not count [plain chats of GPT-6 Luna](../../gitops/platform/models/external-models/README.md#limitations). | [Captured as ai-admin](#step-10--compare-private-and-external-models) on 2026-12-29 at `9a00c9e`. The list only, without a request. |
-| 11 | With Qwen, under the [conditions of MCP-1](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1) | Both users see the servers in their projects, the Playground lists the five tools, and the answers match the cluster. | Pending |
+| 11 | With Qwen, under the [conditions of MCP-1](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1) | None for this cluster. | [Captured as ai-developer](#step-11--give-qwen-access-to-openshift) on 2026-12-29 at `577ed49`. Four tool calls, two answers that match the cluster, 35,228 tokens and no refusal. |
 | 12 | Always, after stage 09 | None for this cluster. | The functional test passed on 2026-12-29 at `9a00c9e`. The visual is pending. |
 
 ### Fresh environment

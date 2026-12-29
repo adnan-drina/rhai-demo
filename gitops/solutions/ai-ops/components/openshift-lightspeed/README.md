@@ -2,7 +2,7 @@
 
 Lets administrators ask questions in the OpenShift web console. The approved private model answers through Models-as-a-Service (MaaS), so nothing they type has to leave the cluster.
 
-> **Status, 2026-12-29** — Both stages are deployed. Lightspeed answers with Qwen through MaaS, also after a restart of the cluster, and reads the cluster through the MCP Gateway. A [direct connection with charts](#cluster-tools) is prepared and not deployed yet. The owner accepted both stages on 2026-12-29, the second one with one [check](#verify) that was only shown indirectly. The acceptance covers the technical implementation and the demonstrated troubleshooting. It neither [qualifies Qwen for cluster operations](#qualify-qwen-for-cluster-operations) nor opens the access to more people.
+> **Status, 2026-12-29** — Both stages are deployed. Lightspeed answers with Qwen through MaaS, also after a restart of the cluster, and reads the cluster through a [direct connection to the shared MCP server](#cluster-tools). It also draws charts, which [wait for the owner’s acceptance](#verify). The owner accepted both stages on 2026-12-29, while the second one still ran through the MCP Gateway and with one [check](#verify) that was only shown indirectly. The acceptance covers the technical implementation and the demonstrated troubleshooting. It neither [qualifies Qwen for cluster operations](#qualify-qwen-for-cluster-operations) nor opens the access to more people.
 
 ## Architecture
 
@@ -34,9 +34,9 @@ The Operator creates the rest: the service, a PostgreSQL database for conversati
 
 ### Cluster tools
 
-**The second stage.** Since 2026-12-29 it runs through the MCP Gateway of the Platform. **Prepared and not deployed yet:** Lightspeed asks the shared server `openshift-mcp-readonly` directly, and three tools for metrics join, so that it can draw charts. The owner approved this on 2026-12-29 as the exception [MCP-4](../../../../platform/components/openshift-mcp-servers/README.md#limitations-of-the-mcp-gateway).
+**The second stage.** Since 2026-12-29, Lightspeed asks the shared server `openshift-mcp-readonly` directly instead of through the MCP Gateway of the Platform. Three tools for metrics joined, so that it can draw charts. The owner approved this on the same day as the exception [MCP-4](../../../../platform/components/openshift-mcp-servers/README.md#limitations-of-the-mcp-gateway).
 
-**Why not through the gateway** — The tool `show_timeseries` tells the web console in its metadata to draw a chart. The server returns such metadata, but the gateway drops it. Both were seen on 2026-12-29 with the six tools of today. The exception ends when a supported release of the gateway keeps the metadata and a chart works through it. To go back, restore the former entry and the step for its Secret from Git.
+**Why not through the gateway** — The tool `show_timeseries` tells the web console in its metadata to draw a chart. The server returns such metadata, but the gateway drops it. Both were seen on 2026-12-29 with the six tools of that time. On the direct connection the chart appears. The exception ends when a supported release of the gateway keeps the metadata and a chart works through it. To go back, restore the former entry and the step for its Secret from Git. The Secret `mcp-virtual-server` of the former way is still on the cluster and unused.
 
 Red Hat documents [MCP servers of your own](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data) for Lightspeed. The [overlay](overlays/mcp-gateway/cluster-tools.yaml) adds one entry. Its folder keeps the name of the gateway, because the deployment recognizes a stage [by its path](../../../../../deployment/README.md#another-stage). A second one for the gateway would show Qwen the same tools twice.
 
@@ -48,7 +48,7 @@ Red Hat documents [MCP servers of your own](https://docs.redhat.com/en/documenta
 
 - **Which tools** — Nine. Six read resources: list resources, list the pods of a project, list events, read one resource, read one pod, and read the log of a pod. Three read metrics: `list_metrics`, `execute_range_query` and `show_timeseries`. The Platform keeps the [list](../../../../platform/components/openshift-mcp-servers/instance/openshift-mcp-readonly-config.yaml). The server is set to read only and denies Secrets.
 - **Whose permissions apply** — Those of the person who asks. The server hands the token on to OpenShift, and by its source code to Prometheus too. [Its own account has no permission](../../../../platform/components/openshift-mcp-servers/README.md#architecture). So each successful read shows that the token of the person arrived. `ai-admin` sees every project through [`cluster-reader`](../../../../platform/cluster-configs/users-and-projects/README.md#architecture), which includes no Secrets, and all metrics through `cluster-monitoring-view`.
-- **When a person has to approve a call** — By its source code, Lightspeed runs a tool without asking only if the tool is marked as read-only. The six were on 2026-12-28, and the three are by the source code of the server. For any other tool, the chat shows **Approve** and waits for up to 10 minutes.
+- **When a person has to approve a call** — By its source code, Lightspeed runs a tool without asking only if the tool is marked as read-only. No call of the nine tools asked on 2026-12-29. For any other tool, the chat shows **Approve** and waits for up to 10 minutes.
 - **Who gets in** — Only `rhods-admins` and cluster administrators may use Lightspeed, and the network policy of the server admits its service. The gateway no longer checks or records these calls.
 
 **What the owner accepted with it**
@@ -69,7 +69,7 @@ Before Qwen reads the result of a tool, Lightspeed asks Qwen in a [separate requ
   oc logs deployment/lightspeed-app-server -c lightspeed-service-api -n openshift-lightspeed --since=10m | grep '^{"resourceSpans' | jq -r '.resourceSpans[].scopeSpans[].spans[].attributes[]? | select(.key | startswith("inspection.")) | "\(.key) \(.value.stringValue)"'
   ```
 - **What Qwen must be able to do** — By the source code, the request asks for JSON of a fixed schema and sets no limit of its own, so the reasoning of Qwen and the JSON share our [14,336 tokens](#limitations). Too much reasoning would therefore end in a `classifier_error`. Large results are inspected in parts, with one request for each.
-- **It works with Qwen** — On 2026-12-29 it passed 16 ordinary answers of tools as `benign` and stopped the prepared text as `malicious`, with the category `instruction_override`. No `classifier_error` appeared. Each inspected result was one more request that MaaS counted. Their share of the tokens is not measured. After a `classifier_error`, look for the answer of the provider in the same log. Red Hat describes a short test with the inspection off. **Ask the owner before that**, use the synthetic application only and turn it on again.
+- **It works with Qwen** — On 2026-12-29 it passed 16 ordinary answers of tools as `benign` and stopped the prepared text as `malicious`, with the category `instruction_override`. On the direct connection, 23 more passed on the same day. No `classifier_error` appeared. Each inspected result was one more request that MaaS counted. Their share of the tokens is not measured. After a `classifier_error`, look for the answer of the provider in the same log. Red Hat describes a short test with the inspection off. **Ask the owner before that**, use the synthetic application only and turn it on again.
 
 ## Dependencies
 
@@ -131,7 +131,7 @@ The [shared validation](../../../../../deployment/README.md#validate) covers Arg
 | Feedback in the conversation | Not offered | Passed. The only button is **Copy**. |
 | Data collection, now and [after every upgrade](#operations) | The configuration of the running service has feedback and transcripts off, and no container exports conversations | Passed. The collector writes only to the database of Lightspeed or discards the data. |
 
-**Acceptance of the second milestone**, after `validate cluster-tools`. The results below came through the MCP Gateway. Repeat the first four once on the direct connection.
+**Acceptance of the second milestone**, after `validate cluster-tools`. The results came through the MCP Gateway. The first four passed once more on the direct connection at `81dbbe2`, on the same day.
 
 | Check | Expected | Live, 2026-12-29 |
 | --- | --- | --- |
@@ -141,14 +141,14 @@ The [shared validation](../../../../../deployment/README.md#validate) covers Arg
 | Usage in MaaS before and after | The inspection of each tool result is counted for Lightspeed too | Passed. MaaS and vLLM [agree to the token](#measured-tokens). |
 | The person behind a tool call | A second account with fewer rights sees less through the gateway. The functional test of the Platform checks this at the gateway, because `ai-developer` may not use Lightspeed. | Indirectly. The MCP server has no permission of its own, so the reads used the token of `ai-admin`. That test shows a refused account, not one that sees less. |
 
-**Acceptance of the third milestone**, on the direct connection and with a running Qwen. Nothing of it has run yet.
+**Acceptance of the third milestone**, on the direct connection and with a running Qwen. The owner has not accepted it yet.
 
-| Check | Expected |
-| --- | --- |
-| `ai-admin` asks for the [chart of the walkthrough](../../../../../demos/ai-ops/README.md#create-a-chart) | The chart appears in the chat. Its values match **Observe → Metrics**. |
-| The tool calls of that answer | `show_timeseries` is among them, none asked for approval, and each result passed the [inspection](#tool-results) |
-| `ai-admin` adds the chart to a dashboard in **Demo sandbox**, saves and opens it again | The chart is still there |
-| Usage in MaaS before and after | Measured, because metrics add to the budget |
+| Check | Expected | Live, 2026-12-29 at `81dbbe2` |
+| --- | --- | --- |
+| `ai-admin` asks for the [chart of the walkthrough](../../../../../demos/ai-ops/README.md#create-a-chart) | The chart appears in the chat. Its values match **Observe → Metrics**. | Partly. Each of five questions brought a chart, within about 20 to 45 seconds. The first one matched, with about 25.7 MB for each pod. [One of the five showed twice the real memory](#limitations). |
+| The tool calls of that answer | `show_timeseries` is among them, none asked for approval, and each result passed the [inspection](#tool-results) | Passed, with `benign` for each result |
+| `ai-admin` adds the chart to a dashboard in **Demo sandbox**, saves and opens it again | The chart is still there | Passed, in the new dashboard `Investigation Hub` and without another role. The [documented badge](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-ai_assisted_panel_identification) for AI-assisted panels did not appear. |
+| Usage in MaaS before and after | Measured, because metrics add to the budget | Passed. MaaS and vLLM [agree to the token](#measured-tokens). |
 
 ### Qualify Qwen for cluster operations
 
@@ -201,7 +201,14 @@ With cluster tools, live on 2026-12-29 in **Troubleshooting**. The calls include
 | The diagnosis of the order service, in a new chat | 6 | 17,509 | 1,728 |
 | All seven questions about it in one chat, the diagnosis included | 26 | 99,853 | 8,850 |
 
-The highest minute was about 65,000 tokens on 2026-12-29, mostly results of searches that go to Qwen again in each call. Qwen decides how often it searches, so the same question can cost twice as much. By the source code, the higher limit for answers does not change the part for tools. About three such questions fit into one minute. With cluster tools, the highest minute was about 49,000. That is one easy fault and one person, so the [budget](#dependencies) stays provisional. Recommend a permanent one from its highest minute, times the administrators who work at once.
+On the direct connection, live on the same day, only the sum was read for each question:
+
+| Question | Input and output |
+| --- | --- |
+| The diagnosis, the refused Secret and the refused change, in one chat | 52,029 |
+| A chart, five times in new chats | 16,007 to 41,371 |
+
+The highest minute was about 65,000 tokens on 2026-12-29, mostly results of searches that go to Qwen again in each call. Qwen decides how often it searches, so the same question can cost twice as much. By the source code, the higher limit for answers does not change the part for tools. About three such questions fit into one minute. With cluster tools, the highest minute was about 49,000, and about 41,000 with a chart. That is one easy fault and one person, so the [budget](#dependencies) stays provisional. Recommend a permanent one from its highest minute, times the administrators who work at once.
 
 ## Operations
 
@@ -247,8 +254,8 @@ An interrupted deployment continues with the same command. If the step cannot st
 | Certificate | [OLSConfig reference](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/develop-ols_olsconfig_api_specifications) | `additionalCAConfigMapRef` names the CA that OpenShift puts into every project | Live, 2026-12-28. Lightspeed reaches the gateway. | Aligned |
 | Access | [Role-based access](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/administer-ols_about_lightspeed_and_role_based_access_control) | The role of the Operator, bound to one group | Live, 2026-12-28 for the allowed user and 2026-12-29 for the refused one. | Aligned |
 | Data collection | [Protect user privacy](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/secure-con_protect_user_privacy) | Feedback and transcripts off from the start | Live, 2026-12-28. No exporter runs, and the console offers no feedback. | Aligned |
-| Cluster tools | [Extend with cluster data](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data) | One shared server that only reads, the token of the user, built-in tools off. The owner approved the way [past the gateway](#cluster-tools). | Repeat the [checks](#verify) on the direct connection. Through the gateway they passed on 2026-12-29. | Pending |
-| Charts | [Generate and save charts](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-generate_and_save_perses_charts_to_analyze_performance) | Red Hat’s procedure uses the built-in tools. The shared server offers the same tool for charts, and the built-in ones stay off. | A chart in the chat, saved and opened again | Pending |
+| Cluster tools | [Extend with cluster data](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data) | One shared server that only reads, the token of the user, built-in tools off. The owner approved the way [past the gateway](#cluster-tools). | Live, 2026-12-29, through the gateway and on the direct connection. | Aligned |
+| Charts | [Generate and save charts](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-generate_and_save_perses_charts_to_analyze_performance) | Red Hat’s procedure uses the built-in tools. The shared server offers the same tool for charts, and the built-in ones stay off. | Live, 2026-12-29. A chart appeared, was saved and opened again. The documented badge was missing. | Aligned, with [a limit](#limitations) |
 | Tool results | [Safety inspection](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-tool_result_safety_inspection) | On | Live, 2026-12-29. An instruction in a resource is [rejected](#tool-results), and ordinary results pass. | Aligned |
 
 ## Limitations
@@ -260,7 +267,9 @@ An interrupted deployment continues with the same command. If the step cannot st
 - **A warning in the console** — `TargetDown` for `lightspeed-rhokp` appears since the installation. The Operator lets the monitoring read `/solr/admin/metrics` from the documentation server, which answers 404. Answers are not affected. The Operator owns this monitor, so report it to Red Hat instead of changing it. Since the restart on 2026-12-29 the same warning appears for the Operator itself: its log says that it rejects the client certificate of the monitoring. The cause is not confirmed.
 - **The log holds conversations** — The log of the service contained the text of a question and of an answer. It stays on the cluster unless somebody forwards it.
 - **Qwen is not reliable in two ways** — It miscounts the pods of a [rolling update](#qualify-qwen-for-cluster-operations), and it can [report its own tool calls wrongly](#independent-console-rehearsal). Compare its answer with the calls and their output in the chat. The owner keeps Qwen within its approved scope for that reason.
-- **A small model may answer without a chart** — The drawing starts only when Qwen calls `show_timeseries`. Red Hat’s console repository warns that small models may answer with text instead. Not tested with Qwen.
+- **A chart can show wrong numbers** — Qwen writes the query, and the tool draws whatever it returns. On 2026-12-29, one of five charts showed about 52 MB for each pod instead of 26. The metric has one series for the container and one for the whole pod, and the query added both. Lightspeed gave no hint, and its text repeated the wrong number. Another chart showed each series on its own instead of one line for each pod. Naming the container in the question avoids both, but that wording has run only once. Open `show_timeseries` below the answer, read the query and compare the values with **Observe → Metrics**.
+- **A small model may answer without a chart** — The drawing starts only when Qwen calls `show_timeseries`. Red Hat’s console repository warns that small models may answer with text instead. Qwen called it in all five questions.
+- **Saved dashboards are not in Git** — The console stores them in the database of Perses, on its volume in `openshift-cluster-observability-operator`, and not as a `PersesDashboard`. A new cluster starts without them.
 - **One budget for all** — A long investigation of one administrator can use up the minute of another.
 - **More than one call for each question** — A readiness check, rounds of tool calls and the inspection of each result all use the same budget. By the source code, troubleshooting mode allows up to 35 rounds.
 - **Synthetic data only.** Nobody pastes customer data or credentials into a conversation. The database keeps conversations until its pod restarts.

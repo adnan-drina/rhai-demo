@@ -132,8 +132,6 @@ AI Development and AI Ops are deployed. Enterprise Data and Agentic AI have not 
 
 The Platform’s part is live since 2026-12-28: the [AppProject `coolstore`](deployment/bootstrap/README.md#the-project-of-coolstore) and the account `developer-hub` in Argo CD, which can only read its Applications.
 
-**Waiting for publication** — The link to [Developer Hub](gitops/solutions/ai-appdev/components/developer-hub/README.md) in the menu of applications.
-
 Still to show:
 
 - **Coolstore** — After the restart by revert, the quality gate refuses the next change without tests again.

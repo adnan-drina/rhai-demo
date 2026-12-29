@@ -5,7 +5,7 @@
 - op: add
   path: /spec/mcpServers/-
   value:
-    # One tool, which creates or updates a resource. The gateway admits rhods-admins only. Lightspeed skips the entry for everybody else.
+    # One tool, which creates or updates a resource. Lightspeed skips the entry for a person whom the gateway refuses, such as ai-developer.
     name: openshift-remediation
     # Without a port, because the gateway compares the host name exactly.
     url: https://mcp.openshift-ingress.svc/mcp

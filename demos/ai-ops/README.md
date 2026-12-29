@@ -119,6 +119,8 @@ The team agrees on the correction. Two people ask for it, and only one of them m
 
 </details>
 
+**Who enforces what** — Lightspeed holds each change that Qwen asks for until you decide. The gateway refuses `ai-developer` the tool. OpenShift limits every change to what you may do yourself, with or without an assistant. The approval keeps the model from acting on its own. It takes nothing away from an administrator, who could make the same change by hand.
+
 **Why a person decides** — In both rehearsals, the first request [also rewrote an annotation](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations) that nobody had mentioned. The second one changed the selector only. If the first one is right for you, approve it.
 
 ## Wrap-up

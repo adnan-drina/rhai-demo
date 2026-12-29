@@ -6,7 +6,7 @@ Gives assistants tools to inspect the cluster through the Model Context Protocol
 
 > **MCP Gateway, 2026-12-28** — Deployed at `cb58fa9` on the fresh environment with its server OpenShift-MCP-ReadOnly. The [functional test](#verify) passed, and it works [without guardrails](#mcp-gateway-for-assistants). The owner approved both the gateway and its Technology Preview in OpenShift AI. No assistant has used it yet, so the two older servers and [MCP-1](#limitations) stay as they are.
 
-> **Demo sandbox, 2026-12-29** — The owner decided to offer both servers for Gen AI Studio in **Demo sandbox** only, and no longer in **Private models**. That gives developers access to them. Deployed on that day, and the [functional test](#verify) and the [network check](#network-and-dashboard) passed. The look with both users in the browser is pending.
+> **Demo sandbox, 2026-12-29** — The owner decided to offer both servers for Gen AI Studio in **Demo sandbox**, and no longer in **Private models**. That gives developers access to them. The project **MCP servers** lists both too, for administrators. Deployed on that day, and the [functional test](#verify) and the [network check](#network-and-dashboard) passed. The look with both users in the browser is pending.
 
 ## Architecture
 
@@ -22,19 +22,21 @@ Gives assistants tools to inspect the cluster through the Model Context Protocol
 | Secrets | Refused by the server, and not in its Roles | Refused by the server, whoever asks |
 | Without a token | Answers whoever reaches it from `demo-sandbox` | 401 |
 | Reached from | Playgrounds in `demo-sandbox`, where administrators and developers work | The same |
-| Registered in | `demo-sandbox` | `demo-sandbox` |
+| Registered in | `demo-sandbox` for use, `mcp-servers` for administrators to look up | The same |
 
 **One image, two configurations** — Both run version 1.1.0 of the entry `com.redhat/openshift-mcp-server` in Red Hat’s MCP Catalog, pinned by digest. Red Hat’s [container catalog](https://catalog.redhat.com) lists the image as generally available, and the server is [generally available in OpenShift 5.0](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/whats_new-rn_ocp_release_notes_new_features).
 
 **What the read-only server shows to developers** — It asks callers for no token. Whoever may work in `demo-sandbox` therefore reads what its account reads, even where OpenShift refuses that person: the private and external models, who may use them with which budget, and events. The owner accepted this on 2026-12-29. Three things limit it:
 
 1. **Network** — Its policy admits the operator that checks it, Gen AI Studio, which lists its tools, and pods in `demo-sandbox` with the label of a Playground. Developers can create such a pod.
-2. **Registry** — MLflow keeps one registry for each project and asks for permission. Gen AI Studio finds a server only in a project whose Playgrounds the signed-in user may list, and this one is registered in `demo-sandbox` alone.
+2. **Registry** — MLflow keeps one registry for each project and asks for permission. Gen AI Studio finds a server only in a project whose Playgrounds the signed-in user may list, and this one is registered in `demo-sandbox` and in `mcp-servers`, which only administrators can open.
 3. **Roles** — Its account reads models, their access, pods and events in three projects. It reads no Secret and no log, and nothing else in the cluster.
 
 **How the read-write server stays harmless** — Its account has no permission. It refuses a request without a token and never replaces a token by its own identity. The API of the cluster checks each token and applies the permissions of its owner.
 
 **Risk in Demo sandbox** — A caller sends this server an OpenShift token. Whoever can change a registry entry can point it at another address and collect such tokens, and developers can change every entry of `demo-sandbox`. The owner accepted this for the demo on 2026-12-29. So only demo accounts with few permissions enter a token there, and [never an administrator](#operations).
+
+**Why two projects list them** — People use the servers in `demo-sandbox`. The project `mcp-servers` is the inventory of what the Platform runs. Administrators have the role `view` there, so they can read an entry and not change it, and developers cannot open the project. Compare an address in `demo-sandbox` with it if in doubt. No Playground exists in `mcp-servers`, and `ai-admin` cannot create one. The server behind the gateway is in no registry, because the dashboard cannot reach it.
 
 **Models follow the subscription, servers follow the project** — Gen AI Studio lists registered servers for the selected project. It lists the models of Models-as-a-Service by the subscriptions of the user, in every project, as the [3.6 source](https://github.com/red-hat-data-services/odh-dashboard/blob/rhoai-3.6/packages/gen-ai/bff/internal/api/aaa_models_handler.go) says. OpenShift AI 3.6 has no setting that limits those models to a project.
 
@@ -174,7 +176,7 @@ The test uses a forwarded port, which passes the network policies. Check those o
 | Gateway for this server | The same page | Red Hat asks for a ready MCP Gateway. See [MCP-1](#limitations). | Approved by the owner on 2026-12-26 | Deviation MCP-1 |
 | Configuration | [Upstream reference of release 1.1](https://github.com/openshift/openshift-mcp-server/blob/release-1.1/docs/configuration.md) | Keys as documented for that release | Functional test | Passed on 2026-12-26 |
 | MCP Gateway | [Registration by the MCP Lifecycle Operator](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers), the [listener](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/install-proc_config_mcp_gateway_listener) and the [reference](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/reference-ref_mcp_gateway_install_gateway_ext_api) of Connectivity Link | Connectivity Link 1.5 supports the gateway. Its integration into OpenShift AI is a Technology Preview, approved by the owner on 2026-12-28. The Operator never writes a status for `MCPVirtualServer`, so only the functional test shows that it works. | Functional test, then a question in Lightspeed | Functional test passed on 2026-12-28 |
-| Registry and discovery | [Dashboard options](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) | Technology Previews, approved by the owner for the Catalog, the Registry and discovery on 2026-12-26 | Both users find both servers in `demo-sandbox`, and `ai-admin` finds none in `private-models` | Pending in the browser |
+| Registry and discovery | [Dashboard options](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) | Technology Previews, approved by the owner for the Catalog, the Registry and discovery on 2026-12-26 | Both users find both servers in `demo-sandbox`, `ai-admin` finds them in `mcp-servers` too, and no other project lists one | Pending in the browser |
 
 ## Limitations
 

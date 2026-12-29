@@ -7,8 +7,8 @@ metadata:
   annotations:
     openshift.io/display-name: OpenShift-MCP
     openshift.io/description: Reads models, their access and their warnings. Changes nothing and reads no Secret.
-    # The deployment registers the server in these projects. Administrators and developers work in this one.
-    rhai-demo/registered-in: demo-sandbox
+    # The deployment registers the server in these projects: for use in Demo sandbox, and for administrators to look up in MCP servers.
+    rhai-demo/registered-in: demo-sandbox mcp-servers
 spec:
   source:
     type: ContainerImage

@@ -14,8 +14,9 @@ metadata:
   annotations:
     openshift.io/display-name: OpenShift-MCP-ReadWrite
     openshift.io/description: Works with the OpenShift permissions of the caller, who has to supply a token. Deletes nothing and reads no Secret.
-    # Callers send this server a token, and developers can change the entry in this project and its address. So only demo accounts enter a token there.
-    rhai-demo/registered-in: demo-sandbox
+    # Callers send this server a token, and developers can change the entry in Demo sandbox and its address. So only demo accounts enter a token there.
+    # Administrators can view the entry in MCP servers and not change it.
+    rhai-demo/registered-in: demo-sandbox mcp-servers
 spec:
   source:
     type: ContainerImage

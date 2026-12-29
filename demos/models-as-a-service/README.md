@@ -285,14 +285,14 @@ Some tasks may need a model that the team cannot run itself. Do developers then 
 A model answers from what it knows. To look at the cluster it needs tools, and tools need rules of their own. Stay `ai-admin`.
 
 1. In **AI hub → MCP servers**, open the catalog. It holds servers that Red Hat offers. Being listed here gives nobody a tool.
-2. In **Gen AI studio → AI asset endpoints**, select **Private models** and open the **MCP** tab. It lists none.
-3. Switch to `ai-developer` and open the same tab in **Demo sandbox**. Find the two servers for OpenShift that the Platform runs.
+2. In **Gen AI studio → AI asset endpoints**, select **MCP servers** and open the **MCP** tab. Find the two servers for OpenShift that the Platform offers here.
+3. Switch to `ai-developer` and open the same tab in **Demo sandbox**. It lists the same two servers, ready to use in a Playground.
 
-**What you should see** — The approved servers appear in the one project where the Platform offers them. The models on the **Models** tab follow the subscription of the user instead, so they appear in every project. The servers [offer only reading tools and no Secrets](../../gitops/platform/components/openshift-mcp-servers/README.md#architecture). In [AI Ops with OCP5](../ai-ops/README.md), an assistant reaches such tools through the MCP Gateway, and OpenShift checks the permissions of the person who asks.
+**What you should see** — The administrator sees the approved servers in their inventory, and the developer finds them where the work happens. **Private models** lists none. The models on the **Models** tab follow the subscription of the user instead, so they appear in every project. The servers [offer only reading tools and no Secrets](../../gitops/platform/components/openshift-mcp-servers/README.md#architecture). In [AI Ops with OCP5](../ai-ops/README.md), an assistant reaches such tools through the MCP Gateway, and OpenShift checks the permissions of the person who asks.
 
 Never connect these tools to an external model, because their results describe the cluster. The catalog, the registry and this discovery are Technology Previews.
 
-*Visual pending* — The **MCP** tab of **Demo sandbox**.
+*Visual pending* — The **MCP** tab of **MCP servers** and of **Demo sandbox**.
 
 ## Profile acceptance
 

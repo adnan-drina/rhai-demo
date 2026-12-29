@@ -314,13 +314,13 @@ Ask Qwen which models run on our platform, and it can only guess. A model needs 
 
 ![As ai-developer, find two approved MCP servers in Demo sandbox. Qwen reports one private model as ready, shows the two tool calls behind the answer, and lists five callers with their token budgets.](media/ops-assistant.gif)
 
-*Captured as `ai-developer` on 2026-12-29 at `577ed49`. Every statement matched the cluster.*
+*Captured as `ai-developer` on 2026-12-29 at `577ed49`. Every statement matched the cluster. The second server in the picture has since moved behind the MCP Gateway.*
 
 ## Step 12 — Govern access to tools
 
 Which tools may an assistant use, and whose permissions count? The MCP Gateway answers both at one shared entrance. This step needs no running model and no GPU.
 
-1. **Show the selection** — Open the [virtual server](../../gitops/platform/components/openshift-mcp-servers/instance/gateway-extension.yaml) in Git. It names the six tools that an assistant finds at the gateway. All of them only read.
+1. **Show the selection** — Open the [virtual server](../../gitops/platform/components/openshift-mcp-servers/instance/gateway-extension.yaml) in Git. `lightspeed` names the six tools that an assistant finds at the gateway to investigate. All of them only read. The one tool that changes something stands apart in `lightspeed-remediation`, for [AI Ops](../ai-ops/README.md).
 2. **Knock at the door** — An operator of the Platform runs the functional test in a terminal. It calls the gateway as three accounts with different permissions.
 
    ```bash
@@ -341,7 +341,7 @@ PASS     It offers the tools of the virtual server, and one returns the publishe
 | Who decides | What it checks |
 | --- | --- |
 | The gateway | Is the OpenShift token of the caller valid, and may this caller use the tools at all? |
-| The selection | Which six tools does an assistant see? |
+| The selection | Which tools does an assistant see? |
 | OpenShift | May this caller read this object? The same rules apply as with `oc`. |
 
 **Compare it with step 11** — There the server had one account for everybody. Here it has no permission of its own, so the answer depends on who asks.

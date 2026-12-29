@@ -10,7 +10,7 @@ Gives assistants tools to inspect the cluster through the Model Context Protocol
 
 > **Demo sandbox, 2026-12-29** — The owner decided to offer both servers for Gen AI Studio in **Demo sandbox**, and no longer in **Private models**. That gives developers access to them. The project **MCP servers** lists both too, for administrators. Deployed on that day, last at `9a00c9e`, and the [functional test](#verify) and the [network check](#network-and-dashboard) passed. `ai-admin` confirmed both projects in the browser. `ai-developer` found both servers in **Demo sandbox** and cannot open **Private models**.
 
-> **One tool that changes something, prepared on 2026-12-29** — Not deployed yet. OpenShift-MCP-ReadWrite leaves Gen AI Studio and offers one tool behind the MCP Gateway, for the [corrections of AI Ops](../../../../demos/ai-ops/README.md). Until a deployment has shown it live, the evidence below describes the server as it was before.
+> **One tool that changes something, 2026-12-29** — Deployed at `62621a6`, and the [functional test](#verify) passed. OpenShift-MCP-ReadWrite left Gen AI Studio and offers one tool behind the MCP Gateway, for the [corrections of AI Ops](../../../../demos/ai-ops/README.md). The test makes no permitted change, because that belongs to the acceptance of AI Ops. Older evidence below describes the server as it was before.
 
 ## Architecture
 
@@ -167,6 +167,8 @@ After the first deployment and after each change of the permissions or the serve
 | A tool outside the virtual server | The log of the gateway shows the call without a server behind it |
 | Secrets | No request to OpenShift appears in the log, which fits the block in the configuration. No account of `mcp-servers` may read Secrets in `private-models` or `demo-sandbox` either. |
 
+**Evidence, 2026-12-29 at `62621a6`** — The functional test passed. The gateway knows both servers under its new address and certificate. Behind it, `change_resources_create_or_update` is the only tool that is not marked as reading. A change without a token and one by an account without permission returned an error.
+
 **With the token of a person** — Do this once after the direct access is deployed. Ask Lightspeed the same question as `ai-admin` and as an administrator with more permissions. *Expect* that each sees what `oc` shows to that person. The [log of the server](#operations) names the reason of a refusal.
 
 ### Network and dashboard
@@ -186,6 +188,8 @@ The test uses a forwarded port, which passes the network policies. Check those o
 - **Look into a refused call** — `oc logs deployment/openshift-mcp-readonly -n mcp-servers`. A refusal by OpenShift names the account, the verb and the resource.
 - **New certificate issuer** — When OpenShift renews the issuer of its service certificates, deploy the stage again, so that the gateway trusts the new one. The step replaces the copy.
 - **Change the gateway in Git only** — Saving the server in the dashboard uses an older version of the resource, which knows no `spec.gateway` and would remove the registration.
+- **Wait a minute after a change** — The gateway asks each server for its tools every 60 seconds. Until then it shows the old list, and the functional test fails at that point.
+- **Defaults of Red Hat’s build** — By its [source](https://github.com/openshift/openshift-mcp-server/blob/release-1.1/pkg/config/config_default_overrides.go), this server only reads by default and refuses Secrets, service accounts and permissions. `read_only` and `disable_destructive` hide a tool even if `enabled_tools` names it, and our `denied_resources` replaces the default list. On the read-write server only `enabled_tools` keeps other tools away, and the functional test checks that. Compare these defaults at every upgrade.
 - **Upgrade** — Compare the catalog entry, change both digests and `MCP_VERSION` in the step together, then run the test. The tools and their names can change.
 
 ## Recovery and removal

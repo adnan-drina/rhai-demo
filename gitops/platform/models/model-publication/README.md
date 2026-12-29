@@ -76,6 +76,14 @@ AI Development measured one small code change with Kilo Code on 2026-12-29, unde
 
 Kilo Code waited and finished by itself. Without the waits it would need roughly 130,000 tokens a minute. That is an estimate. The new limit leaves room for a larger change.
 
+Under the new limit of 200,000 tokens a minute, AI Development measured a complete task on the same day: a question about the code, a change and its tests.
+
+| Requests | Tokens | Most within 60 seconds | Refused with HTTP 429 |
+| --- | --- | --- | --- |
+| 15 | 385,254 | 81,409 | None |
+
+The numbers come from Kilo Code. **My Usage** showed 386K tokens, 16 requests and no refusal for the same key over two hours, so MaaS counts what the assistant reports. The limit is enough for one developer.
+
 ### OpenShift Lightspeed
 
 > **Status, 2026-12-28** — Deployed at `cb58fa9`. The policy and the subscription are Active, and Lightspeed uses them since `eb572d7`.

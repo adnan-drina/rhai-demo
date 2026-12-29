@@ -159,6 +159,7 @@ Missing or inconclusive evidence leaves a criterion pending.
 
 - **Not included** — Real users or real data, where the [exception for uncounted usage](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage) ends.
 - **Known when deciding** — The coding score meets the threshold although an estimated 22 cut problems count as unsolved. It does not measure the full ability of the model. The owner confirmed the approval with this in mind. Also, the order under load is not shown, and the GPU is [not on the tested list](#limitations) for this model.
+- **Lightspeed, in one demo only** — On 2026-12-29 the owner allowed `ai-admin` and `ai-developer` to use OpenShift Lightspeed with this model in the [AI Ops demo](../../../../demos/ai-ops/README.md). That is no promotion for cluster operations, which stays unapproved.
 - **A new decision is needed** for another artifact, a material change of the configuration, another use or a wider audience.
 
 Advanced security evaluation is [later solution work](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) and not part of this.

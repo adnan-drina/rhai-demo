@@ -132,13 +132,14 @@ AI Development and AI Ops are deployed. Enterprise Data and Agentic AI have not 
 
 The Platform’s part is live since 2026-12-28: the [AppProject `coolstore`](deployment/bootstrap/README.md#the-project-of-coolstore) and the account `developer-hub` in Argo CD, which can only read its Applications.
 
+**Waiting for publication** — The link to [Developer Hub](gitops/solutions/ai-appdev/components/developer-hub/README.md) in the menu of applications.
+
 Still to show:
 
 - **Coolstore** — After the restart by revert, the quality gate refuses the next change without tests again.
 
 For later:
 
-- **Link to Developer Hub** — The menu of applications in OpenShift and OpenShift AI has no entry for it, because its Operator creates none. Add a [`ConsoleLink`](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/extend-creating_custom_links) after this milestone, as the owner decided on 2026-12-29. The deployment step of Developer Hub has to create it, because the address differs in every cluster.
 - **Assistant for more projects** — Provide the extension [centrally](gitops/solutions/ai-appdev/components/kilo-code/README.md#if-more-projects-need-the-assistant) instead of in each devfile. Take it up when a second project needs it.
 
 Taken out of the walkthrough when it moved from the order service to Coolstore:

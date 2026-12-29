@@ -326,6 +326,7 @@ Everything else is declared in Git by [one owner](../docs/decisions/0012-modular
 | Entries in the MCP registry | MLflow keeps them in its database |
 | For GitLab: the credentials of its database, object storage and sign-in, its client in Keycloak, and its host name | Secrets stay out of Git, and the cluster assigns the host |
 | For Dev Spaces: its application in GitLab and the Secret for it | GitLab issues the credentials when the application is registered |
+| For Developer Hub: its Secret, its client in Keycloak and its link in the application menu | Secrets stay out of Git, and the cluster assigns the address |
 | The temporary route `authentication-check`, from stage 05 to stage 06 | It only proves the authentication of the gateway and must not stay |
 
 The command applies the ApplicationSet itself. An App of Apps would have to manage objects in the Argo CD namespace, which the project’s [AppProject](bootstrap/instance/app-project.yaml) rules out on purpose.

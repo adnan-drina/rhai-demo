@@ -4,9 +4,9 @@ Gives assistants tools to inspect the cluster through the Model Context Protocol
 
 > **Status, 2026-12-26** — Deployed on the reference cluster, and the [functional test](#verify) passed. The owner approved it without an [MCP Gateway](#limitations). No assistant has used it yet. The catalog and the registry work in the browser, but Gen AI Studio [shows an error](#further-limitations) for the read-only server.
 
-> **MCP Gateway, 2026-12-28** — Deployed at `cb58fa9` on the fresh environment with its server OpenShift-MCP-ReadOnly. The [functional test](#verify) passed, and it works [without guardrails](#mcp-gateway-for-assistants). The owner approved both the gateway and its Technology Preview in OpenShift AI. No assistant has used it yet, so the two older servers and [MCP-1](#limitations) stay as they are.
+> **MCP Gateway, 2026-12-28** — Deployed at `cb58fa9` on the fresh environment with its server OpenShift-MCP-ReadOnly. The [functional test](#verify) passed, and it works [without guardrails](#mcp-gateway-for-assistants). The owner approved both the gateway and its Technology Preview in OpenShift AI. OpenShift Lightspeed uses it since 2026-12-29. The two older servers and [MCP-1](#limitations) stay as they are.
 
-> **Demo sandbox, 2026-12-29** — The owner decided to offer both servers for Gen AI Studio in **Demo sandbox**, and no longer in **Private models**. That gives developers access to them. The project **MCP servers** lists both too, for administrators. Deployed on that day, and the [functional test](#verify) and the [network check](#network-and-dashboard) passed. The look with both users in the browser is pending.
+> **Demo sandbox, 2026-12-29** — The owner decided to offer both servers for Gen AI Studio in **Demo sandbox**, and no longer in **Private models**. That gives developers access to them. The project **MCP servers** lists both too, for administrators. Deployed on that day, last at `9a00c9e`, and the [functional test](#verify) and the [network check](#network-and-dashboard) passed. The look with both users in the browser is pending.
 
 ## Architecture
 
@@ -132,15 +132,24 @@ After the first deployment and after each change of the permissions or the serve
 
 **Evidence, 2026-12-28, fresh environment** — After the test, the log of each server named missing permissions as the reason for the refusals. No account of `mcp-servers` may read Secrets in `private-models` or `demo-sandbox`, or pods in `demo-sandbox`.
 
+**Evidence, 2026-12-29 at `9a00c9e`** — The functional test passed, and each unclear refusal has a cause:
+
+| Asked for | Cause |
+| --- | --- |
+| Another project, or a permitted project by an account without permission | The log of the server names missing permissions |
+| An invalid token at the read-write server | The log names a failed authentication |
+| A tool outside the virtual server | The log of the gateway shows the call without a server behind it |
+| Secrets | No request to OpenShift appears in the log, which fits the block in the configuration. No account of `mcp-servers` may read Secrets in `private-models` or `demo-sandbox` either. |
+
 **At the gateway** — Do this once after its first deployment. Ask Lightspeed the same question as `ai-admin` and as an administrator with more permissions. *Expect* that each sees what `oc` shows to that person. The [log of the server](#operations) names the reason of a refusal.
 
 ### Network and dashboard
 
 The test uses a forwarded port, which passes the network policies. Check those once from a pod in `demo-sandbox` with the label `app: ogx`, which Playgrounds carry. *Expect* an answer from `openshift-mcp`, 401 from `openshift-mcp-readwrite` and from the gateway, and a timeout for `openshift-mcp-readonly` and the broker on port 8080. From `private-models`, *expect* a timeout for each server.
 
-**Evidence, 2026-12-29** — A temporary pod in each project got exactly that. The registry of `demo-sandbox` lists both servers, and those of `private-models`, `model-evaluation`, `external-models` and `mcp-servers` list none.
+**Evidence, 2026-12-29** — A temporary pod in each project got exactly that. After the last deployment of that day, the registries of `demo-sandbox` and `mcp-servers` list both servers, and those of `private-models`, `model-evaluation` and `external-models` list none.
 
-**Evidence, 2026-12-28, fresh environment** — Before the servers moved to `demo-sandbox`, a temporary pod there got four timeouts, and 401 from the gateway. The gateway has no address outside the cluster. Reading the log of a pod through the gateway was not tried. Neither were two users with different permissions, which waits for Lightspeed.
+**Evidence, 2026-12-28, fresh environment** — Before the servers moved to `demo-sandbox`, a temporary pod there got four timeouts, and 401 from the gateway. The gateway has no address outside the cluster. Reading the log of a pod through the gateway was not tried. Neither were two users with different permissions. That is still open. On 2026-12-29 the log of the gateway showed 28 calls of Lightspeed with the token of a user, which [it cannot name](#limitations-of-the-mcp-gateway).
 
 **Evidence, 2026-12-26** — The functional test passed. OpenShift confirmed that `ai-developer` cannot read or change the registry of `private-models`, but can change the one of `demo-sandbox`. Gen AI Studio [lists servers](https://github.com/red-hat-data-services/odh-dashboard/blob/rhoai-3.6/packages/gen-ai/bff/internal/api/middleware.go) only to callers who may list the Playgrounds of the project. It answered 403 at its public address to an account without that permission, and `ai-developer` lacks it in `private-models`. The sign-in of `ai-developer` in the browser is pending. Before the restriction, a temporary pod in `demo-sandbox` got a timeout from `openshift-mcp` and 401 from `openshift-mcp-readwrite`. Repeat that after the deployment. The assistant’s kinds of requests for models, access and events returned results. In the browser, `ai-admin` found both servers in the registry of `private-models` and in Gen AI Studio. There the read-write server shows **Token Required**, as intended, and the read-only one ends in **Error**.
 

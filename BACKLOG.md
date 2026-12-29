@@ -124,9 +124,7 @@ AI Development and AI Ops are deployed. Enterprise Data and Agentic AI have not 
 
 ### AI Development
 
-[AI Development Platform](gitops/solutions/ai-appdev/README.md) has its four stages in Git, with Dev Spaces, GitLab, Kilo Code, OpenShift Pipelines, SonarQube and Developer Hub. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md) is the sample project. All stages of both are live since 2026-12-29 and pass validation. The owner accepted the stages up to `30-delivery` that day.
-
-**Next** — The [walkthrough](demos/enterprise-development/README.md) ran once on 2026-12-29. The owner decides on the acceptance of `40-portal`.
+[AI Development Platform](gitops/solutions/ai-appdev/README.md) has its four stages in Git, with Dev Spaces, GitLab, Kilo Code, OpenShift Pipelines, SonarQube and Developer Hub. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md) is the sample project. All stages of both are live since 2026-12-29 and pass validation. The [walkthrough](demos/enterprise-development/README.md) ran once, and the owner accepted all stages that day.
 
 **Waiting for publication** — The setting that hides the button of the editor’s own chat. It replaces one that the editor sets back.
 

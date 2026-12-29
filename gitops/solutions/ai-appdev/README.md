@@ -2,7 +2,7 @@
 
 Give developers a workspace where they can use an approved coding model, run tests and submit changes for human review. This solution builds on [Enterprise AI Platform](../../platform/README.md) and uses its approved models through MaaS. It needs no other solution.
 
-> **Status, 2026-12-29** — All four stages are deployed on the reference cluster and pass validation. The [walkthrough](../../../demos/enterprise-development/README.md) ran once from the workspace to the running service: `ai-developer` changed Coolstore with Kilo Code, the quality gate refused the change without tests, and `ai-admin` merged it after tests were added. The owner accepted the stages up to `30-delivery`. The acceptance of `40-portal` is open.
+> **Status, 2026-12-29** — All four stages are deployed on the reference cluster and pass validation. The [walkthrough](../../../demos/enterprise-development/README.md) ran once from the workspace to the running service: `ai-developer` changed Coolstore with Kilo Code, the quality gate refused the change without tests, and `ai-admin` merged it after tests were added. The owner accepted all four stages that day.
 
 ## Stages
 

@@ -86,7 +86,7 @@ Follow-up of Task 005. Close each item with live evidence.
 - **MAAS-1** — [Our own route rules](gitops/platform/models/qwen3-8-27b/README.md#limitations) open only the counted endpoint. Compare them with the product at every upgrade. Close when MaaS counts every endpoint or can close them itself.
 - **Further use of external models** — Each needs its own qualification before any promotion.
 - **Budget of Lightspeed** — Its [200,000 tokens a minute](gitops/platform/models/model-publication/README.md#openshift-lightspeed) are provisional. Confirm or change them after a measurement with several people.
-- **Paused GPU** — `validate --deployed` accepts only what a [stopped model](gitops/platform/models/model-publication/README.md#limitations) causes in MaaS. Run it at the next planned pause.
+- **Two models on the MaaS gateway** — Istio 1.30.5 keeps the scheduler of a model per name of its route rule. Equal names sent the requests for the promoted Qwen to the scheduler of the FP8 candidate on 2026-12-29, and they failed with 503. Give the chat rules of each further model names of their own, until OpenShift installs [Istio 1.30.6](https://github.com/istio/istio/pull/61601) or later.
 
 ### RHDP validation
 

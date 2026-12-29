@@ -21,3 +21,7 @@ data:
               resources:
                 limits:
                   memory: 2Gi
+  # Each pod passes eight requests at a time. Four pods instead of the usual two leave room for uneven spreading. OpenShift still adds up to ten.
+  horizontalPodAutoscaler: |
+    spec:
+      minReplicas: 4

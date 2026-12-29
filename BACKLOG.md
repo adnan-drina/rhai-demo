@@ -137,8 +137,7 @@ The Platform’s part is live since 2026-12-28: the [AppProject `coolstore`](dep
 Still to show:
 
 - **Developer Hub** — It refuses an account that is not in its catalog. The owner keeps the plugin for OpenID Connect for this demo if that is shown.
-- **Model key** — A workspace revokes the new key if it cannot store it.
-- **Coolstore** — The revert is merged and the starting version runs.
+- **Coolstore** — After the restart by revert, the quality gate refuses the next change without tests again.
 
 For later:
 

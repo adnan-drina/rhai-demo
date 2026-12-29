@@ -2,7 +2,7 @@
 
 The sample project of [Enterprise AI Development](../../README.md): a small Quarkus service that tells a shop what is in stock. Developers change it with the assistant and submit the change for review.
 
-> **Status, 2026-12-29** — All three stages are deployed on the reference cluster and pass validation. One change went from a workspace through a refused and a successful merge request to the running service.
+> **Status, 2026-12-29** — All three stages are deployed on the reference cluster and pass validation. One change went from a workspace through a refused and a successful check to the running service, and a revert brought the starting version back.
 
 ## Architecture
 
@@ -106,7 +106,7 @@ A normal Git revert takes Coolstore back to its starting state. Projects, accoun
 2. When its pipeline has passed, `ai-admin` merges it. Argo CD then runs the starting version, about five minutes later.
 3. Start the next session in a new workspace. The old one still has the branches of the last session.
 
-The quality gate allows this, because a revert adds no lines that need a test. It should also refuse the next change without tests as before, because SonarQube still compares with the first analysis of this version. Raising the version in `pom.xml` would move that baseline.
+The quality gate allows this, because a revert adds no lines that need a test. It should also refuse the next change without tests as before, because SonarQube still compares with the first analysis of this version. We have not run a second session yet. Raising the version in `pom.xml` would move that baseline.
 
 **If a revert is not enough** — Create everything again. This removes every change and merge request, so it needs the approval of the owner. Delete the project in GitLab as an administrator and deploy the stage again. With delivery, delete both projects in GitLab and the project in SonarQube, and in `coolstore-build` the three Secrets and the `Repository`.
 
@@ -129,7 +129,7 @@ The versions come with the example. No product is installed here.
 | Trusted definition | [Change source branch](https://docs.redhat.com/en/documentation/red_hat_openshift_pipelines/1.25/integrate-op_changing_source_branch_in_repository_crd) | `pipelinerun_provenance: default_branch` | A merge request that edits `.tekton/` runs the old definition. | Verified by the architect on 2026-12-29 |
 | Tasks | [Tasks of Red Hat](https://docs.redhat.com/en/documentation/red_hat_openshift_pipelines/1.25/develop-op_resolver_cluster_tasks_ref) | `git-clone`, `buildah` and `git-cli`. Only the test with SonarQube is our own. | The first pipeline succeeds, although its tasks run as different users on one volume. | Passed on 2026-12-29 |
 | Deployment from GitLab | [Argo CD projects](https://argo-cd.readthedocs.io/en/stable/user-guide/projects/) | One source, one destination and three kinds | A merged change runs, and a resource of another kind is refused. | Passed on 2026-12-29. The merged change runs with the digest that its pipeline wrote. The architect verified the limits of the AppProject. |
-| Restart by revert | [Revert a merge](https://git-scm.com/docs/git-revert) | A normal merge request, no reset of any project | Its content equals the starting commit, the quality gate passes, and after the merge the starting version runs. | Partly. On 2026-12-29 the first two were shown with an open merge request. It is not merged. |
+| Restart by revert | [Revert a merge](https://git-scm.com/docs/git-revert) | A normal merge request, no reset of any project | Its content equals the starting commit, the quality gate passes, and after the merge the starting version runs. | Passed on 2026-12-29. Four minutes after the merge, `/api/inventory/stats` answered 404 and the inventory still had its three items. |
 | Mandatory check | [Merge only after success](https://docs.gitlab.com/user/project/merge_requests/auto_merge/) | GitLab counts the external result as a pipeline | A failed quality gate blocks the merge. | Passed on 2026-12-29 |
 
 ## Limitations

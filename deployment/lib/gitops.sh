@@ -174,7 +174,7 @@ check_status() {
         | [$s.conditions[]?, $s.ingress[]?.conditions[]?] as $conditions
         | (first(("Ready", "Available", "Programmed", "Active", "Accepted", "Admitted", "Deployed") as $type | $conditions[] | select(.type == $type)) // null) as $main
         | ($s.phase // $s.state // $s.chePhase // $s.overallStatus) as $phase
-        | ([$main.observedGeneration, $s.observedGeneration] | max) as $seen
+        | ([$main.observedGeneration, $s.observedGeneration] | max // ([$conditions[].observedGeneration | numbers] | min)) as $seen
         | (if any($conditions[]; .type == "Degraded" and .status == "True") then "Degraded"
            elif $seen != null and $seen < .metadata.generation then "last change not processed"
            elif $main != null then (if $main.status == "True" then empty else "\($main.type): \($main.reason // $main.status)" end)

@@ -196,7 +196,7 @@ The command answers one of [three questions](../docs/decisions/0012-modular-comp
 | Command | Exit 0 means |
 | --- | --- |
 | `validate <target> --deployed` | **Deployed.** The configuration is applied. GPU capacity may be paused. |
-| `validate <target>` | **Ready.** All services and all required capacity work. No functional test ran. |
+| `validate <target>` | **Ready.** All services and all required capacity of the target work. No functional test ran. For a solution or demo, validate `platform` as well, because its models and gateways are not part of the target. |
 | `test <target>` | **Tested.** Everything is ready, and every functional test that Git has for the target ran and passed. A person decides whether that [accepts a profile](#test). |
 
 **Paused** means that nobody requests a GPU worker, as after `gpu pause`. If one is requested but missing, or offers no GPU, that is a problem of the infrastructure. It stays pending, also with `--deployed`. Only a model that somebody stopped may wait, together with its own reference and the subscriptions that offer nothing else. To continue after the first deployment of a model without a GPU, run `gpu pause`, which also stops the model.

@@ -14,8 +14,8 @@ metadata:
   annotations:
     openshift.io/display-name: OpenShift-MCP-ReadWrite
     openshift.io/description: Works with the OpenShift permissions of the caller, who has to supply a token. Deletes nothing and reads no Secret.
-    # Callers send this server a token, so it is registered only where nobody but administrators can change the entry and its address.
-    rhai-demo/registered-in: private-models
+    # Callers send this server a token, and developers can change the entry in this project and its address. So only demo accounts enter a token there.
+    rhai-demo/registered-in: demo-sandbox
 spec:
   source:
     type: ContainerImage
@@ -63,10 +63,10 @@ spec:
         podSelector:
           matchLabels:
             deployment: gen-ai-ui
-      # Playgrounds of the administrators
+      # Playgrounds in Demo sandbox
       - namespaceSelector:
           matchLabels:
-            kubernetes.io/metadata.name: private-models
+            kubernetes.io/metadata.name: demo-sandbox
         podSelector:
           matchLabels:
             app: ogx

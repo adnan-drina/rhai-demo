@@ -80,9 +80,9 @@ Follow-up of Task 005. Close each item with live evidence.
 ### Task 006: Models-as-a-Service
 
 - **Later for MaaS** — Consumers without an OpenShift account through an external identity provider, several tenants, and AI Grid. Each needs a decision about [trust boundaries](PROJECT.md#who-decides) first.
-- **MCP pages** — Use the servers with Qwen once MCP-3 is closed. As `ai-developer`, confirm that no server appears in `demo-sandbox`, and that `private-models` cannot be opened.
+- **MCP pages** — Use the servers with Qwen once MCP-3 is closed. As `ai-developer`, confirm that both servers appear in `demo-sandbox`, and that `private-models` cannot be opened. As `ai-admin`, confirm that `private-models` lists none.
 - **Inference priority** — [Configured, and requests are classified](gitops/platform/models/model-publication/README.md#two-kinds-of-priority) since 2026-12-28. The order under load stays unproven until the [owner](PROJECT.md#who-decides) approves a demonstration with a temporary lower threshold.
-- **HTTPS for the read-write MCP server** — [Recommended](gitops/platform/components/openshift-mcp-servers/README.md#limitations) before anyone else gets token-bearing access. Two questions about certificates are open.
+- **HTTPS for the read-write MCP server** — [Recommended](gitops/platform/components/openshift-mcp-servers/README.md#limitations) before anyone beyond the demo accounts enters a token. Two questions about certificates are open.
 - **MAAS-1** — [Our own route rules](gitops/platform/models/qwen3-8-27b/README.md#limitations) open only the counted endpoint. Compare them with the product at every upgrade. Close when MaaS counts every endpoint or can close them itself.
 - **Further use of external models** — Each needs its own qualification before any promotion.
 - **Budgets of assistants** — Measure a real coding assistant, and OpenShift Lightspeed with cluster tools, then confirm or change the [60,000](gitops/platform/models/model-publication/README.md#coding-assistants) and [200,000 tokens a minute](gitops/platform/models/model-publication/README.md#openshift-lightspeed). The first is less than one full context of 65,536.

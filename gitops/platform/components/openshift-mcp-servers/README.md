@@ -2,9 +2,11 @@
 
 Gives assistants tools to inspect the cluster through the Model Context Protocol (MCP). It runs Red Hat’s MCP server for OpenShift for two kinds of users: Playgrounds in Gen AI Studio, and assistants that act for a signed-in user, which come through an MCP Gateway.
 
-> **Status, 2026-12-26** — Deployed on the reference cluster, and the [functional test](#verify) passed. The owner approved it without an [MCP Gateway](#limitations). No assistant has used it yet. The catalog and the registry work in the browser, but Gen AI Studio [shows an error](#further-limitations) for the read-only server. Since `d0dfa34` the read-write server accepts only `private-models` and the dashboard. Its old entry in `demo-sandbox` still has to be [deleted](#recovery-and-removal).
+> **Status, 2026-12-26** — Deployed on the reference cluster, and the [functional test](#verify) passed. The owner approved it without an [MCP Gateway](#limitations). No assistant has used it yet. The catalog and the registry work in the browser, but Gen AI Studio [shows an error](#further-limitations) for the read-only server.
 
 > **MCP Gateway, 2026-12-28** — Deployed at `cb58fa9` on the fresh environment with its server OpenShift-MCP-ReadOnly. The [functional test](#verify) passed, and it works [without guardrails](#mcp-gateway-for-assistants). The owner approved both the gateway and its Technology Preview in OpenShift AI. No assistant has used it yet, so the two older servers and [MCP-1](#limitations) stay as they are.
+
+> **Demo sandbox, 2026-12-29** — The owner decided to offer both servers for Gen AI Studio in **Demo sandbox** only, and no longer in **Private models**. That gives developers access to them. In Git, and not deployed yet.
 
 ## Architecture
 
@@ -18,21 +20,23 @@ Gives assistants tools to inspect the cluster through the Model Context Protocol
 | May | List and read what the Roles `rhai-demo-model-inspector` name, one in each project | What OpenShift allows the caller |
 | Tools | [Five](instance/openshift-mcp-config.yaml), for resources, pods and events | [The core toolset](instance/openshift-mcp-readwrite-config.yaml) without destructive tools. In version 1.1.0 that leaves [13 tools, all for reading](#limitations). |
 | Secrets | Refused by the server, and not in its Roles | Refused by the server, whoever asks |
-| Without a token | Answers, so the network decides who reaches it | 401 |
-| Reached from | Playgrounds in `private-models`, which only administrators can open | The same |
-| Registered in | `private-models` | `private-models` |
+| Without a token | Answers whoever reaches it from `demo-sandbox` | 401 |
+| Reached from | Playgrounds in `demo-sandbox`, where administrators and developers work | The same |
+| Registered in | `demo-sandbox` | `demo-sandbox` |
 
 **One image, two configurations** — Both run version 1.1.0 of the entry `com.redhat/openshift-mcp-server` in Red Hat’s MCP Catalog, pinned by digest. Red Hat’s [container catalog](https://catalog.redhat.com) lists the image as generally available, and the server is [generally available in OpenShift 5.0](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/whats_new-rn_ocp_release_notes_new_features).
 
-**How the read-only server stays private** — It asks callers for no token, so three things keep developers away from it:
+**What the read-only server shows to developers** — It asks callers for no token. Whoever may work in `demo-sandbox` therefore reads what its account reads, even where OpenShift refuses that person: the private and external models, who may use them with which budget, and events. The owner accepted this on 2026-12-29. Three things limit it:
 
-1. **Network** — Its policy admits the operator that checks it, Gen AI Studio, which lists its tools, and Playground pods in `private-models`. Developers cannot create a pod there.
-2. **Registry** — MLflow keeps one registry for each project and asks for permission. Gen AI Studio finds a server only in a project that the signed-in user can read, and this one is registered in `private-models` alone.
-3. **Roles** — Even a caller who got through would read models, their access and events in three projects, and nothing else in the cluster.
+1. **Network** — Its policy admits the operator that checks it, Gen AI Studio, which lists its tools, and pods in `demo-sandbox` with the label of a Playground. Developers can create such a pod.
+2. **Registry** — MLflow keeps one registry for each project and asks for permission. Gen AI Studio finds a server only in a project whose Playgrounds the signed-in user may list, and this one is registered in `demo-sandbox` alone.
+3. **Roles** — Its account reads models, their access, pods and events in three projects. It reads no Secret and no log, and nothing else in the cluster.
 
 **How the read-write server stays harmless** — Its account has no permission. It refuses a request without a token and never replaces a token by its own identity. The API of the cluster checks each token and applies the permissions of its owner.
 
-**Why only administrators register it** — A caller sends this server an OpenShift token. Whoever can change a registry entry can point it at another address and collect such tokens. Developers can change every entry of `demo-sandbox`, but none of `private-models`. A server that takes a token is therefore registered only where administrators alone control the entry.
+**Risk in Demo sandbox** — A caller sends this server an OpenShift token. Whoever can change a registry entry can point it at another address and collect such tokens, and developers can change every entry of `demo-sandbox`. The owner accepted this for the demo on 2026-12-29. So only demo accounts with few permissions enter a token there, and [never an administrator](#operations).
+
+**Models follow the subscription, servers follow the project** — Gen AI Studio lists registered servers for the selected project. It lists the models of Models-as-a-Service by the subscriptions of the user, in every project, as the [3.6 source](https://github.com/red-hat-data-services/odh-dashboard/blob/rhoai-3.6/packages/gen-ai/bff/internal/api/aaa_models_handler.go) says. OpenShift AI 3.6 has no setting that limits those models to a project.
 
 ### MCP Gateway for assistants
 
@@ -72,7 +76,7 @@ An assistant such as [OpenShift Lightspeed](../../../solutions/ai-ops/README.md)
 
 ## Dependencies
 
-[OpenShift AI Core](../openshift-ai/README.md) with the MCP Lifecycle Operator, [Connectivity Link](../redhat-connectivity-link/README.md) with the class `openshift-default` and TLS for Authorino, [MLflow](../mlflow/README.md), and the projects `private-models` and `models-as-a-service`. No GPU and no model. No model and no subscription depends on this component. [External models](../../models/external-models/README.md) neither need it nor are reachable through it.
+[OpenShift AI Core](../openshift-ai/README.md) with the MCP Lifecycle Operator, [Connectivity Link](../redhat-connectivity-link/README.md) with the class `openshift-default` and TLS for Authorino, [MLflow](../mlflow/README.md), and the projects `private-models`, `models-as-a-service` and `demo-sandbox`. No GPU and no model. No model and no subscription depends on this component. [External models](../../models/external-models/README.md) neither need it nor are reachable through it.
 
 ## Deploy
 
@@ -130,17 +134,17 @@ After the first deployment and after each change of the permissions or the serve
 
 ### Network and dashboard
 
-The test uses a forwarded port, which passes the network policies. Check those once from a pod in `demo-sandbox` with the label `app: ogx`, which Playgrounds carry. *Expect* a timeout for each server and for the broker on port 8080, and 401 from the gateway.
+The test uses a forwarded port, which passes the network policies. Check those once from a pod in `demo-sandbox` with the label `app: ogx`, which Playgrounds carry. *Expect* an answer from `openshift-mcp`, 401 from `openshift-mcp-readwrite` and from the gateway, and a timeout for `openshift-mcp-readonly` and the broker on port 8080. From `private-models`, *expect* a timeout for each server.
 
-**Evidence, 2026-12-28, fresh environment** — A temporary pod got exactly that: four timeouts, and 401 from the gateway. The gateway has no address outside the cluster. Reading the log of a pod through the gateway was not tried. Neither were two users with different permissions, which waits for Lightspeed.
+**Evidence, 2026-12-28, fresh environment** — Before the servers moved to `demo-sandbox`, a temporary pod there got four timeouts, and 401 from the gateway. The gateway has no address outside the cluster. Reading the log of a pod through the gateway was not tried. Neither were two users with different permissions, which waits for Lightspeed.
 
 **Evidence, 2026-12-26** — The functional test passed. OpenShift confirmed that `ai-developer` cannot read or change the registry of `private-models`, but can change the one of `demo-sandbox`. Gen AI Studio [lists servers](https://github.com/red-hat-data-services/odh-dashboard/blob/rhoai-3.6/packages/gen-ai/bff/internal/api/middleware.go) only to callers who may list the Playgrounds of the project. It answered 403 at its public address to an account without that permission, and `ai-developer` lacks it in `private-models`. The sign-in of `ai-developer` in the browser is pending. Before the restriction, a temporary pod in `demo-sandbox` got a timeout from `openshift-mcp` and 401 from `openshift-mcp-readwrite`. Repeat that after the deployment. The assistant’s kinds of requests for models, access and events returned results. In the browser, `ai-admin` found both servers in the registry of `private-models` and in Gen AI Studio. There the read-write server shows **Token Required**, as intended, and the read-only one ends in **Error**.
 
 ## Operations
 
 - **Use them** — Open **Gen AI studio → AI asset endpoints → MCP servers** in the project, then choose the server in a Playground. The [Ops Assistant](../../../../demos/ai-ops/README.md) shows how.
-- **Token for the read-write server** — Gen AI Studio asks each user for a token and keeps it for the session. Use a token of a restricted account. Enter it in `private-models` only, and only while the validation reports the entry as registered. Never use the token of a cluster administrator.
-- **Offer a server in another project** — Add the project to the annotation and to the network policy. That needs approval of the owner. For the read-write server it also needs [HTTPS](#limitations) and a project whose registry only administrators can change.
+- **Token for the read-write server** — Gen AI Studio asks each user for a token and keeps it for the session. Use a token of a restricted account. Enter it only while the validation reports the entry as registered, because developers can change its address. Never use the token of `ai-admin` or of a cluster administrator.
+- **Offer a server in another project** — Add the project to the annotation and to the network policy. That needs approval of the owner. Deploying removes no old entry, so [delete](#recovery-and-removal) one that is no longer wanted.
 - **Look into a refused call** — `oc logs deployment/openshift-mcp-readonly -n mcp-servers`. A refusal by OpenShift names the account, the verb and the resource.
 - **New certificate issuer** — When OpenShift renews the issuer of its service certificates, deploy the stage again, so that the gateway trusts the new one. The step replaces the copy.
 - **Change the gateway in Git only** — Saving the server in the dashboard uses an older version of the resource, which knows no `spec.gateway` and would remove the registration.
@@ -150,7 +154,7 @@ The test uses a forwarded port, which passes the network policies. Check those o
 
 **Repair an entry** — Delete the entry in the registry of the project and deploy the stage again.
 
-**Retire the old entry** — Until 2026-12-26 the step registered the read-write server in `demo-sandbox` too, and deploying again removes nothing. The new configuration is deployed since 2026-12-26. Delete the entry `io.github.openshift/openshift-mcp-readwrite` there, with approval of the owner. Then look once under **AI hub → MCP servers** in **Demo sandbox** that it is gone. The validation checks only the entries that Git wants, so it does not remind you. The new network policy already keeps Playgrounds of that project away from the server.
+**Retire the old entries** — Until 2026-12-29 the step registered both servers in `private-models`, and deploying again removes nothing. Delete the entries `io.github.openshift/openshift-mcp` and `io.github.openshift/openshift-mcp-readwrite` there. The owner approved that on 2026-12-29. Then look once under **AI hub → MCP servers** in **Private models** that they are gone. The validation checks only the entries that Git wants, so it does not remind you. The network policy already keeps Playgrounds of that project away from both servers. A fresh environment never gets these entries.
 
 **Stop a server** — Set `runtime.replicas` to 0 in Git. Argo CD [never prunes](../../../../deployment/README.md), so removing a file stops nothing.
 
@@ -168,7 +172,7 @@ The test uses a forwarded port, which passes the network policies. Check those o
 | Gateway for this server | The same page | Red Hat asks for a ready MCP Gateway. See [MCP-1](#limitations). | Approved by the owner on 2026-12-26 | Deviation MCP-1 |
 | Configuration | [Upstream reference of release 1.1](https://github.com/openshift/openshift-mcp-server/blob/release-1.1/docs/configuration.md) | Keys as documented for that release | Functional test | Passed on 2026-12-26 |
 | MCP Gateway | [Registration by the MCP Lifecycle Operator](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers), the [listener](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/install-proc_config_mcp_gateway_listener) and the [reference](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/reference-ref_mcp_gateway_install_gateway_ext_api) of Connectivity Link | Connectivity Link 1.5 supports the gateway. Its integration into OpenShift AI is a Technology Preview, approved by the owner on 2026-12-28. The Operator never writes a status for `MCPVirtualServer`, so only the functional test shows that it works. | Functional test, then a question in Lightspeed | Functional test passed on 2026-12-28 |
-| Registry and discovery | [Dashboard options](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) | Technology Previews, approved by the owner for the Catalog, the Registry and discovery on 2026-12-26 | `ai-admin` finds both servers in `private-models`, and `ai-developer` finds none | Pending in the browser |
+| Registry and discovery | [Dashboard options](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) | Technology Previews, approved by the owner for the Catalog, the Registry and discovery on 2026-12-26 | Both users find both servers in `demo-sandbox`, and `ai-admin` finds none in `private-models` | Pending in the browser |
 
 ## Limitations
 
@@ -176,7 +180,7 @@ The test uses a forwarded port, which passes the network policies. Check those o
 
 ### Review of MCP-1
 
-Due before the first session with a model. Reviewed on 2026-12-26 against the installed configuration. **The owner has not decided yet, and no model is connected.**
+Due before the first session with a model. Reviewed on 2026-12-26 against the installed configuration. **The owner has not decided yet, and no model is connected.** On 2026-12-29 the owner opened both servers to developers in `demo-sandbox`. That makes such a session possible for them too, and it decides nothing about this review.
 
 | Question | Finding |
 | --- | --- |
@@ -184,13 +188,13 @@ Due before the first session with a model. Reviewed on 2026-12-26 against the in
 | Who could plant an instruction in it? | Whoever writes a resource or causes an event there. Developers can do neither. Messages of external services can appear in a condition or an event. |
 | What could a misled model do? | Call the same five reading tools again, or give a wrong answer. It has no tool that changes anything, and it cannot send data out. |
 | Would a gateway close the gap? | Not by itself. It adds one address, permissions for each tool and a record of the calls. Only guardrails read the content of a result, and they are another service. |
-| What would it cost now? | A gateway listener and an extension for two servers with one user. Its integration into OpenShift AI is a Technology Preview, and the release notes list a controller that runs out of memory. |
+| What would it cost now? | A gateway listener and an extension for two servers with few users. Its integration into OpenShift AI is a Technology Preview, and the release notes list a controller that runs out of memory. |
 
 *Recommendation* — Extend the exception for the first demonstration of the Ops Assistant under these conditions. The architecture review of 2026-12-26 supports it, and the owner has not approved it yet.
 
 - the private Qwen only, and no external model
 - the read-only server only, and no write tool
-- `ai-admin` only, in `private-models` only
+- in `demo-sandbox` only, where the owner offers the servers since 2026-12-29
 - a person reviews every proposed remediation
 
 Ask again before one of them changes, before a second consumer, and at every upgrade.
@@ -205,7 +209,7 @@ Ask again before one of them changes, before a second consumer, and at every upg
 
 ### Further limitations
 
-- **Plain HTTP inside the cluster** — The servers speak HTTP on port 8080, as the catalog entry sets them up. The token for the read-write server therefore crosses the internal network unencrypted. Accepted under the [demo security posture](../../../../docs/decisions/0019-lightweight-demo-security.md) for restricted demo accounts. *Recommendation* — Serve the read-write server over HTTPS before anyone else gets token-bearing access. The products support it: the server [takes a certificate and a key](https://github.com/openshift/openshift-mcp-server/blob/release-1.1/docs/configuration.md), and `MCPServer` has `transport.tls`, after which [its address uses `https`](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers). OpenShift can issue the certificate for the Service. *Open questions* — Playgrounds do not trust that issuer: it was missing in their CA bundle on 2026-12-26, and the bundle is a shared setting of Core. The operator also wants the CA in a Secret, while OpenShift provides it in a ConfigMap. Test both before the change. The read-only server receives no token and gains little.
+- **Plain HTTP inside the cluster** — The servers speak HTTP on port 8080, as the catalog entry sets them up. The token for the read-write server therefore crosses the internal network unencrypted. Accepted under the [demo security posture](../../../../docs/decisions/0019-lightweight-demo-security.md) for restricted demo accounts. Since 2026-12-29 this includes `ai-developer`. *Recommendation* — Serve the read-write server over HTTPS before anyone beyond the demo accounts enters a token. The products support it: the server [takes a certificate and a key](https://github.com/openshift/openshift-mcp-server/blob/release-1.1/docs/configuration.md), and `MCPServer` has `transport.tls`, after which [its address uses `https`](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers). OpenShift can issue the certificate for the Service. *Open questions* — Playgrounds do not trust that issuer: it was missing in their CA bundle on 2026-12-26, and the bundle is a shared setting of Core. The operator also wants the CA in a Secret, while OpenShift provides it in a ConfigMap. Test both before the change. The read-only server receives no token and gains little.
 - **MCP-3 · Gen AI Studio shows an error for the read-only server** — Seen on 2026-12-26, about 20 seconds after opening the page. The server answers the functional test and is healthy. Gen AI Studio also asks it for an open stream, gets HTTP 405 five times and gives up, as its log says. Our configuration ran both servers stateless, and in that mode they keep no session. That is the likely cause. *Effect* — The Playground probably could not use the server. *Change* — The stateless mode is off for both servers, in the resource and in the configuration together. Each server has one pod, so it gains nothing from that mode. Off is also the default of the [server](https://github.com/openshift/openshift-mcp-server/blob/release-1.1/docs/configuration.md) and of the [operator](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers). *Status* — Deployed on 2026-12-28 at `0a092d2`, and the functional test passed. *Close when* Gen AI Studio lists the tools of the read-only server without an error. *Way back* — Set both places to `true` again.
 - **MCP-2 · The read-write server changes nothing yet** — With destructive tools off, version 1.1.0 offers no write at all, as observed on 2026-12-26. It marks creating, updating, scaling and running a pod as destructive too. The server is therefore useful today for reading with the caller’s own permissions. A change needs a short list of named tools instead of `disable_destructive`. The owner selects them with the first remediation scene, and until then destructive and write tools stay off.
 - **DNS** — The operator opens port 53 for DNS, but the DNS pods of OpenShift listen on 5353. Both servers therefore open that port themselves. Without it they start, pass the check of the operator and then fail every request.

@@ -1,4 +1,4 @@
-# OpenShift-MCP: inspection with a restricted account of its own. It asks callers for no token, so only administrators may reach it.
+# OpenShift-MCP: inspection with a restricted account of its own. It asks callers for no token, so everybody who may work in Demo sandbox can read what its account reads.
 apiVersion: mcp.x-k8s.io/v1beta1
 kind: MCPServer
 metadata:
@@ -7,8 +7,8 @@ metadata:
   annotations:
     openshift.io/display-name: OpenShift-MCP
     openshift.io/description: Reads models, their access and their warnings. Changes nothing and reads no Secret.
-    # The deployment registers the server in these projects. Only administrators can open this one.
-    rhai-demo/registered-in: private-models
+    # The deployment registers the server in these projects. Administrators and developers work in this one.
+    rhai-demo/registered-in: demo-sandbox
 spec:
   source:
     type: ContainerImage
@@ -56,10 +56,10 @@ spec:
         podSelector:
           matchLabels:
             deployment: gen-ai-ui
-      # Playgrounds of the administrators
+      # Playgrounds in Demo sandbox
       - namespaceSelector:
           matchLabels:
-            kubernetes.io/metadata.name: private-models
+            kubernetes.io/metadata.name: demo-sandbox
         podSelector:
           matchLabels:
             app: ogx

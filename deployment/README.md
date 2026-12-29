@@ -163,10 +163,10 @@ Run `gpu pause` before the environment stops. After the restart:
 
 Argo CD restores the desired state by itself, so nothing has to be deployed again.
 
-**If the Model Catalog is scaled to zero** — Its controller takes containers that the restart ended for a failed start, and does not try again. This showed as `DataImageInitializationFailed` on 2026-12-28. Ask it for a new attempt, with a value that was not used before, such as the date:
+**If the Model Catalog is scaled to zero** — Its controller takes containers that the restart ended for a failed start, and does not try again. This showed as `DataImageInitializationFailed` on 2026-12-28. Ask it for a new attempt, with a value that was not used before, such as the date and time:
 
 ```bash
-oc annotate catalogs.aihub.opendatahub.io catalog -n rhoai-model-registries aihub.opendatahub.io/retry-activation="restart-$(date +%F)" --overwrite
+oc annotate catalogs.aihub.opendatahub.io catalog -n rhoai-model-registries aihub.opendatahub.io/retry-activation="restart-$(date +%F-%H%M)" --overwrite
 ```
 
 That took half a minute, and the catalog needed about two more to load the models. The retry comes from the [documentation of the controller](https://github.com/red-hat-data-services/model-registry-operator/blob/rhoai-3.6/docs/catalog-image-activation.md#failure-and-recovery). Red Hat’s product documentation does not mention it.
@@ -183,7 +183,15 @@ oc annotate ogxs.components.platform.opendatahub.io default-ogx rhai-demo/refres
 
 On 2026-12-28 the status was correct seconds later, and OpenShift AI was ready. This follows from the source of the module. Red Hat does not document it.
 
-Then [resume the GPU](#pause-and-resume-the-gpu) and validate without `--deployed`. Follow the [environment lifecycle](environments/rhdp-aws/README.md#lifecycle) for a rebuild.
+**If the environment stopped without `gpu pause`** — AWS can leave the GPU machines stopped, as on 2026-12-29. `gpu status` then says so, and `gpu pause` refuses to run, because the pods of the models cannot end there. Start the machines again at AWS. If that is not possible, have OpenShift replace them, one after the other:
+
+```bash
+oc delete machines.machine.openshift.io <name from gpu status> -n openshift-machine-api
+```
+
+This deletes the old machine with its disk, and AWS bills the new one, so it needs approval. It is no way to save cost, because the MachineSet requests a new machine at once. On 2026-12-29 each new machine ran after about a minute, and FP8 and Qwen were ready after 25 and 35 minutes. The models started by themselves.
+
+Otherwise [resume the GPU](#pause-and-resume-the-gpu). Then validate without `--deployed`. Follow the [environment lifecycle](environments/rhdp-aws/README.md#lifecycle) for a rebuild.
 
 ## Deploy
 

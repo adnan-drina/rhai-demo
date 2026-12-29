@@ -72,7 +72,8 @@ case "$action" in
             report INFO "$(place_of "$set"): $(jq -r '"\(.status.readyReplicas // 0) of \(.spec.replicas // 0)"' <<<"$set") requested GPU worker(s) ready"
         done < <(jq -c '.[]' <<<"$sets")
         while read -r name _ phase _; do
-            [[ -z $name ]] || report INFO "AWS bills the GPU machine $name ($phase)"
+            if [[ $phase == Stopped ]]; then report INFO "The GPU machine $name is stopped at AWS. See Return after a shutdown in deployment/README.md"
+            elif [[ -n $name ]]; then report INFO "AWS bills the GPU machine $name ($phase)"; fi
         done <<<"$machines"
         [[ -n $machines ]] || report INFO "No GPU machine exists"
         while read -r _ name stopped; do
@@ -81,6 +82,8 @@ case "$action" in
         report INFO "Pods that hold a GPU: $(if [[ -n $holders ]]; then paste -sd ' ' - <<<"$holders"; else echo none; fi)"
         ;;
     pause)
+        # The pods on a stopped machine never end, so the wait for them would not either.
+        ! grep -q ' Stopped ' <<<"$machines" || stop FAIL "A GPU machine is stopped at AWS" "Nothing was changed. Follow Return after a shutdown in deployment/README.md, then rerun."
         mark_models "$STOP=true"
         # Only our models are stopped. Someone else’s work must not end without notice.
         wait_for released || stop PENDING "These pods still hold a GPU: $(paste -sd ' ' - <<<"$holders")" "Agree with their owner, stop them, then rerun. The machines keep running and are billed."

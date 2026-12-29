@@ -25,11 +25,11 @@ gpu_paused() {
     all=$(read_list MachineSet.v1beta1.machine.openshift.io "$MACHINES") && gpu_sets "$all" "${1:-main}" | jq -e 'length > 0 and all((.spec.replicas // 0) == 0)' >/dev/null
 }
 # gpu_machines <GPU MachineSets>: their Machines as "<name> <MachineSet> <phase> <node>". A MachineSet no longer counts a Machine that is being removed,
-# but AWS still bills it. OpenShift deletes the Machine only after its instance is gone.
+# but AWS still bills it. OpenShift deletes the Machine only after its instance is gone. A stop of the environment also stops the instance, and its Machine still says Running.
 gpu_machines() {
     read_list Machine.v1beta1.machine.openshift.io "$MACHINES" | jq -r --argjson sets "$1" '($sets | map(.metadata.name)) as $names | .items[]
         | .metadata.labels["machine.openshift.io/cluster-api-machineset"] as $set | select($set | IN($names[]))
-        | "\(.metadata.name) \($set) \(if .metadata.deletionTimestamp then "Deleting" else .status.phase // "Pending" end) \(.status.nodeRef.name // "-")"'
+        | "\(.metadata.name) \($set) \(if .metadata.deletionTimestamp then "Deleting" elif .status.providerStatus.instanceState == "stopped" then "Stopped" else .status.phase // "Pending" end) \(.status.nodeRef.name // "-")"'
 }
 gpu_scale() { # gpu_scale <MachineSet> <replicas>
     guard

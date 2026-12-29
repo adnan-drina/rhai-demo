@@ -16,6 +16,7 @@ spec:
     - guidellm
     - lm-evaluation-harness
     - lighteval
+    - inspect
   collections:
     # Curated by Red Hat. Only these appear in the gallery of the dashboard.
     - coding-v1

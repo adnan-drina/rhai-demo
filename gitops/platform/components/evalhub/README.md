@@ -9,8 +9,8 @@ EvalHub runs benchmarks and standard evaluations as jobs and records the results
 Argo CD owns the project `evalhub` with the EvalHub instance and its PostgreSQL 16 database, and the permissions in `model-evaluation`. See [instance/](instance/).
 
 - **Jobs** run in `model-evaluation`, not beside the service. They share its [CPU quota](../../cluster-configs/gpu-quotas/README.md) and never request a GPU. The model they call uses the GPU.
-- **Tools** — GuideLLM measures speed. LM Evaluation Harness and LightEval measure capability.
-- **Collections in the gallery** — `coding-v1`, `fairness-bias-v1` and `safety-ethical-principles-v1`. The [gallery](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_evaluate_using_collections_gallery_ui) shows only collections that Red Hat curated. These three are the ones that need nothing beyond the tools above.
+- **Tools** — GuideLLM measures speed. LM Evaluation Harness and LightEval measure capability. Inspect AI (`inspect`) adds coding tasks including BigCodeBench and SWE-bench. Registering the provider starts no jobs. The existing qualification runs still use GuideLLM and LightEval.
+- **Collections in the gallery** — `coding-v1`, `fairness-bias-v1` and `safety-ethical-principles-v1`. The [gallery](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_evaluate_using_collections_gallery_ui) shows only curated collections. Providers and collections are selected separately.
 - **Collections for the API** — `leaderboard-v2`, `standard-llm-evals-v1`, `reasoning-v1` and `instruction-following-v1`. Red Hat ships them without curation, so EvalHub reports them as active and the gallery leaves them out.
 - **Access** — Only OpenShift AI administrators and the account of the [automated runs](#architecture) run evaluations in `model-evaluation`. Developers can view the project and its MLflow experiments, but have no rights on the evaluations themselves. A job can use any credential that the project holds, so whoever starts one could reach a restricted model with the key of an evaluator. The owner decided this on 2026-12-25.
 
@@ -76,6 +76,8 @@ Review the plan, then deploy. [Deployment](../../../../deployment/README.md#depl
 
 The [shared validation](../../../../deployment/README.md#validate) checks the database and EvalHub. A [step of its own](../../../../deployment/lib/platform/services.sh) adds what the status of EvalHub does not say: whether each selected tool and collection is active and whether the evaluation project is prepared. It runs no evaluation. For that, use [`qualify`](../../../../deployment/README.md#qualify-a-model).
 
+To check Inspect AI without calling a model, [list the registered providers and benchmarks](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-header_discovering_evaluation_options_and_running_evaluations#evalhub-list-providers-and-benchmarks) as an evaluator in `model-evaluation`. Look for `inspect/bigcodebench` and `inspect/swe-bench` under `inspect`. Their presence confirms discovery only. The `software-v1` collection remains unselected.
+
 The deployment also [creates the database credentials](../../../../deployment/lib/platform/services.sh) once, because Git holds no credentials.
 
 ## Operations
@@ -90,13 +92,14 @@ An interrupted deployment continues with the same command. Without its database 
 
 ## Product alignment
 
-**OpenShift AI 3.6** · Documentation reviewed 2026-12-24
+**OpenShift AI 3.6** · Documentation reviewed 2026-12-29
 
 [platform-evaluation ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md)
 
 | Setting | Red Hat source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
 | Service | [TrustyAI Operator, 3.6](https://github.com/red-hat-data-services/trustyai-service-operator/tree/rhoai-3.6) | `trustyai.opendatahub.io/v1` with PostgreSQL and separate projects in [evalhub.yaml](instance/evalhub.yaml). | Live, 2026-12-25. The service is ready with its database. | Aligned |
+| Inspect AI | [Provider supplied by the 3.6 Operator](https://github.com/red-hat-data-services/trustyai-service-operator/blob/rhoai-3.6/config/configmaps/evalhub/provider-inspect.yaml) | Select `inspect` in `spec.providers` on the existing [EvalHub Technology Preview](../openshift-ai/README.md#capability-maturity-and-defaults). | The installed Operator supplies the provider. Verify registration and discovery after reconciliation. | Pending |
 | Jobs | [EvalHub API, 3.6](https://github.com/red-hat-data-services/eval-hub/blob/rhoai-3.6/docs/openapi.yaml) | The label `evalhub.trustyai.opendatahub.io/tenant` prepares a project. Each request names it in the `X-Tenant` header. | Run a benchmark as `ai-developer` and see a refusal in another project. | Pending |
 | Gallery | [Collections gallery](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_evaluate_using_collections_gallery_ui) | It shows collections with a `curation_order` above zero, as the [dashboard source](https://github.com/red-hat-data-services/odh-dashboard/blob/rhoai-3.6/packages/eval-hub/frontend/src/app/components/BenchmarkSuitesGallery.tsx) of 3.6 confirms. The field description of the resource says that zero disables curation. | Live, 2026-12-25 at `ed28a3b`. EvalHub reported seven active collections. The [Gallery in Chrome](../../../../demos/enterprise-ai-platform/README.md#step-5--choose-a-coding-benchmark-for-qwen) displayed the three curated ones and opened LiveCodeBench v6. | Aligned |
 | Tracking | [MLflow](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-install_and_configure_mlflow) | Results go to the workspace of the evaluation project. | Live, 2026-12-26. The runs of the qualification have their metrics, report files and the tags of model, serving and benchmark revision. | Aligned |

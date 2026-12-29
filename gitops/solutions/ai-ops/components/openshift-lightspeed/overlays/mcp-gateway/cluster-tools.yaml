@@ -1,4 +1,5 @@
 # Lets Lightspeed read the cluster and its metrics through a shared MCP server of the Platform. The built-in tools stay off.
+# The folder keeps the name of the gateway, because the deployment recognizes a stage by its path.
 apiVersion: ols.openshift.io/v1alpha1
 kind: OLSConfig
 metadata:

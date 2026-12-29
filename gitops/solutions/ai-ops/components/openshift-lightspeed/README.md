@@ -36,9 +36,9 @@ The Operator creates the rest: the service, a PostgreSQL database for conversati
 
 **The second stage.** Since 2026-12-29 it runs through the MCP Gateway of the Platform. **Prepared and not deployed yet:** Lightspeed asks the shared server `openshift-mcp-readonly` directly, and three tools for metrics join, so that it can draw charts. The owner approved this on 2026-12-29 as the exception [MCP-4](../../../../platform/components/openshift-mcp-servers/README.md#limitations-of-the-mcp-gateway).
 
-**Why not through the gateway** — The tool `show_timeseries` tells the web console in its metadata to draw a chart. The server returns such metadata, but the gateway drops it. Both were seen on 2026-12-29 with the six tools of today. The exception ends when a supported release of the gateway keeps the metadata and a chart works through it. The change is one commit, so reverting it brings the gateway back.
+**Why not through the gateway** — The tool `show_timeseries` tells the web console in its metadata to draw a chart. The server returns such metadata, but the gateway drops it. Both were seen on 2026-12-29 with the six tools of today. The exception ends when a supported release of the gateway keeps the metadata and a chart works through it. To go back, restore the former entry and the step for its Secret from Git.
 
-Red Hat documents [MCP servers of your own](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data) for Lightspeed. The [overlay](overlays/cluster-tools/cluster-tools.yaml) adds one entry. A second one for the gateway would show Qwen the same tools twice.
+Red Hat documents [MCP servers of your own](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data) for Lightspeed. The [overlay](overlays/mcp-gateway/cluster-tools.yaml) adds one entry. Its folder keeps the name of the gateway, because the deployment recognizes a stage [by its path](../../../../../deployment/README.md#another-stage). A second one for the gateway would show Qwen the same tools twice.
 
 | Setting | Value |
 | --- | --- |

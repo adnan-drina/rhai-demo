@@ -117,4 +117,10 @@ patches:
 - Keep model changes independent of OpenShift AI Core, and follow the [model lifecycle](platform/models/README.md#model-lifecycle).
 - Preserve tracking metadata. Avoid blanket sync overrides and destructive replacements.
 - Before a rename, move, split or removal, compare the rendered identities and plan a reviewed handoff with a way back. Account for pruning, finalizers, cluster-specific patches and dependent profiles. Afterwards verify tracking and that the resources continued.
+- **Before you take over an Operator or a namespace** that something else installed, such as another GitOps tool or a cluster manager:
+  - Keep exactly one OperatorGroup in the namespace. With a second one, [OLM installs nothing there](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/extend-olm_operatorgroups_troubleshooting), whatever its name is. The deployment finds a second Subscription of the same Operator, but not a second OperatorGroup, so look yourself: `oc get operatorgroups,subscriptions,csv -n <namespace>`.
+  - Choose one owner for the namespace, the OperatorGroup and the Subscription. Two controllers with equal manifests still compete. `managedFields` and the tracking annotation show who writes today.
+  - Stop the synchronization and the pruning of the previous owner first, and protect the three resources from its deletion. Leaving them out of its manifests hands nothing over and can delete them.
+  - Remove a surplus OperatorGroup only after the one that stays exists. Then check that one is left, that the build is `Succeeded` and that the other does not come back.
+  - Declare a namespace that several Operators share only once. `openshift-operators` and its OperatorGroup belong to OpenShift, so a component there brings only its Subscription.
 - Argo CD applies the objects, and [the command](../deployment/README.md) applies the stages. `oc apply -k` on a component or stage would skip the guard, the ownership checks and the order of the stages.

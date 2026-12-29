@@ -38,7 +38,7 @@ This Operator brings eleven others with it and [approves them itself](#approval-
 ./deployment/deploy.sh validate --component platform-object-storage
 ```
 
-The [shared validation](../../../../deployment/README.md#validate) checks the Operator, its APIs and that the StorageCluster is ready, which includes the object gateway, and that the console plugin is enabled. The [functional test](../../../../deployment/tests/functional/platform-object-storage.sh) shows what no status can. It claims a bucket, stores an object, reads it back, checks that a request without credentials is refused and removes the bucket.
+The [shared validation](../../../../deployment/README.md#validate) checks that OLM reports the pinned build as `Succeeded`, that the StorageCluster is ready, which includes the object gateway, and that the console plugin is enabled. It does not check the builds of the dependencies one by one. The [functional test](../../../../deployment/tests/functional/platform-object-storage.sh) shows what no status can. It claims a bucket, stores an object, reads it back, checks that a request without credentials is refused and removes the bucket.
 
 ```bash
 ./deployment/deploy.sh test --component platform-object-storage

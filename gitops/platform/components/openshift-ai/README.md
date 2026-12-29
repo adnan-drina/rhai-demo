@@ -302,13 +302,13 @@ OpenShift AI creates `odh-dashboard-config` during the first run, and Argo CD ta
 ./deployment/deploy.sh validate --component platform-rhoai-operator
 ```
 
-The [shared validation](../../../../deployment/README.md#validate) checks that the pinned build is installed and available and that the cluster serves `DataScienceCluster` and `DSCInitialization`. The [Subscription](operator/subscription.yaml) names both. This is what Core needs. No dashboard or model serving exists at this point.
+The [shared validation](../../../../deployment/README.md#validate) checks that OLM reports the pinned build as `Succeeded`. OLM does so only when the APIs of the build exist, among them `DataScienceCluster` and `DSCInitialization`. This is what Core needs. No dashboard or model serving exists at this point.
 
 ```bash
 ./deployment/deploy.sh validate --component platform-rhoai-core
 ```
 
-The same validation then checks that both resources of OpenShift AI are ready with every enabled component, among them the dashboard and the Kueue integration, and that the cluster serves the APIs that [DataScienceCluster](instance/data-science-cluster.yaml) names. `DSCInitialization` is ready only with its telemetry. Storage and GPU metrics are checked by [platform observability](../../cluster-configs/monitoring/README.md).
+The same validation then checks that both resources of OpenShift AI are ready with every enabled component, among them the dashboard and the Kueue integration. It does not look for the APIs of each component. A later component that needs a missing one fails in its own stage. `DSCInitialization` is ready only with its telemetry. Storage and GPU metrics are checked by [platform observability](../../cluster-configs/monitoring/README.md).
 
 ### After stage 08
 

@@ -2,7 +2,7 @@
 
 Kueue decides which GPU workloads may start and which wait for quota. This component installs only its Operator.
 
-> **Status, 2026-12-24** — Operator installed on the reference cluster in under a minute. Validation passes and a rerun changed nothing. Restart, upgrade and admission still need live evidence.
+> **Status, 2026-12-24** — Operator installed on the reference cluster in under a minute. Validation passes and a rerun changed nothing. Since 2026-12-25 Kueue [admits the first model](../../cluster-configs/gpu-quotas/README.md). Restart and upgrade still need live evidence.
 
 ## Architecture
 
@@ -30,7 +30,7 @@ Review the plan, then deploy. [Deployment](../../../../deployment/README.md#depl
 ./deployment/deploy.sh validate --component platform-kueue
 ```
 
-The [shared validation](../../../../deployment/README.md#validate) checks that the pinned build is installed and available and that the cluster serves `kueues.kueue.openshift.io`. The [Subscription](operator/subscription.yaml) names that API, so a build that stops bringing it is noticed. This is what Core needs. Admission and quotas are tested after Core.
+The [shared validation](../../../../deployment/README.md#validate) checks that OLM reports the pinned build as `Succeeded`, which is also [Red Hat’s check](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/optimize-kueue_install_kueue_operator) after an installation. OLM does so only when the API `kueues.kueue.openshift.io` exists. This is what Core needs. It says nothing about the Kueue instance, its webhook or admission. After Core, the [quotas](../../cluster-configs/gpu-quotas/README.md#verify) show those.
 
 ## Operations
 
@@ -57,10 +57,10 @@ The [readiness gates](../../ARCHITECTURE.md#readiness-gates) place this Operator
 | --- | --- | --- | --- | --- |
 | Cluster prerequisite | [cert-manager verification](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/secure-cert_manager_install_cli) | Check the configured cert-manager installation before Kueue. RHDP supplies it on the [reference environment](../../../../deployment/environments/rhdp-aws/README.md#observed-state). Confirm the owner before any change. | Live, 2026-12-24. The controller, webhook and CA injector are available, and the deployment stops otherwise. | Aligned |
 | Operator | [OpenShift 5.0 installation](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/optimize-kueue_install_kueue_operator) | Same namespace and monitoring label in [namespace.yaml](operator/namespace.yaml). The guide describes the web console, so the OperatorGroup and Subscription are the equivalent resources. | Live, 2026-12-24. Both Operator pods run, the API is served and the namespace carries the monitoring label. | Aligned |
-| Installation order | [Configure workload management](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_workloads_with_kueue) | Verify cert-manager and install the Red Hat build of Kueue Operator before Core enables integration. | The Operator runs before Core, with no Kueue instance yet. Admission readiness follows after Core. | Pending |
-| Integration | [Management states](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_workloads_with_kueue) | For this Operator, use `Unmanaged` for the DSC integration. The deprecated embedded `Managed` mode conflicts with it. | After activation, verify a single instance and the admission webhook. Check for an instance created by OpenShift AI before defining one. | Pending |
+| Installation order | [Configure workload management](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_workloads_with_kueue) | Verify cert-manager and install the Red Hat build of Kueue Operator before Core enables integration. | Live, 2026-12-28, on a fresh cluster. The stages installed the Operator first, and Core then activated the integration. | Aligned |
+| Integration | [Management states](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_workloads_with_kueue) | For this Operator, use `Unmanaged` for the DSC integration. The deprecated embedded `Managed` mode conflicts with it. | Live, 2026-12-29. OpenShift AI reports `KueueReady`. The one instance, `cluster`, which OpenShift AI created, is `Available`. Its webhooks refuse queues and workloads while they cannot answer. | Aligned |
 | Migration | [Migrate to the Red Hat build](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_workloads_with_kueue) | Existing workloads need a migration plan. Do not mix the embedded and external installations. | Compare workload admission, queue assignment and existing workloads after migration. | Pending |
 
 ## Limitations
 
-- The checks cover installation only. Nothing here proves that a workload is queued or admitted.
+- The checks of this component cover installation only. The [quotas](../../cluster-configs/gpu-quotas/README.md#verify) and the [first model](../../models/qwen3-8-27b/README.md) show that work is queued and admitted.

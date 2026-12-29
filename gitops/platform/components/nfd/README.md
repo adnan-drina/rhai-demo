@@ -30,7 +30,7 @@ Review the plan, then deploy. [Deployment](../../../../deployment/README.md#depl
 ./deployment/deploy.sh validate --component platform-node-feature-discovery
 ```
 
-The [shared validation](../../../../deployment/README.md#validate) checks the Operator, its API and that Node Feature Discovery is available. The [GPU Operator](../gpu-operator-certified/README.md#verify) shows whether the labels are right, because it finds a GPU through them.
+The [shared validation](../../../../deployment/README.md#validate) checks that OLM reports the pinned build as `Succeeded` and that the instance of Node Feature Discovery is available. It does not look at the labels. The [GPU Operator](../gpu-operator-certified/README.md#verify) shows whether the labels are right, because it finds a GPU through them.
 
 ## Operations
 

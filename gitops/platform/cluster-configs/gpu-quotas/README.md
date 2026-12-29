@@ -56,7 +56,7 @@ Review the plan, then deploy. [Deployment](../../../../deployment/README.md#depl
 ./deployment/deploy.sh validate --component platform-gpu-quotas
 ```
 
-The [shared validation](../../../../deployment/README.md#validate) checks that every queue is active. Prove admission with the first model. Then request a second GPU and confirm that Kueue holds the work back.
+The [shared validation](../../../../deployment/README.md#validate) checks that every queue is active. That also shows the Kueue instance and its webhook: the cluster accepts a queue only through the webhook, and Kueue itself reports whether a queue is active. The resource flavors report nothing themselves, but a queue without its flavor is not active. Prove admission with the first model. Then request a second GPU and confirm that Kueue holds the work back.
 
 ## Operations
 
@@ -73,7 +73,7 @@ An interrupted deployment continues with the same command. The queues store no d
 
 Use the project’s single-owner rule for resource flavors, ClusterQueues and LocalQueues. [platform-gpu-quotas ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0012](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md)
 
-The [readiness gates](../../ARCHITECTURE.md#readiness-gates) require Core integration and NVIDIA capacity before queue configuration. Check that the Kueue admission service is usable before creating queues.
+The [readiness gates](../../ARCHITECTURE.md#readiness-gates) require Core integration and NVIDIA capacity before queue configuration. No separate check comes before the queues. While the Kueue webhook does not answer, the cluster refuses them, and Argo CD tries again.
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |

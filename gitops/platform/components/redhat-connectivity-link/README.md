@@ -51,29 +51,23 @@ Review the plan, then deploy. [Deployment](../../../../deployment/README.md#depl
 ./deployment/deploy.sh validate --component platform-maas-operators
 ```
 
-The [shared validation](../../../../deployment/README.md#validate) checks the pinned build, the APIs that the platform requires, Kuadrant and the gateways. A [step of its own](../../../../deployment/lib/platform/gateway.sh) adds what no resource in Git reports: TLS for Authorino, the reach of the inference gateway’s Service and the console plugin. It fails if that Service is reachable from outside the cluster. This is the readiness that Core needs. It says nothing about policy enforcement, which [inference services](../../cluster-configs/hardware-profiles/README.md) checks.
+The [shared validation](../../../../deployment/README.md#validate) checks that OLM reports the pinned build as `Succeeded`, that Kuadrant and the gateways are ready and, after stage 07, that the Route is admitted. A [step of its own](../../../../deployment/lib/platform/gateway.sh) adds what no resource in Git reports: TLS for Authorino, the reach of the inference gateway’s Service and the console plugin. It fails if that Service is reachable from outside the cluster. This is the readiness that Core needs. It says nothing about policy enforcement, which [inference services](../../cluster-configs/hardware-profiles/README.md) checks.
 
 **After stage 07**, a person also checks these once:
 
-1. The Route is admitted. *Expect* `True`.
-
-   ```bash
-   oc get route maas -n openshift-ingress -o jsonpath='{.status.ingress[*].conditions[?(@.type=="Admitted")].status}{"\n"}'
-   ```
-
-2. The gateway answers over trusted TLS. *Expect* `404` until MaaS is on, because the gateway has no route yet. `503` comes from the router, which then cannot reach the gateway or does not trust its certificate. `000` means that your computer got no trusted connection.
+1. The gateway answers over trusted TLS. *Expect* `404` until MaaS is on, because the gateway has no route yet. `503` comes from the router, which then cannot reach the gateway or does not trust its certificate. `000` means that your computer got no trusted connection.
 
    ```bash
    curl --silent --output /dev/null --write-out '%{http_code}\n' "https://$(oc get route maas -n openshift-ingress -o jsonpath='{.spec.host}')/"
    ```
 
-3. Authorino finished its restart. *Expect* `successfully rolled out`.
+2. Authorino finished its restart. *Expect* `successfully rolled out`.
 
    ```bash
    oc rollout status deployment/authorino -n kuadrant-system --timeout=5m
    ```
 
-4. The running Authorino uses the certificate of OpenShift services. [Red Hat asks for this check](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass), because Authorino reports no error when the file is missing. *Expect* the file, then its path in the variable.
+3. The running Authorino uses the certificate of OpenShift services. [Red Hat asks for this check](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass), because Authorino reports no error when the file is missing. *Expect* the file, then its path in the variable.
 
    ```bash
    oc exec -n kuadrant-system deploy/authorino -- ls -l /var/run/secrets/kubernetes.io/serviceaccount/service-ca.crt
@@ -83,7 +77,7 @@ The [shared validation](../../../../deployment/README.md#validate) checks the pi
    oc get deployment/authorino -n kuadrant-system -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="SSL_CERT_FILE")].value}{"\n"}'
    ```
 
-5. The gateways have no public address of their own, and the Foundation gateway has no Route. *Expect* `ClusterIP` for `openshift-ai-inference` and `maas-default-gateway`, and no Route to a service whose name starts with `openshift-ai-inference`.
+4. The gateways have no public address of their own, and the Foundation gateway has no Route. *Expect* `ClusterIP` for `openshift-ai-inference` and `maas-default-gateway`, and no Route to a service whose name starts with `openshift-ai-inference`.
 
    ```bash
    oc get services -n openshift-ingress -o custom-columns=SERVICE:.metadata.name,TYPE:.spec.type
@@ -93,7 +87,7 @@ The [shared validation](../../../../deployment/README.md#validate) checks the pi
    oc get routes -n openshift-ingress -o custom-columns=ROUTE:.metadata.name,SERVICE:.spec.to.name
    ```
 
-6. Qwen still answers. This needs the GPU.
+5. Qwen still answers. This needs the GPU.
 
    ```bash
    ./deployment/deploy.sh test --component platform-model-qwen3-8-27b

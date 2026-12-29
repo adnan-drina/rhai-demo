@@ -43,7 +43,7 @@ Review the plan, then deploy. [Deployment](../../../../deployment/README.md#depl
 
 In stage 07 a [step of its own](../../../../deployment/lib/platform/services.sh) creates the Secret `maas-usage-logs-storage` in `redhat-ods-monitoring` from what the bucket claim generated. It never changes an existing one, and the validation compares the two.
 
-The [shared validation](../../../../deployment/README.md#validate) checks that the pinned builds are installed and available and that the cluster serves the monitoring, Perses, OpenTelemetry and Tempo APIs. Each Subscription names the ones that the platform requires, whatever the build declares. This is what Core needs. Metrics, traces and dashboards are tested after Core.
+The [shared validation](../../../../deployment/README.md#validate) checks that OLM reports each pinned build as `Succeeded`, which includes the APIs that the build declares. This is what Core needs. Whether OpenShift AI finds everything it uses shows after Core: `DSCInitialization` becomes ready only with its telemetry, and the validation of [Core](../openshift-ai/README.md#verify) checks the Perses dashboards. A [functional test](../../cluster-configs/monitoring/README.md) covers metrics and traces.
 
 ## Operations
 
@@ -55,7 +55,7 @@ The [shared validation](../../../../deployment/README.md#validate) checks that t
 
 ## Recovery and removal
 
-An interrupted deployment continues with the same command. The three Operators install independently, so one that fails does not affect the others. Inspect its CSV and InstallPlan before changing anything. Preflight reports a partial installation and names the missing Operators. Validation fails if any controller is missing or stopped.
+An interrupted deployment continues with the same command. The three Operators install independently, so one that fails does not affect the others. Inspect its CSV and InstallPlan before changing anything. The validation names each Operator that is missing or not `Succeeded`.
 
 A build that lost its Subscription stops the deployment before the first write, because deploying could take over an installation that this project did not create. Find out who owns it first. How OLM treats such a build has not been tested.
 

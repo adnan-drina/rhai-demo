@@ -71,6 +71,8 @@ Until 2026-12-28 there were 15 stages. Commits of that time use their numbers, a
 | [09-maas-services](argocd/overlays/09-maas-services/applications.yaml) | Usage records of each request, the usage dashboards and the MaaS Portal. Shared MCP servers for OpenShift and the MCP Gateway for assistants. | `platform-rhoai-core` for usage logs in `DSCInitialization`, the telemetry of the tenant and the Portal in `DataScienceCluster`, `platform-mcp-servers` |
 | [10-models-as-a-service](argocd/overlays/10-models-as-a-service/applications.yaml) | Publication of the model for the audiences that Git holds. Completes the profile. For a new candidate these are evaluators and checks only, and approved consumer access follows its qualification as a separate change. | `platform-model-publication`, `platform-model-qwen3-8-27b` for its own gateway reference, and `platform-access` for the label that lets private models use the MaaS gateway |
 | [11-external-models](argocd/overlays/11-external-models/applications.yaml) | Approved models of external providers. Optional. | `platform-external-models` |
+| [12-prepare-candidate](argocd/overlays/12-prepare-candidate/applications.yaml) | A second GPU worker, a queue and a registry entry for one model candidate. Optional and temporary. | `platform-gpu-workers`, `platform-gpu-quotas`, `platform-model-registry` |
+| [13-model-candidate](argocd/overlays/13-model-candidate/applications.yaml) | The candidate beside the promoted model, for evaluators only. Optional and temporary. | `platform-model-qwen3-8-27b-fp8` |
 
 - **A stage can change a component without adding one.** The component stays the owner and selects another overlay. In stage 07 `platform-observability-operators` adds Loki, which nothing needs before MaaS.
 - **No order inside a stage.** Argo CD reconciles the Applications of a stage independently. A step that needs another one’s result checks for it, or belongs in a later stage.
@@ -109,6 +111,7 @@ A complete deployment includes every component of the selected profile. The key 
 | MCP | `platform-mcp-servers` | `components/openshift-mcp-servers/instance` | Shared MCP servers for OpenShift, their permissions and their entries in the MCP registry, and the MCP Gateway for assistants |
 | | **Optional** | | |
 | EXT | `platform-external-models` | `models/external-models/instance` | Approved external providers and models, their credentials and their publication through MaaS |
+| | `platform-model-qwen3-8-27b-fp8` | `models/qwen3-8-27b-fp8/instance` | Candidate for comparison with the promoted model, and its publication to evaluators |
 
 ### Shared resource ownership
 

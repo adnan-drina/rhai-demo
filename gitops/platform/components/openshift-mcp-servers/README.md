@@ -38,8 +38,8 @@ Gives assistants tools to inspect the cluster through the Model Context Protocol
 
 **What limits the read-write server** — Four things, and each works without the others:
 
-1. **Person** — The gateway admits `rhods-admins` only. OpenShift Lightspeed asks the person before each call.
-2. **Permissions** — The server hands on the token of the caller and never replaces it by its own identity, which has no permission. The API of the cluster checks each token and applies the permissions of its owner.
+1. **Admission** — The gateway refuses whoever may not look at OpenShift-MCP-ReadOnly in `mcp-servers`, such as `ai-developer`. That is [not the same as administrators only](#who-decides-about-a-call).
+2. **Permissions** — The server hands on the token of the caller and never replaces it by its own identity, which has no permission. The API of the cluster checks each token and applies the permissions of its owner. This is the final limit.
 3. **Tool** — One tool that creates or updates one resource. The description of the tool does not call it reading, so an assistant can tell the difference.
 4. **Resources** — No Secret and nothing that gives permissions, in both API groups that OpenShift has for that.
 
@@ -50,12 +50,25 @@ An assistant calls the tools for the person who asks. It passes that person’s 
 | Part | What it does |
 | --- | --- |
 | [Gateway](instance/gateway.yaml) `mcp-gateway` | HTTPS inside the cluster, apart from the gateways for models. No load balancer, no Route. |
-| [AuthPolicy](instance/gateway-access.yaml) `mcp-gateway` | Admits a caller whose OpenShift token is valid and who may `get` the server in `mcp-servers`. That is `rhods-admins` and cluster administrators. |
+| [AuthPolicy](instance/gateway-access.yaml) `mcp-gateway` | Admits a caller whose OpenShift token is valid and who may `get` the server in `mcp-servers`. [More people and accounts](#who-decides-about-a-call) than `rhods-admins` may. |
 | [MCPGatewayExtension](instance/gateway-extension.yaml) `mcp-gateway` | Lets Connectivity Link run the broker that collects the tools and passes the calls on |
 | [MCPServer](instance/openshift-mcp-readonly.yaml) `openshift-mcp-readonly` | Reads with the token of the caller. Its own account has no permission. |
 | [MCPServer](instance/openshift-mcp-readwrite.yaml) `openshift-mcp-readwrite` | Creates or updates one resource with the token of the caller. Its own account has no permission. |
 | [MCPVirtualServer](instance/gateway-extension.yaml) `lightspeed` | The selection of reading tools that a caller of the gateway sees. Its name comes from its first consumer. |
 | [MCPVirtualServer](instance/gateway-extension.yaml) `lightspeed-remediation` | The one tool that changes something, apart from the others |
+
+#### Who decides about a call
+
+Four things decide, one after the other. Only the first three hold for every caller.
+
+| Step | What it enforces | What it does not |
+| --- | --- | --- |
+| Admission by the gateway | A valid OpenShift token, and the permission to `get` the server `openshift-mcp-readonly` in `mcp-servers`. Checked on 2026-12-29: the groups `rhods-admins` and `system:cluster-readers`, cluster administrators, the accounts `openshift-mcp`, `openshift-mcp-readonly` and `pipeline` of this project, and some accounts of the products. | It asks the same for the tool that changes something. It knows nothing of an approval. |
+| Discovery of tools | A virtual server selects the tools that a caller sees | It is no permission. Without its name the gateway lists every tool, and a caller can ask for any of them. |
+| OpenShift | Each call has the permissions of the caller and no more. The changing server also refuses Secrets and permissions. | It cannot tell a tool from any other client of that person |
+| Approval in OpenShift Lightspeed | Lightspeed holds each change that the model asks for until the same person approves it. No answer counts as no. | It covers the chat only. By the source of 2.0.3, its interface for interactive apps calls a tool with the token of the person and without this question. Read in the source by AI Ops, not tried. |
+
+So the approval protects a person from what the model wants to do. It does not limit what that person may do.
 
 **What a caller needs to know**
 
@@ -249,7 +262,7 @@ Ask again before one of them changes, before a second consumer, and at every upg
 
 ### Limitations of the MCP Gateway
 
-- **MCP-1 stays open** — The gateway stands in front of the new server only. Close MCP-1 once it has proven itself and the two older servers are behind it or gone.
+- **MCP-1 stays open** — The gateway stands in front of the two servers for assistants. Playgrounds reach OpenShift-MCP without it. Close MCP-1 once that server is behind the gateway or gone.
 - **Plain HTTP on the last stretch** — The gateway takes the token over HTTPS and hands it to the server over HTTP on port 8080, inside the cluster network. The MCP Lifecycle Operator creates that route and offers no TLS for it. Only the gateway, its broker, the operator and Lightspeed may reach the server. For the changing server, Lightspeed is not among them.
 - **No user in the log of the gateway** — An OpenShift token is not a JSON Web Token, so the gateway cannot name the user. The audit log of OpenShift does.
 - **MCP-4 · Lightspeed bypasses the gateway** — Approved by the owner on 2026-12-29. Red Hat documents [Lightspeed behind an MCP gateway](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-connect_openshift_lightspeed_to_an_mcp_gateway), and charts do not work that way today. *Covers* — OpenShift Lightspeed only, the server OpenShift-MCP-ReadOnly only, for `rhods-admins` and, since the corrections of AI Ops, `ai-developers`, with the private Qwen and never an external model, and nine reading tools. *Accepted* — The token of the person crosses the cluster network over HTTP, as it does behind the gateway. Red Hat [documents the same](https://docs.redhat.com/en/documentation/red_hat_advanced_cluster_management_for_kubernetes/5.0/integrate-enable_acm_mcp_lightspeed_2) for another MCP server. The gateway neither checks nor records these calls. Metrics show the names of Secrets, never their contents, and the toolset has no setting to hide single metrics. The same people see those names in the console. *Ask again* before one of these limits changes, before another assistant calls a server directly, and at every upgrade. *Ends when* a supported release of the gateway keeps the metadata and a chart works through it. Lightspeed then goes back to the gateway.
@@ -261,6 +274,6 @@ Ask again before one of them changes, before a second consumer, and at every upg
 
 - **Plain HTTP inside the cluster** — The servers speak HTTP on port 8080, as the catalog entry sets them up. OpenShift-MCP receives no token and gains little from HTTPS. For the two servers behind the gateway, see the [last stretch](#limitations-of-the-mcp-gateway). Accepted under the [demo security posture](../../../../docs/decisions/0019-lightweight-demo-security.md).
 - **MCP-3 · Closed on 2026-12-29** — Gen AI Studio showed an error for the read-only server while both servers ran stateless. Since 2026-12-28 they keep sessions, which is also the default of the [server](https://github.com/openshift/openshift-mcp-server/blob/release-1.1/docs/configuration.md) and the [operator](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers). A Playground now lists the five tools without an error, and Qwen used them. Keep the stateless mode off in both places, the resource and the configuration.
-- **MCP-2 · One tool that writes** — The owner chose the design on 2026-12-29: corrections through the gateway, for `rhods-admins` only, each approved by a person in the chat, with the private Qwen and never an external model. *Remaining risk* — The tool can create or update whatever the person may, apart from Secrets and permissions. A person who approves without reading the manifest is the weakest point. *Not enforced by the gateway* — Other clients with the token of an administrator see the same tool and need not ask anyone. By its source code, Lightspeed itself asks only when it streams the answer, as the console does. A direct call of its interface without streaming skips the approval. *Ask again* before a second tool that writes, another audience, another assistant, and at every upgrade.
+- **MCP-2 · One tool that writes** — The owner chose the design on 2026-12-29: corrections through the gateway, for administrators of OpenShift AI, each approved by a person in the chat, with the private Qwen and never an external model. *Remaining risk* — The tool can create or update whatever the person may, apart from Secrets and permissions. A person who approves without reading the manifest is the weakest point. *Not enforced* — The gateway admits [more than administrators](#who-decides-about-a-call) and does not check the approval. Nobody gains a permission by that, because OpenShift decides about each change. *Ask again* before a second tool that writes, another audience, another assistant, and at every upgrade.
 - **DNS** — The operator opens port 53 for DNS, but the DNS pods of OpenShift listen on 5353. Both servers therefore open that port themselves. Without it they start, pass the check of the operator and then fail every request.
 - **Only the first address counts** — Gen AI Studio uses the first endpoint of an entry.

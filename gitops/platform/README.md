@@ -28,15 +28,13 @@ One optional stage adds models of external providers for evaluators. No profile 
 
 ## Review status
 
-| Part | State on 2026-12-28 |
+| Part | Accepted by the owner |
 | --- | --- |
-| Foundation | [Accepted by the owner](../../demos/enterprise-ai-platform/README.md#foundation-acceptance) on 2026-12-25, with three waived checks |
-| Models-as-a-Service | Deployed, and both mandatory tests passed. The owner [approved the promotion](models/qwen3-8-27b/README.md#promotion-decision) of Qwen on 2026-12-28. The [MaaS Portal](components/openshift-ai/README.md#maas-portal) is live, and `ai-developer` [verified access, metering and key revocation](../../demos/models-as-a-service/README.md#profile-acceptance) on the reference cluster. |
-| MCP servers and external model on the reference cluster | Deployed. The functional test of the MCP servers passed. Gen AI Studio [shows an error](components/openshift-mcp-servers/README.md#further-limitations) for one of them. External inference is operational for evaluators, with authentication and usage verified. [Isolation between subscriptions and the spending restrictions at the provider](models/external-models/README.md#verify) are pending. |
-| Fresh environment | Deployed as far as the MCP servers on 2026-12-28. The five mandatory Foundation tests passed, and the architect [validated the Foundation independently](../../demos/enterprise-ai-platform/README.md#fresh-environment). The NVIDIA dashboard failed at first and works since a correction. The owner accepted the Foundation the same day at `c0b9a9e`, without waivers. Both mandatory tests of [Models-as-a-Service](../../demos/models-as-a-service/README.md#fresh-environment) passed at `ec16f9c`, and both users completed their checks. The owner accepted the profile the same day at `d3514ad`. The MCP servers followed at `cb58fa9` with the [MCP Gateway](components/openshift-mcp-servers/README.md#mcp-gateway-for-assistants), the subscriptions for [coding assistants](models/model-publication/README.md#coding-assistants) and [OpenShift Lightspeed](models/model-publication/README.md#openshift-lightspeed), and the [data source for charts](cluster-configs/monitoring/README.md). Its functional tests passed. |
-| External models, fresh environment | [Three providers](models/external-models/README.md), deployed at `e058457` on 2026-12-28 for evaluators only. All three answer and refuse callers outside the audience. MaaS [does not count every request](models/external-models/README.md#limitations) of GPT-6 Luna. |
+| Foundation | 2026-12-28, [without waivers](../../demos/enterprise-ai-platform/README.md#fresh-environment) |
+| Models-as-a-Service | 2026-12-28, [with the checks of both users](../../demos/models-as-a-service/README.md#fresh-environment) |
+| [External models](models/external-models/README.md) | Optional and for evaluators only, with [accounting gaps](models/external-models/README.md#limitations) |
 
-The README of each component holds its evidence.
+The README of each component holds its state, evidence and limitations, and the [backlog](../../BACKLOG.md) what is still open. `./deployment/deploy.sh status` shows what a cluster has.
 
 ## Deploy and validate
 

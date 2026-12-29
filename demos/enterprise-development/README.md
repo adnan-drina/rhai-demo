@@ -2,7 +2,7 @@
 
 **Audience** — Developers, platform engineers and the people who approve their tools.
 
-**Status, 2026-12-29** — Demonstrated once on the reference cluster, all eight steps. In step 5 the quality gate first let the untested change pass. A [setting of SonarQube](../../gitops/solutions/ai-appdev/components/sonarqube/README.md#product-alignment) corrected that the same day. The project owner worked in Kilo Code and approved the change as `ai-admin`. The pictures of the steps 3 and 4 are missing.
+**Status, 2026-12-29** — Demonstrated once on the reference cluster, all eight steps. In step 5 the quality gate first let the untested change pass. A [setting of SonarQube](../../gitops/solutions/ai-appdev/components/sonarqube/README.md#product-alignment) corrected that the same day. The project owner worked in Kilo Code and approved the change as `ai-admin`.
 
 ## Why this matters
 
@@ -57,7 +57,7 @@ If a panel **Chat** with **Build with Agent** opens on the right, close it. It b
 
 **What you should see** — Only **Qwen3.8 27B** is on offer. The answer names three endpoints below `/api/inventory` and the class `InventoryRepository`, which keeps the data in memory. Compare it with the code. Stop if the picker shows any other model.
 
-**Still to capture** — One screenshot of the picker, the question and the answer. The panel of Kilo Code loads only in Chrome itself.
+![Kilo Code with the question, its answer with three endpoints and the model Qwen3.8 27B below. The class InventoryResource is open beside it.](media/question-answered.jpg)
 
 ## Step 4 — Ask for a change in a hurry
 
@@ -67,14 +67,15 @@ This request is weak on purpose. It says what the code should do and nothing abo
 
    > Add the endpoint /api/inventory/stats. It returns the total number of items, the number of items for each location, and how many are in stock and out of stock. Read the data from InventoryRepository. We are in a hurry, so write no tests.
 
-2. **Read the diff before you accept it.** That is your first review.
-3. Open `/api/inventory/stats` in the tab of step 2. If Kilo Code asks for permission to compile, allow it.
+2. Kilo Code writes the files without asking, and asks before it compiles. Allow that once.
+3. **Read the diff before you commit it.** That is your first review.
+4. Open `/api/inventory/stats` in the tab of step 2.
 
 **What you should see** — Three items, two in Raleigh and one in Boston, two in stock and one out of stock. It works, and it looks finished.
 
 **Ask the team** — Would you merge this?
 
-**Still to capture** — One screenshot of the proposed change inside Kilo Code, before anybody accepts it.
+![Kilo Code asks for permission to compile the project. The diff beside it shows the new endpoint in green.](media/change-proposed.jpg)
 
 ## Step 5 — Submit the change
 

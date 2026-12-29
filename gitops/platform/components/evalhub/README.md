@@ -116,6 +116,11 @@ An interrupted deployment continues with the same command. Without its database 
   - **CRUXEval-O** counts for half of the score. Its scorer in the image of LM Evaluation Harness (`sha256:6dc0a45f…`) accepts 427 of the 800 official answers, because it removes the quotation marks of text answers. Its adapter calls `/v1/completions`, which our Models-as-a-Service [keeps closed](../../models/qwen3-8-27b/README.md#limitations). That stays closed.
   - **LiveCodeBench v6** runs, with the five minutes for each answer described below.
   - **End** — When a release fixes them and a run shows it. The [backlog](../../../../BACKLOG.md#known-limitations) keeps the condition.
+- **MATH-500 counts correct answers as wrong, checked on 2026-12-29** — The task asks for a last line `ANSWER: …`. The scorer of LightEval 0.13.0 reads a formula or a word there only between `$` signs or in a box, and the model often leaves those out.
+  - **Effect** — Both versions of Qwen3.8 27B scored 86 of 100. The 14 misses were the same problems, and 12 of them were correct answers, such as `288\pi` or `ellipse`. With `$` signs added around the saved final answers, the same scorer gives both 98.
+  - **What we do** — Keep the original score and show the second one beside it, labelled as our own. The test no longer separates good models, because almost everything is solved.
+  - **Published scores** — Red Hat’s 84.27% for the NVFP4 version may contain the same error. The model card does not say how answers were scored, so we do not know.
+  - **AIME 2025 is not affected** — Its answers are whole numbers in a box.
 - **No SWE-bench, decided by the owner on 2026-12-29** — The dashboard lists it, but it does not start.
   - **Missing in the image** — The Inspect AI image (`sha256:3ff583c4…`) lacks the package `swebench`. Each problem also needs a container of its own, in which the model works as an agent. Red Hat’s adapter documents only the sandbox `local`, inside its own pod.
   - **What it would take** — An image that we maintain, the [Kubernetes sandbox of Inspect](https://k8s-sandbox.aisi.org.uk/getting-started/remote-cluster/) and more permissions. Its own Helm chart needs Cilium and by default gVisor. We run neither, so we would have to write a chart. The pages that we read do not mention OpenShift.

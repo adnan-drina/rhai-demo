@@ -389,7 +389,7 @@ flowchart TD
     QUOTAS --> INFER
     INFER --> QWEN
     REG --> QWEN
-    READY{"Foundation ready · consumer access closed"}
+    READY{"Private inference ready · consumer access closed"}
     QWEN -.-> READY
     OBS -.-> READY
     EVAL -.-> READY
@@ -428,16 +428,19 @@ A component is deployed, ready or tested in the sense of [ADR 0012](../../docs/d
 
 ### Readiness gates
 
-Here **Core** refers to the `platform-rhoai-core` component.
+A gate verifies a dependency when its consumer needs it. It relies on what Argo CD, OLM and the products report, and a functional test shows the actual function once, at the end of a profile. **Core** is the `platform-rhoai-core` component.
 
-1. **Before Core.** Check configured cert-manager as a cluster prerequisite for Kueue. Stop if it is unavailable. Verify that the Red Hat build of Kueue Operator is installed and serves its APIs, without requiring a Kueue instance. Verify Connectivity Link, one ready Kuadrant instance with Authorino TLS and a programmed inference gateway without routes. The model controllers then find authentication in place when Core starts them. Red Hat requires restarting them if they start before Kuadrant, and this order avoids that. Keep consumer traffic closed.
-2. **Core.** Reconcile the shared resources, including `spec.components.kueue.managementState: Unmanaged` and `autoCreateQueues: false` on the DSC. Verify integration, dashboard and serving controllers. GPU quotas need this integration. Do not wait here for downstream policies, a published model or a test request.
-3. **GPU quotas.** Verify the Kueue instance, webhook and admission APIs. Combine them with allocatable NVIDIA capacity before relying on resource flavors and queues. Verify usable quota and single queue ownership.
-4. **Inference access.** Before the first model, require the gateway’s authentication policy to report `Enforced=True` over TLS. Connectivity Link accepts every request if it started without its dependencies, so a missing policy or failed check blocks the model.
-5. **Foundation ready.** A GPU is running. All 17 components pass their read-only checks. An authorized administrator and the automated check receive an answer from the private model. The administrator finds it under AI asset endpoints and gets an answer in a Playground. A developer opens Gen AI Studio and finds no private model. Requests without a token, with an invalid token and from a developer are denied. The [mandatory functional tests](#acceptance) and the [walkthrough](../../demos/enterprise-ai-platform/README.md#foundation-acceptance) show this. Neither a missing or skipped test nor a deployment with paused capacity can certify the profile. On the way to the MaaS profile the deployment runs these tests itself and stops if one fails or is missing. The walkthrough and the acceptance by the owner follow, for both profiles at the end if both are deployed.
-6. **MaaS.** Verify the MaaS gateway, observability, access, PostgreSQL and the database Secret before Core activates MaaS. After activation, verify its controllers and APIs and that `maas-api` uses the database. OpenShift AI then creates the shared policies. Require them to exist and report `Enforced=True` before a model is published. A missing dependency, missing policy or failed check blocks access.
-7. **Candidate ready for evaluation.** Restrict MaaS access to evaluators. Verify permitted evaluator requests, denial of ordinary users and missing or invalid credentials, throttling and usage attribution. Nobody else may start an evaluation with the credential of an evaluator. Block direct access outside the governed route.
-8. **Approved for consumption.** Follow the [model lifecycle](models/README.md#model-lifecycle). Require the evidence agreed for the intended use, and explicit human approval for the tested revision, configuration and audience. Verify access for the intended consumers and denial for others. If any check fails, keep access closed. Model rejection does not invalidate a healthy Foundation.
+| Gate | When | Required evidence | Who checks |
+| --- | --- | --- | --- |
+| **1 · Infrastructure ready** | Before Core | The required Operators are installed. cert-manager is available. Connectivity Link is configured, Authorino uses TLS and the inference gateway is programmed. | The deployment, in stage 01 |
+| **2 · AI platform ready** | Before inference | OpenShift AI is reconciled. The required services and storage are available, the queues are active and the requested GPU capacity is there. | The deployment, in stages 02–05 |
+| **3 · Private inference ready** | Before MaaS | Before Qwen is deployed, the gateway enforces authentication. Then the model runs, Kueue has admitted it and the five functional tests of the Foundation have passed. | The deployment, before stages 06 and 07 |
+| **4 · MaaS ready** | Before a model is published | The database, its credentials, the gateway and the MaaS controllers are ready. The policies for authentication and token limits are enforced. | The deployment, in stages 07–09 and before stage 10 |
+| **5 · Governed inference ready** | Before a solution | The approved audience gets answers, and everybody else is refused. The previous route is closed. Usage is attributed, limits throttle and the MCP servers work. | The three functional tests of MaaS, started by a person or with `--test` |
+
+Missing evidence keeps a gate closed. A missing or unenforced policy blocks the model, because Connectivity Link accepts every request if it started without its dependencies. Gate 1 comes before Core so that the model controllers find authentication in place. Red Hat requires a restart of them otherwise.
+
+**What a gate does not decide** — Whether a model is fit for its use, and for whom, follows the [model lifecycle](models/README.md#model-lifecycle) with its qualification and human approval. The walkthroughs show the pages and the experience of the users. The owner accepts a profile. None of these replaces another.
 
 **Paused GPU** — Every stage can be **deployed** without paying for a GPU, because the check between stages accepts paused capacity. It counts as paused only while nobody requests a GPU worker. A requested worker that is missing or offers no GPU is a failure of the infrastructure. A stopped model, its MaaS reference and the subscriptions that offer nothing else may then wait. The policies of the gateway may not. The profile is neither **ready** nor **validated**.
 
@@ -449,7 +452,9 @@ If a selected build cannot satisfy this order, stop and review the evidence with
 
 ### Acceptance
 
-A profile is validated only when each of its mandatory functional tests ran and showed its result. The command reports the results. Accepting a profile stays a decision of a person. The MaaS profile starts after the tests of the Foundation have passed, and a solution or demo only after both profiles are validated.
+A profile is validated only when each of its mandatory functional tests ran and showed its result. The command reports the results. Accepting a profile stays a decision of a person. The MaaS profile starts after the tests of the Foundation have passed, and a solution or demo only after both profiles are validated. Neither a missing or skipped test nor paused capacity can validate a profile.
+
+A deployment of both profiles in one run does not repeat a test that nothing has affected since it passed. At the end it repeats the test of Qwen, which then uses the MaaS gateway, and the one of observability, because usage logs change the telemetry. The command `test` always runs all of them.
 
 | Profile | Mandatory functional tests |
 | --- | --- |

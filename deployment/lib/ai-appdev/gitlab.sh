@@ -77,10 +77,11 @@ configure_ai_appdev_gitlab() {
 
     if ! ai_appdev_has_secret gitlab-oidc gitlab-system; then
         callback=https://$host/users/auth/openid_connect/callback
-        # The Platform’s function creates the client if it is missing and prints {issuer, secret}.
+        # The Platform’s function creates the client if it is missing and prints {issuer, secret}. GitLab reserves usernames that start with “ai-”,
+        # so it makes them from the full name: “AI developer” becomes AIdeveloper.
         keycloak_client gitlab "$callback" | jq -c --arg callback "$callback" '{provider: ({name: "openid_connect", label: "OpenShift login",
             args: {name: "openid_connect", scope: ["openid", "profile", "email"], response_type: "code", issuer, discovery: true, client_auth_method: "basic", uid_field: "sub",
-                pkce: true, client_options: {identifier: "gitlab", secret, redirect_uri: $callback}}} | tojson)}' |
+                gitlab_username_claim: "name", pkce: true, client_options: {identifier: "gitlab", secret, redirect_uri: $callback}}} | tojson)}' |
             ai_appdev_create_secret gitlab-oidc gitlab-system || stop FAIL "The Secret gitlab-oidc could not be created" "Check permissions on gitlab-system and any finding above, then rerun."
     fi
     finish

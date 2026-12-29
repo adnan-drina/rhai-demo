@@ -11,7 +11,7 @@ Keeps the source code of the AI Development Platform and shows every change as a
 - **Repositories** are on a volume of 20 GiB that the Operator creates.
 - **Metadata** is in a PostgreSQL 18 instance, and **sessions and jobs** are in a Valkey 8 instance. Both belong to GitLab alone. Only pods of this project can reach them.
 - **Uploads** go to the bucket `gitlab-uploads` in our [object storage](../../../../platform/components/openshift-data-foundation/README.md).
-- **Sign-in** uses the Keycloak that also signs users in to OpenShift. An account appears at the first sign-in, or a project prepares it and GitLab finds it by the address of the person. Nobody can register otherwise.
+- **Sign-in** uses the Keycloak that also signs users in to OpenShift. An account appears at the first sign-in, or a project prepares it and GitLab finds it by the address of the person. Nobody can register otherwise. GitLab reserves usernames that start with `ai-`, so it makes them from the full name in Keycloak: `ai-developer` is **AIdeveloper** there.
 - **Left out** — GitLab’s own pipelines, container registry, package registry, large file storage and Kubernetes agent. OpenShift Pipelines builds the applications, and no walkthrough needs the others.
 
 A [deployment step](../../../../../deployment/lib/ai-appdev/gitlab.sh) adds what Git cannot hold. It never changes a Secret that exists.

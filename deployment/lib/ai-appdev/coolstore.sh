@@ -11,15 +11,15 @@ COOLSTORE_APPLICATION=$root/demos/enterprise-development/gitops/argocd/coolstore
 COOLSTORE_PIPELINES=$root/demos/enterprise-development/gitops/coolstore/pipelines-repository.yaml
 
 # ai_appdev_coolstore_member <name> <role>: give a demo user an account and a role in the group. GitLab calls 30 a Developer and 40 a Maintainer.
-# The first sign-in finds the account by the address, which the Platform sets in Keycloak.
+# The first sign-in finds the account by the address, which the Platform sets in Keycloak. The username has no hyphen, because GitLab reserves “ai-”.
 ai_appdev_coolstore_member() {
     local account code
-    code=$(ai_appdev_gitlab_call GET "/users?username=$1")
+    code=$(ai_appdev_gitlab_call GET "/users?username=${1/-/}")
     [[ $code == 200 ]] || stop FAIL "GitLab did not show its accounts (status $code)" "Inspect: oc get pods -n gitlab-system"
     account=$(jq -r '.[0].id // ""' "$work/answer")
     if [[ -z $account ]]; then
         guard
-        code=$(jq -nc --arg name "$1" '{username: $name, name: $name, email: "\($name)@example.com", force_random_password: true, skip_confirmation: true}' |
+        code=$(jq -nc --arg name "$1" '{username: ($name | sub("-"; "")), name: $name, email: "\($name)@example.com", force_random_password: true, skip_confirmation: true}' |
             ai_appdev_gitlab_call POST /users)
         [[ $code == 201 ]] && account=$(jq -re .id "$work/answer") || stop FAIL "GitLab did not create an account for $1 (status $code)" "Look for another account with the same address in GitLab."
         report PASS "Created the account of $1 in GitLab"

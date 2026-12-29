@@ -208,7 +208,7 @@ Due before the first session with a model. Reviewed on 2026-12-26 against the in
 - the private Qwen only, and never an external model
 - the server OpenShift-MCP only, with its five reading tools
 - in `demo-sandbox` only, where the owner offers the servers since 2026-12-29
-- for `ai-developer` and `ai-admin`. The developer uses the existing subscription **Coding assistants** with 60,000 tokens a minute.
+- for `ai-developer` and `ai-admin`. The developer uses the existing subscription **Coding assistants** with 200,000 tokens a minute. The owner raised it from 60,000 later that day.
 - a person reviews every proposed remediation
 
 Ask again before one of them changes, before a second consumer, and at every upgrade.

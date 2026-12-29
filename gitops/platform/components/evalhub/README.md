@@ -2,7 +2,7 @@
 
 EvalHub runs benchmarks and standard evaluations as jobs and records the results in MLflow.
 
-> **Status, 2026-12-28** — Deployed on the reference cluster. EvalHub is ready with its tools and collections and prepared the evaluation project. The [benchmarks of Qwen](../../models/qwen3-8-27b/README.md#qualification) ran on 2026-12-26 and, at `medium` reasoning, on 2026-12-28. Their results and reports reached MLflow. On a fresh cluster on 2026-12-28 the architect [found all three collections](../../../../demos/enterprise-ai-platform/README.md#fresh-environment) in the gallery. No benchmark ran there.
+> **Status, 2026-12-29** — EvalHub is ready on the fresh cluster with four providers, including Inspect AI, and seven collections. The architect [found all three curated collections](../../../../demos/enterprise-ai-platform/README.md#fresh-environment) in the gallery on 2026-12-28. On the reference cluster, the [Qwen benchmarks](../../models/qwen3-8-27b/README.md#qualification) ran on 2026-12-26 and, at `medium` reasoning, on 2026-12-28. Their results and reports reached MLflow.
 
 ## Architecture
 
@@ -58,7 +58,9 @@ The definitions match the published API of EvalHub 3.6. In the dashboard, choose
 
 ## Deploy
 
-Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
+[Stage 04](../../argocd/overlays/04-platform-services/applications.yaml) deploys the [EvalHub instance](instance/evalhub.yaml) with Inspect AI enabled. Later stages keep the same instance. On an existing deployment tracking `main`, let Argo CD synchronize the change and [verify it](#verify).
+
+For a new deployment, review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
 
 ```bash
 ./deployment/deploy.sh plan platform-services
@@ -99,7 +101,7 @@ An interrupted deployment continues with the same command. Without its database 
 | Setting | Red Hat source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
 | Service | [TrustyAI Operator, 3.6](https://github.com/red-hat-data-services/trustyai-service-operator/tree/rhoai-3.6) | `trustyai.opendatahub.io/v1` with PostgreSQL and separate projects in [evalhub.yaml](instance/evalhub.yaml). | Live, 2026-12-25. The service is ready with its database. | Aligned |
-| Inspect AI | [Provider supplied by the 3.6 Operator](https://github.com/red-hat-data-services/trustyai-service-operator/blob/rhoai-3.6/config/configmaps/evalhub/provider-inspect.yaml) | Select `inspect` in `spec.providers` on the existing [EvalHub Technology Preview](../openshift-ai/README.md#capability-maturity-and-defaults). | The installed Operator supplies the provider. Verify registration and discovery after reconciliation. | Pending |
+| Inspect AI | [Provider supplied by the 3.6 Operator](https://github.com/red-hat-data-services/trustyai-service-operator/blob/rhoai-3.6/config/configmaps/evalhub/provider-inspect.yaml) | Select `inspect` in `spec.providers` on the existing [EvalHub Technology Preview](../openshift-ai/README.md#capability-maturity-and-defaults). | Live, 2026-12-29 at `d00ad45`. EvalHub reported `inspect` active. Its provider API in `model-evaluation` returned 79 benchmarks, including BigCodeBench and SWE-bench. No Inspect benchmark ran during verification. | Registration and discovery verified |
 | Jobs | [EvalHub API, 3.6](https://github.com/red-hat-data-services/eval-hub/blob/rhoai-3.6/docs/openapi.yaml) | The label `evalhub.trustyai.opendatahub.io/tenant` prepares a project. Each request names it in the `X-Tenant` header. | Run a benchmark as `ai-developer` and see a refusal in another project. | Pending |
 | Gallery | [Collections gallery](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_evaluate_using_collections_gallery_ui) | It shows collections with a `curation_order` above zero, as the [dashboard source](https://github.com/red-hat-data-services/odh-dashboard/blob/rhoai-3.6/packages/eval-hub/frontend/src/app/components/BenchmarkSuitesGallery.tsx) of 3.6 confirms. The field description of the resource says that zero disables curation. | Live, 2026-12-25 at `ed28a3b`. EvalHub reported seven active collections. The [Gallery in Chrome](../../../../demos/enterprise-ai-platform/README.md#step-5--choose-a-coding-benchmark-for-qwen) displayed the three curated ones and opened LiveCodeBench v6. | Aligned |
 | Tracking | [MLflow](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-install_and_configure_mlflow) | Results go to the workspace of the evaluation project. | Live, 2026-12-26. The runs of the qualification have their metrics, report files and the tags of model, serving and benchmark revision. | Aligned |

@@ -66,7 +66,7 @@ Red Hat documents both ways: [through an MCP gateway](https://docs.redhat.com/en
 | Setting in the [overlay](overlays/remediation/) | Value |
 | --- | --- |
 | `spec.mcpServers[1]` `openshift-remediation` | The [MCP Gateway](../../../../platform/components/openshift-mcp-servers/README.md#mcp-gateway-for-assistants) of the Platform, with the token of the person who asks |
-| Header `X-Mcp-Virtualserver` | The virtual server `mcp-servers/lightspeed-remediation`. It offers one tool, `resources_create_or_update`. The [step](../../../../../deployment/lib/ai-ops/lightspeed.sh) writes this name into a Secret, because the product takes it only from there. |
+| Header `X-Mcp-Virtualserver` | The virtual server `mcp-servers/lightspeed-remediation`. It offers one tool, `change_resources_create_or_update`. The gateway adds the prefix `change_`. The [step](../../../../../deployment/lib/ai-ops/lightspeed.sh) writes this name into a Secret, because the product takes it only from there. |
 | `toolsApprovalConfig` | `tool_annotations`, the default: a person approves each call of a tool that is not marked as reading. An open request ends after 4 minutes. |
 | ClusterRoleBinding `ai-administrators-lightspeed` | `ai-developers` in addition. Argo CD may manage only this name, so they get no binding of their own. |
 

@@ -8,7 +8,7 @@
     # One tool, which creates or updates a resource. The gateway admits rhods-admins only. Lightspeed skips the entry for everybody else.
     name: openshift-remediation
     # Without a port, because the gateway compares the host name exactly.
-    url: https://mcp-gateway-openshift-default.openshift-ingress.svc/mcp
+    url: https://mcp.openshift-ingress.svc/mcp
     timeout: 30
     headers:
       # The token of the person who asks, so their own permissions apply.

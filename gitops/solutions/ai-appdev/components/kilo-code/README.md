@@ -2,7 +2,7 @@
 
 A coding assistant in the editor of every workspace. It explains code, changes files and runs commands, and it uses only the approved private model.
 
-> **Status, 2026-12-28** — The settings are deployed on the reference cluster and pass validation. Version 7.4.8 runs in a workspace of `ai-developer` since 2026-12-29. It has not sent a request yet, because that needs a key.
+> **Status, 2026-12-28** — The settings are deployed on the reference cluster and pass validation. Version 7.4.8 runs in a workspace of `ai-developer` since 2026-12-29. A request from there with a key of the developer was answered by Qwen. The panel of Kilo Code itself is not checked yet, and neither is the automatic creation of the key.
 
 ## Architecture
 
@@ -15,7 +15,7 @@ A coding assistant in the editor of every workspace. It explains code, changes f
 | [vscode-editor-configurations](instance/editor-settings.yaml) | Selects Qwen in the editor and turns off completion while typing, which would use a model outside the platform. Kilo Code’s own usage reports are off as well. |
 
 - **The address of the model** is that of the MaaS gateway inside the cluster. It is the same on every cluster, so nothing runs at deployment. Keys, limits and usage work as they do on the public address.
-- **The key** belongs to each developer, so that usage and limits count for the right person. Developers [create it once](#operations). No step creates or reads it.
+- **The key** belongs to each developer, so that usage and limits count for the right person. MaaS gives a key only to the person who asks, and [administrators cannot create one for others](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_admin_api_keys). So no step of the deployment can do it. The devfile lets the workspace ask with the login of its owner, and stores the answer as a Secret in their own project.
 - **The extension** itself comes with the devfile of a project, as in [Coolstore](../../../../../demos/enterprise-development/repositories/coolstore-inventory-service/devfile.yaml). It downloads one reviewed build and checks it before the editor installs it.
 
 ## Dependencies
@@ -36,18 +36,8 @@ This checks that the settings are deployed. To see it work, open Coolstore in a 
 
 ## Operations
 
-**Give yourself a key** — Each developer does this once:
-
-1. In the MaaS Portal, create an API key and choose the subscription **Coding assistants**. Without that choice the key gets the small budget for chat.
-2. Open a terminal in a workspace, run this command and paste the key. It is not shown.
-
-   ```bash
-   read -rs KEY && printf '%s' "$KEY" | jq -Rsc '{apiVersion: "v1", kind: "Secret", metadata: {name: "coding-model-key", labels: {"controller.devfile.io/mount-to-devworkspace": "true", "controller.devfile.io/watch-secret": "true"}, annotations: {"controller.devfile.io/mount-as": "env", "controller.devfile.io/mount-on-start": "true"}}, stringData: {CODING_MODEL_KEY: .}}' | oc create -f -; unset KEY
-   ```
-
-3. Restart the workspace.
-
-- **Replace a key** — Delete the Secret `coding-model-key` in your own project, repeat these steps and revoke the old key in the Portal.
+- **The key** — When a developer opens Coolstore for the first time, the workspace creates the key and restarts once. Nobody copies it. If Kilo Code has no key afterwards, read `/tmp/get-model-key.log` in the workspace.
+- **Replace a key** — A key ends after 90 days, the default maximum of MaaS. Delete the Secret `coding-model-key` in your own project, restart the workspace and revoke the old key in the Portal.
 - **Requests are refused** — Status 429 means that the budget of this minute is used up. One large request can use most of it. Wait a minute, or start a new task with less context.
 - **Upgrade** — Change the build and its checksum in the devfiles together. Then check the names of the settings against the new release.
 
@@ -67,7 +57,7 @@ The ConfigMaps hold no data of their own, so deploying the stage again restores 
 | Editor | [Apply IDE settings](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_applying_editor_configurations) | The name `vscode-editor-configurations` is fixed | The model picker shows Qwen. | Pending |
 | Certificates | [Trust custom certificates](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/configure-proc_importing_untrusted_tls_certificates) and [CA of services](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/secure-customize_certificates_add_service_serving_configmap) | The label `ca-bundle` and the annotation `inject-cabundle`. | Kilo Code reaches the model without a certificate warning. | Partly. A request from the workspace of `ai-developer` trusted the gateway on 2026-12-29. Kilo Code itself has not sent one. |
 | Extension | [Default extensions](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_configuring_default_extensions) | Downloaded when the workspace starts, with a checksum | The editor shows version 7.4.8. | Partly. The same file, installed by hand on 2026-12-29, passed the checksum, runs and survived a restart. |
-| Key | [Mount Secrets](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/develop-proc_mounting_secrets) | An environment variable, added when a workspace starts | A request counts for `ai-developer` under **Coding assistants**. | Pending |
+| Key | [Mount Secrets](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/develop-proc_mounting_secrets) | An environment variable. A new Secret restarts the running workspaces, as documented. | The first start creates the key, and a request counts for `ai-developer` under **Coding assistants**. | Partly. With a key created by hand on 2026-12-29, Qwen answered. |
 | Managed settings | [Source of 7.4.8](https://github.com/Kilo-Org/kilocode/blob/v7.4.8/packages/opencode/src/config/managed.ts) | `/etc/kilo` overrides the other files. We found this in the source, not in the documentation. | No other provider can be selected. | Pending |
 
 ## Limitations

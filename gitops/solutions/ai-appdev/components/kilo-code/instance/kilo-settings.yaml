@@ -15,7 +15,7 @@ metadata:
     controller.devfile.io/mount-path: /etc/kilo
     controller.devfile.io/mount-on-start: "true"
 data:
-  # The address is that of the MaaS gateway inside the cluster. CODING_MODEL_KEY comes from the Secret that each developer creates.
+  # The address is that of the MaaS gateway inside the cluster. CODING_MODEL_KEY comes from a Secret in the project of each developer.
   # The context is what the model serves. See gitops/platform/models/qwen3-8-27b/.
   kilo.json: |
     {

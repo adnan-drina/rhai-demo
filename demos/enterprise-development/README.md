@@ -21,7 +21,7 @@ Open a ready workspace in the browser, let a private model add an endpoint from 
 
 - **Identities** — `ai-developer` in every step. In step 7 also `ai-admin`, in a second browser profile.
 - **Browser** — Use a regular window in a browser profile made for the demo, not **Incognito** or **Private**. There, panels of the editor such as Kilo Code [may not load](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/troubleshoot-con_troubleshooting_webview_loading_error). They also failed in the browser that is built into the Claude app, so use Chrome itself.
-- **Key** — `ai-developer` has a key for **Coding assistants** in the workspace. [Create it](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#operations) before the session and never on screen.
+- **Key** — The first start of the workspace [creates it](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#operations) and restarts the workspace once.
 - **First start** — Start the workspace once before the audience arrives, because a new machine downloads large images and the tests download their libraries.
 - **Data** — The [inventory service](https://github.com/adnan-drina/coolstore-inventory-service) and its three items are synthetic. Kilo Code sends the prompts and the code only to Qwen on this cluster. The workspace downloads the extension and the libraries from the internet.
 - **Budget** — 60,000 tokens a minute. If Kilo Code reports status 429, wait a minute and continue.

@@ -34,6 +34,25 @@ commands:
         cd /tmp
         curl -fsSL --retry 3 --max-time 300 -o kilo-code.part 'https://open-vsx.org/api/kilocode/kilo-code/linux-x64/7.4.8/file/kilocode.kilo-code-7.4.8@linux-x64.vsix'
         echo 'dabc0e79b98a80b946c222c968e367a71776273ce774a07a722687d3114b6a4f  kilo-code.part' | sha256sum --check && mv kilo-code.part kilo-code.vsix
+  # Gives Kilo Code a key of the person who opened the workspace, unless there is one. Dev Spaces hands over their login only after the start, so
+  # this waits in the background. The new Secret then makes Dev Spaces restart the workspace once. The key goes through pipes only.
+  - id: get-model-key
+    exec:
+      component: tools
+      commandLine: |
+        [ -n "$CODING_MODEL_KEY" ] || (
+          set -o pipefail
+          for i in {1..60}; do oc whoami && break; sleep 5; done
+          oc get secret coding-model-key -o name && exit
+          maas=$(jq -r '.provider.private.options.baseURL | split("/")[:3] | join("/")' /etc/kilo/kilo.json)
+          printf 'header = "Authorization: Bearer %s"' "$(oc whoami -t)" |
+            curl -fsS --max-time 30 -K - -H 'Content-Type: application/json' "$maas/maas-api/v1/api-keys" \
+              -d '{"name": "kilo-code", "subscription": "coding-assistants", "expiresIn": "90d", "ephemeral": false}' |
+            jq -ce '{apiVersion: "v1", kind: "Secret", metadata: {name: "coding-model-key",
+              labels: {"controller.devfile.io/mount-to-devworkspace": "true", "controller.devfile.io/watch-secret": "true"},
+              annotations: {"controller.devfile.io/mount-as": "env"}}, stringData: {CODING_MODEL_KEY: (.key | strings)}}' |
+            oc create -f -
+        ) </dev/null >/tmp/get-model-key.log 2>&1 &
   # Without -ntp, the download of an empty Maven cache floods the terminal.
   - id: test
     exec:
@@ -56,3 +75,4 @@ commands:
 events:
   postStart:
     - get-kilo-code
+    - get-model-key

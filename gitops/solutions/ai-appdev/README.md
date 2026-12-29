@@ -2,7 +2,7 @@
 
 Give developers a workspace where they can use an approved coding model, run tests and submit changes for human review. This solution builds on [Enterprise AI Platform](../../platform/README.md) and uses its approved models through MaaS. It needs no other solution.
 
-> **Status, 2026-12-29** — All four stages are deployed on the reference cluster and pass validation. The [walkthrough](../../../demos/enterprise-development/README.md) ran once from the workspace to the running service: `ai-developer` changed Coolstore with Kilo Code, the quality gate refused the change without tests, and `ai-admin` merged it after tests were added. The owner accepted the stages `10-workspaces` and `20-coding`. The acceptance of the other two is open.
+> **Status, 2026-12-29** — All four stages are deployed on the reference cluster and pass validation. The [walkthrough](../../../demos/enterprise-development/README.md) ran once from the workspace to the running service: `ai-developer` changed Coolstore with Kilo Code, the quality gate refused the change without tests, and `ai-admin` merged it after tests were added. The owner accepted the stages up to `30-delivery`. The acceptance of `40-portal` is open.
 
 ## Stages
 
@@ -45,4 +45,6 @@ Keep the sample application, example tests, measurements and presenter instructi
 
 ## Ready when
 
-A developer can open a workspace, use an approved model, run tests and submit a change. The same developer cannot use a restricted model or go around MaaS. The first was shown on 2026-12-29. The second is not verified yet.
+A developer can open a workspace, use an approved model, run tests and submit a change. MaaS refuses a restricted model to the same developer. Both were shown on 2026-12-29.
+
+This is a rule for our models and for the settings of the assistant. A workspace can [reach the internet](components/kilo-code/README.md#limitations), so it does not stop a developer who installs another tool.

@@ -2,7 +2,7 @@
 
 Keeps the source code of the AI Development Platform and shows every change as a merge request, which a person reviews.
 
-> **Status, 2026-12-28** — Deployed on the reference cluster with OpenShift 5.0.6. GitLab 19.7.0 runs and validation passes. `ai-developer` signed in through **OpenShift login** on 2026-12-29.
+> **Status, 2026-12-29** — Deployed on the reference cluster with OpenShift 5.0.6 since 2026-12-28. GitLab 19.7.0 runs and validation passes. `ai-developer` signed in through **OpenShift login**, and a change of Coolstore went through its merge request to `main`.
 
 ## Architecture
 
@@ -83,7 +83,7 @@ Argo CD never prunes GitLab, its database, its cache or its bucket. Deleting the
 | Installation | [Operator installation](https://docs.gitlab.com/operator/installation/) | Through OLM, with cert-manager for the webhook | See GITLAB-1. | Deviation GITLAB-1 |
 | Address | [OpenShift Routes](https://docs.gitlab.com/operator/openshift_ingress/) | GitLab documents Routes that OpenShift derives from an Ingress. Our [Route](instance/route.yaml) points to the same Service and needs no domain in Git. | GitLab opens at the address, and Argo CD leaves the address in the `GitLab` resource alone. | Verified 2026-12-28. The Application stays Synced. |
 | Database | [Requirements](https://docs.gitlab.com/install/requirements/) | PostgreSQL 17 or 18 with `amcheck`, `btree_gist` and `pg_trgm`. The [Red Hat image](instance/database.yaml) creates them. The first migration needs [more locks](instance/database-options.yaml) than the image allows. | GitLab’s migrations succeed. | Verified 2026-12-28, after the first try ended with `out of shared memory` |
-| Database size | [Required settings](https://docs.gitlab.com/administration/postgresql/tune/) | GitLab asks for 400 connections and 2 GB of shared buffers. The image sets 100 and 512 MB, which we keep for one replica and a few users. | GitLab does not run out of connections during the walkthrough. | Pending |
+| Database size | [Required settings](https://docs.gitlab.com/administration/postgresql/tune/) | GitLab asks for 400 connections and 2 GB of shared buffers. The image sets 100 and 512 MB, which we keep for one replica and a few users. | GitLab does not run out of connections during the walkthrough. | Passed on 2026-12-29. The log shows no refused connection, and 48 of 100 were open afterwards. |
 | Cache | [Requirements](https://docs.gitlab.com/install/requirements/) | Valkey 7.2 or later. We run Red Hat’s image of Valkey 8. | Sign-in and background jobs work. | Passed on 2026-12-29 |
 | Object storage | [Consolidated form](https://docs.gitlab.com/administration/object_storage/) | One connection for all types, which GitLab recommends. Only uploads are on. | An uploaded image appears again after a restart. | Pending |
 | Sign-in | [OpenID Connect](https://docs.gitlab.com/administration/auth/oidc/) | Discovery, `sub` as identifier and PKCE. A [prepared account](https://docs.gitlab.com/integration/omniauth/) is linked by its address, which only Keycloak’s administrators set. | `ai-developer` signs in and gets an account. | Passed on 2026-12-29. The account is **AIdeveloper**. |

@@ -124,11 +124,11 @@ AI Development and AI Ops are deployed. Enterprise Data and Agentic AI have not 
 
 ### AI Development
 
-[AI Development Platform](gitops/solutions/ai-appdev/README.md) has its four stages in Git, with Dev Spaces, GitLab, Kilo Code, OpenShift Pipelines, SonarQube and Developer Hub. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md) is the sample project. All stages of both are live since 2026-12-29 and pass validation. The owner accepted `10-workspaces` and `20-coding` that day.
+[AI Development Platform](gitops/solutions/ai-appdev/README.md) has its four stages in Git, with Dev Spaces, GitLab, Kilo Code, OpenShift Pipelines, SonarQube and Developer Hub. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md) is the sample project. All stages of both are live since 2026-12-29 and pass validation. The owner accepted the stages up to `30-delivery` that day.
 
-**Next** — The [walkthrough](demos/enterprise-development/README.md) ran once on 2026-12-29. The owner decides on the acceptance of the remaining stages. The picture of step 3 is missing, because Kilo Code loads only in Chrome itself.
+**Next** — The [walkthrough](demos/enterprise-development/README.md) ran once on 2026-12-29. The owner decides on the acceptance of `40-portal`. The pictures of the steps 3 and 4 are missing, because Kilo Code loads only in Chrome itself.
 
-**For the owner to decide** — The editor opens a chat panel of its own beside Kilo Code, which can confuse an audience. A setting of the editor could switch it off. Not tried yet.
+**Waiting for publication** — The setting that hides the editor’s own chat, and the correction that revokes a model key if the workspace cannot store it. The second reaches only projects that are created afterwards. The present project in GitLab needs its own merge request.
 
 **APP-8 is decided.** On 2026-12-28 the owner approved that Argo CD deploys Coolstore from `coolstore/coolstore-gitops` in GitLab, limited by an AppProject. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md#what-argo-cd-may-do-here) describes the limits. The owner also approved that the deployment step applies this one Application, as an exception to ADR 0012.
 
@@ -136,11 +136,13 @@ The Platform’s part is live since 2026-12-28: the [AppProject `coolstore`](dep
 
 Still to show:
 
-- **Usage records** — Kilo Code must not send `continuous_usage_stats`.
-- **Argo CD and GitLab** — Argo CD refuses a kind that the AppProject does not allow.
-- **Developer Hub** — It refuses an account that is not in its catalog.
-- **Coolstore** — GitLab refuses a direct push of `ai-developer` to `main`, and a merge request that edits `.tekton/` runs the old definition.
-- **Restricted models** — A developer cannot use a model outside the own subscriptions from a workspace.
+- **Developer Hub** — It refuses an account that is not in its catalog. The owner keeps the plugin for OpenID Connect for this demo if that is shown.
+- **Model key** — A workspace revokes the new key if it cannot store it.
+- **Coolstore** — The revert is merged and the starting version runs.
+
+For later:
+
+- **Assistant for more projects** — Provide the extension [centrally](gitops/solutions/ai-appdev/components/kilo-code/README.md#if-more-projects-need-the-assistant) instead of in each devfile. Take it up when a second project needs it.
 
 Taken out of the walkthrough when it moved from the order service to Coolstore:
 
@@ -169,7 +171,7 @@ Deferred by the owner on 2026-12-28:
 What the Platform provides for this solution, approved on 2026-12-28.
 
 - **Coding assistants** — The [subscription](gitops/platform/models/model-publication/README.md#coding-assistants) is Active since 2026-12-28, and Kilo Code uses it since 2026-12-29.
-- **Keycloak client for GitLab** — The shared function `keycloak_client` in [identity.sh](deployment/lib/platform/identity.sh) is written, and the step of GitLab calls it. It created the client on 2026-12-28, and GitLab opens the sign-in page of Keycloak with it. A complete sign-in is not verified.
+- **Keycloak client for GitLab** — The shared function `keycloak_client` in [identity.sh](deployment/lib/platform/identity.sh) is written, and the step of GitLab calls it. It created the client on 2026-12-28, and `ai-developer` signed in to GitLab with it on 2026-12-29.
 
 ### Demonstration evidence
 

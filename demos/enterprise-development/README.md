@@ -2,7 +2,7 @@
 
 **Audience** — Developers, platform engineers and the people who approve their tools.
 
-**Status, 2026-12-29** — Demonstrated once on the reference cluster, all eight steps. In step 5 the quality gate first let the untested change pass. A [setting of SonarQube](../../gitops/solutions/ai-appdev/components/sonarqube/README.md#product-alignment) corrected that the same day. The project owner worked in Kilo Code and approved the change as `ai-admin`. The picture of step 3 is missing.
+**Status, 2026-12-29** — Demonstrated once on the reference cluster, all eight steps. In step 5 the quality gate first let the untested change pass. A [setting of SonarQube](../../gitops/solutions/ai-appdev/components/sonarqube/README.md#product-alignment) corrected that the same day. The project owner worked in Kilo Code and approved the change as `ai-admin`. The pictures of the steps 3 and 4 are missing, and the setting that hides the editor’s own chat is not deployed yet.
 
 ## Why this matters
 
@@ -35,7 +35,7 @@ You are a developer and have never worked on this service.
 
 **What you should see** — An editor in the browser with the project open and the icon of Kilo Code at the side. Nobody installed anything on a laptop, and the browser never asked for a Git password. GitLab may show a banner that asks for a password or token. Dev Spaces makes both unnecessary.
 
-The editor also opens a panel **Chat** of its own. Close it, so that nobody takes it for Kilo Code. If the editor asks to make port 4096 or 8081 reachable, answer **no**.
+The chat of the editor itself is [switched off](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#architecture), so that nobody takes it for Kilo Code. If the editor asks to make port 4096, 5005 or 8081 reachable, answer **no**.
 
 ![The editor in the browser with the project coolstore-inventory-service open. The icon of Kilo Code is in the bar at the left.](media/workspace.jpg)
 
@@ -74,7 +74,7 @@ This request is weak on purpose. It says what the code should do and nothing abo
 
 **Ask the team** — Would you merge this?
 
-![The change in GitLab. The new method stats counts the items by location and by stock.](media/code-change.jpg)
+**Still to capture** — One screenshot of the proposed change inside Kilo Code, before anybody accepts it.
 
 ## Step 5 — Submit the change
 
@@ -82,7 +82,9 @@ This request is weak on purpose. It says what the code should do and nothing abo
 2. In GitLab, create a merge request to `main`.
 3. Open the pipeline of the merge request and its log.
 
-**What you should see** — The existing tests pass, and the pipeline still fails. The log ends with `QUALITY GATE STATUS: FAILED`. It does not name the reason: SonarQube wants tests for 80% of the new code and found 0%. GitLab blocks the merge. Nobody had to notice the gap, and the assistant could not skip the check.
+**What you should see** — The existing tests pass, and the pipeline still fails. The log says `QUALITY GATE STATUS: FAILED` and nothing about the reason. GitLab blocks the merge. Nobody had to notice the gap, and the assistant could not skip the check.
+
+**Explain the reason yourself** — The gate wants tests for 80% of the new lines, and this change has none. Only [SonarQube](../../gitops/solutions/ai-appdev/components/sonarqube/README.md#operations) shows these numbers, and developers have no sign-in there.
 
 ![GitLab shows the merge request of the AI developer with a failed pipeline and the text Merge blocked, one check failed.](media/merge-blocked.jpg)
 
@@ -97,17 +99,17 @@ The model did what it was asked to do. Now ask for what the team needs.
 2. Read the diff. Do the tests check the numbers, or only that there is an answer?
 3. Commit and push to the same branch.
 
-**What you should see** — The merge request starts a new pipeline by itself, and this one succeeds. If SonarQube reports another problem, copy its text into the next request. That is the normal way of working.
+**What you should see** — The merge request starts a new pipeline by itself, and this one succeeds. If the gate refuses again, look up the reason in SonarQube and put it into the next request. That is the normal way of working.
 
 ![The same merge request with a second commit. The pipeline passed, and only members who can write to main may merge.](media/pipeline-passed.jpg)
 
 ## Step 7 — Let a person decide
 
-1. As `ai-developer`, open the merge request. You cannot merge it.
+1. As `ai-developer`, open the merge request. You cannot merge it, because GitLab reserves that for Maintainers.
 2. In the other session, sign in to GitLab as `ai-admin`, read the change and merge it.
 3. Open the address of the Route `coolstore-inventory-service` in the project **coolstore-dev** and add `/api/inventory/stats`.
 
-**What you should see** — After the merge, a pipeline builds the image and writes its digest into the project **coolstore-gitops**. Argo CD deploys it, and the public address shows the statistics about five minutes after the merge. The way from the request to the running service is in Git, with the name of the person who approved it.
+**What you should see** — After the merge, a pipeline builds the image and writes its digest into the project **coolstore-gitops**. Argo CD deploys it, and the public address shows the statistics about five minutes after the merge. The way from the request to the running service is in Git, with the name of the person who merged it. GitLab’s own **Approve** button is optional in the free edition, so the second pair of eyes is a [rule of the team](gitops/coolstore/README.md#limitations).
 
 ![GitLab shows that ai-admin merged the change of the AI developer, and that the pipeline for main runs.](media/merged-by-admin.jpg)
 
@@ -115,9 +117,9 @@ The model did what it was asked to do. Now ask for what the team needs.
 
 As `ai-developer`, open the [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal) and **Observability → My Usage**. Choose the period of this session and the key `kilo-code`.
 
-**What you should see** — The tokens and requests of the whole change, including the first attempt that was refused. They count for this developer and for **Coding assistants**, apart from the budget for chat.
+**What you should see** — The tokens and model requests of all your prompts, including the change that the quality gate refused. One prompt leads to several requests. They count for this developer and for **Coding assistants**, apart from the budget for chat.
 
-On 2026-12-29 the whole change took 386,000 tokens in 16 requests, and none was refused. The [guide of Kilo Code](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#limitations) has the numbers of each request.
+On 2026-12-29 three prompts took 386,000 tokens in 16 model requests, and the rate limit refused none. The [guide of Kilo Code](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#what-one-change-used) has the numbers of each prompt.
 
 ![My Usage of ai-developer over two hours, for the key kilo-code: 386K tokens, 16 requests, no refusal by the rate limit and a success rate of 100 percent.](media/my-usage.jpg)
 
@@ -127,7 +129,7 @@ Return to the question. The code was good enough after a second request, the che
 
 One successful change does not prove that an assistant makes a team faster. That needs several comparable tasks and the time of the people who review them.
 
-For the next session, [start Coolstore again](gitops/coolstore/README.md#operations). Stop the workspace, and revoke the key if nobody needs it.
+For the next session, [take Coolstore back to its start](gitops/coolstore/README.md#start-again-for-the-next-session). Revoke the key if nobody needs it.
 
 ## Optional scene — Start at the portal
 

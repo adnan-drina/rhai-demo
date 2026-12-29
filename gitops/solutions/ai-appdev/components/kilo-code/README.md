@@ -1,22 +1,40 @@
 # Kilo Code
 
-A coding assistant in the editor of every workspace. It explains code, changes files and runs commands, and it uses only the approved private model.
+A coding assistant in the editor of every workspace. It explains code, changes files and runs commands, and it offers only the approved private model.
 
-> **Status, 2026-12-29** — The settings are deployed on the reference cluster and pass validation. A new workspace of `ai-developer` installed version 7.4.8 and created its key by itself. In Chrome, Kilo Code answered a question about the code, added a working endpoint and later its test, all with Qwen.
+> **Status, 2026-12-29** — The settings are deployed on the reference cluster and pass validation. A new workspace of `ai-developer` installed version 7.4.8 and created its key by itself. In Chrome, Kilo Code answered a question about the code, added a working endpoint and later its test, all with Qwen. The setting that hides the editor’s own chat and the correction for unused keys are in Git and not deployed yet.
 
 ## Architecture
 
-[Kilo Code](https://kilo.ai/docs) is an open source extension for the editor. Nothing of it runs outside a workspace. [instance/](instance/) holds three ConfigMaps, which Dev Spaces applies to each workspace.
+[Kilo Code](https://kilo.ai/docs) is an open source extension for the editor. Nothing of it runs outside a workspace. Two parts bring it there:
+
+- **This solution provides the shared settings.** They reach every workspace.
+- **Each project turns the assistant on.** Its devfile installs the extension and gets the personal key. A project without these two commands has the settings and no assistant.
+
+[instance/](instance/) holds the shared settings, three ConfigMaps that Dev Spaces applies to each workspace.
 
 | ConfigMap | What it does |
 | --- | --- |
 | [kilo-settings](instance/kilo-settings.yaml) | The only model is Qwen, through Models-as-a-Service. It is mounted at `/etc/kilo`, which Kilo Code reads last, so no project or personal setting replaces it. |
 | [service-certificates](instance/service-certificates.yaml) | Lets workspaces trust the certificates of services inside the cluster. OpenShift fills it. |
-| [vscode-editor-configurations](instance/editor-settings.yaml) | Selects Qwen in the editor and turns off completion while typing, which would use a model outside the platform. Kilo Code’s own usage reports are off as well. |
+| [vscode-editor-configurations](instance/editor-settings.yaml) | Selects Qwen in the editor and turns off completion while typing, which would use a model outside the platform. Hides the chat of the editor itself, which is not connected to our model. Kilo Code’s own usage reports are off as well. |
 
 - **The address of the model** is that of the MaaS gateway inside the cluster. It is the same on every cluster, so nothing runs at deployment. Keys, limits and usage work as they do on the public address.
-- **The key** belongs to each developer, so that usage and limits count for the right person. MaaS gives a key only to the person who asks, and [administrators cannot create one for others](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_admin_api_keys). So no step of the deployment can do it. The devfile lets the workspace ask with the login of its owner, and stores the answer as a Secret in their own project.
+- **The key** belongs to each developer, so that usage and limits count for the right person. MaaS gives a key only to the person who asks, and [administrators cannot create one for others](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_admin_api_keys). So no step of the deployment can do it. The devfile lets the workspace ask with the login of its owner, and stores the answer as a Secret in their own project. If that fails, it revokes the key at once, because MaaS shows a key only once.
 - **The extension** itself comes with the devfile of a project, as in [Coolstore](../../../../../demos/enterprise-development/repositories/coolstore-inventory-service/devfile.yaml). It downloads one reviewed build and checks it before the editor installs it.
+
+### If more projects need the assistant
+
+Copying the two commands into every devfile is fine for one project. Dev Spaces 3.32 can also provide the extension centrally. We tested none of these ways.
+
+| Way | Result |
+| --- | --- |
+| An [init container for every workspace](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_configuring_a_recommended_ai_agent_configuration) in the `CheCluster`, with a shared [`DEFAULT_EXTENSIONS`](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_configuring_default_extensions) | The best candidate. It needs neither a devfile nor an image of our own. Red Hat shows the init container for another assistant setup, which is a Technology Preview. |
+| An [editor image with the extension](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_configuring_default_extensions) | Documented and supported, but we would have to build and update the editor. |
+| [Recommended extensions](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/develop-proc_automating_installation_of_vscode_extensions) in the repository | Still one file for each project, and it fixes neither the version nor a checksum. |
+| The [registry of AI providers](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_configuring_ai_providers) | A Technology Preview for tools in the terminal. Developers paste their key by hand. |
+
+The personal key stays a step of the workspace in each case. Dev Spaces mounts a Secret, but no function of it asks MaaS for a key.
 
 ## Dependencies
 
@@ -39,8 +57,9 @@ The [validation of the stage](../../../../../deployment/README.md#validate) show
 ## Operations
 
 - **The key** — When a developer opens Coolstore for the first time, the workspace creates the key and restarts once. Nobody copies it. If Kilo Code has no key afterwards, read `/tmp/get-model-key.log` in the workspace.
+- **An unused key** — If the workspace stops between the two steps, or the revocation fails too, a key `kilo-code` remains that nobody can use. It is visible in the Portal, where its owner can revoke it, and ends after 90 days.
 - **Replace a key** — A key ends after 90 days, the default maximum of MaaS. Delete the Secret `coding-model-key` in your own project, restart the workspace and revoke the old key in the Portal.
-- **Requests are refused** — Status 429 means that the budget of this minute is used up. One large request can use most of it. Kilo Code tries again by itself. Start a new task for a new subject, so that it sends less context.
+- **Requests are refused** — Status 429 means that the budget of this minute is used up. One prompt can use most of it, because it leads to several requests. Kilo Code tries again by itself. Start a new task for a new subject, so that it sends less context.
 - **Upgrade** — Change the build and its checksum in the devfiles together. Then check the names of the settings against the new release.
 
 ## Recovery and removal
@@ -61,11 +80,29 @@ The ConfigMaps hold no data of their own, so deploying the stage again restores 
 | Extension | [Default extensions](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_configuring_default_extensions) | Downloaded when the workspace starts, with a checksum | The editor shows version 7.4.8. | Passed on 2026-12-29 |
 | Key | [Mount Secrets](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/develop-proc_mounting_secrets) | An environment variable. A new Secret restarts the running workspaces, as documented. | The first start creates the key, and a request counts for `ai-developer` under **Coding assistants**. | Passed on 2026-12-29 |
 | Managed settings | [Source of 7.4.8](https://github.com/Kilo-Org/kilocode/blob/v7.4.8/packages/opencode/src/config/managed.ts) | `/etc/kilo` overrides the other files. We found this in the source, not in the documentation. | No other provider can be selected. | Passed on 2026-12-29. The owner saw only **Qwen3.8 27B**. |
+| Models outside the subscription | [Manage API keys](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_admin_api_keys) | The key belongs to the subscription **Coding assistants**, which contains only Qwen | From a workspace, the key of `ai-developer` reaches no other model. | Passed on 2026-12-29. MaaS listed only Qwen and refused `claude-sonnet-5-5` with status 403. |
+| Editor’s own chat hidden | [Apply IDE settings](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_applying_editor_configurations) | `chat.disableAIFeatures`, a setting of the editor | Its button is gone, and Kilo Code answers. | Partly. On 2026-12-29 we set it by hand in a workspace: the button went and the icons of Kilo Code stayed. An answer with this setting is not checked. |
+
+### What one change used
+
+Four numbers are easy to confuse. A **prompt** is what the developer writes. Kilo Code answers it with several **model requests**, each with the whole conversation so far. MaaS counts the **tokens** of each request, input and output. A **refusal** is a request over the limit, with status 429, which Kilo Code repeats by itself.
+
+The walkthrough on 2026-12-29, with the present limit of 200,000 tokens a minute:
+
+| Prompt | Model requests | Tokens | Refusals |
+| --- | --- | --- | --- |
+| A question about the code | 4 | 60,940 | 0 |
+| The new endpoint | 5 | 127,256 | 0 |
+| Its tests | 6 | 197,058 | 0 |
+
+The busiest 60 seconds had 81,409 tokens. **My Usage** showed 386K tokens and 16 requests, one more than the records of Kilo Code. We have not found out which one. Earlier that day, a similar change took 173,163 tokens in 136 seconds, and the limit of 60,000 at that time refused eight requests. Kilo Code finished without help.
+
+**Nothing is counted twice.** Kilo Code asks for the usage once, at the end of an answer, and never sends `continuous_usage_stats`. We searched the installed program of version 7.4.8 for it, and the tokens match those in **My Usage**.
 
 ## Limitations
 
-- **Budget** — The [limit for each developer](../../../../platform/models/model-publication/README.md#coding-assistants) counts tokens a minute. Kilo Code sends about 12,500 tokens with its first request, and more with each further one. On 2026-12-29 one question about the code took four requests and 56,523 tokens in 30 seconds. A small change took 11 requests and 173,163 tokens in 136 seconds. The limit of 60,000 at that time refused it eight times in two bursts. Kilo Code shows status 429, tries again by itself and finished without help. With the present limit of 200,000 nothing was refused the same day: a question took 60,940 tokens, a change 127,256 and its test 197,058. The busiest 60 seconds had 81,409 tokens.
+- **Budget** — The [limit for each developer](../../../../platform/models/model-publication/README.md#coding-assistants) is 200,000 tokens a minute. [What one change used](#what-one-change-used) shows how it relates to prompts.
 - **One GPU** — All developers and the chat share one model, so answers slow down when several assistants work at once.
-- **Not a network barrier** — The settings remove other models from Kilo Code. A workspace can still reach the internet, so a developer who installs another tool can use another service.
+- **Not a network barrier** — The settings remove other models from Kilo Code, and MaaS refuses models outside the developer’s subscriptions. Neither limits the internet access of a workspace, so a developer who installs another tool can use another service.
 - **Port 4096** — Kilo Code runs a server inside the workspace, and the editor offers to make its port reachable. Always answer **no**.
 - Any process in a workspace can read the key of its owner. It ends when the Portal says so, or when the owner revokes it.

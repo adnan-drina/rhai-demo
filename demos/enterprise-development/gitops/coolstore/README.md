@@ -14,7 +14,7 @@ The sample project of [Enterprise AI Development](../../README.md): a small Quar
 
 [instance/](instance/) holds the OpenShift project, which `ai-developers` can look at and not change. [overlays/delivery/](overlays/delivery/) adds the project `coolstore-build`, in which the pipelines run. [overlays/portal/](overlays/portal/) lets [Developer Hub](../../../../gitops/solutions/ai-appdev/components/developer-hub/README.md) read them. The project describes itself for the portal in [catalog-info.yaml](../../repositories/coolstore-inventory-service/catalog-info.yaml).
 
-**The team** — `ai-developer` develops, and `ai-admin` reviews and merges. Only a Maintainer can change the branch `main`, so a developer needs a merge request.
+**The team** — `ai-developer` develops, and `ai-admin` reviews and merges. Only a Maintainer can change the branch `main`, so a developer needs a merge request and a Maintainer has to merge it.
 
 **The source code** starts as one commit: the [public example](https://github.com/adnan-drina/coolstore-inventory-service) at a fixed commit, with [our files](../../repositories/coolstore-inventory-service/) on top. They bring the current workspace image and one reviewed build of Kilo Code. The project is public inside GitLab, because the example is public anyway. That way workspaces and pipelines can read it without a credential.
 
@@ -70,7 +70,7 @@ After stage `40-portal` of the solution:
 
 ## Verify
 
-Name the stage that is deployed: `project`, `delivery` or `portal`.
+The example names `delivery`. Use the stage that is deployed, always with `enterprise-development/` in front.
 
 ```bash
 ./deployment/deploy.sh validate enterprise-development/delivery
@@ -78,16 +78,37 @@ Name the stage that is deployed: `project`, `delivery` or `portal`.
 
 No product is installed here. The [validation of the stage](../../../../deployment/README.md#validate) shows that the OpenShift projects and permissions are in place. From stage `20-delivery` on it also shows that Argo CD runs what `coolstore-gitops` describes, which needs a first successful pipeline.
 
-**Accepted** — Sign in to GitLab as `ai-developer`, copy the address of the project **coolstore-inventory-service** and start a workspace from it in Dev Spaces. Run the task **1. Run the tests**. With delivery, push a branch and open a merge request. It shows the pipeline after a few seconds, and its log shows what the quality gate found.
+**Accepted** — Sign in to GitLab as `ai-developer`, copy the address of the project **coolstore-inventory-service** and start a workspace from it in Dev Spaces. Run the task **1. Run the tests**. With delivery, push a branch and open a merge request. It shows the pipeline after a few seconds, and its log shows whether the quality gate passed.
 
 ## Operations
 
 - **Go back to an earlier version** — Revert the last commit in `coolstore-gitops`. Argo CD then runs the image before it.
 - **The first pipeline is missing or failed** — The deployment starts it once. Validation then reports the Application `coolstore` as pending. Look at the run with `oc get pipelinerun -n coolstore-build`, correct the cause and repeat it in GitLab as `ai-admin`: open **Settings > Webhooks** of the project and choose **Test > Push events**.
 - **Repeat a check** — Comment `/test` in the merge request. It also repeats a check that succeeded.
-- **Start again for the next session** — Delete the project in GitLab as an administrator and deploy the stage again. That removes every change and merge request of the last session, so it needs the agreement of whoever presented it. With delivery, delete both projects in GitLab and the project in SonarQube, and in `coolstore-build` the three Secrets and the `Repository`.
+- **Start again for the next session** — [Revert the change](#start-again-for-the-next-session).
 - **Tokens end after 360 days** — Delete the Secrets `gitlab-webhook` and `coolstore-gitops` and the webhook in GitLab, then deploy the stage again.
 - **Another starting point** — Change the commit in the deployment step and the files in [repositories/](../../repositories/) together.
+
+### Start again for the next session
+
+A normal Git revert takes Coolstore back to its starting state. Projects, accounts, credentials, earlier merge requests and the history of SonarQube stay.
+
+1. In a workspace of `ai-developer`, revert the merge of the last session and open a merge request. The command takes the newest merge on `main`, so check with `git log` that it is the right one.
+
+   ```bash
+   git switch main && git pull && git switch -c restart && git revert -m 1 --no-edit HEAD
+   ```
+
+   ```bash
+   git push -o merge_request.create -o merge_request.target=main -u origin restart
+   ```
+
+2. When its pipeline has passed, `ai-admin` merges it. Argo CD then runs the starting version, about five minutes later.
+3. Start the next session in a new workspace. The old one still has the branches of the last session.
+
+The quality gate allows this, because a revert adds no lines that need a test. It should also refuse the next change without tests as before, because SonarQube still compares with the first analysis of this version. Raising the version in `pom.xml` would move that baseline.
+
+**If a revert is not enough** — Create everything again. This removes every change and merge request, so it needs the approval of the owner. Delete the project in GitLab as an administrator and deploy the stage again. With delivery, delete both projects in GitLab and the project in SonarQube, and in `coolstore-build` the three Secrets and the `Repository`.
 
 ## Recovery and removal
 
@@ -103,16 +124,17 @@ The versions come with the example. No product is installed here.
 | --- | --- | --- | --- | --- |
 | Workspace | [Devfile](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_configuring_default_extensions) | The developer image of Dev Spaces 3.32.1, by digest | The tests pass in a new workspace. | Passed on 2026-12-29 |
 | Accounts | [Accounts through the API](https://docs.gitlab.com/api/users/) | Created before the first sign-in, linked by address | `ai-developer` signs in and is a Developer of the group. | Passed on 2026-12-29 |
-| Review | [Protected branches](https://docs.gitlab.com/user/project/repository/branches/protected/) | Only Maintainers push to `main`, which is the default | A direct push of `ai-developer` is refused. | Pending |
+| Review | [Protected branches](https://docs.gitlab.com/user/project/repository/branches/protected/) | Only Maintainers push to `main`, which is the default | A direct push of `ai-developer` is refused. | Verified by the architect on 2026-12-29 |
 | Pipelines from GitLab | [Pipelines as Code with GitLab](https://docs.redhat.com/en/documentation/red_hat_openshift_pipelines/1.25/integrate-op_using_pipelines_as_code_with_gitlab) | Webhook for pushes, comments and merge requests. A project token with `api` instead of a person’s. | A merge request shows its pipeline. | Passed on 2026-12-29 |
-| Trusted definition | [Change source branch](https://docs.redhat.com/en/documentation/red_hat_openshift_pipelines/1.25/integrate-op_changing_source_branch_in_repository_crd) | `pipelinerun_provenance: default_branch` | A merge request that edits `.tekton/` runs the old definition. | Pending |
+| Trusted definition | [Change source branch](https://docs.redhat.com/en/documentation/red_hat_openshift_pipelines/1.25/integrate-op_changing_source_branch_in_repository_crd) | `pipelinerun_provenance: default_branch` | A merge request that edits `.tekton/` runs the old definition. | Verified by the architect on 2026-12-29 |
 | Tasks | [Tasks of Red Hat](https://docs.redhat.com/en/documentation/red_hat_openshift_pipelines/1.25/develop-op_resolver_cluster_tasks_ref) | `git-clone`, `buildah` and `git-cli`. Only the test with SonarQube is our own. | The first pipeline succeeds, although its tasks run as different users on one volume. | Passed on 2026-12-29 |
-| Deployment from GitLab | [Argo CD projects](https://argo-cd.readthedocs.io/en/stable/user-guide/projects/) | One source, one destination and three kinds | A merged change runs, and a resource of another kind is refused. | Partly. The merged change ran on 2026-12-29. The refusal is not checked. |
+| Deployment from GitLab | [Argo CD projects](https://argo-cd.readthedocs.io/en/stable/user-guide/projects/) | One source, one destination and three kinds | A merged change runs, and a resource of another kind is refused. | Passed on 2026-12-29. The merged change runs with the digest that its pipeline wrote. The architect verified the limits of the AppProject. |
+| Restart by revert | [Revert a merge](https://git-scm.com/docs/git-revert) | A normal merge request, no reset of any project | Its content equals the starting commit, the quality gate passes, and after the merge the starting version runs. | Partly. On 2026-12-29 the first two were shown with an open merge request. It is not merged. |
 | Mandatory check | [Merge only after success](https://docs.gitlab.com/user/project/merge_requests/auto_merge/) | GitLab counts the external result as a pipeline | A failed quality gate blocks the merge. | Passed on 2026-12-29 |
 
 ## Limitations
 
-- The review is a rule of the team. The free edition of GitLab cannot demand an approval by a second person.
+- **Approval is optional.** GitLab makes sure that only a Maintainer merges, after a successful pipeline. The free edition cannot demand an approval by a second person, so a Maintainer could merge a change of their own. That somebody else reviews it is a rule of the team.
 - **One merge request at a time.** SonarQube Community Build knows only one branch, so each check replaces the result of the one before.
 - Every pipeline downloads its libraries again, which takes a few minutes. That avoids a shared volume between runs.
 - Everyone who can reach GitLab can read the code. Keep it synthetic.

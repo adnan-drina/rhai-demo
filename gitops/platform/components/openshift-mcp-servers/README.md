@@ -6,7 +6,7 @@ Gives assistants tools to inspect the cluster through the Model Context Protocol
 
 > **MCP Gateway, 2026-12-28** — Deployed at `cb58fa9` on the fresh environment with its server OpenShift-MCP-ReadOnly. The [functional test](#verify) passed, and it works [without guardrails](#mcp-gateway-for-assistants). The owner approved both the gateway and its Technology Preview in OpenShift AI. No assistant has used it yet, so the two older servers and [MCP-1](#limitations) stay as they are.
 
-> **Demo sandbox, 2026-12-29** — The owner decided to offer both servers for Gen AI Studio in **Demo sandbox** only, and no longer in **Private models**. That gives developers access to them. In Git, and not deployed yet.
+> **Demo sandbox, 2026-12-29** — The owner decided to offer both servers for Gen AI Studio in **Demo sandbox** only, and no longer in **Private models**. That gives developers access to them. Deployed on that day, and the [functional test](#verify) and the [network check](#network-and-dashboard) passed. The look with both users in the browser is pending.
 
 ## Architecture
 
@@ -136,6 +136,8 @@ After the first deployment and after each change of the permissions or the serve
 
 The test uses a forwarded port, which passes the network policies. Check those once from a pod in `demo-sandbox` with the label `app: ogx`, which Playgrounds carry. *Expect* an answer from `openshift-mcp`, 401 from `openshift-mcp-readwrite` and from the gateway, and a timeout for `openshift-mcp-readonly` and the broker on port 8080. From `private-models`, *expect* a timeout for each server.
 
+**Evidence, 2026-12-29** — A temporary pod in each project got exactly that. The registry of `demo-sandbox` lists both servers, and those of `private-models`, `model-evaluation`, `external-models` and `mcp-servers` list none.
+
 **Evidence, 2026-12-28, fresh environment** — Before the servers moved to `demo-sandbox`, a temporary pod there got four timeouts, and 401 from the gateway. The gateway has no address outside the cluster. Reading the log of a pod through the gateway was not tried. Neither were two users with different permissions, which waits for Lightspeed.
 
 **Evidence, 2026-12-26** — The functional test passed. OpenShift confirmed that `ai-developer` cannot read or change the registry of `private-models`, but can change the one of `demo-sandbox`. Gen AI Studio [lists servers](https://github.com/red-hat-data-services/odh-dashboard/blob/rhoai-3.6/packages/gen-ai/bff/internal/api/middleware.go) only to callers who may list the Playgrounds of the project. It answered 403 at its public address to an account without that permission, and `ai-developer` lacks it in `private-models`. The sign-in of `ai-developer` in the browser is pending. Before the restriction, a temporary pod in `demo-sandbox` got a timeout from `openshift-mcp` and 401 from `openshift-mcp-readwrite`. Repeat that after the deployment. The assistant’s kinds of requests for models, access and events returned results. In the browser, `ai-admin` found both servers in the registry of `private-models` and in Gen AI Studio. There the read-write server shows **Token Required**, as intended, and the read-only one ends in **Error**.
@@ -152,9 +154,9 @@ The test uses a forwarded port, which passes the network policies. Check those o
 
 ## Recovery and removal
 
-**Repair an entry** — Delete the entry in the registry of the project and deploy the stage again.
+**Repair an entry** — Delete the entry in the registry of the project and deploy the stage again. The registry refuses to delete an active version. Mark the version as deprecated first, then delete the version and at last the entry.
 
-**Retire the old entries** — Until 2026-12-29 the step registered both servers in `private-models`, and deploying again removes nothing. Delete the entries `io.github.openshift/openshift-mcp` and `io.github.openshift/openshift-mcp-readwrite` there. The owner approved that on 2026-12-29. Then look once under **AI hub → MCP servers** in **Private models** that they are gone. The validation checks only the entries that Git wants, so it does not remind you. The network policy already keeps Playgrounds of that project away from both servers. A fresh environment never gets these entries.
+**After a move to another project** — Deploying again removes no old entry, and the validation checks only the entries that Git wants. Delete the old one by hand, with approval of the owner. On 2026-12-29 both entries in `private-models` were deleted that way. A fresh environment never gets them.
 
 **Stop a server** — Set `runtime.replicas` to 0 in Git. Argo CD [never prunes](../../../../deployment/README.md), so removing a file stops nothing.
 

@@ -220,12 +220,11 @@ The Platform’s part is live since 2026-12-28: the [AppProject `coolstore`](dep
 Still to show:
 
 - **Private model only** — Kilo Code offers no other model, and its counted tokens match the answers. It must not send `continuous_usage_stats`.
-- **Model address** — Kilo Code trusts the certificate of the MaaS gateway inside the cluster.
 - **Pipelines** — GitLab reaches the public address of Pipelines as Code, and the tasks can share one volume.
 - **SonarQube** — The first merge request with untested code fails its quality gate.
 - **Argo CD and GitLab** — Argo CD can clone through the Service of GitLab, and refuses a kind that the AppProject does not allow.
 - **Developer Hub** — Its Kubernetes plugin works with the account of the pod. The Platform has already tested its account in Argo CD.
-- **Coding budget** — Measure what Kilo Code uses before anyone changes the limit of 60,000 tokens per minute.
+- **Coding budget** — [Measured](gitops/solutions/ai-appdev/components/kilo-code/README.md#limitations) on 2026-12-29. The owner decides about the limit of 60,000 tokens per minute. Proposed are 200,000.
 
 Taken out of the walkthrough when it moved from the order service to Coolstore:
 

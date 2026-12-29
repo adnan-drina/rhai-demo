@@ -2,7 +2,7 @@
 
 A coding assistant in the editor of every workspace. It explains code, changes files and runs commands, and it uses only the approved private model.
 
-> **Status, 2026-12-28** — The settings are deployed on the reference cluster and pass validation. Version 7.4.8 runs in a workspace of `ai-developer` since 2026-12-29. In Chrome it answered a question about the code correctly with Qwen, and the usage counted for `ai-developer`. The automatic creation of the key is not checked yet.
+> **Status, 2026-12-28** — The settings are deployed on the reference cluster and pass validation. Version 7.4.8 runs in a workspace of `ai-developer` since 2026-12-29. In Chrome it answered a question about the code correctly with Qwen and added a working endpoint. The usage counted for `ai-developer`. The automatic creation of the key is not checked yet.
 
 ## Architecture
 
@@ -38,7 +38,7 @@ This checks that the settings are deployed. To see it work, open Coolstore in a 
 
 - **The key** — When a developer opens Coolstore for the first time, the workspace creates the key and restarts once. Nobody copies it. If Kilo Code has no key afterwards, read `/tmp/get-model-key.log` in the workspace.
 - **Replace a key** — A key ends after 90 days, the default maximum of MaaS. Delete the Secret `coding-model-key` in your own project, restart the workspace and revoke the old key in the Portal.
-- **Requests are refused** — Status 429 means that the budget of this minute is used up. One large request can use most of it. Wait a minute, or start a new task with less context.
+- **Requests are refused** — Status 429 means that the budget of this minute is used up. One large request can use most of it. Kilo Code tries again by itself. Start a new task for a new subject, so that it sends less context.
 - **Upgrade** — Change the build and its checksum in the devfiles together. Then check the names of the settings against the new release.
 
 ## Recovery and removal
@@ -62,7 +62,7 @@ The ConfigMaps hold no data of their own, so deploying the stage again restores 
 
 ## Limitations
 
-- **Budget** — 60,000 tokens a minute for each developer, less than one full context of 65,536 tokens. Kilo Code sends about 12,500 tokens with its first request, and more with each further one. On 2026-12-29 one question about the code took four requests and 56,523 tokens in 30 seconds. Expect status 429 during a change.
+- **Budget** — 60,000 tokens a minute for each developer, less than one full context of 65,536 tokens. Kilo Code sends about 12,500 tokens with its first request, and more with each further one. On 2026-12-29 one question about the code took four requests and 56,523 tokens in 30 seconds. A small change took 11 requests and 173,163 tokens in 136 seconds. The limit refused it eight times in two bursts. Kilo Code shows status 429, tries again by itself and finished without help.
 - **One GPU** — All developers and the chat share one model, so answers slow down when several assistants work at once.
 - **Not a network barrier** — The settings remove other models from Kilo Code. A workspace can still reach the internet, so a developer who installs another tool can use another service.
 - **Port 4096** — Kilo Code runs a server inside the workspace, and the editor offers to make its port reachable. Always answer **no**.

@@ -2,7 +2,7 @@
 
 Lets administrators ask questions in the OpenShift web console. The approved private model answers through Models-as-a-Service (MaaS), so nothing they type has to leave the cluster.
 
-> **Status, 2026-12-29** — The first stage is deployed, and Lightspeed answers with Qwen through MaaS, also after a restart of the cluster. Its [acceptance](#verify) has one open point: the refused user is not tried yet. The [second stage](#cluster-tools-through-the-mcp-gateway) is prepared and **not deployed**.
+> **Status, 2026-12-29** — The first stage is deployed, and Lightspeed answers with Qwen through MaaS, also after a restart of the cluster. Its [acceptance](#verify) passed all its checks, and the owner has not accepted the stage yet. The [second stage](#cluster-tools-through-the-mcp-gateway) is prepared and **not deployed**.
 
 ## Architecture
 
@@ -120,7 +120,7 @@ The [shared validation](../../../../../deployment/README.md#validate) covers Arg
 | Check | Expected | Live, 2026-12-28 and 2026-12-29 |
 | --- | --- | --- |
 | `ai-admin` asks a question about OpenShift | The answer appears while it is written, is complete and links to the documentation | Passed. In 48 seconds the text grew in more than 50 steps, with five sources. The content was [partly wrong](#qualify-qwen-for-cluster-operations), and the source that was opened led to the [start page of the documentation](#limitations). |
-| `ai-developer` asks the same | Refused | **Open.** Only `rhods-admins` is bound to the role. Nobody has tried it as `ai-developer`. |
+| `ai-developer` asks the same | Refused | Passed on 2026-12-29. The owner opened Lightspeed as `ai-developer`. It shows **Not authorized** and no field for a question. |
 | A question that makes Qwen reason for long | The answer arrives complete | Passed on 2026-12-29 with the [higher limit](#limitations). Asked twice, it was complete after 106 and 90 seconds. In one of them, nothing moved for 64 seconds, which the former timeout would have cut. With the former limit of 4,096 tokens it had stayed empty twice. Qwen searched the documentation this time and probably needed less than 4,096 tokens for each call, so the new limit has not been used up yet. The [numbers in both answers were wrong](#qualify-qwen-for-cluster-operations). |
 | Usage in MaaS before and after each question | The tokens count for the account of Lightspeed, input **and** output | Passed. MaaS and vLLM [agree to the token](#measured-tokens). |
 | A question about the state of the cluster | Lightspeed says that it cannot see the cluster | Passed. It named no pod. |
@@ -210,7 +210,7 @@ An interrupted deployment continues with the same command. If the step cannot st
 | Operator | [Install with the CLI](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/install-install_the_operator_by_using_the_cli) | Namespace, OperatorGroup and Subscription as documented, with manual approval | Live, 2026-12-28. The build is installed. | Aligned |
 | Model provider | [Integrate OpenShift AI](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_integrate_openshift_ai) | Type `rhoai_vllm`, key `apitoken`, an address that ends in `/v1`. The page describes a model served directly by vLLM and does not mention MaaS. | Live, 2026-12-28. Complete answers through MaaS. | Aligned |
 | Certificate | [OLSConfig reference](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/develop-ols_olsconfig_api_specifications) | `additionalCAConfigMapRef` names the CA that OpenShift puts into every project | Live, 2026-12-28. Lightspeed reaches the gateway. | Aligned |
-| Access | [Role-based access](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/administer-ols_about_lightspeed_and_role_based_access_control) | The role of the Operator, bound to one group | Live, 2026-12-28 for the allowed user. The refused one is open. | Pending |
+| Access | [Role-based access](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/administer-ols_about_lightspeed_and_role_based_access_control) | The role of the Operator, bound to one group | Live, 2026-12-28 for the allowed user and 2026-12-29 for the refused one. | Pending |
 | Data collection | [Protect user privacy](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/secure-con_protect_user_privacy) | Feedback and transcripts off from the start | Live, 2026-12-28. No exporter runs, and the console offers no feedback. | Aligned |
 | Cluster tools | [Connect to an MCP gateway](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-connect_openshift_lightspeed_to_an_mcp_gateway) | One gateway, the token of the user, one read-only virtual server, built-in tools off | A read as the user, and a refused read. The gateway is ready and lists the six tools, live on 2026-12-28. | Prepared |
 | Tool results | [Safety inspection](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-tool_result_safety_inspection) | On | An instruction in a resource is [rejected](#qualify-qwen-for-cluster-operations) | Pending until the second stage |

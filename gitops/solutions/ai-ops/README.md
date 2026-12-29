@@ -4,7 +4,7 @@ Help cluster operators investigate problems with an approved private model and k
 
 It builds on [Enterprise AI Platform](../../platform/README.md) and uses an [approved model](../../platform/models/README.md) through MaaS. It needs no other solution. Keep scenario tasks and fixtures in [AI Ops with OCP5](../../../demos/ai-ops/README.md).
 
-**Status** — The owner approved the design on 2026-12-28. The first stage is deployed since that day, with [one open point](components/openshift-lightspeed/README.md#verify). The second one is prepared and **not deployed**.
+**Status** — The owner approved the design on 2026-12-28. The first stage is deployed since that day, and [all its checks passed](components/openshift-lightspeed/README.md#verify) by 2026-12-29. The owner has not accepted it yet. The second one is prepared and **not deployed**.
 
 ## Stages
 
@@ -21,7 +21,7 @@ The [walkthrough](../../../demos/ai-ops/README.md) follows these four milestones
 
 | Milestone | Outcome | Documented status | What it still needs |
 | --- | --- | --- | --- |
-| 1. Meet Lightspeed | A private model answers in the web console | Supported, with [vLLM on OpenShift AI](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_integrate_openshift_ai) | Works since 2026-12-28, with the higher limit for long answers since 2026-12-29. Only the refused user is not tested. |
+| 1. Meet Lightspeed | A private model answers in the web console | Supported, with [vLLM on OpenShift AI](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_integrate_openshift_ai) | Works since 2026-12-28, with the higher limit for long answers since 2026-12-29. Only the acceptance by the owner. |
 | 2. Investigate a broken application | A diagnosis from what the user may see | [Cluster interaction](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data) is a Technology Preview, approved by the owner on 2026-12-28 for reading | The shared [MCP Gateway](components/openshift-lightspeed/README.md#cluster-tools-through-the-mcp-gateway) of the Platform, approved by the owner on 2026-12-28 |
 | 3. Create a chart | A chart from a question, saved in Perses | [Visualizations](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-ai_assisted_panel_identification) | Metrics tools behind the gateway. The Platform reports them as a Technology Preview, so the owner decides first. The [global data source](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-install_and_configure_the_operators) for Perses is prepared by the Platform. A role that may save dashboards is still missing |
 | 4. From alert to proposed fix | A person decides about a proposed fix and applies it | [Autonomous agents](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-configure_and_deploy_openshift_lightspeed_autonomous_agents) are a Technology Preview | **Design only.** The owner deferred the agents until the first three work. |

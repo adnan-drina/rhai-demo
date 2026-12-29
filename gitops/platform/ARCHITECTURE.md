@@ -50,7 +50,7 @@ The first gateway is never a consumer route. The change between the two is contr
 | `openshift-ai-foundation`, stages 01–06 | Environment preflight and GitOps bootstrap | 17 components from GPU infrastructure to the first private model, including storage, identity, scheduling, MLflow, observability, the model registry, evaluation and Gen AI Studio. Administrators find the model as an AI asset endpoint and can create a Playground for it. Only they and automated checks can call it. |
 | `models-as-a-service`, stages 07–10 | `openshift-ai-foundation`, with its functional tests passed on a running GPU | MaaS including its database, the publication of private models, usage dashboards, the MaaS Portal as the main entry for consumers, and shared MCP services for assistants. It extends Core and reuses the OGX Operator and the model deployment of the Foundation. Developers use the Playground with a subscription. [Qualification for the intended use](models/README.md#model-lifecycle) and human approval come before any consumer gets access. |
 
-Stage 11 extends the Platform with models of external providers. It is optional, belongs to no profile, needs no GPU, and the acceptance of a profile never waits for it. It does not depend on the shared MCP services, nor they on it. The Platform owns the shared MCP services and the external providers. An assistant that uses the tools belongs to a solution, such as the OpenShift Ops Assistant to [AI Ops](../solutions/ai-ops/README.md).
+Stage 11 extends the Platform with models of external providers. It is optional, belongs to no profile, needs no GPU, and the acceptance of a profile never waits for it. It does not depend on the shared MCP services, nor they on it. The Platform owns the shared MCP services and the external providers. The walkthrough of Models-as-a-Service shows the tools with a Playground configuration, the OpenShift Ops Assistant. A deployed assistant that uses them belongs to a solution, such as OpenShift Lightspeed to [AI Ops](../solutions/ai-ops/README.md).
 
 ### Deployment stages
 
@@ -224,9 +224,9 @@ Only the owner changes a decision. A product default, a running feature or a new
 | MCP Registry, with discovery in Gen AI Studio | Adopt | Curated tool availability |
 | Shared MCP servers for OpenShift | Adopt | Read-only inspection with separate permissions |
 | Changes to the cluster through MCP | Defer | Write tools stay off. The owner selects named ones with the first remediation scene. |
-| MCP Gateway | Adopt | One governed entry for assistants, which read with the permissions of the person who asks. Its integration into OpenShift AI is a Technology Preview, approved by the owner on 2026-12-28. |
+| MCP Gateway | Adopt | The governed entry for shared and federated tools. Assistants read with the permissions of the person who asks. Its integration into OpenShift AI is a Technology Preview, approved by the owner on 2026-12-28. OpenShift Lightspeed calls one server directly under the exception [MCP-4](components/openshift-mcp-servers/README.md#limitations-of-the-mcp-gateway), until the gateway keeps the metadata of charts. |
 | Console plugin of the MCP Gateway | Exclude | A Developer Preview. Reopen the decision when that changes. |
-| Metrics as a tool of the shared servers | Review | A Technology Preview. Left out so far. |
+| Metrics as a tool of the shared servers | Adopt | Three reading tools for charts in OpenShift Lightspeed, with the permissions of the person who asks. Their support status in the selected OpenShift release is unclear, so they count as a preview, approved by the owner on 2026-12-29. |
 | Saved agents and their deployment | Exclude | A Developer Preview. Reopen the decision when that changes. |
 | Agent runtimes, sandboxes, agent catalog and AgentOps | Defer | Belongs to Agentic AI |
 

@@ -10,8 +10,9 @@ data:
     list_output = "yaml"
 
     read_only = true
-    toolsets = ["core"]
-    enabled_tools = ["resources_list", "resources_get", "pods_list_in_namespace", "pods_get", "pods_log", "events_list"]
+    toolsets = ["core", "observability/metrics"]
+    # The last three read metrics for the charts of OpenShift Lightspeed. The virtual server of the gateway does not list them.
+    enabled_tools = ["resources_list", "resources_get", "pods_list_in_namespace", "pods_get", "pods_log", "events_list", "list_metrics", "execute_range_query", "show_timeseries"]
 
     # Always the token of the caller. The API of the cluster checks it and applies the permissions of its owner.
     # The gateway lists the tools without a token, so the server asks for none. A call without one has no permission.
@@ -21,6 +22,11 @@ data:
     group = ""
     version = "v1"
     kind = "Secret"
+
+    # Also with the token of the caller, who needs cluster-monitoring-view. The server trusts the issuer of OpenShift through the CA in its pod.
+    [toolset_configs."observability/metrics"]
+    prometheus_url = "https://thanos-querier.openshift-monitoring.svc.cluster.local:9091"
+    auth_mode = "header"
 ---
 # How the MCP Lifecycle Operator registers the server at the gateway. The prefix comes before the name of every tool.
 apiVersion: v1

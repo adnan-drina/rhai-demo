@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and application developers.
 
-**Status** — The owner [approved Qwen for developer chat and demonstrations](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. `ai-developer` used the Playground and a personal API key on the reference cluster and again on the fresh one. Step 1 follows the deployment. Steps 2–4 use the restricted candidate’s history. Steps 5–9 show the promoted service. Step 10 adds models of external providers, and steps 11 and 12 add governed tools. All three are deployed and passed their functional tests. Step 12 was rehearsed in the browser on 2026-12-29. Steps 10 and 11 still need that. The owner [approved the tools for Qwen](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1) in step 11 on 2026-12-29. See [profile acceptance](#profile-acceptance) for the evidence, and the [fresh environment](#fresh-environment) for the results there and the owner’s acceptance.
+**Status** — The owner [approved Qwen for developer chat and demonstrations](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. `ai-developer` used the Playground and a personal API key on the reference cluster and again on the fresh one. Step 1 follows the deployment. Steps 2–4 use the restricted candidate’s history. Steps 5–9 show the promoted service. Step 10 adds models of external providers, and steps 11 and 12 add governed tools. All three are deployed and passed their functional tests. Steps 10 and 11 still need a run in the browser. The owner [approved the tools for Qwen](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1) in step 11 on 2026-12-29. See [profile acceptance](#profile-acceptance) for the evidence, and the [fresh environment](#fresh-environment) for the results there and the owner’s acceptance.
 
 ## Why this matters
 
@@ -316,35 +316,28 @@ Ask Qwen which models run on our platform, and it can only guess. A model needs 
 
 ## Step 12 — Govern access to tools
 
-Which tools may an assistant use, and whose permissions count? One shared entrance answers both. Sign in to the **OpenShift web console** as `ai-admin`. OpenShift Lightspeed uses the same Qwen and reaches its tools through the MCP Gateway.
+Which tools may an assistant use, and whose permissions count? The MCP Gateway answers both at one shared entrance. This step needs no running model and no GPU.
 
-**Before you start** — This step borrows the assistant of [AI Ops](../ai-ops/README.md), with its stage `cluster-tools`. The Platform works without it, so skip the step if it is not deployed. Rehearse it as `ai-admin` only, until the owner [qualifies Qwen for cluster operations](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations).
+1. **Show the selection** — Open the [virtual server](../../gitops/platform/components/openshift-mcp-servers/instance/gateway-extension.yaml) in Git. It names the six tools that an assistant finds at the gateway. All of them only read.
+2. **Knock at the door** — An operator of the Platform runs the functional test in a terminal. It calls the gateway as three accounts with different permissions.
 
-1. Open **Lightspeed** and select **Troubleshooting**.
-2. Ask for a look at the pods behind the model.
+   ```bash
+   ./deployment/deploy.sh test --component platform-mcp-servers
+   ```
 
-   > Inspect the Qwen serving pods in private-models. Are they healthy? Explain what you checked.
+**What you should see** — Two lines tell the story. The gateway refuses a caller without a token and an account outside the audience. Then it offers the tools of the virtual server, and one of them returns the published model to a permitted account. Some lines say **inconclusive**: the tool refused, but its answer names no reason. The [evidence](../../gitops/platform/components/openshift-mcp-servers/README.md#verify-the-refusals-by-hand) explains each of them.
 
-3. Find the tools below the answer. Their names start with `openshift_`, which the gateway adds. Open one on your own screen first: it names `mcp-gateway` as the server, and below that it shows internal addresses.
-
-**What you should see** — Lightspeed calls its tools first, then says that the pods are healthy and what it checked: their state, their log and the events. Compare its statements with **Workloads → Pods**.
-
-<details>
-<summary>From the question to the tool call through the MCP Gateway (20 seconds)</summary>
-
-![As ai-admin, ask Lightspeed about the Qwen pods. It calls openshift_pods_list_in_namespace, answers that the pods are healthy, and lists three tools. The details of one name mcp-gateway as the server.](media/lightspeed-pods.gif)
-
-</details>
-
-**Check what it says** — In this run the state, the start times and the restarts were right. It also counted three pods and listed two, and called a certificate key missing that exists. The tools gave it facts, and a person still judges the conclusion.
+*Visual pending* — The two results of the functional test.
 
 | Who decides | What it checks |
 | --- | --- |
-| The gateway | Is the OpenShift token of the caller valid, and may this person use the tools at all? |
-| The selection | Which six tools does an assistant see? All of them only read. |
-| OpenShift | May this person read this object? The same rules apply as with `oc`. |
+| The gateway | Is the OpenShift token of the caller valid, and may this caller use the tools at all? |
+| The selection | Which six tools does an assistant see? |
+| OpenShift | May this caller read this object? The same rules apply as with `oc`. |
 
 **Compare it with step 11** — There the server had one account for everybody. Here it has no permission of its own, so the answer depends on who asks.
+
+**Where Lightspeed fits** — OpenShift Lightspeed reads with the token of the person who asks too. It calls the same server directly, because the gateway still drops what its charts need. That is an [exception](../../gitops/platform/components/openshift-mcp-servers/README.md#limitations-of-the-mcp-gateway) with an end.
 
 [AI Ops with OCP5](../ai-ops/README.md) continues from here and investigates a fault.
 
@@ -404,7 +397,7 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 | 9 | With recent traffic | None for this cluster. | [Developer Portal](#step-9--understand-usage-and-cost) at `0772e99`. Personal usage, limit recovery and key revocation confirmed. [Before promotion](media/maas-usage.jpg), this developer had no usage. |
 | 10 | With Qwen, and approval for a few paid requests | The walkthrough by a person, with a request to an external model. The [automated account](../../gitops/platform/models/external-models/README.md#verify) got an answer of each provider on 2026-12-28. Show the tokens of Claude or Nemotron, because MaaS does not count [plain chats of GPT-6 Luna](../../gitops/platform/models/external-models/README.md#limitations). | [Captured as ai-admin](#step-10--compare-private-and-external-models) on 2026-12-29 at `9a00c9e`. The list only, without a request. |
 | 11 | With Qwen, under the [conditions of MCP-1](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1) | Both users see the servers in their projects, the Playground lists the five tools, and the answers match the cluster. | Pending |
-| 12 | With Qwen and the AI Ops stage `cluster-tools` | The owner’s qualification of Qwen for cluster operations, before an audience sees it. The [functional test](../../gitops/platform/components/openshift-mcp-servers/README.md#verify) of the gateway does not need Lightspeed. | [Captured as ai-admin](#step-12--govern-access-to-tools) on 2026-12-29 at `9a00c9e`. Three reads through the gateway, all successful. Two details of the answer were wrong. |
+| 12 | Always, after stage 09 | None for this cluster. | The functional test passed on 2026-12-29 at `9a00c9e`. The visual is pending. |
 
 ### Fresh environment
 

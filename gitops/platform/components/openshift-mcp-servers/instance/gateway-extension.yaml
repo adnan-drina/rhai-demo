@@ -17,7 +17,8 @@ spec:
   caCertBundleRef:
     name: mcp-gateway-ca
 ---
-# What OpenShift Lightspeed finds. A selection for one consumer, and no permission: the server offers nothing else, and OpenShift decides about each call.
+# What an assistant finds at the gateway. A selection and no permission: the server also has three tools for metrics, and OpenShift decides about each call.
+# Made for OpenShift Lightspeed, which calls the server directly while the gateway drops the metadata of charts. See MCP-4 in the README.
 apiVersion: mcp.kuadrant.io/v1
 kind: MCPVirtualServer
 metadata:

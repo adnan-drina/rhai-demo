@@ -1,10 +1,12 @@
 # OpenShift MCP servers
 
-Gives assistants tools to inspect the cluster through the Model Context Protocol (MCP). It runs Red Hat’s MCP server for OpenShift for two kinds of users: Playgrounds in Gen AI Studio, and assistants that act for a signed-in user, which come through an MCP Gateway.
+Gives assistants tools to inspect the cluster through the Model Context Protocol (MCP). It runs Red Hat’s MCP server for OpenShift for two kinds of users: Playgrounds in Gen AI Studio, and assistants that act for a signed-in user, which come through an MCP Gateway or need an [exception](#limitations-of-the-mcp-gateway).
 
 > **Status, 2026-12-26** — Deployed on the reference cluster, and the [functional test](#verify) passed. The owner approved it without an [MCP Gateway](#limitations). No assistant has used it yet. The catalog and the registry work in the browser, but Gen AI Studio [shows an error](#further-limitations) for the read-only server.
 
 > **MCP Gateway, 2026-12-28** — Deployed at `cb58fa9` on the fresh environment with its server OpenShift-MCP-ReadOnly. The [functional test](#verify) passed, and it works [without guardrails](#mcp-gateway-for-assistants). The owner approved both the gateway and its Technology Preview in OpenShift AI. OpenShift Lightspeed uses it since 2026-12-29. The two older servers and [MCP-1](#limitations) stay as they are.
+
+> **Direct access for Lightspeed, 2026-12-29** — The owner approved that OpenShift Lightspeed calls OpenShift-MCP-ReadOnly directly, with three more tools for metrics, under the exception [MCP-4](#limitations-of-the-mcp-gateway). Not deployed yet, and no chart has been produced.
 
 > **Demo sandbox, 2026-12-29** — The owner decided to offer both servers for Gen AI Studio in **Demo sandbox**, and no longer in **Private models**. That gives developers access to them. The project **MCP servers** lists both too, for administrators. Deployed on that day, last at `9a00c9e`, and the [functional test](#verify) and the [network check](#network-and-dashboard) passed. `ai-admin` confirmed both projects in the browser. The look as `ai-developer` is pending.
 
@@ -42,7 +44,7 @@ Gives assistants tools to inspect the cluster through the Model Context Protocol
 
 ### MCP Gateway for assistants
 
-An assistant such as [OpenShift Lightspeed](../../../solutions/ai-ops/README.md) calls the tools for the person who asks. It passes that person’s OpenShift token on, and OpenShift decides about every call.
+An assistant calls the tools for the person who asks. It passes that person’s OpenShift token on, and OpenShift decides about every call. The gateway is the shared entry for this. [OpenShift Lightspeed](../../../solutions/ai-ops/README.md) calls the same server [directly](#direct-access-for-openshift-lightspeed), because the gateway drops what its charts need.
 
 | Part | What it does |
 | --- | --- |
@@ -50,7 +52,7 @@ An assistant such as [OpenShift Lightspeed](../../../solutions/ai-ops/README.md)
 | [AuthPolicy](instance/gateway-access.yaml) `mcp-gateway` | Admits a caller whose OpenShift token is valid and who may `get` the server in `mcp-servers`. That is `rhods-admins` and cluster administrators. |
 | [MCPGatewayExtension](instance/gateway-extension.yaml) `mcp-gateway` | Lets Connectivity Link run the broker that collects the tools and passes the calls on |
 | [MCPServer](instance/openshift-mcp-readonly.yaml) `openshift-mcp-readonly` | Reads with the token of the caller. Its own account has no permission. |
-| [MCPVirtualServer](instance/gateway-extension.yaml) `lightspeed` | The selection of tools that Lightspeed sees |
+| [MCPVirtualServer](instance/gateway-extension.yaml) `lightspeed` | The selection of tools that a caller of the gateway sees. Its name comes from its first consumer. |
 
 **What a caller needs to know**
 
@@ -61,14 +63,31 @@ An assistant such as [OpenShift Lightspeed](../../../solutions/ai-ops/README.md)
 | Header `X-Mcp-Virtualserver` | `mcp-servers/lightspeed` |
 | Tools | `openshift_resources_list`, `openshift_resources_get`, `openshift_pods_list_in_namespace`, `openshift_pods_get`, `openshift_pods_log`, `openshift_events_list` |
 
-- **Three layers decide** — The gateway checks who may enter. The [configuration of the server](instance/openshift-mcp-readonly-config.yaml) offers six reading tools and refuses Secrets to everyone. OpenShift applies the permissions of the caller to each request.
+- **Three layers decide** — The gateway checks who may enter. The [configuration of the server](instance/openshift-mcp-readonly-config.yaml) offers only reading tools and refuses Secrets to everyone. OpenShift applies the permissions of the caller to each request.
 - **Marked as reading** — The six tools carry `readOnlyHint: true`, as the AI Ops team read through the gateway on 2026-12-28. The mark is a statement of the server and no protection.
-- **The virtual server is no permission** — It selects what is listed. A caller can still name a tool that is not in the list. So the server itself must never offer more than any caller may use.
+- **The virtual server is no permission** — It selects what is listed. A caller can still name a tool that is not in the list. So the server itself must never offer more than any caller may use. The three tools for metrics are such unlisted tools. They answer only to a caller who may read the metrics of the cluster in OpenShift.
 - **Native registration** — `spec.gateway` of the server names the provider `kuadrant`. The MCP Lifecycle Operator then creates the route and the registration, and nobody edits them.
 - **One listener without a host name** — Red Hat’s example uses a wildcard host name, which needs a certificate that OpenShift does not issue for services. This listener takes both names of its service instead, as our two gateways for models do. The broker answers under the short name and the server under the long one. A second server behind this gateway therefore needs a wildcard certificate first.
 - **Trust in its own certificate** — For the present version of the protocol the gateway calls itself to open a session. A [step](../../../../deployment/lib/platform/mcp.sh) copies the issuer from OpenShift’s ConfigMap into the Secret `mcp-gateway-ca`, because the gateway reads only a Secret. It holds a public certificate and no key.
 - **Not in the registry** — Gen AI Studio does not offer this server, so the registry has no entry for it.
 - **No guardrails** — Red Hat’s configuration guide calls them optional, while the release notes describe a dependency of the dashboard. We declare the server in Git and use none. On 2026-12-28 the server registered itself and answered through the gateway without them.
+
+### Direct access for OpenShift Lightspeed
+
+Lightspeed draws a chart when the description of a tool names it in the metadata `olsUi`. The MCP Gateway [drops that metadata](https://github.com/Kuadrant/mcp-gateway/issues/1765) when it lists the tools. So Lightspeed calls the server itself, and the registration at the gateway stays.
+
+| Setting | Value |
+| --- | --- |
+| Address | `http://openshift-mcp-readonly.mcp-servers.svc.cluster.local:8080/mcp` |
+| Header `Authorization` | `Bearer` and the OpenShift token of the person who asks |
+| Tools | The six reading tools without the prefix `openshift_`, and `list_metrics`, `execute_range_query` and `show_timeseries` |
+| Metrics | Thanos of OpenShift, which asks for the role `cluster-monitoring-view`. Among people, only `rhods-admins` and cluster administrators have it. |
+| Admitted by the network policy | The service pods of Lightspeed in `openshift-lightspeed`, besides the gateway and the operator |
+
+- **Who checks the caller** — Lightspeed answers only people with its own role, which `rhods-admins` have, and it checks their token. OpenShift and Thanos check the token again with each call. The server itself asks for none, because the gateway lists the tools without one and the MCP Lifecycle Operator offers no setting for a credential. A call without a token has the permissions of the server’s account, which has none, and Thanos gets no token at all.
+- **The connection to Thanos is checked** — The server trusts the issuer of OpenShift through the CA in its pod. Release 1.1 refuses to skip that check.
+- **Limits for queries** — All default guardrails of the toolset stay on. They refuse queries without a selection and metrics with too many series.
+- **What charts need besides** — The [console plugin and the data source](../../cluster-configs/monitoring/README.md) of the Platform.
 
 ### What both share
 
@@ -141,7 +160,7 @@ After the first deployment and after each change of the permissions or the serve
 | A tool outside the virtual server | The log of the gateway shows the call without a server behind it |
 | Secrets | No request to OpenShift appears in the log, which fits the block in the configuration. No account of `mcp-servers` may read Secrets in `private-models` or `demo-sandbox` either. |
 
-**At the gateway** — Do this once after its first deployment. Ask Lightspeed the same question as `ai-admin` and as an administrator with more permissions. *Expect* that each sees what `oc` shows to that person. The [log of the server](#operations) names the reason of a refusal.
+**With the token of a person** — Do this once after the direct access is deployed. Ask Lightspeed the same question as `ai-admin` and as an administrator with more permissions. *Expect* that each sees what `oc` shows to that person. The [log of the server](#operations) names the reason of a refusal.
 
 ### Network and dashboard
 
@@ -185,6 +204,7 @@ The test uses a forwarded port, which passes the network policies. Check those o
 | Gateway for this server | The same page | Red Hat asks for a ready MCP Gateway. See [MCP-1](#limitations). | Approved by the owner on 2026-12-26 | Deviation MCP-1 |
 | Configuration | [Upstream reference of release 1.1](https://github.com/openshift/openshift-mcp-server/blob/release-1.1/docs/configuration.md) | Keys as documented for that release | Functional test | Passed on 2026-12-26 |
 | MCP Gateway | [Registration by the MCP Lifecycle Operator](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers), the [listener](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/install-proc_config_mcp_gateway_listener) and the [reference](https://docs.redhat.com/en/documentation/red_hat_connectivity_link/1.5/reference-ref_mcp_gateway_install_gateway_ext_api) of Connectivity Link | Connectivity Link 1.5 supports the gateway. Its integration into OpenShift AI is a Technology Preview, approved by the owner on 2026-12-28. The Operator never writes a status for `MCPVirtualServer`, so only the functional test shows that it works. | Functional test, then a question in Lightspeed | Functional test passed on 2026-12-28 |
+| Metrics for charts | [Charts in Lightspeed](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-generate_and_save_perses_charts_to_analyze_performance) and the [upstream reference of the toolset](https://github.com/openshift/openshift-mcp-server/blob/release-1.1/docs/observability/metrics.md) | Charts need Cluster Observability 1.5 or later. The status of the toolset is [unclear](#limitations-of-the-mcp-gateway). Exception MCP-4. | A chart in Lightspeed as `ai-admin` | Pending |
 | Registry and discovery | [Dashboard options](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference) | Technology Previews, approved by the owner for the Catalog, the Registry and discovery on 2026-12-26 | Both users find both servers in `demo-sandbox`, `ai-admin` finds them in `mcp-servers` too, and no other project lists one | `ai-admin` confirmed it on 2026-12-29. `ai-developer` pending. |
 
 ## Limitations
@@ -216,9 +236,11 @@ Ask again before one of them changes, before a second consumer, and at every upg
 ### Limitations of the MCP Gateway
 
 - **MCP-1 stays open** — The gateway stands in front of the new server only. Close MCP-1 once it has proven itself and the two older servers are behind it or gone.
-- **Plain HTTP on the last stretch** — The gateway takes the token over HTTPS and hands it to the server over HTTP on port 8080, inside the cluster network. The MCP Lifecycle Operator creates that route and offers no TLS for it. Only the gateway and its broker may reach the server. See the [same limitation](#further-limitations) of the read-write server.
+- **Plain HTTP on the last stretch** — The gateway takes the token over HTTPS and hands it to the server over HTTP on port 8080, inside the cluster network. The MCP Lifecycle Operator creates that route and offers no TLS for it. Only the gateway, its broker, the operator and Lightspeed may reach the server. See the [same limitation](#further-limitations) of the read-write server.
 - **No user in the log of the gateway** — An OpenShift token is not a JSON Web Token, so the gateway cannot name the user. The audit log of OpenShift does.
-- **Metrics are not offered** — The server can query Prometheus with the token of the caller. Its support status for our release is unclear. The [4.22 documentation](https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/integrate-ai_app_mcp_server_install_helm) lists the toolset `metrics` as a Technology Preview. In 5.0 the server is generally available, and the release notes name the toolset neither among the new ones nor among those that stay a preview. We treat it as a preview until Red Hat states otherwise. The owner has not decided about it.
+- **MCP-4 · Lightspeed bypasses the gateway** — Approved by the owner on 2026-12-29. Red Hat documents [Lightspeed behind an MCP gateway](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-connect_openshift_lightspeed_to_an_mcp_gateway), and charts do not work that way today. *Covers* — OpenShift Lightspeed only, the server OpenShift-MCP-ReadOnly only, for `rhods-admins`, with the private Qwen and never an external model, and nine reading tools. *Accepted* — The token of the person crosses the cluster network over HTTP, as it does behind the gateway. Red Hat [documents the same](https://docs.redhat.com/en/documentation/red_hat_advanced_cluster_management_for_kubernetes/5.0/integrate-enable_acm_mcp_lightspeed_2) for another MCP server. The gateway neither checks nor records these calls. Metrics show the names of Secrets, never their contents, and the toolset has no setting to hide single metrics. The same people see those names in the console. *Ask again* before one of these limits changes, before another assistant calls a server directly, and at every upgrade. *Ends when* a supported release of the gateway keeps the metadata and a chart works through it. Lightspeed then goes back to the gateway.
+- **No assistant behind the gateway** — Once Lightspeed calls the server directly, only the functional test uses the gateway. It stays as the shared entry for the next assistant.
+- **Metrics are a preview** — The support status of the toolset for our release is unclear. The [4.22 documentation](https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/integrate-ai_app_mcp_server_install_helm) lists the toolset `metrics` as a Technology Preview. In 5.0 the server is generally available, and the release notes name the toolset neither among the new ones nor among those that stay a preview. We treat it as a preview until Red Hat states otherwise. The owner approved it that way on 2026-12-29, for charts in Lightspeed.
 - **Could replace both older servers** — The new server reads what they read, with the permissions of the caller, and the read-write one [changes nothing today](#further-limitations). Decide after the first sessions through the gateway. Gen AI Studio would then need a way to send the token of its user through the gateway, which is not tested.
 
 ### Further limitations

@@ -5,7 +5,7 @@ metadata:
   name: openshift-mcp-readonly
   namespace: mcp-servers
 ---
-# OpenShift-MCP-ReadOnly: reads with the token of the caller and has no permission of its own. Assistants reach it through the MCP Gateway only.
+# OpenShift-MCP-ReadOnly: reads with the token of the caller and has no permission of its own. Assistants reach it through the MCP Gateway. OpenShift Lightspeed calls it directly, under the exception MCP-4 in the README.
 apiVersion: mcp.x-k8s.io/v1beta1
 kind: MCPServer
 metadata:
@@ -13,7 +13,7 @@ metadata:
   namespace: mcp-servers
   annotations:
     openshift.io/display-name: OpenShift-MCP-ReadOnly
-    openshift.io/description: Reads with the OpenShift permissions of the caller, logs of pods included. Changes nothing and reads no Secret.
+    openshift.io/description: Reads with the OpenShift permissions of the caller, logs of pods and metrics included. Changes nothing and reads no Secret.
 spec:
   source:
     type: ContainerImage
@@ -68,9 +68,19 @@ spec:
         podSelector:
           matchLabels:
             gateway.networking.k8s.io/gateway-name: mcp-gateway
-    # Only the API of the cluster and its DNS. The operator adds port 53, but the DNS pods of OpenShift listen on 5353.
+      # MCP-4: Lightspeed needs the metadata for its charts, which the gateway drops.
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: openshift-lightspeed
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: lightspeed-service-api
+            app.kubernetes.io/component: application-server
+    # Only the API of the cluster, the metrics in Thanos and the DNS. The operator adds port 53, but the DNS pods of OpenShift listen on 5353.
     egressPorts:
       - port: 6443
+        protocol: TCP
+      - port: 9091
         protocol: TCP
       - port: 5353
         protocol: UDP

@@ -76,7 +76,7 @@ flowchart BT
 | **AI Development Platform** | Provide workspaces, coding assistants, templates and delivery workflows. | Measure the cost of a tested, accepted code change. |
 | **Enterprise Data** | Ingest, tag and retrieve authorized content. Track its origin, evaluate answers and apply application guardrails. | Connect enterprise data to models and agents while preserving access rules and source history. |
 | **Agentic AI** | Isolate execution, assign identities, govern tool access and trace actions across the agent lifecycle. | Scale agentic workflows with clear limits and accountable human decisions. |
-| **AI Ops** | Install and operate OpenShift Lightspeed. Plan governed cluster tools and human-approved remediation. | Shorten an investigation while a person decides what changes. |
+| **AI Ops** | Install and operate OpenShift Lightspeed, with governed cluster tools and corrections that a person approves. | Shorten an investigation while a person decides what changes. |
 
 ### Where the data goes
 

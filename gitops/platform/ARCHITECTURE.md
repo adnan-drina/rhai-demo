@@ -225,8 +225,8 @@ Only the owner changes a decision. A product default, a running feature or a new
 | MCP Lifecycle Operator | Adopt | Declarative operation of shared tools |
 | MCP Catalog | Adopt | Enterprise tool discovery |
 | MCP Registry, with discovery in Gen AI Studio | Adopt | Curated tool availability |
-| Shared MCP servers for OpenShift | Adopt | Read-only inspection with separate permissions |
-| Changes to the cluster through MCP | Defer | Write tools stay off. The owner selects named ones with the first remediation scene. |
+| Shared MCP servers for OpenShift | Adopt | Inspection with separate permissions |
+| Changes to the cluster through MCP | Adopt | One tool creates or updates a resource, for corrections in OpenShift Lightspeed under the limits of [MCP-2](components/openshift-mcp-servers/README.md#further-limitations). Every other write tool stays off. |
 | MCP Gateway | Adopt | The governed entry for shared and federated tools. Assistants read with the permissions of the person who asks. Its integration into OpenShift AI is a Technology Preview, approved by the owner on 2026-12-28. OpenShift Lightspeed calls one server directly under the exception [MCP-4](components/openshift-mcp-servers/README.md#limitations-of-the-mcp-gateway), until the gateway keeps the metadata of charts. |
 | Console plugin of the MCP Gateway | Exclude | A Developer Preview. Reopen the decision when that changes. |
 | Metrics as a tool of the shared servers | Adopt | Three reading tools for charts in OpenShift Lightspeed, with the permissions of the person who asks. Their support status in the selected OpenShift release is unclear, so they count as a preview, approved by the owner on 2026-12-29. |
@@ -471,6 +471,6 @@ These tests must show:
 | `platform-maas` | Authentication, authorization, quotas, throttling and usage attribution |
 | `platform-model-publication` | An approved private model answers its audience, and unauthorized access is denied |
 | `platform-external-models` | When enabled: governed external inference and the access controls of the provider. Not needed for the acceptance of a profile. |
-| `platform-mcp-servers` | The permitted tools work, also through the MCP Gateway, and none of them changes anything. A caller without a token is refused, and Secrets, other projects and accounts without permission stay closed. |
+| `platform-mcp-servers` | The permitted reading tools work, also through the MCP Gateway. Only the approved tool can change something, and the test makes no permitted change. A caller without a token is refused, and Secrets, other projects and accounts without permission stay closed. |
 
 Passing them approves no model. [Qualification and human approval](models/README.md#model-lifecycle) stay separate. [Qualification is proportional](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) to the intended use. These access controls are mandatory for every model.

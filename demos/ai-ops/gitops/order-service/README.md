@@ -48,13 +48,13 @@ oc get endpointslices -n order-service -l kubernetes.io/service-name=orders
 
 **Correct it from the chat** — Argo CD does not [heal](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/) this [one application](../argocd/base/applicationset.yaml), so a correction on the cluster stays and shows as **OutOfSync**. [ADR 0012](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md) allows this for the order service only. On 2026-12-29 one stayed for the six minutes that we watched.
 
-**Prepare the scene** — Argo CD still syncs once for each new commit on `main`, whatever the commit changes. If it has not done so yet, the correction itself starts that sync and is gone within minutes. This happened on 2026-12-29. So publish nothing during a presentation, and compare the two commits shortly before:
+**Prepare the scene** — Argo CD syncs once for each new commit on `main`, whatever the commit changes, but only when it sees a difference. After a commit that does not touch the order service, this one sync is still outstanding, although the application shows **Synced**. The correction then is the difference, so Argo CD syncs and puts the fault back within minutes. This happened on 2026-12-29. After a successful sync of the newest commit, it leaves the correction alone until the next commit. So compare the two commits shortly before step 4:
 
 ```bash
-oc get application.argoproj.io demo-ai-ops-order-service -n openshift-gitops -o jsonpath='newest {.status.sync.revision}{"\n"}synced {.status.operationState.syncResult.revision}{"\n"}'
+oc get application.argoproj.io demo-ai-ops-order-service -n openshift-gitops -o jsonpath='newest {.status.sync.revision}{"\n"}synced {.status.operationState.syncResult.revision}{"\n"}result {.status.operationState.phase}{"\n"}'
 ```
 
-If they differ, a cluster administrator chooses **Sync** in Argo CD.
+If they differ or the result is not `Succeeded`, a cluster administrator chooses **Sync** in Argo CD and checks again. Then ask everybody who publishes to `main` to pause until the fault is back. This is an agreement between people, and nothing enforces it.
 
 **Put the fault back** — A cluster administrator opens the application `demo-ai-ops-order-service` in Argo CD and chooses **Sync**. Git still declares `v1`. `ai-admin` cannot save the Service in the console, because that needs the permission `update`.
 

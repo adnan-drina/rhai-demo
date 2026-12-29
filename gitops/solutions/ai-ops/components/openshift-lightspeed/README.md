@@ -4,7 +4,7 @@ Lets administrators ask questions in the OpenShift web console. The approved pri
 
 > **Status, 2026-12-29** — All three stages are deployed. Lightspeed answers with Qwen through MaaS, also after a restart of the cluster, and reads the cluster through a [direct connection to the shared MCP server](#cluster-tools). It also draws charts, which the owner accepted on 2026-12-29 although [one of five was wrong](#limitations). The owner accepted the first two stages on the same day, while the second one still ran through the MCP Gateway and with one [check](#verify) that was only shown indirectly. The acceptance covers the technical implementation and the demonstrated troubleshooting. It does not [qualify Qwen for cluster operations](#qualify-qwen-for-cluster-operations). The owner allows its use for this demonstration only.
 
-> **Third stage, deployed on 2026-12-29** — With [corrections after approval](#corrections-with-approval), `ai-admin` repaired the order service from the chat, and `ai-developer` could only read. All its [checks](#verify) passed on that day, one of them with a remark. **Its acceptance is open again.** After an independent review, the owner chose narrower permissions on the same day. The [Role](../../../../../demos/ai-ops/gitops/order-service/README.md#operations) for the order service is prepared and not deployed. The Platform prepares the gateway. The stage does not qualify Qwen either.
+> **Third stage, deployed on 2026-12-29** — With [corrections after approval](#corrections-with-approval), `ai-admin` repaired the order service from the chat, and `ai-developer` could only read. All its [checks](#verify) passed on that day, one of them with a remark. The owner accepted the stage on that day, and the final review of the architect kept all three accepted. It asked for a [smaller permission](../../../../../demos/ai-ops/gitops/order-service/README.md#operations) in the order service, which is prepared and not deployed. The stage does not qualify Qwen either.
 
 ## Architecture
 
@@ -70,12 +70,12 @@ Red Hat documents both ways: [through an MCP gateway](https://docs.redhat.com/en
 | `toolsApprovalConfig` | `tool_annotations`, the default: a person approves each call of a tool that is not marked as reading. An open request ends after 4 minutes. |
 | ClusterRoleBinding `ai-administrators-lightspeed` | `ai-developers` in addition. Argo CD may manage only this name, so they get no binding of their own. |
 
-**Four layers decide about a change**
+**Four layers, each with its own question**
 
-1. **The gateway** admits whoever may look at the read-only MCP server in OpenShift, for the changing tool as for the reading ones. These are `rhods-admins`, cluster administrators, everybody who may read the whole cluster, and some service accounts, such as those of the functional test. `ai-developer` is refused, and Lightspeed then skips the server. The nine reading tools stay.
-2. **The server** has no tool to delete, scale or run anything, and it refuses Secrets, service accounts and permissions such as Roles and RoleBindings.
-3. **Lightspeed** holds every change that Qwen asks for until the same person decides. The chat shows **Review required** and, under **View action details**, the complete manifest. No answer counts as a rejection. The gateway and the server [know nothing of this approval](#limitations).
-4. **OpenShift** applies the permissions of that person. This limit always holds, with or without Lightspeed. In `order-service`, `ai-admin` may [patch the one Service, and `ai-developer` may look](../../../../../demos/ai-ops/gitops/order-service/README.md#architecture). This is prepared. Until it is deployed, `ai-admin` may edit the whole project.
+1. **The gateway asks who may call the tool.** It admits whoever may look at the read-only MCP server in OpenShift, for the changing tool as for the reading ones. These are `rhods-admins`, cluster administrators, everybody who may read the whole cluster, and some service accounts, such as those of the functional test. Entering gives no permission to change anything. `ai-developer` is refused, and Lightspeed then skips the server. The nine reading tools stay.
+2. **The server decides what the tool can do.** It has no tool to delete, scale or run anything, and it refuses Secrets, service accounts and permissions such as Roles and RoleBindings.
+3. **Lightspeed asks whether the person wants this change.** It holds every change that Qwen asks for until the same person decides. The chat shows **Review required** and, under **View action details**, the complete manifest. No answer counts as a rejection. The gateway and the server [know nothing of this approval](#limitations).
+4. **OpenShift asks whether the person may make it.** It applies the permissions of that person. This limit always holds, with or without Lightspeed. In `order-service`, `ai-admin` may [patch the one Service, and `ai-developer` may look](../../../../../demos/ai-ops/gitops/order-service/README.md#architecture). This is prepared. Until it is deployed, `ai-admin` may edit the whole project.
 
 **What stays with the person** — Qwen writes the manifest and is [not qualified](#qualify-qwen-for-cluster-operations) for cluster operations. It [added a change that nobody asked for](#limitations) in both live runs. Approve only a change that you would make yourself. `ai-admin` may also edit `demo-sandbox`, `private-models` and `model-evaluation`, so check the project in the request first. Argo CD reverts a change to what it manages, except in the order service.
 
@@ -195,7 +195,7 @@ Both commands run the same [shared checks](../../../../../deployment/README.md#v
 | `ai-admin` adds the chart to a dashboard in **Demo sandbox**, saves and opens it again | The chart is still there | Passed, in the new dashboard `Investigation Hub` and without another role. The [documented badge](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-ai_assisted_panel_identification) for AI-assisted panels did not appear. |
 | Usage in MaaS before and after | Measured, because metrics add to the budget | Passed. MaaS and vLLM [agree to the token](#measured-tokens). |
 
-**Acceptance of the third stage**, on the order service and with harmless test names in `demo-sandbox`. The owner accepted these results on 2026-12-29 and [reopened the stage](#corrections-with-approval) on the same day. They come from the wider permission `edit`. Once the narrower ones are deployed, five checks run again: the diagnosis and the refusal for `ai-developer`, a rejected and an approved correction by `ai-admin`, and the return to the fault through **Sync**.
+**Acceptance of the third stage**, on the order service and with harmless test names in `demo-sandbox`. The owner accepted these results on 2026-12-29. They come from the wider permission `edit`. Once the smaller one is deployed, only what it affects runs again: a rejected and an approved correction by `ai-admin`, reading by `ai-developer`, and the return to the fault through **Sync**.
 
 | Check | Expected | Live, 2026-12-29 at `801ac1a` |
 | --- | --- | --- |

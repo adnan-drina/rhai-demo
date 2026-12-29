@@ -2,7 +2,7 @@
 
 **Audience** — Cluster operators, platform owners and security teams.
 
-**Status** — All four scenes have run in the OpenShift console. The owner accepted them on 2026-12-29. Step 4 is [under review again](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#corrections-with-approval), to narrow its permissions. Steps 2 to 4 use [cluster interaction](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data), a Technology Preview. Qwen is [not qualified for cluster operations](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations). The owner allows it for `ai-admin` and `ai-developer` in this demonstration only, so tell the audience and check its answers.
+**Status** — All four scenes have run in the OpenShift console. The owner accepted them on 2026-12-29. Steps 2 to 4 use [cluster interaction](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data), a Technology Preview. Qwen is [not qualified for cluster operations](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations). The owner allows it for `ai-admin` and `ai-developer` in this demonstration only, so tell the audience and check its answers.
 
 ## Why this matters
 
@@ -16,7 +16,7 @@ Ask OpenShift Lightspeed how a rollout protects customers. Then switch to **Trou
 
 - Use `ai-admin` in a fresh [private browser session](../README.md#visuals-and-live-evidence) for each scene, and `ai-developer` in a second one for step 4. Select dark mode. Use the **Red Hat OpenShift Lightspeed** button at the bottom right to open the panel. Select **Expand** for a larger view.
 - Step 1 needs [Lightspeed](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) and a running Qwen. It also works after cluster tools are enabled. Step 2 adds the [cluster tools](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools) and the [synthetic order service](gitops/order-service/README.md#verify). Step 3 needs the same tools and the project **Demo sandbox**. Step 4 needs [corrections with approval](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#corrections-with-approval). Keep the cause of the fault a surprise.
-- Shortly before step 4, [prepare the order service](gitops/order-service/README.md#operations). Nobody publishes to `main` until you have finished, or Argo CD puts the fault back.
+- Shortly before step 4, [check that Argo CD has synced the newest commit](gitops/order-service/README.md#operations). If it still has one to sync, it undoes your correction in front of the audience. Then ask everybody who publishes to `main` for a short pause, from this check until you have put the fault back.
 - Ask one short question shortly before the audience arrives. Lightspeed can [report ready](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) while Qwen does not answer.
 - Use only the questions and synthetic data below. Lightspeed sends prompts and tool results to private Qwen through MaaS on this cluster. [Feedback and transcripts are off](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#architecture). The tools work with your OpenShift permissions. Only step 4 changes something, and only after you approve it.
 
@@ -115,11 +115,11 @@ The team agrees on the correction. Two people ask for it, and only one of them m
 
 ![Lightspeed has no tool to change the Service for ai-developer. ai-admin reads the manifest with the selector v2 and approves it. The Service then reaches both pods.](media/lightspeed-fix.gif)
 
-*Before the second image, `ai-admin` rejected a first version that changed more than the selector.*
+*Before the second image, `ai-admin` rejected a first version that changed more than the selector. We covered the internal address of a pod in the last image.*
 
 </details>
 
-**Who enforces what** — Lightspeed holds each change that Qwen asks for until you decide. The gateway refuses `ai-developer` the tool. OpenShift limits every change to what you may do yourself, with or without an assistant. The approval keeps the model from acting on its own. It takes nothing away from an administrator, who could make the same change by hand.
+**Who enforces what** — The gateway decides who may call the tool, and it refuses `ai-developer`. Lightspeed holds each change that Qwen asks for until you decide. OpenShift limits every change to what you may do yourself, with or without an assistant. The approval keeps the model from acting on its own. It takes nothing away from an administrator, who could make the same change by hand.
 
 **Why a person decides** — In both rehearsals, the first request [also rewrote an annotation](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations) that nobody had mentioned. The second one changed the selector only. If the first one is right for you, approve it.
 

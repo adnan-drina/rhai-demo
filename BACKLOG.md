@@ -237,9 +237,10 @@ Deferred by the owner on 2026-12-28:
 
 ### AI Ops
 
-[AI Ops](gitops/solutions/ai-ops/README.md) owns the OpenShift Lightspeed lifecycle. All three stages are deployed. The owner accepted them on 2026-12-29 and reopened the third one on that day.
+[AI Ops](gitops/solutions/ai-ops/README.md) owns the OpenShift Lightspeed lifecycle. All three stages are deployed. The owner accepted them on 2026-12-29, and the final review of the architect kept them accepted. What follows stays open and needs no further stage.
 
-- **Narrower corrections** — The [Role](demos/ai-ops/gitops/order-service/README.md#operations) for the order service is prepared. The rule of the gateway is with the Platform, and the text of ADR 0021 with the owner. Close after the deployment, the removal of the old RoleBinding and five [live checks](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify).
+- **Smaller permission for the correction** — The [Role](demos/ai-ops/gitops/order-service/README.md#operations) is prepared. Close after its deployment, the removal of the old RoleBinding and the [affected checks](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify).
+- **Who may call the changing tool** — The gateway [admits more than `rhods-admins`](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#corrections-with-approval), and an administrator can call the tool [without the approval](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations). Neither gives anybody a new permission. The Platform prepares a rule for the first, and the owner decides about it and about the wording of [ADR 0021](docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md).
 - **Supplied installation** — Confirm that a replacement cluster ordered without Lightspeed arrives without it, and that `deploy.sh` refuses an installation that AI Ops did not create.
 - **Limit for long answers** — [14,336 tokens](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations) since 2026-12-29. The long question arrived complete twice. No answer has used the whole limit yet, so a cut at 5 minutes stays possible. If one appears, lower the value.
 - **Qwen for cluster operations** — The [first scenario](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations) failed on 2026-12-28 with wrong numbers of pods. It failed again in the independent rehearsal on 2026-12-29, where Qwen also denied tool calls that it had made. The other four passed. On 2026-12-29 the owner allowed `ai-admin` and `ai-developer` to use it in the demonstration of AI Ops only. General use stays open until all five pass and the owner approves it.
@@ -247,7 +248,7 @@ Deferred by the owner on 2026-12-28:
 - **Cluster tools** — A chart through the gateway is the condition that ends MCP-4. The Secret `mcp-virtual-server` of the way through the gateway is unused. Remove it after approval, unless Lightspeed goes back soon.
 - **Charts** — They work since 2026-12-29, and [one of five showed twice the real memory](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations). The owner accepted them on that day. The more precise question of the [walkthrough](demos/ai-ops/README.md#step-3--create-a-chart) gave the right query in three of three runs. A person still checks the query of each chart.
 - **Corrections with approval** — The owner chose the [design](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#corrections-with-approval) on 2026-12-29. It is deployed since that day, its [checks passed](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify), and the owner accepted it. Qwen [asked for more than the correction](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations) in both runs, so a person reads each request.
-- **Autonomous agents** — Deferred by the owner until chat, tools and charts work. The [design](gitops/solutions/ai-ops/README.md#design-for-autonomous-agents) needs an architecture review first.
+- **Autonomous agents** — Deferred by the owner. The [design](gitops/solutions/ai-ops/README.md#design-for-autonomous-agents) needs an architecture review first.
 
 ### AI Development
 

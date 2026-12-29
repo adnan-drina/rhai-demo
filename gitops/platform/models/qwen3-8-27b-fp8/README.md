@@ -46,7 +46,7 @@ From the model cards, the files of both artifacts, the log of the promoted model
 
 | Setting | Model card | Promoted model today | Why it differs, and until when |
 | --- | --- | --- | --- |
-| Context | 262,144 tokens | 65,536 | A cautious start. Ends when longer contexts are shown to work. |
+| Context | 262,144 tokens | 262,144, the first start had 65,536 | Step 3 of the plan. Not yet shown to work here. |
 | Speculative decoding | MTP with 3 tokens, or the draft model DSpark with 7 | Off | Never tested here. Red Hat documents speculators only [with EAGLE-3, as a Technology Preview](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/optimize-about_speculators), and its 3.5 guide does not validate MTP with tool calls. |
 | Kernel tuning | Not mentioned, on by default in vLLM | Off | It outlasted the startup probe with NVFP4. Ends when a start with tuning fits into it. |
 | Reasoning effort | `xhigh` by default | `medium` | Chosen by the owner for shorter answers. A request can choose another. |
@@ -71,7 +71,7 @@ vLLM decides the rest by default: prefix caching and chunked prefill are on, a b
 | --- | --- | --- | --- |
 | 1. Start FP8 | As in Git: the settings of the promoted model, but with kernel tuning as vLLM does it by default. Measure the machine, the image, loading, tuning, memory and the first answer apart from each other. Then two restarts and one pause. | 1.5 | Approved |
 | 2. Equal conditions | The [runs](#runs) with both models | 2.5 | Approved |
-| 3. FP8, native context | `--max-model-len=262144`, tested with about 60,000, 125,000 and 250,000 tokens, then the short runs again | 1 | Approved |
+| 3. FP8, native context | `--max-model-len=262144`, tested with about 60,000, 125,000 and 250,000 tokens, then the short runs again | 1 | Approved, in Git since 2026-12-29 |
 | 4. FP8, faster | MTP. Then `--kv-cache-dtype=fp8`, only if the cache limits step 3. The artifact has no scales for it, and vLLM warns of lower accuracy. | 1.5 | Approved |
 | 5. NVFP4, on the second GPU | A private test copy, so that the promoted model stays as it is. Kernel tuning with less GPU memory, 262,144 tokens, MTP, larger batches. | 4 | Approved. Platform prepares the copy. |
 | 6. Reasoning | `xhigh`, `low` and no thinking against `medium`, with the better model | 2.5 | Approved |

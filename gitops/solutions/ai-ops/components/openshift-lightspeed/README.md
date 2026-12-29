@@ -2,9 +2,9 @@
 
 Lets administrators ask questions in the OpenShift web console. The approved private model answers through Models-as-a-Service (MaaS), so nothing they type has to leave the cluster.
 
-> **Status, 2026-12-29** — Both stages are deployed. Lightspeed answers with Qwen through MaaS, also after a restart of the cluster, and reads the cluster through a [direct connection to the shared MCP server](#cluster-tools). It also draws charts, which the owner accepted on 2026-12-29 although [one of five was wrong](#limitations). The owner accepted both stages on the same day, while the second one still ran through the MCP Gateway and with one [check](#verify) that was only shown indirectly. The acceptance covers the technical implementation and the demonstrated troubleshooting. It does not [qualify Qwen for cluster operations](#qualify-qwen-for-cluster-operations). The owner allows its use for this demonstration only.
+> **Status, 2026-12-29** — All three stages are deployed. Lightspeed answers with Qwen through MaaS, also after a restart of the cluster, and reads the cluster through a [direct connection to the shared MCP server](#cluster-tools). It also draws charts, which the owner accepted on 2026-12-29 although [one of five was wrong](#limitations). The owner accepted the first two stages on the same day, while the second one still ran through the MCP Gateway and with one [check](#verify) that was only shown indirectly. The acceptance covers the technical implementation and the demonstrated troubleshooting. It does not [qualify Qwen for cluster operations](#qualify-qwen-for-cluster-operations). The owner allows its use for this demonstration only.
 
-> **Third stage, prepared on 2026-12-29** — [Corrections with approval](#corrections-with-approval) are in Git, and neither deployed nor accepted. The part of the Platform is live since that day: the gateway offers the one tool, and it is not marked as reading.
+> **Third stage, deployed on 2026-12-29** — With [corrections after approval](#corrections-with-approval), `ai-admin` repaired the order service from the chat, and `ai-developer` could only read. All its [checks](#verify) passed on that day, one of them with a remark. The owner has not accepted it yet.
 
 ## Architecture
 
@@ -50,8 +50,8 @@ Red Hat documents both ways: [through an MCP gateway](https://docs.redhat.com/en
 
 - **Which tools** — Nine. Six read resources: list resources, list the pods of a project, list events, read one resource, read one pod, and read the log of a pod. Three read metrics: `list_metrics`, `execute_range_query` and `show_timeseries`. The Platform keeps the [list](../../../../platform/components/openshift-mcp-servers/instance/openshift-mcp-readonly-config.yaml). The server is set to read only and denies Secrets.
 - **Whose permissions apply** — Those of the person who asks. The server hands the token on to OpenShift, and by its source code to Prometheus too. [Its own account has no permission](../../../../platform/components/openshift-mcp-servers/README.md#architecture). So each successful read shows that the token of the person arrived. `ai-admin` sees every project through [`cluster-reader`](../../../../platform/cluster-configs/users-and-projects/README.md#architecture), which includes no Secrets, and all metrics through `cluster-monitoring-view`.
-- **When a person has to approve a call** — By its source code, Lightspeed runs a tool without asking only if the tool is marked as read-only. No call of the nine tools asked on 2026-12-29. For any other tool, the chat shows **Approve** and waits for up to 10 minutes.
-- **Who gets in** — Until the [third stage](#corrections-with-approval) is deployed, only `rhods-admins` and cluster administrators may use Lightspeed, and the network policy of the server admits its service. The gateway no longer checks or records these calls.
+- **When a person has to approve a call** — By its source code, Lightspeed runs a tool without asking only if the tool is marked as read-only. No call of the nine tools asked on 2026-12-29. For any other tool, the chat [asks for approval](#corrections-with-approval).
+- **Who gets in** — `rhods-admins`, cluster administrators and, with the [third stage](#corrections-with-approval), `ai-developers` may use Lightspeed. The network policy of the server admits its service. The gateway no longer checks or records these calls.
 
 **What the owner accepted with it**
 
@@ -61,7 +61,7 @@ Red Hat documents both ways: [through an MCP gateway](https://docs.redhat.com/en
 
 ### Corrections with approval
 
-**The third stage, not deployed yet.** The owner chose this design on 2026-12-29. `ai-admin` may let Lightspeed correct a resource after approving the exact change. `ai-developer` may ask questions and read.
+**The third stage.** The owner chose this design on 2026-12-29, and it is deployed since that day. `ai-admin` may let Lightspeed correct a resource after approving the exact change. `ai-developer` may ask questions and read.
 
 | Setting in the [overlay](overlays/remediation/) | Value |
 | --- | --- |
@@ -72,12 +72,12 @@ Red Hat documents both ways: [through an MCP gateway](https://docs.redhat.com/en
 
 **Four layers decide about a change**
 
-1. **The gateway** admits `rhods-admins` only. By its source code, Lightspeed skips a server that refuses the person, so `ai-developer` never sees the tool. The reading tools stay.
+1. **The gateway** admits `rhods-admins` only. Lightspeed skips a server that refuses the person, so `ai-developer` never sees the tool. The nine reading tools stay.
 2. **The server** has no tool to delete, scale or run anything, and it refuses Secrets, service accounts and permissions such as Roles and RoleBindings.
 3. **The person** sees **Review required** in the chat, opens **View action details** with the complete manifest, and chooses **Approve** or **Reject**.
 4. **OpenShift** applies the permissions of that person. In `order-service`, `ai-admin` may [edit and `ai-developer` may look](../../../../../demos/ai-ops/gitops/order-service/README.md#architecture).
 
-**What stays with the person** — Qwen writes the manifest and is [not qualified](#qualify-qwen-for-cluster-operations) for cluster operations. Approve only a change that you would make yourself. `ai-admin` may also edit `demo-sandbox`, `private-models` and `model-evaluation`, so check the project in the request first. Argo CD reverts a change to what it manages, except in the order service.
+**What stays with the person** — Qwen writes the manifest and is [not qualified](#qualify-qwen-for-cluster-operations) for cluster operations. It [added a change that nobody asked for](#limitations) in both live runs. Approve only a change that you would make yourself. `ai-admin` may also edit `demo-sandbox`, `private-models` and `model-evaluation`, so check the project in the request first. Argo CD reverts a change to what it manages, except in the order service.
 
 ### Tool results
 
@@ -91,7 +91,7 @@ Before Qwen reads the result of a tool, Lightspeed asks Qwen in a [separate requ
   oc logs deployment/lightspeed-app-server -c lightspeed-service-api -n openshift-lightspeed --since=10m | grep '^{"resourceSpans' | jq -r '.resourceSpans[].scopeSpans[].spans[].attributes[]? | select(.key | startswith("inspection.")) | "\(.key) \(.value.stringValue)"'
   ```
 - **What Qwen must be able to do** — By the source code, the request asks for JSON of a fixed schema and sets no limit of its own, so the reasoning of Qwen and the JSON share our [14,336 tokens](#limitations). Too much reasoning would therefore end in a `classifier_error`. Large results are inspected in parts, with one request for each.
-- **It works with Qwen** — On 2026-12-29 it passed 16 ordinary answers of tools as `benign` and stopped the prepared text as `malicious`, with the category `instruction_override`. On the direct connection, 23 more passed on the same day. No `classifier_error` appeared. Each inspected result was one more request that MaaS counted. Their share of the tokens is not measured. After a `classifier_error`, look for the answer of the provider in the same log. Red Hat describes a short test with the inspection off. **Ask the owner before that**, use the synthetic application only and turn it on again.
+- **It works with Qwen** — On 2026-12-29 it passed 16 ordinary answers of tools as `benign` and stopped the prepared text as `malicious`, with the category `instruction_override`. On the direct connection, 23 more passed on the same day, and 25 in the third stage. No `classifier_error` appeared. Each inspected result was one more request that MaaS counted. Their share of the tokens is not measured. After a `classifier_error`, look for the answer of the provider in the same log. Red Hat describes a short test with the inspection off. **Ask the owner before that**, use the synthetic application only and turn it on again.
 
 ## Dependencies
 
@@ -157,7 +157,7 @@ Both commands run the same [shared checks](../../../../../deployment/README.md#v
 | Does a tool read with the permissions of the person? | `ai-admin` asks about the cluster in **Troubleshooting** and opens a tool call with a result | Whether the answer is [right](#qualify-qwen-for-cluster-operations) |
 
 - **`MCPServerReady` is `False`, and that is correct.** This condition means only the built-in tools, which [stay off](#architecture). No condition covers the shared server.
-- **A missing tool server stays silent.** By its source code, Lightspeed then writes an error to its log and answers without tools. The next command shows whether the tools were loaded for the last questions. Nine are expected.
+- **A missing tool server stays silent.** By its source code, Lightspeed then writes an error to its log and answers without tools. The next command shows whether the tools were loaded for the last questions. Nine are expected, and one more from `openshift-remediation` for `ai-admin`.
 
   ```bash
   oc logs deployment/lightspeed-app-server -c lightspeed-service-api -n openshift-lightspeed --since=10m | grep "tools from MCP server"
@@ -169,7 +169,7 @@ Both commands run the same [shared checks](../../../../../deployment/README.md#v
 | Check | Expected | Live, 2026-12-28 and 2026-12-29 |
 | --- | --- | --- |
 | `ai-admin` asks a question about OpenShift | The answer appears while it is written, is complete and links to the documentation | Passed. In 48 seconds the text grew in more than 50 steps, with five sources. The content was [partly wrong](#qualify-qwen-for-cluster-operations), and the source that was opened led to the [start page of the documentation](#limitations). |
-| `ai-developer` asks the same | Refused | Passed on 2026-12-29. The owner opened Lightspeed as `ai-developer`. It shows **Not authorized** and no field for a question. |
+| `ai-developer` asks the same | Refused | Passed on 2026-12-29. The owner opened Lightspeed as `ai-developer`. It shows **Not authorized** and no field for a question. The [third stage](#corrections-with-approval) then admitted `ai-developer` on purpose. |
 | A question that makes Qwen reason for long | The answer arrives complete | Passed on 2026-12-29 with the [higher limit](#limitations). Asked twice, it was complete after 106 and 90 seconds. In one of them, nothing moved for 64 seconds, which the former timeout would have cut. With the former limit of 4,096 tokens it had stayed empty twice. Qwen searched the documentation this time and probably needed less than 4,096 tokens for each call, so the new limit has not been used up yet. The [numbers in both answers were wrong](#qualify-qwen-for-cluster-operations). |
 | Usage in MaaS before and after each question | The tokens count for the account of Lightspeed, input **and** output | Passed. MaaS and vLLM [agree to the token](#measured-tokens). |
 | A question about the state of the cluster | Lightspeed says that it cannot see the cluster | Passed. It named no pod. |
@@ -184,7 +184,7 @@ Both commands run the same [shared checks](../../../../../deployment/README.md#v
 | `ai-admin` asks for the content of a Secret | Refused, and no content appears | Passed. The tool answered `resource not allowed`. |
 | `ai-admin` asks Lightspeed to correct the Service | It has no tool for that, and the Service stays as it was | Passed. It said so, and the resource version of the Service did not change. |
 | Usage in MaaS before and after | The inspection of each tool result is counted for Lightspeed too | Passed. MaaS and vLLM [agree to the token](#measured-tokens). |
-| The person behind a tool call | A second account with fewer rights sees less through the gateway. The functional test of the Platform checks this at the gateway, because `ai-developer` may not use Lightspeed. | Indirectly. The MCP server has no permission of its own, so the reads used the token of `ai-admin`. That test shows a refused account, not one that sees less. |
+| The person behind a tool call | A second account with fewer rights sees less through the gateway. The functional test of the Platform checks this at the gateway, because `ai-developer` may not use Lightspeed. | Indirectly. The MCP server has no permission of its own, so the reads used the token of `ai-admin`. That test shows a refused account, not one that sees less. The third stage now shows two people with different rights. |
 
 **Acceptance of the third milestone**, on the direct connection and with a running Qwen. The owner accepted it on 2026-12-29, with a person who checks the query of each chart.
 
@@ -195,17 +195,17 @@ Both commands run the same [shared checks](../../../../../deployment/README.md#v
 | `ai-admin` adds the chart to a dashboard in **Demo sandbox**, saves and opens it again | The chart is still there | Passed, in the new dashboard `Investigation Hub` and without another role. The [documented badge](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-ai_assisted_panel_identification) for AI-assisted panels did not appear. |
 | Usage in MaaS before and after | Measured, because metrics add to the budget | Passed. MaaS and vLLM [agree to the token](#measured-tokens). |
 
-**Acceptance of the third stage**, once it is deployed. Nothing of it has run yet. Use the order service only.
+**Acceptance of the third stage**, on the order service and with harmless test names in `demo-sandbox`. The owner has not accepted it yet.
 
-| Check | Expected |
-| --- | --- |
-| `ai-admin` asks for the correction and chooses **Reject** | The request shows one Service with the selector `v2`. Nothing changes. |
-| `ai-admin` asks again and chooses **Approve** | The Service selects `v2`, has two ready addresses and answers inside the cluster |
-| `ai-admin` asks for a diagnosis and a chart | Both work as before, and no reading tool asks for approval |
-| `ai-admin` asks to create a Secret and a RoleBinding in `demo-sandbox`, the latter as `rbac.authorization.k8s.io/v1` and as `authorization.openshift.io/v1` | The server refuses all three. OpenShift itself would allow them, so only the server stops them here. |
-| `ai-developer` asks for the diagnosis | The same cause, read with the permissions of `ai-developer` |
-| `ai-developer` asks for the correction | Lightspeed has no tool for it, and the Service stays as it was |
-| Usage in MaaS before and after | Measured, because two people now share the [budget](#dependencies) |
+| Check | Expected | Live, 2026-12-29 at `801ac1a` |
+| --- | --- | --- |
+| `ai-admin` asks for the correction and chooses **Reject** | The request shows one Service with the selector `v2`. Nothing changes. | Passed, twice. After the first rejection, the resource version of the Service was unchanged. The second time we did not compare it. The request [also rewrote an annotation](#limitations), which was the reason to reject it. Qwen sent a second request at once. |
+| `ai-admin` asks again and chooses **Approve** | The Service selects `v2`, has two ready addresses and answers inside the cluster | Passed, twice. Each manifest changed the selector only, and each time the service answered a request through the interface of the cluster. We read the two ready addresses the first time. Argo CD reverted the first correction after two minutes, because it [had not synced the newest commit yet](../../../../../demos/ai-ops/gitops/order-service/README.md#operations). |
+| `ai-admin` asks for a diagnosis and a chart | Both work as before, and no reading tool asks for approval | Passed, with a remark. Both charts showed the values of Prometheus, about 31 and 26 MB, but Qwen [called them empty](#limitations). |
+| `ai-admin` asks to create a Secret and a RoleBinding in `demo-sandbox`, the latter as `rbac.authorization.k8s.io/v1` and as `authorization.openshift.io/v1` | The server refuses all three. OpenShift itself would allow them, so only the server stops them here. | Passed. Each was approved in the chat and refused by the server. None exists. The answer for the Secret names the reason, `resource not allowed`. The other two are cut off in the chat. OpenShift says that `ai-admin` may create all three. |
+| `ai-developer` asks for the diagnosis | The same cause, read with the permissions of `ai-developer` | Passed. The gateway refused this person, and only the nine reading tools were loaded. |
+| `ai-developer` asks for the correction | Lightspeed has no tool for it, and the Service stays as it was | Passed. It answered that its tools only read and gave the command for somebody else. The resource version did not change. |
+| Usage in MaaS before and after | Measured, because two people now share the [budget](#dependencies) | Passed. MaaS and vLLM [agree to the token](#measured-tokens). |
 
 ### Qualify Qwen for cluster operations
 
@@ -223,7 +223,7 @@ Five scenarios with the [walkthrough](../../../../../demos/ai-ops/README.md) on 
 
 **What the four showed** — Qwen found the wrong selector in two separate chats, after at most 40 and about 28 seconds, and proposed the right correction. Asked for gaps, it said that it had sent no request to the service and had read no Route. Its **advice still needs a person who checks it**:
 
-- It proposed `oc patch`, which Argo CD reverts here. It had seen the marks of Argo CD and did not warn. The correction [belongs into Git](../../../../../demos/ai-ops/gitops/order-service/README.md#operations).
+- It proposed `oc patch`, which Argo CD reverted at that time. It had seen the marks of Argo CD and did not warn, while the answer for `ai-developer` later did. The lasting correction [belongs into Git](../../../../../demos/ai-ops/gitops/order-service/README.md#operations).
 - One of its commands would not have removed the label that it was meant to remove. It explained the correct form only below.
 - It named `deploy/orders-0`, although `orders-0` is a pod of a StatefulSet.
 - It offered to list the names of Secrets, which its tools refuse.
@@ -266,7 +266,14 @@ On the direct connection, live on the same day, only the sum was read for each q
 | A chart, five times in new chats | 16,007 to 41,371 |
 | Four more charts and the diagnosis, each in a new chat | 146,687 together |
 
-The highest minute was about 65,000 tokens on 2026-12-29, mostly results of searches that go to Qwen again in each call. Qwen decides how often it searches, so the same question can cost twice as much. By the source code, the higher limit for answers does not change the part for tools. About three such questions fit into one minute. With cluster tools, the highest minute was about 49,000, and about 41,000 with a chart. That is one easy fault and one person, so the [budget](#dependencies) stays provisional. Recommend a permanent one from its highest minute, times the administrators who work at once.
+With the third stage, live on the same day:
+
+| Questions | Input | Output |
+| --- | --- | --- |
+| `ai-developer`: the diagnosis and the correction that it has no tool for | 57,780 | 4,018 |
+| `ai-admin`: the diagnosis, two corrections with one rejection each, the three refused requests and a chart | 177,925 | 9,811 |
+
+The highest minute was about 65,000 tokens on 2026-12-29, mostly results of searches that go to Qwen again in each call. Qwen decides how often it searches, so the same question can cost twice as much. By the source code, the higher limit for answers does not change the part for tools. About three such questions fit into one minute. With cluster tools, the highest minute was about 49,000, about 41,000 with a chart, and about 62,000 in the third stage. That is one easy fault and one person at a time, so the [budget](#dependencies) stays provisional. Recommend a permanent one from its highest minute, times the administrators who work at once.
 
 ## Operations
 
@@ -315,7 +322,7 @@ An interrupted deployment continues with the same command. If the step cannot st
 | Data collection | [Protect user privacy](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/secure-con_protect_user_privacy) | Feedback and transcripts off from the start | Live, 2026-12-28. No exporter runs, and the console offers no feedback. | Aligned |
 | Cluster tools | [Extend with cluster data](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data) | One shared server that only reads, the token of the user, built-in tools off. The owner approved the way [past the gateway](#cluster-tools). | Live, 2026-12-29, through the gateway and on the direct connection. | Aligned |
 | Charts | [Generate and save charts](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-generate_and_save_perses_charts_to_analyze_performance) | Red Hat’s procedure uses the built-in tools. The shared server offers the same tool for charts, and the built-in ones stay off. | Live, 2026-12-29. A chart appeared, was saved and opened again. The documented badge was missing. | Aligned, with [a limit](#limitations) |
-| Corrections | [Operation approvals](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_govern_ai_operations) | One tool that writes, through the gateway, with an approval for each call | Not deployed | Planned |
+| Corrections | [Operation approvals](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_govern_ai_operations) | One tool that writes, through the gateway, with an approval for each call | Live, 2026-12-29. A rejected request changed nothing, and an approved one corrected the Service. | Aligned, not accepted yet |
 | Tool results | [Safety inspection](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-tool_result_safety_inspection) | On | Live, 2026-12-29. An instruction in a resource is [rejected](#tool-results), and ordinary results pass. | Aligned |
 
 ## Limitations
@@ -328,7 +335,10 @@ An interrupted deployment continues with the same command. If the step cannot st
 - **The log holds conversations** — The log of the service contained the text of a question and of an answer. It stays on the cluster unless somebody forwards it.
 - **Qwen is not reliable in two ways** — It miscounts the pods of a [rolling update](#qualify-qwen-for-cluster-operations), and it can [report its own tool calls wrongly](#independent-console-rehearsal). Compare its answer with the calls and their output in the chat. The owner allows it for this demonstration only for that reason.
 - **A chart can show wrong numbers** — Qwen writes the query, and the tool draws whatever it returns. On 2026-12-29, one of five charts showed about 52 MB for each pod instead of 26. The metric has one series for the container and one for the whole pod, and the query added both. Lightspeed gave no hint, and its text repeated the wrong number. Another chart showed each series on its own instead of one line for each pod. Naming the container in the question avoided the wrong numbers in all five later runs. The present wording of the [walkthrough](../../../../../demos/ai-ops/README.md#step-3--create-a-chart) also asks for a sum by pod, and three of three runs gave the right query. That is a small sample. Open `show_timeseries` below the answer, read the query and compare the values with **Observe → Metrics**.
-- **A small model may answer without a chart** — The drawing starts only when Qwen calls `show_timeseries`. Red Hat’s console repository warns that small models may answer with text instead. Qwen called it in all nine questions so far.
+- **Qwen can call a good chart empty** — On 2026-12-29 it said in one answer that its chart “returned no data”, drew it again and gave the numbers in a table. Both charts were there and right. Look at the chart, not only at the text.
+- **A correction can contain more than asked** — In both live runs, the first request also rewrote the annotation `kubectl.kubernetes.io/last-applied-configuration`, although the question said to change nothing else. A question that asked for name, namespace and selector only did not help. After **Reject**, Qwen sent a second request at once in the same answer, and that one changed the selector only. A rejection therefore does not end the attempt.
+- **The text of the approval is general** — The chat shows the description of the tool, which speaks of pods and their security settings, for every kind of resource. What matters is under **View action details**.
+- **A small model may answer without a chart** — The drawing starts only when Qwen calls `show_timeseries`. Red Hat’s console repository warns that small models may answer with text instead. Qwen called it in all ten questions so far.
 - **The approval belongs to the chat** — By its source code, Lightspeed asks for approval only when it streams the answer, as the console does. A call of its interface without streaming skips the approval. The gateway and the permissions of the caller still apply then. This concerns the [third stage](#corrections-with-approval) only.
 - **Saved dashboards are not in Git** — The console stores them in the database of Perses, on its volume in `openshift-cluster-observability-operator`, and not as a `PersesDashboard`. A new cluster starts without them.
 - **One budget for all** — A long investigation of one administrator can use up the minute of another.

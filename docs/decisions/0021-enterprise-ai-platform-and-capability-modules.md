@@ -94,7 +94,7 @@ OpenShift AI does not count every kind of request. The owner accepted these two 
 
 | | Private model Qwen | External models |
 | --- | --- | --- |
-| **Accepted gap** | The output of a client that streams with [`continuous_usage_stats`](../../gitops/platform/components/models-as-a-service/README.md#limitations) | The same, and every request to [`/v1/responses`](../../gitops/platform/models/external-models/README.md#limitations) |
+| **Accepted gap** | The output of a client that streams with [`continuous_usage_stats`](../../gitops/platform/components/models-as-a-service/README.md#limitations) | The same, every request to [`/v1/responses`](../../gitops/platform/models/external-models/README.md#limitations), and the chats of GPT-6 Luna that do not stream |
 | **Audience** | The developer group of the demo, once the owner has approved the promotion | Evaluators only |
 | **Condition** | Our own applications use a setting that counts in full | The owner has confirmed the [limit at the provider](../../gitops/platform/models/external-models/README.md#limit-the-spending): a hard limit at OpenAI, a spend limit of the workspace at Anthropic, and at NVIDIA a trial account without purchased credits, because no limit is offered there. Until then nobody sends a request to that provider. Harmless demonstration text only. |
 | **Ends** | When the product counts such requests, or before real users or real data | The same, and before anyone but evaluators gets access |

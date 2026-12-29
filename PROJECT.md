@@ -100,7 +100,7 @@ The **project owner** is the human responsible for this repository. Only the own
 
 | Agents may proceed within the approved design | Obtain explicit owner approval first |
 | --- | --- |
-| Create temporary branches and commit validated local changes within scope | Merge into `main`, push to GitHub, create or publish release tags |
+| Create temporary branches and commit validated local changes within scope | Merge into `main` or push to GitHub, unless an approved task names it. Create or publish release tags |
 | Implement an approved capability, fix a bug or refactor within its boundary | Adopt a product capability, change a [capability decision](gitops/platform/ARCHITECTURE.md#product-capabilities) or use a preview. Change scope, a principle, the boundary of the Platform or a solution, or resource ownership |
 | Use an existing dependency or compose already approved capabilities | Add a solution, a dependency between solutions, a platform component or a technology |
 | Improve walkthroughs, live checks and functional tests without changing requirements | Change a trust boundary, weaken a control or introduce an exception |

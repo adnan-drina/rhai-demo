@@ -38,14 +38,14 @@ Use the matching skill, even if your tool does not list it: [module boundaries](
 
 - Before any live command, including a read, source `deployment/lib/guard.sh`, then run `load_env` and `check_oc_logged_in`. They need this checkout’s own `.env`. Stop on a missing setting or mismatch, and never borrow another checkout’s configuration. A worktree has none, so live work runs in the primary checkout.
 - Deploy only with `deploy.sh`. Never apply a component or stage directly, because that skips its checks.
-- Get explicit approval for cluster-wide changes outside Git, InstallPlans, takeovers, GPU cost, storage changes and anything destructive. Check Argo CD ownership and plan the way back before moving a resource.
+- Get explicit approval for cluster-wide changes outside Git, GPU cost, storage changes and anything destructive. A deployment of an approved revision [covers what the revision names](docs/decisions/0012-modular-component-and-deployment-contract.md#deployment-and-lifecycle). Any other InstallPlan or takeover needs its own approval. Check Argo CD ownership and plan the way back before moving a resource.
 - Keep credentials, kubeconfigs, private endpoints, customer data and private source out of Git, output and logs. Never print a Secret or trace a command that handles one.
 - Verify product behavior in the official documentation of the target release. Stop a rollout if evidence is missing. Label plans, previews and upstream experiments as such.
 - Follow the [lightweight demo security](docs/decisions/0019-lightweight-demo-security.md). For the configured RHDP demo, accept the existing `oc` login without certificate verification and report that as information. Add no custom PKI or hardening without a need. Never weaken the guard, MaaS authentication and limits, separate permissions, data access controls or agent isolation.
 
 ## Git
 
-Check branch, status and upstream before and after work. **Develop in a [worktree](CONTRIBUTING.md#work-in-parallel) with its own branch.** The primary checkout stays on `main` for integration, publication and live work, by one agent at a time. You may create branches and make validated local commits within scope. Stage explicit paths and inspect the staged diff. **Merging into `main`, any push and any release tag need explicit owner approval.** A push can deploy. Only humans sign off. Never force-push, rewrite published history, move or delete release tags, bypass checks or discard others’ work. These rules apply in every tool, with or without the command guard.
+Check branch, status and upstream before and after work. **Develop in a [worktree](CONTRIBUTING.md#work-in-parallel) with its own branch.** The primary checkout stays on `main` for integration, publication and live work, by one agent at a time. You may create branches and make validated local commits within scope. Stage explicit paths and inspect the staged diff. **Merging into `main`, any push and any release tag need explicit owner approval.** An approved task covers the merge and the push that it names, never a tag. A push can deploy, so the checks must pass first. Only humans sign off. Never force-push, rewrite published history, move or delete release tags, bypass checks or discard others’ work. These rules apply in every tool, with or without the command guard.
 
 ## Finish
 

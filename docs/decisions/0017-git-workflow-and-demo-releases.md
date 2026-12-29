@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-28. The owner approved worktrees for parallel development, with one shared governance baseline. On 2026-12-24 the owner approved pinning all Applications of a module together, and temporary pins for a migration or a recovery.
+**Last amended** — 2026-12-28. The owner approved that a task covers the merge and the push that it names, and allowed fast-forwards. The same day the owner approved worktrees for parallel development, with one shared governance baseline. On 2026-12-24 the owner approved pinning all Applications of a module together, and temporary pins for a migration or a recovery.
 
 ## Context
 
@@ -10,8 +10,8 @@ One maintainer works with multiple agents, some of them at the same time. Develo
 
 ## Decision
 
-- Keep `main` as the only long-lived branch. Small isolated changes may land directly. Squash short-lived branches for larger changes, upgrades or parallel work. Pull requests are optional.
-- Agents may make validated local commits within approved scope. Only the owner authorizes merges into `main`, pushes and the creation and publication of release tags. [Architecture approval](0007-architectural-authority.md) remains separate.
+- Keep `main` as the only long-lived branch. Small isolated changes may land directly. Squash short-lived branches for larger changes, upgrades or parallel work, or fast-forward one whose commits are clean. Pull requests are optional.
+- Agents may make validated local commits within approved scope. Only the owner authorizes merges into `main` and pushes. An approved task covers the merge and the push that it names, once the checks have passed. The creation and publication of release tags always need an approval of their own. [Architecture approval](0007-architectural-authority.md) remains separate.
 - Agents develop in parallel in native Git worktrees, each with its own short-lived branch. The primary checkout stays on `main` for integration, publication and live deployment. Only one integration or deployment runs at a time.
 - All worktrees share the accepted [governance baseline](../../PROJECT.md#changing-a-decision). Only the owner accepts changes to it, in the primary checkout.
 - Derive immutable annotated tags from the OpenShift and OpenShift AI releases that the [validated commit declares](0015-product-version-management-and-controlled-upgrades.md). Use `rhocp-<ocp>-rhoai-<ai>-r<N>` with a revision sequence per pair. Require successful live validation of that exact commit.

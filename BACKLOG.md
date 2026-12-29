@@ -103,7 +103,7 @@ Open from the switch on 2026-12-28:
 
 ### Task 007: Unattended deployment and fewer stages
 
-**Approved by the owner on 2026-12-28, with all [five decisions](#decisions-of-the-owner).** It replaces the earlier lists of findings, candidates and options. The unattended start is written on the branch `feat/unattended-deployment` and not integrated. It needs the owner’s acceptance of the protected documents, and then a fresh environment to prove itself. The stages follow as the next change.
+**Approved by the owner on 2026-12-28, with all [five decisions](#decisions-of-the-owner).** It replaces the earlier lists of findings, candidates and options. The unattended start is integrated since 2026-12-29. It has not run from start to finish yet, which needs a fresh environment. The stages follow as the next change.
 
 > Approve the intent and boundaries once. Delegate execution. Intervene only when a decision falls outside those boundaries or an unexpected material risk arises.
 

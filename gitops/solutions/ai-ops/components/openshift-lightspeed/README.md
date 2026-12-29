@@ -160,6 +160,12 @@ Five scenarios with the [walkthrough](../../../../../demos/ai-ops/README.md) on 
 
 The fault is an easy one, so this shows no more than a first level of help.
 
+#### Independent console rehearsal
+
+On 2026-12-29 at `9a00c9e`, the [two presentation scenes](../../../../../demos/ai-ops/README.md#rehearsal-record) worked. The separate 30% surge and 20% unavailable question **still failed**. Qwen correctly identified eight old replicas and a total limit of thirteen. It also suggested the new ReplicaSet could start with thirteen pods, then referred to three surge pods without explaining the five new pods at the stall. It gave the deadline condition as true. Kubernetes reports [`Progressing=False` with reason `ProgressDeadlineExceeded`](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#failed-deployment). Keep qualification open.
+
+The order-service diagnosis matched the Service, pods and empty EndpointSlice. Asked “Which evidence supports this cause, and what did you not check?”, Qwen incorrectly denied having used any tools in the preceding turn. The console showed seven calls and we opened the pod result. It then read the resources again. Check the original tool output when assessing a claim. Its proposed selector change was sound, but a direct patch would be reverted by Argo CD. No correction was applied.
+
 #### Measured tokens
 
 Live, 2026-12-28 and 2026-12-29, as `ai-admin` in the web console, without cluster tools. MaaS counted the sum of input and output in each case and refused no call.

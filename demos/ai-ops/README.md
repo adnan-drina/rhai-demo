@@ -127,7 +127,7 @@ The same idea in OpenShift AI instead of the web console. It needs no Lightspeed
 
 The **OpenShift Ops Assistant** is a Playground with a [reviewed prompt](prompts/openshift-ops-assistant.md) and five tools that can only read. Git holds the prompt, and MLflow keeps its versions in the project.
 
-1. As `ai-admin`, open **Gen AI studio → Prompts** in **Private models** and select `openshift-ops-assistant`. If it is missing, create it with the text of the [prompt](prompts/openshift-ops-assistant.md).
+1. As `ai-admin`, open **Gen AI studio → Prompts** in **Demo sandbox**, the [only project that offers the MCP servers](../../gitops/platform/components/openshift-mcp-servers/README.md), and select `openshift-ops-assistant`. If it is missing, create it with the text of the [prompt](prompts/openshift-ops-assistant.md). Developers can edit prompts in this project, so compare the text with Git before you use it.
 2. Open **Playground** in the same project with these settings:
 
    | Setting | Value |

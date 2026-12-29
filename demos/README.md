@@ -4,6 +4,7 @@ Start with the Platform. Each of its two [profiles](../gitops/platform/ARCHITECT
 
 1. [Enterprise AI Platform](enterprise-ai-platform/README.md) shows `openshift-ai-foundation` from the side of the team that provides a model. An early dashboard visit is optional. Present the full walkthrough at stage 06, before the move to MaaS.
 2. [Models-as-a-Service](models-as-a-service/README.md) shows `models-as-a-service` with the same Qwen model, from the decision to share it to the developer who finds it in the MaaS Portal and uses it within a budget. Present it once the profile is complete and the approved model is available to developers. Only step 10 needs the optional stage 11.
+3. [Model evaluation and selection](model-evaluation/README.md) compares two versions of that Qwen model and shows how to reach a decision that others can follow. It is a draft while the evaluation runs. It uses finished runs and starts none.
 
 Show how someone completes a task in the product. The [validation scripts and functional tests](../deployment/README.md#validate) cover system health, enforcement, failure and recovery. Keep those results and any required manual checks in the acceptance section, outside the presentation. Both profiles are finally confirmed in a [fresh environment](../BACKLOG.md#rhdp-validation).
 
@@ -13,6 +14,7 @@ Show how someone completes a task in the product. The [validation scripts and fu
 | --- | --- | --- |
 | [Enterprise AI Platform](enterprise-ai-platform/README.md) | Which model is running, and who can call it? | [Platform](../gitops/platform/README.md), profile `openshift-ai-foundation` |
 | [Models-as-a-Service](models-as-a-service/README.md) | Is this model good enough for our developers, and can they use it within a budget? | [Platform](../gitops/platform/README.md), profile `models-as-a-service` |
+| [Model evaluation and selection](model-evaluation/README.md) | Which of two model versions should we run, and how sure are we? | [Platform](../gitops/platform/README.md), profile `models-as-a-service` |
 | [Enterprise AI Development](enterprise-development/README.md) | What does an accepted code change cost? | [AI Development Platform](../gitops/solutions/ai-appdev/README.md) |
 | [Enterprise RAG](enterprise-rag/README.md) | Which policy informed the answer and who could read it? | [Enterprise Data](../gitops/solutions/ai-data/README.md) |
 | [Enterprise Agents](enterprise-agents/README.md) | Who can propose, review and accept a change? | [Agentic AI](../gitops/solutions/ai-agents/README.md) |

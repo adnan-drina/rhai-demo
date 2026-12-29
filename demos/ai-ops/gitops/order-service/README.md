@@ -2,7 +2,7 @@
 
 A small synthetic application with one known fault. [AI Ops with OCP5](../../README.md) lets OpenShift Lightspeed find it.
 
-> **Status, 2026-12-29** — Deployed with its fault. Lightspeed found it in several separate chats and corrected it twice after an approval. The fault is back in place. The [narrower permission](#operations) below is prepared and not deployed.
+> **Status, 2026-12-29** — Deployed with its fault. Lightspeed found it in several separate chats and corrected it three times after an approval, the last time with the [smaller permission](#operations). The fault is back in place.
 
 ## Architecture
 
@@ -58,9 +58,7 @@ If they differ or the result is not `Succeeded`, a cluster administrator chooses
 
 **Put the fault back** — A cluster administrator opens the application `demo-ai-ops-order-service` in Argo CD and chooses **Sync**. Git still declares `v1`. `ai-admin` cannot save the Service in the console, because that needs the permission `update`.
 
-**Introduce the narrower permission** — Until now `ai-admin` had the role `edit` in this project, through the RoleBinding `ai-administrators`. The new RoleBinding `orders-correction` has another name, because Kubernetes does not let a RoleBinding [change its role](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#clusterrolebinding-example). Argo CD deletes nothing, so the old one stays in effect and the application shows as **OutOfSync**. Delete it once after the deployment, with approval of the owner. Without that step nothing is narrower. To go back, revert the commit and sync.
-
-**Not verified yet** — Server-Side Apply [needs only `patch`](https://kubernetes.io/docs/reference/using-api/server-side-apply/) for a resource that exists. The MCP server uses it. That the correction works with this Role is still to be shown live.
+**The smaller permission** — Until 2026-12-29 `ai-admin` had the role `edit` in this project. The Role `orders-correction` replaced it. It is enough, because Server-Side Apply [needs only `patch`](https://kubernetes.io/docs/reference/using-api/server-side-apply/) for a resource that exists, and the MCP server uses it. The [checks](../../../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) passed on that day. We deleted the old RoleBinding `ai-administrators` by hand, because Argo CD deletes nothing.
 
 ## Recovery and removal
 

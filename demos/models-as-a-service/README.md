@@ -318,7 +318,7 @@ Ask Qwen which models run on our platform, and it can only guess. A model needs 
 
 Which tools may an assistant use, and whose permissions count? One shared entrance answers both. Sign in to the **OpenShift web console** as `ai-admin`. OpenShift Lightspeed uses the same Qwen and reaches its tools through the MCP Gateway.
 
-**Before you start** — This step borrows the assistant of [AI Ops](../ai-ops/README.md), with its stage `cluster-tools`. The Platform works without it, so skip the step if it is not deployed.
+**Before you start** — This step borrows the assistant of [AI Ops](../ai-ops/README.md), with its stage `cluster-tools`. The Platform works without it, so skip the step if it is not deployed. Rehearse it as `ai-admin` only, until the owner [qualifies Qwen for cluster operations](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations).
 
 1. Open **Lightspeed** and select **Troubleshooting**.
 2. Ask for a look at the pods behind the model.

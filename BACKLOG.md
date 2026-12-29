@@ -219,7 +219,7 @@ The Platform’s part is live since 2026-12-28: the [AppProject `coolstore`](dep
 
 Still to show:
 
-- **Private model only** — Kilo Code offers no other model, and its counted tokens match the answers. It must not send `continuous_usage_stats`.
+- **Usage records** — Kilo Code must not send `continuous_usage_stats`.
 - **Pipelines** — GitLab reaches the public address of Pipelines as Code, and the tasks can share one volume.
 - **SonarQube** — The first merge request with untested code fails its quality gate.
 - **Argo CD and GitLab** — Argo CD can clone through the Service of GitLab, and refuses a kind that the AppProject does not allow.

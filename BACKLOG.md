@@ -126,7 +126,7 @@ AI Development and AI Ops are deployed. Enterprise Data and Agentic AI have not 
 
 [AI Development Platform](gitops/solutions/ai-appdev/README.md) has its four stages in Git, with Dev Spaces, GitLab, Kilo Code, OpenShift Pipelines, SonarQube and Developer Hub. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md) is the sample project. All stages of both are live since 2026-12-29 and pass validation. The owner accepted the stages up to `30-delivery` that day.
 
-**Next** — The [walkthrough](demos/enterprise-development/README.md) ran once on 2026-12-29. The owner decides on the acceptance of `40-portal`. The pictures of the steps 3 and 4 are missing, because Kilo Code loads only in Chrome itself.
+**Next** — The [walkthrough](demos/enterprise-development/README.md) ran once on 2026-12-29. The owner decides on the acceptance of `40-portal`. The owner postponed the pictures of the steps 3 and 4 on 2026-12-29. They need Chrome and a pause in the measurements of Qwen, and they also show whether Kilo Code answers while the editor’s own chat is hidden.
 
 **Waiting for publication** — The setting that hides the editor’s own chat, and the correction that revokes a model key if the workspace cannot store it. The second reaches only projects that are created afterwards. The present project in GitLab needs its own merge request.
 
@@ -141,6 +141,7 @@ Still to show:
 
 For later:
 
+- **Link to Developer Hub** — The menu of applications in OpenShift and OpenShift AI has no entry for it, because its Operator creates none. Add a [`ConsoleLink`](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/extend-creating_custom_links) after this milestone, as the owner decided on 2026-12-29. The deployment step of Developer Hub has to create it, because the address differs in every cluster.
 - **Assistant for more projects** — Provide the extension [centrally](gitops/solutions/ai-appdev/components/kilo-code/README.md#if-more-projects-need-the-assistant) instead of in each devfile. Take it up when a second project needs it.
 
 Taken out of the walkthrough when it moved from the order service to Coolstore:

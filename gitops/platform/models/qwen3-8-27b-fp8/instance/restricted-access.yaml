@@ -1,0 +1,19 @@
+# Who may call the candidate: evaluators and the account of the automated qualification. A caller also needs a subscription.
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSAuthPolicy
+metadata:
+  name: qwen3-8-27b-fp8-restricted
+  namespace: models-as-a-service
+  annotations:
+    openshift.io/display-name: Qwen3.8 27B FP8, restricted
+    openshift.io/description: Evaluators only.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  modelRefs:
+    - name: qwen3-8-27b-fp8
+      namespace: private-models
+  subjects:
+    groups:
+      - name: rhods-admins
+    users:
+      - system:serviceaccount:model-evaluation:model-evaluator

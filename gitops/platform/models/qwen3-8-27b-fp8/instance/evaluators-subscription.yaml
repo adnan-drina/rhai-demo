@@ -1,0 +1,25 @@
+# The budget for the comparison. It is the same as for the promoted model and far above what one GPU delivers, so a limit never distorts a benchmark.
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSSubscription
+metadata:
+  name: evaluators-qwen3-8-27b-fp8
+  namespace: models-as-a-service
+  annotations:
+    openshift.io/display-name: Evaluators, FP8 candidate
+    openshift.io/description: Comparison of the FP8 candidate with the promoted model.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  # Lower than Evaluators, which has 10. A new key whose owner names no subscription still belongs to that one.
+  priority: 4
+  inferencePriority: 50
+  owner:
+    groups:
+      - name: rhods-admins
+    users:
+      - system:serviceaccount:model-evaluation:model-evaluator
+  modelRefs:
+    - name: qwen3-8-27b-fp8
+      namespace: private-models
+      tokenRateLimits:
+        - limit: 1000000
+          window: 1m

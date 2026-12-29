@@ -1,0 +1,13 @@
+# Publishes the candidate through Models-as-a-Service. It deploys nothing and grants nobody access.
+apiVersion: maas.opendatahub.io/v1alpha1
+kind: MaaSModelRef
+metadata:
+  name: qwen3-8-27b-fp8
+  namespace: private-models
+  annotations:
+    openshift.io/display-name: Qwen3.8 27B FP8, candidate
+    openshift.io/description: Under evaluation and not approved for use. Only evaluators have access.
+spec:
+  modelRef:
+    kind: LLMInferenceService
+    name: qwen3-8-27b-fp8

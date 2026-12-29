@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What every step of this solution needs: Secrets that are created once, and the addresses that OpenShift assigns. Source it.
+# What every step of this solution needs: Secrets that are created once, the addresses that OpenShift assigns, and links to them in the application menu. Source it.
 
 # ai_appdev_has_secret <name> <namespace>: it exists, so it stays as it is. A failed read stops the step, because creating it again could register an application twice.
 ai_appdev_has_secret() {
@@ -23,4 +23,20 @@ ai_appdev_create_secret() {
 ai_appdev_route_host() {
     read_resource Route.v1.route.openshift.io "$1" "$2" |
         jq -re '. as $route | first($route.status.ingress[]? | select(.host == $route.spec.host and any(.conditions[]?; .type == "Admitted" and .status == "True")) | .host)'
+}
+# ai_appdev_menu_link <component> <host> <path of its icon>: apply console-link.yaml of this component with the address, which Git cannot hold.
+# A link of the same name that does not carry our label belongs to somebody else, so it stays as it is.
+ai_appdev_menu_link() {
+    local file=gitops/solutions/ai-appdev/components/$1/console-link.yaml name found
+    oc patch --local --filename "$root/$file" --type=merge --output=json --patch "$(jq -nc --arg url "https://$2" --arg icon "$3" \
+        '{spec: {href: $url, applicationMenu: {imageURL: "\($url)/\($icon)"}}}')" >"$work/link" 2>"$work/error" ||
+        stop FAIL "The menu link of $1 could not be prepared" "Inspect: $file"
+    name=$(jq -r .metadata.name "$work/link")
+    found=$(read_resource ConsoleLink.v1.console.openshift.io "$name") || stop FAIL "The ConsoleLink $name could not be read" "Check permissions, then rerun."
+    if jq -e '. != null and .metadata.labels["app.kubernetes.io/managed-by"] != "rhai-demo"' <<<"$found" >/dev/null; then
+        report INFO "Somebody else manages the ConsoleLink $name, so it stays unchanged"
+        return
+    fi
+    apply "$work/link" ConsoleLink
+    report PASS "The application menu links to $1"
 }

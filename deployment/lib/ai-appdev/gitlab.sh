@@ -48,12 +48,13 @@ ai_appdev_gitlab_ensure() {
 # Give GitLab what Git cannot hold: the credentials of its database, its storage connection, its public address and its client in Keycloak.
 # Side effects: creates the Secrets gitlab-database, gitlab-object-storage and gitlab-oidc if they do not exist, and the Keycloak client gitlab through
 #   the Platform’s keycloak_client. Writes the host of the Route into the GitLab resource of this component. Never changes an existing Secret.
+#   Applies console-link.yaml with the address, unless somebody else manages that link.
 configure_ai_appdev_gitlab() {
     local host callback
     ensure_database gitlab-system gitlab-database gitlab "${1:-}"
     if [[ ${1:-} == --plan ]]; then
         report INFO "Would create the Secrets gitlab-object-storage and gitlab-oidc and the Keycloak client gitlab if they do not exist"
-        report INFO "Would write the host of the Route into the GitLab resource"
+        report INFO "Would write the host of the Route into the GitLab resource and set the menu link to GitLab"
         finish
     fi
 
@@ -84,5 +85,6 @@ configure_ai_appdev_gitlab() {
                 gitlab_username_claim: "name", pkce: true, client_options: {identifier: "gitlab", secret, redirect_uri: $callback}}} | tojson)}' |
             ai_appdev_create_secret gitlab-oidc gitlab-system || stop FAIL "The Secret gitlab-oidc could not be created" "Check permissions on gitlab-system and any finding above, then rerun."
     fi
+    ai_appdev_menu_link gitlab "$host" -/pwa-icons/logo-192.png
     finish
 }

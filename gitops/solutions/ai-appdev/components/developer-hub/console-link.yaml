@@ -1,0 +1,13 @@
+# The entry for the portal in the application menu of OpenShift and OpenShift AI. The Operator creates none.
+# No Application delivers it, because the address differs in every cluster. The deployment step adds href and imageURL and applies it.
+apiVersion: console.openshift.io/v1
+kind: ConsoleLink
+metadata:
+  name: developer-hub
+  labels:
+    app.kubernetes.io/managed-by: rhai-demo
+spec:
+  text: Red Hat Developer Hub
+  location: ApplicationMenu
+  applicationMenu:
+    section: Red Hat Applications

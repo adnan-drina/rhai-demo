@@ -4,7 +4,7 @@
 
 # Give Developer Hub what Git cannot hold: its own address, those of GitLab and Argo CD, a key for its sessions, its client in Keycloak and its account in Argo CD.
 # Side effects: creates the Secret developer-hub if it does not exist, and the Keycloak client developer-hub through the Platform’s keycloak_client.
-#   Creates or corrects the ConsoleLink developer-hub, which the Operator does not provide.
+#   Applies console-link.yaml with the address, unless somebody else manages that link.
 configure_ai_appdev_developer_hub() {
     local host gitlab argocd
     if [[ ${1:-} == --plan ]]; then
@@ -24,12 +24,6 @@ configure_ai_appdev_developer_hub() {
                 KEYCLOAK_ISSUER: .[0].issuer, KEYCLOAK_CLIENT_SECRET: .[0].secret, ARGOCD_URL: $argocd, ARGOCD_TOKEN: .[2]}' |
             ai_appdev_create_secret developer-hub rhdh || stop FAIL "The Secret developer-hub could not be created" "Check permissions on rhdh and any finding above, then rerun."
     fi
-    # The menu of applications in OpenShift and OpenShift AI. The section is the one that Dev Spaces uses.
-    jq -nc --arg url "https://$host" '{apiVersion: "console.openshift.io/v1", kind: "ConsoleLink",
-        metadata: {name: "developer-hub", labels: {"app.kubernetes.io/managed-by": "rhai-demo"}},
-        spec: {href: $url, text: "Red Hat Developer Hub", location: "ApplicationMenu",
-            applicationMenu: {section: "Red Hat Applications", imageURL: "\($url)/favicon.svg"}}}' >"$work/link"
-    apply "$work/link" ConsoleLink
-    report PASS "The application menu links to Developer Hub"
+    ai_appdev_menu_link developer-hub "$host" favicon.svg
     finish
 }

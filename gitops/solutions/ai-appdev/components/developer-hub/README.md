@@ -19,9 +19,9 @@ One place where developers find their projects, who owns them and what their pip
 | Written at run time | Why it cannot be in Git |
 | --- | --- |
 | Secret `developer-hub` | It holds the addresses of this cluster, a key for sessions, the credentials of the client in Keycloak and the token of the account in Argo CD. |
-| `ConsoleLink` `developer-hub` | It holds the address of the portal, which differs in every cluster. The Operator creates no link. |
+| The address and icon of the `ConsoleLink` `developer-hub` | The address of the portal differs in every cluster. [console-link.yaml](console-link.yaml) declares the rest. |
 
-The [deployment step](../../../../../deployment/lib/ai-appdev/developer-hub.sh) creates the Secret once and never changes it. It sets the link in every deployment. The link opens the portal from the menu of applications in OpenShift and OpenShift AI.
+The [deployment step](../../../../../deployment/lib/ai-appdev/developer-hub.sh) creates the Secret once and never changes it. It applies the link in every deployment, and leaves a link of the same name alone if somebody else manages it. The link opens the portal from the menu of applications in OpenShift and OpenShift AI.
 
 ## Dependencies
 

@@ -1,0 +1,13 @@
+# The entry for GitLab in the application menu of OpenShift and OpenShift AI. The Operator creates none.
+# No Application delivers it, because the address differs in every cluster. The deployment step adds href and imageURL and applies it.
+apiVersion: console.openshift.io/v1
+kind: ConsoleLink
+metadata:
+  name: gitlab
+  labels:
+    app.kubernetes.io/managed-by: rhai-demo
+spec:
+  text: GitLab
+  location: ApplicationMenu
+  applicationMenu:
+    section: Developer Tools

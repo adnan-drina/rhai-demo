@@ -22,6 +22,7 @@ A [deployment step](../../../../../deployment/lib/ai-appdev/gitlab.sh) adds what
 | Secret `gitlab-object-storage` | Holds the keys that the bucket claim generated, in the format that GitLab reads |
 | Secret `gitlab-oidc` and the Keycloak client `gitlab` | Hold a client secret. The Platform’s function creates the client. |
 | `global.hosts.gitlab.name` in the `GitLab` resource | OpenShift assigns the address of the Route, and Git stays independent of the cluster. The owner approved this exception on 2026-12-28. |
+| The address and icon of the `ConsoleLink` `gitlab` | The address of GitLab differs in every cluster. [console-link.yaml](console-link.yaml) declares the rest. The link opens GitLab from the menu of applications in OpenShift and OpenShift AI. The step leaves a link of the same name alone if somebody else manages it. |
 
 ## Dependencies
 
@@ -69,7 +70,7 @@ oc get route gitlab -n gitlab-system
 
 An interrupted deployment continues with the same command. If the Secret `gitlab-database` is lost, the deployment stops and a person decides how to restore it. The Secret `gitlab-rails-secret` encrypts data in the database, so keep a copy of it with every snapshot. A restore is untested.
 
-Argo CD never prunes GitLab, its database, its cache or its bucket. Deleting the bucket claim deletes every upload. Removal needs owner approval.
+Argo CD never prunes GitLab, its database, its cache or its bucket. Deleting the bucket claim deletes every upload. Removal needs owner approval. It includes the `ConsoleLink` `gitlab`.
 
 ## Product alignment
 
@@ -86,6 +87,7 @@ Argo CD never prunes GitLab, its database, its cache or its bucket. Deleting the
 | Database size | [Required settings](https://docs.gitlab.com/administration/postgresql/tune/) | GitLab asks for 400 connections and 2 GB of shared buffers. The image sets 100 and 512 MB, which we keep for one replica and a few users. | GitLab does not run out of connections during the walkthrough. | Passed on 2026-12-29. The log shows no refused connection, and 48 of 100 were open afterwards. |
 | Cache | [Requirements](https://docs.gitlab.com/install/requirements/) | Valkey 7.2 or later. We run Red Hat’s image of Valkey 8. | Sign-in and background jobs work. | Passed on 2026-12-29 |
 | Object storage | [Consolidated form](https://docs.gitlab.com/administration/object_storage/) | One connection for all types, which GitLab recommends. Only uploads are on. | An uploaded image appears again after a restart. | Pending |
+| Menu link | [Custom links](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/extend-creating_custom_links) | A section of its own, **Developer Tools**, because GitLab is not a Red Hat product | The menus of OpenShift and OpenShift AI open GitLab. | In Git, not deployed yet |
 | Sign-in | [OpenID Connect](https://docs.gitlab.com/administration/auth/oidc/) | Discovery, `sub` as identifier and PKCE. A [prepared account](https://docs.gitlab.com/integration/omniauth/) is linked by its address, which only Keycloak’s administrators set. | `ai-developer` signs in and gets an account. | Passed on 2026-12-29. The account is **AIdeveloper**. |
 
 **Deviation GITLAB-1, approved by the owner on 2026-12-28** — GitLab calls the [installation through OLM](https://docs.gitlab.com/operator/installation/) experimental and does not support problems of instances installed this way.

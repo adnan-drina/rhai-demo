@@ -30,11 +30,11 @@ Argo CD and Kustomize do the deployment itself. The Platform and every solution 
 | `platform` | Every stage of the Platform that Git has |
 | `openshift-ai-foundation` | The first Platform profile |
 | `models-as-a-service` | The second Platform profile, with its usage dashboards. It includes the first. |
-| The directory name of a [solution](../gitops/README.md#solutions) | That solution, once it has a stage |
+| `solutions/ai-appdev`, `demos/ai-ops` | The last stage of that [solution](../gitops/README.md#solutions) or demo |
 | `02-openshift-ai` | One stage, with everything before it. The number is optional. |
 | `bootstrap` | OpenShift GitOps itself, for `plan`, `validate` and `test` |
 
-If two targets share a name, put the first part in front, as in `platform/02-openshift-ai`. The command refuses what Git does not have yet.
+Leave out what is not needed to tell a target apart, as in `ai-appdev` or `ai-ops/lightspeed`. A solution and a demo can share a name. The command refuses a name that fits more than one target and lists the full names, such as `solutions/ai-ops` and `demos/ai-ops`. It also refuses what Git does not have yet.
 
 **Before a solution or a demo**, run `test models-as-a-service` with a running GPU. This is a [gate that a person passes](../docs/decisions/0012-modular-component-and-deployment-contract.md#dependencies-and-readiness). Between the two Platform profiles the command runs the tests itself.
 
@@ -84,7 +84,7 @@ Order the [RHDP environment](environments/rhdp-aws/README.md), log in, fill in `
 
 **What stays with people** — `.env`, the start, and at the end the walkthroughs and the acceptance of [both](../demos/enterprise-ai-platform/README.md#foundation-acceptance) [profiles](../demos/models-as-a-service/README.md). Tests with service accounts are no evidence for real users.
 
-> **Not proven yet** — The parts worked one by one, by hand, on the fresh environment of 2026-12-28. The unattended run still has to show itself on the next one. See the [backlog](../BACKLOG.md#task-007-unattended-deployment-and-fewer-stages).
+> **Not proven yet** — The parts worked one by one, by hand, on the fresh environment of 2026-12-28. The unattended run still has to show itself on the next one. See the [backlog](../BACKLOG.md#unattended-deployment).
 
 ### Continue with Models-as-a-Service
 
@@ -226,7 +226,7 @@ The command answers one of [three questions](../docs/decisions/0012-modular-comp
 | `validate <target>` | **Ready.** All services and all required capacity of the target work. No functional test ran. For a solution or demo, validate `platform` as well, because its models and gateways are not part of the target. |
 | `test <target>` | **Tested.** Everything is ready, and every functional test that Git has for the target ran and passed. A person decides whether that [accepts a profile](#test). |
 
-**Paused** means that nobody requests a GPU worker, as after `gpu pause`. If one is requested but missing, or offers no GPU, that is a problem of the infrastructure. It stays pending, also with `--deployed`. Only a model that somebody stopped may wait, together with its own reference and the subscriptions that offer nothing else. To continue after the first deployment of a model without a GPU, run `gpu pause`, which also stops the model.
+**Paused** means that nobody requests a GPU worker, as after `gpu pause`. If one is requested but missing, or offers no GPU, that is a problem of the infrastructure. It stays pending, also with `--deployed`. Only a model that somebody stopped may wait, together with its own reference and the subscriptions that offer nothing else, and only for the reasons that MaaS gives for the missing route of a stopped model. To continue after the first deployment of a model without a GPU, run `gpu pause`, which also stops the model.
 
 Validation is read-only. It reads what the products report:
 

@@ -157,39 +157,40 @@ check_operators() {
     done 3< <(subscriptions "$1")
 }
 
-# Resources that check_status leaves out. Those of Kubernetes and OLM are judged by Argo CD and check_operators, or are plain settings without a status.
-JUDGED_ELSEWHERE='^(v1$|(apps|operators\.coreos\.com|rbac\.authorization\.k8s\.io|networking\.k8s\.io|user\.openshift\.io)/)'
+# Plain settings of Kubernetes and OLM, which never report a status
+SETTINGS='^(v1$|(operators\.coreos\.com|rbac\.authorization\.k8s\.io|networking\.k8s\.io|user\.openshift\.io)/)'
 # These custom resources never report whether they work, but their consumer does: the queue of a ResourceFlavor, the model of the HardwareProfile, the
 # dashboard of OdhDashboardConfig, the MCPGatewayExtension behind the ReferenceGrant, and the functional test that lists the tools of an MCPVirtualServer.
 # Any other custom resource without a status counts as pending. Add a kind only together with the consumer that shows it.
 SHOWN_BY_CONSUMER="ResourceFlavor HardwareProfile OdhDashboardConfig ReferenceGrant MCPVirtualServer"
-# check_status <ID> [--deployed]: every custom resource reports that it works, with the configuration that it has now. Argo CD calls a resource healthy
-# if it has no rule for its kind. It judges Deployments and the like itself, and check_operators judges Operators. With --deployed, only these may wait
-# for paused GPU capacity: a stopped model, its MaaS reference and the subscriptions that offer nothing else.
+# check_status <ID> [--deployed]: the custom resources that Argo CD has no health for. It calls them healthy, so their own condition decides, for the
+# configuration that they have now. For all others check_application has the result of Argo CD. MaaS reports the missing route of a stopped model with
+# the reasons below. Only these are accepted with --deployed. Any other reason has another cause and stays a finding.
 check_status() {
-    local resources waiting stopped="[]"
-    resources=$(delivered "$1") || { report PENDING "The resources of $1 could not be read" "Resolve access, then rerun."; return; }
+    local resources judged waiting stopped="[]"
+    resources=$(delivered "$1") && judged=$(live_application "$1" | jq -c '[.status.resources[]? | select(.health.status != null) | "\(.kind) \(.namespace // "")/\(.name)"]') ||
+        { report PENDING "The resources of $1 could not be read" "Resolve access, then rerun."; return; }
     [[ $resources != *LLMInferenceService* ]] || stopped=$(stopped_models) || stopped="[]"
-    waiting=$(jq -r --argjson stopped "$stopped" --arg elsewhere "$JUDGED_ELSEWHERE" --arg consumer "$SHOWN_BY_CONSUMER" 'def name: "\(.metadata.namespace)/\(.metadata.name)";
+    waiting=$(jq -r --argjson stopped "$stopped" --argjson judged "$judged" --arg settings "$SETTINGS" --arg consumer "$SHOWN_BY_CONSUMER" 'def name: "\(.metadata.namespace // "")/\(.metadata.name)";
         [.[] | select(.kind == "MaaSModelRef" and .spec.modelRef.kind == "LLMInferenceService" and ("\(.metadata.namespace)/\(.spec.modelRef.name)" | IN($stopped[]))) | name] as $references
-        | .[] | select((.apiVersion | test($elsewhere) | not) and (.kind | IN($consumer | split(" ")[]) | not)) | .status as $s
-        | (if .kind == "LLMInferenceService" then name | IN($stopped[]) elif .kind == "MaaSModelRef" then name | IN($references[])
-           elif .kind == "MaaSSubscription" then (.spec.modelRefs // []) | . != [] and all(.[]; "\(.namespace)/\(.name)" | IN($references[])) else false end) as $paused
-        | [$s.conditions[]?, $s.ingress[]?.conditions[]?] as $conditions
-        | (first(("Ready", "Available", "Programmed", "Active", "Accepted", "Admitted", "Deployed") as $type | $conditions[] | select(.type == $type)) // null) as $main
-        | ($s.phase // $s.state // $s.chePhase // $s.overallStatus) as $phase
-        | ([$main.observedGeneration, $s.observedGeneration] | max // ([$conditions[].observedGeneration | numbers] | min)) as $seen
-        | (if any($conditions[]; .type == "Degraded" and .status == "True") then "Degraded"
-           elif $seen != null and $seen < .metadata.generation then "last change not processed"
+        | .[] | select((.apiVersion | test($settings) | not) and (.kind | IN($consumer | split(" ")[]) | not) and ("\(.kind) \(name)" | IN($judged[]) | not)) | .status as $s
+        | (first(("Ready", "Available", "Active", "Accepted", "Deployed") as $type | $s.conditions[]? | select(.type == $type)) // null) as $main
+        | ($s.chePhase // $s.overallStatus) as $phase # CheCluster and OLSConfig have no such condition.
+        | (if any($s.conditions[]?; .type == "Degraded" and .status == "True") then "Degraded"
+           elif ([$main.observedGeneration, $s.observedGeneration] | max) as $seen | $seen != null and $seen < .metadata.generation then "last change not processed"
            elif $main != null then (if $main.status == "True" then empty else "\($main.type): \($main.reason // $main.status)" end)
-           elif $phase != null then (if $phase | ascii_downcase | IN("ready", "bound", "available", "active", "running", "succeeded") then empty else $phase end)
+           elif $phase != null then (if $phase | IN("Active", "Ready") then empty else $phase end)
            else "no status" end) as $reason
-        | "\(if $paused and ($reason | IN("Degraded", "last change not processed") | not) then "model" else "other" end) \(.kind) \(.metadata.name) \($reason)"' <<<"$resources") ||
+        | (if .kind == "MaaSModelRef" then (name | IN($references[])) and $reason == "Ready: BackendNotReady"
+           elif .kind == "MaaSSubscription" then (.spec.modelRefs // [] | . != [] and all(.[]; "\(.namespace)/\(.name)" | IN($references[])))
+               and ([$s.modelRefStatuses[]?, $s.tokenRateLimitStatuses[]?, $s.flowControlStatuses[]?] | . != [] and all(.[]; .ready or (.reason | IN("NotFound", "BackendNotReady", "PoolPending"))))
+           else false end) as $paused
+        | "\(if $paused then "model" else "other" end) \(.kind) \(.metadata.name) \($reason)"' <<<"$resources") ||
         { report PENDING "The status of $1 could not be judged" "Rerun."; return; }
     if [[ -z $waiting ]]; then report PASS "Its custom resources are ready, as far as their kinds report it"
     elif ! grep -qv '^model ' <<<"$waiting"; then
-        if [[ ${2:-} == --deployed ]]; then report INFO "Deployed and waiting, because GPU capacity is paused: $(cut -d ' ' -f 2,3 <<<"$waiting" | paste -sd ',' -)"; else
-            report PENDING "The model is stopped, because its GPU is paused" "Start it with ./deployment/deploy.sh gpu resume, for a candidate with --candidate, after approval of the cost."; fi
+        if [[ ${2:-} == --deployed ]]; then report INFO "Waiting for a stopped model: $(cut -d ' ' -f 2,3 <<<"$waiting" | paste -sd ',' -)"; else
+            report PENDING "Waiting for a stopped model: $(cut -d ' ' -f 2,3 <<<"$waiting" | paste -sd ',' -)" "Start it with ./deployment/deploy.sh gpu resume, for a candidate with --candidate, after approval of the cost."; fi
     else report PENDING "Not ready: $(cut -d ' ' -f 2- <<<"$waiting" | paste -sd ',' -)" "Inspect: oc describe <kind> <name>"; fi
 }
 

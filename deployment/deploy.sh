@@ -31,9 +31,10 @@ Targets
   bootstrap                     With plan, validate and test: OpenShift GitOps itself
   platform                      Every stage of the Platform that Git has
 TEXT
-    each_stage | while IFS= read -r at; do echo "  $(module_of "$at")/${at##*/}"; done
+    each_stage | while IFS= read -r at; do echo "  $(path_of "$at")/${at##*/}"; done
     cat <<'TEXT'
-  A stage also answers to its name alone, without the module and the number: openshift-ai-foundation.
+  Leave out what is not needed to tell a stage apart: the number, solutions or demos, and the module, as in ai-ops/lightspeed or openshift-ai-foundation.
+  A module alone means its last stage: solutions/ai-appdev. A name that fits more than one target is refused.
 
 Options
   --stage <stage>                 apply: only this stage, for a controlled rollout or recovery
@@ -55,16 +56,27 @@ each_stage() {
     local at
     for at in "$root"/gitops/platform/argocd/overlays/* "$root"/gitops/solutions/*/argocd/overlays/* "$root"/demos/*/gitops/argocd/overlays/*; do [[ ! -d $at ]] || echo "$at"; done
 }
-module_of() { local at=${1%/argocd/overlays/*}; at=${at%/gitops}; echo "${at##*/}"; }
+# path_of <stage>: its module, such as platform, solutions/ai-ops or demos/ai-ops. A solution and its demo can share the last part.
+path_of() { local at=${1#"$root"/}; at=${at#gitops/} at=${at%/argocd/overlays/*}; echo "${at%/gitops}"; }
 # find_stage <name>: the directory of this stage. A module alone means its last stage, but never one for a candidate, which needs a second GPU. People name that one.
+# A name that fits more than one target is refused.
 find_stage() {
-    local at name module found=""
+    local at path module name short found="" clear="" last=""
     while IFS= read -r at; do
-        name=${at##*/} module=$(module_of "$at")
-        [[ $1 != "$module" || $name != *-candidate ]] || continue
-        case "$1" in "$module" | "$name" | "${name#[0-9][0-9]-}" | "$module/$name" | "$module/${name#[0-9][0-9]-}") found=$at ;; esac
+        path=$(path_of "$at") name=${at##*/}
+        module=${path##*/} short=${name#[0-9][0-9]-}
+        case "$1" in
+            "$module" | "$path")
+                [[ $name != *-candidate ]] || continue
+                # The stages of a module follow one another, so a later one takes the place of the one before.
+                if [[ $path != "$last" ]]; then clear="$clear${clear:+, }$path" last=$path; fi ;;
+            "$name" | "$short" | "$module/$name" | "$module/$short" | "$path/$name" | "$path/$short") clear="$clear${clear:+, }$path/$short" ;;
+            *) continue ;;
+        esac
+        found=$at
     done < <(each_stage)
     [[ -n $found ]] || refuse "Git has no stage $1."
+    [[ $clear != *,* ]] || refuse "$1 can mean more than one target. Name one of these: $clear."
     echo "$found"
 }
 

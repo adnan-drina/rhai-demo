@@ -38,7 +38,7 @@ The Operator creates the rest: the service, a PostgreSQL database for conversati
 
 **Why not through the gateway** — The tool `show_timeseries` tells the web console in its metadata to draw a chart. The server returns such metadata, but the gateway drops it. Both were seen on 2026-12-29 with the six tools of that time. On the direct connection the chart appears. The exception ends when a supported release of the gateway keeps the metadata and a chart works through it. To go back, restore the former entry and the step for its Secret from Git. The Secret `mcp-virtual-server` of the former way is still on the cluster and unused.
 
-Red Hat documents [MCP servers of your own](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data) for Lightspeed. The [overlay](overlays/mcp-gateway/cluster-tools.yaml) adds one entry. Its folder keeps the name of the gateway, because the deployment recognizes a stage [by its path](../../../../../deployment/README.md#another-stage). A second one for the gateway would show Qwen the same tools twice.
+Red Hat documents both ways: [through an MCP gateway](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-connect_openshift_lightspeed_to_an_mcp_gateway) and [directly to a server of your own](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data). Only the first one checks each call at one shared place. The [overlay](overlays/mcp-gateway/cluster-tools.yaml) adds one entry. Its folder keeps the name of the gateway, because the deployment recognizes a stage [by its path](../../../../../deployment/README.md#another-stage). A second one for the gateway would show Qwen the same tools twice.
 
 | Setting | Value |
 | --- | --- |
@@ -117,7 +117,28 @@ Lightspeed cannot start before the step has created the key. The Operator waits 
 ./deployment/deploy.sh validate lightspeed
 ```
 
-The [shared validation](../../../../../deployment/README.md#validate) covers Argo CD, the build and the status of the `OLSConfig`. It says nothing about the key: a key that has not ended can still be revoked. Only an answer from Qwen shows that it works.
+```bash
+./deployment/deploy.sh validate cluster-tools
+```
+
+Both commands run the same [shared checks](../../../../../deployment/README.md#validate): Argo CD, the build of the Operator and the status of the `OLSConfig`. The second one also expects the configuration with the [cluster tools](#cluster-tools). Neither asks Qwen, calls a tool or looks at the Platform below. AI Ops has no functional test, so `test lightspeed` cannot pass, and a person runs the acceptance below.
+
+**Four questions, four answers.** A pass in one row says nothing about the next one:
+
+| Question | What answers it | What stays open |
+| --- | --- | --- |
+| Is the Operator installed? | Both commands, from the build `Succeeded`. Red Hat [names the same sign](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/install-install_the_operator_by_using_the_cli), and two running controllers. | Whether Lightspeed exists at all |
+| Is the service ready? | Both commands, from `status.overallStatus` of the `OLSConfig` | Whether Qwen answers now. By its source code, the service asks Qwen once when its pod starts and keeps that result. It can stay `Ready` after Qwen stops or its key is revoked. |
+| Does Qwen answer? | `ai-admin` asks a question in **Ask** and gets a complete answer | Whether a tool works |
+| Does a tool read with the permissions of the person? | `ai-admin` asks about the cluster in **Troubleshooting** and opens a tool call with a result | Whether the answer is [right](#qualify-qwen-for-cluster-operations) |
+
+- **`MCPServerReady` is `False`, and that is correct.** This condition means only the built-in tools, which [stay off](#architecture). No condition covers the shared server.
+- **A missing tool server stays silent.** By its source code, Lightspeed then writes an error to its log and answers without tools. The next command shows whether the tools were loaded for the last questions. Nine are expected.
+
+  ```bash
+  oc logs deployment/lightspeed-app-server -c lightspeed-service-api -n openshift-lightspeed --since=10m | grep "tools from MCP server"
+  ```
+- **What Red Hat documents** — To verify the service, Red Hat looks for [`Uvicorn running`](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_integrate_openshift_ai) in the same log. That shows only that its web server started. No page about the status of the `OLSConfig` was found on 2026-12-29. Its meaning comes from the definition of the resource on the cluster: `Ready` if all components are healthy.
 
 **Acceptance of the first milestone**, by hand after the first deployment. It needs no MCP server.
 
@@ -223,6 +244,7 @@ The highest minute was about 65,000 tokens on 2026-12-29, mostly results of sear
 
   3. Deploy the stage that is in use again, then ask a question. This procedure has not run yet.
 - **Change who may ask** — Change the group in [administrators.yaml](instance/administrators.yaml), with approval of the owner. Cluster administrators can always ask.
+- **Lightspeed is ready but does not answer** — Ready [does not mean that Qwen answers](#verify). Check whether Qwen runs, then whether the key still works and the budget is used up.
 - **Lightspeed does not become ready** — Read its status first. Usual causes are a paused GPU, a missing key or a used-up budget.
 
   ```bash
@@ -271,6 +293,6 @@ An interrupted deployment continues with the same command. If the step cannot st
 - **A small model may answer without a chart** — The drawing starts only when Qwen calls `show_timeseries`. Red Hat’s console repository warns that small models may answer with text instead. Qwen called it in all five questions.
 - **Saved dashboards are not in Git** — The console stores them in the database of Perses, on its volume in `openshift-cluster-observability-operator`, and not as a `PersesDashboard`. A new cluster starts without them.
 - **One budget for all** — A long investigation of one administrator can use up the minute of another.
-- **More than one call for each question** — A readiness check, rounds of tool calls and the inspection of each result all use the same budget. By the source code, troubleshooting mode allows up to 35 rounds.
+- **More than one call for each question** — Rounds of tool calls and the inspection of each result use the same budget. So does one short check each time the pod starts. By the source code, troubleshooting mode allows up to 35 rounds.
 - **Synthetic data only.** Nobody pastes customer data or credentials into a conversation. The database keeps conversations until its pod restarts.
 - **The network does not block the way out.** By its source code, the Operator sets no egress rule for the service or the collector. The settings above keep data inside, not the network.

@@ -15,6 +15,8 @@ It builds on [Enterprise AI Platform](../../platform/README.md) and uses an [app
 
 The first stage does not wait for the second one, which needs the shared MCP server of the Platform. Lightspeed asks this server directly since 2026-12-29.
 
+`validate` shows that a stage is installed and that the service reports ready. It does not show that [Qwen answers or that a tool works](components/openshift-lightspeed/README.md#verify).
+
 ## Planned capabilities
 
 The [walkthrough](../../../demos/ai-ops/README.md) follows these four milestones. Each one starts after the one before works.

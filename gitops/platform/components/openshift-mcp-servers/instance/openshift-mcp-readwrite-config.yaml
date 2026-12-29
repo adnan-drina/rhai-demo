@@ -12,15 +12,24 @@ data:
     # The only tool. It creates or updates one resource. No delete, scale, exec or run.
     toolsets = ["core"]
     enabled_tools = ["resources_create_or_update"]
+    # Both are on by default in Red Hat's build and hide this tool, whatever the list above says.
+    read_only = false
+    disable_destructive = false
 
     # Always the token of the caller. The API of the cluster checks it and applies the permissions of its owner.
     # The gateway lists the tools without a token, so the server asks for none. A call without one has no permission.
     cluster_auth_mode = "passthrough"
 
+    # This list replaces the one of Red Hat's build, so it repeats what that refuses: Secrets, service accounts and permissions.
     [[denied_resources]]
     group = ""
     version = "v1"
     kind = "Secret"
+
+    [[denied_resources]]
+    group = ""
+    version = "v1"
+    kind = "ServiceAccount"
 
     # Nobody gives permissions through an assistant, whatever the caller may do. OpenShift serves the same four kinds in a second API group.
     [[denied_resources]]

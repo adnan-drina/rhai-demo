@@ -67,7 +67,7 @@ An assistant calls the tools for the person who asks. It passes that person’s 
 | Tools of `lightspeed-remediation` | `change_resources_create_or_update` |
 | Tools of `lightspeed` | `openshift_resources_list`, `openshift_resources_get`, `openshift_pods_list_in_namespace`, `openshift_pods_get`, `openshift_pods_log`, `openshift_events_list` |
 
-- **Three layers decide** — The gateway checks who may enter. The configuration of each server decides which tools exist, and refuses Secrets to everyone. OpenShift applies the permissions of the caller to each request.
+- **Three layers decide** — The gateway checks who may enter. The configuration of each server decides which tools exist, and refuses Secrets to everyone. The read-write server also refuses service accounts and permissions. OpenShift applies the permissions of the caller to each request.
 - **Marked as reading** — The six reading tools carry `readOnlyHint: true`, as the AI Ops team read through the gateway on 2026-12-28. The changing one must not carry it, because Lightspeed asks for approval by this mark. The mark is a statement of the server and no protection.
 - **The virtual server is no permission** — It selects what is listed. A caller can still name a tool that is not in the list. So the server itself must never offer more than any caller may use. The three tools for metrics are such unlisted tools. They answer only to a caller who may read the metrics of the cluster in OpenShift.
 - **Native registration** — `spec.gateway` of the server names the provider `kuadrant`. The MCP Lifecycle Operator then creates the route and the registration, and nobody edits them.

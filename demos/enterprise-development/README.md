@@ -84,7 +84,7 @@ This request is weak on purpose. It says what the code should do and nothing abo
 
 **What you should see** — The existing tests pass, and the pipeline still fails. The log says `QUALITY GATE STATUS: FAILED` and nothing about the reason. GitLab blocks the merge. Nobody had to notice the gap, and the assistant could not skip the check.
 
-**Explain the reason yourself** — The gate wants tests for 80% of the new lines, and this change has none. Only [SonarQube](../../gitops/solutions/ai-appdev/components/sonarqube/README.md#operations) shows these numbers, and developers have no sign-in there.
+**Explain the reason yourself** — The team’s rule covers new code only: tests must run at least 80% of the new lines that a test can reach. This change adds 12 such lines and no test, so it reaches 0%. The old code does not count. Only [SonarQube](../../gitops/solutions/ai-appdev/components/sonarqube/README.md#operations) shows these numbers, and developers have no sign-in there.
 
 ![GitLab shows the merge request of the AI developer with a failed pipeline and the text Merge blocked, one check failed.](media/merge-blocked.jpg)
 

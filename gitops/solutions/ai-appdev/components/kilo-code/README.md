@@ -20,7 +20,7 @@ A coding assistant in the editor of every workspace. It explains code, changes f
 | [vscode-editor-configurations](instance/editor-settings.yaml) | Selects Qwen in the editor and turns off completion while typing, which would use a model outside the platform. Hides the chat of the editor itself, which is not connected to our model. Kilo Code’s own usage reports are off as well. |
 
 - **The address of the model** is that of the MaaS gateway inside the cluster. It is the same on every cluster, so nothing runs at deployment. Keys, limits and usage work as they do on the public address.
-- **The key** belongs to each developer, so that usage and limits count for the right person. MaaS gives a key only to the person who asks, and [administrators cannot create one for others](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_admin_api_keys). So no step of the deployment can do it. The devfile lets the workspace ask with the login of its owner, and stores the answer as a Secret in their own project. If that fails, it revokes the key at once, because MaaS shows a key only once.
+- **The key** belongs to each developer, so that usage and limits count for the right person. MaaS gives a key only to the person who asks, and [administrators cannot create one for others](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_admin_api_keys). So no step of the deployment can do it. The devfile lets the workspace ask with the login of its owner, and stores the answer as a Secret in their own project. It asks only after it has confirmed that this Secret does not exist. If it cannot store the key, it revokes it at once, because MaaS shows a key only once.
 - **The extension** itself comes with the devfile of a project, as in [Coolstore](../../../../../demos/enterprise-development/repositories/coolstore-inventory-service/devfile.yaml). It downloads one reviewed build and checks it before the editor installs it.
 
 ### If more projects need the assistant
@@ -57,7 +57,7 @@ The [validation of the stage](../../../../../deployment/README.md#validate) show
 ## Operations
 
 - **The key** — When a developer opens Coolstore for the first time, the workspace creates the key and restarts once. Nobody copies it. If Kilo Code has no key afterwards, read `/tmp/get-model-key.log` in the workspace.
-- **An unused key** — If the workspace stops between the two steps, or the revocation fails too, a key `kilo-code` remains that nobody can use. It is visible in the Portal, where its owner can revoke it, and ends after 90 days.
+- **An unused key** — If the workspace stops between the two steps, or the revocation fails too, a key `kilo-code` remains that nobody can use. The same log names a key that could not be revoked, without its value. Its owner can revoke it in the Portal, and it ends after 90 days.
 - **Replace a key** — A key ends after 90 days, the default maximum of MaaS. Delete the Secret `coding-model-key` in your own project, restart the workspace and revoke the old key in the Portal.
 - **Requests are refused** — Status 429 means that the budget of this minute is used up. One prompt can use most of it, because it leads to several requests. Kilo Code tries again by itself. Start a new task for a new subject, so that it sends less context.
 - **Upgrade** — Change the build and its checksum in the devfiles together. Then check the names of the settings against the new release.
@@ -95,9 +95,9 @@ The walkthrough on 2026-12-29, with the present limit of 200,000 tokens a minute
 | The new endpoint | 5 | 127,256 | 0 |
 | Its tests | 6 | 197,058 | 0 |
 
-The busiest 60 seconds had 81,409 tokens. **My Usage** showed 386K tokens and 16 requests, one more than the records of Kilo Code. We have not found out which one. Earlier that day, a similar change took 173,163 tokens in 136 seconds, and the limit of 60,000 at that time refused eight requests. Kilo Code finished without help.
+The busiest 60 seconds had 81,409 tokens. Earlier that day, a similar change took 173,163 tokens in 136 seconds, and the limit of 60,000 at that time refused eight requests. Kilo Code finished without help.
 
-**Nothing is counted twice.** Kilo Code asks for the usage once, at the end of an answer, and never sends `continuous_usage_stats`. We searched the installed program of version 7.4.8 for it, and the tokens match those in **My Usage**.
+**Kilo Code and MaaS agree closely.** The records of Kilo Code add up to 385,254 tokens in 15 requests, and **My Usage** showed 386K tokens in 16. The one request more is not explained. The option `continuous_usage_stats` does not occur in the installed program of version 7.4.8, which asks for the usage once at the end of an answer.
 
 ## Limitations
 

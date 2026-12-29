@@ -43,19 +43,24 @@ commands:
         [ -n "$CODING_MODEL_KEY" ] || (
           set -o pipefail
           for i in {1..60}; do oc whoami && break; sleep 5; done
-          oc get secret coding-model-key -o name && exit
+          # An empty answer means that there is no Secret. A failed lookup says nothing, so it creates no key.
+          existing=$(oc get secret coding-model-key --ignore-not-found -o name) || { echo 'Could not look for the Secret. No key was requested.'; exit 1; }
+          [ -z "$existing" ] || exit 0
           maas=$(jq -r '.provider.private.options.baseURL | split("/")[:3] | join("/")' /etc/kilo/kilo.json)
           answer=$(printf 'header = "Authorization: Bearer %s"' "$(oc whoami -t)" |
             curl -fsS --max-time 30 -K - -H 'Content-Type: application/json' "$maas/maas-api/v1/api-keys" \
               -d '{"name": "kilo-code", "subscription": "coding-assistants", "expiresIn": "90d", "ephemeral": false}') || exit
+          id=$(printf '%s' "$answer" | jq -er '.id | strings | select(test("^[A-Za-z0-9_-]+$"))') ||
+            { echo 'MaaS returned no valid identifier. Look for an unused key kilo-code in the Portal and revoke it.'; exit 1; }
           printf '%s' "$answer" |
             jq -ce '{apiVersion: "v1", kind: "Secret", metadata: {name: "coding-model-key",
               labels: {"controller.devfile.io/mount-to-devworkspace": "true", "controller.devfile.io/watch-secret": "true"},
-              annotations: {"controller.devfile.io/mount-as": "env"}}, stringData: {CODING_MODEL_KEY: (.key | strings)}}' |
+              annotations: {"controller.devfile.io/mount-as": "env"}}, stringData: {CODING_MODEL_KEY: (.key | strings | select(length > 0))}}' |
             oc create -f - && exit
           # MaaS shows a key only once. Without the Secret nobody could use it, so it is revoked.
           printf 'header = "Authorization: Bearer %s"' "$(oc whoami -t)" |
-            curl -fsS --max-time 30 -K - -X DELETE "$maas/maas-api/v1/api-keys/$(printf '%s' "$answer" | jq -r .id)"
+            curl -fsS --max-time 30 -o /dev/null -K - -X DELETE "$maas/maas-api/v1/api-keys/$id" && echo "The Secret was not created. Key $id is revoked." ||
+            echo "The Secret was not created, and key $id is NOT revoked. Revoke it in the Portal."
         ) </dev/null >/tmp/get-model-key.log 2>&1 &
   # Without -ntp, the download of an empty Maven cache floods the terminal.
   - id: test

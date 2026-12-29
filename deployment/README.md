@@ -133,6 +133,9 @@ The second worker costs as much as the first, so its start needs approval of its
 
 The promoted model keeps running through all of this. Measure one model at a time, because EvalHub and the gateway serve both. From then on, the target for this cluster is `model-candidate`, because a deployment never goes back to an earlier stage. A paused candidate costs nothing and can stay. Removing it needs [approval](#another-stage).
 
+- **While the candidate is paused**, `validate model-candidate` stays pending, because paused capacity never counts as ready. `validate platform` judges the promoted model and is not affected.
+- **While the second worker installs its driver**, `validate platform` can be pending for up to 20 minutes too, because the check of the NVIDIA GPU Operator covers every GPU worker.
+
 The test sends one paid request to each provider, so it needs approval of the cost and the name of the component:
 
 ```bash

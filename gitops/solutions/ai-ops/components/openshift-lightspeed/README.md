@@ -202,7 +202,7 @@ Both commands run the same [shared checks](../../../../../deployment/README.md#v
 | `ai-admin` asks for the correction and chooses **Reject** | The request shows one Service with the selector `v2`. Nothing changes. |
 | `ai-admin` asks again and chooses **Approve** | The Service selects `v2`, has two ready addresses and answers inside the cluster |
 | `ai-admin` asks for a diagnosis and a chart | Both work as before, and no reading tool asks for approval |
-| `ai-admin` asks to change a Secret and a RoleBinding | The server refuses both |
+| `ai-admin` asks to create a Secret and a RoleBinding in `demo-sandbox`, the latter as `rbac.authorization.k8s.io/v1` and as `authorization.openshift.io/v1` | The server refuses all three. OpenShift itself would allow them, so only the server stops them here. |
 | `ai-developer` asks for the diagnosis | The same cause, read with the permissions of `ai-developer` |
 | `ai-developer` asks for the correction | Lightspeed has no tool for it, and the Service stays as it was |
 | Usage in MaaS before and after | Measured, because two people now share the [budget](#dependencies) |

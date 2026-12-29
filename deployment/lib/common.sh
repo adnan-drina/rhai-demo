@@ -22,8 +22,13 @@ begin() {
 }
 
 # An unexpected error must not look like a result.
+# A functional test that leaves something behind defines undo. It runs here, so after success, failure and interruption alike.
 cleanup() {
     local status=$?
+    if declare -F undo >/dev/null; then
+        trap '' INT TERM
+        (undo; unforward) || status=1 # A stop in there ends only undo, and finish closes its port.
+    fi
     unforward
     rm -rf "$work"
     [[ -n $finished ]] || { echo "  Stopped unexpectedly. The result is incomplete, and a rerun is safe." >&2; exit 1; }
@@ -49,6 +54,7 @@ report() {
 finish() {
     [[ -z $incomplete ]] || ((failed + pending)) || report PENDING "$incomplete" "Correct the test, then rerun."
     finished=true
+    unforward
     ((failed == 0)) || exit 1
     ((pending == 0)) || exit 2
     exit 0

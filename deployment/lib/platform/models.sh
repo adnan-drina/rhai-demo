@@ -204,9 +204,10 @@ validate_platform_model_qwen3_8_27b() {
     # The status of the model says Ready while its only pod still loads, because the Deployment may have one unavailable pod. So look at the pod too.
     # A model that waits for a GPU has no workload yet. The shared validation reports that.
     [[ $(jq -r '[.status.conditions[]? | select(.type == "Ready") | .status][0]' <<<"$live") == True ]] || finish
+    # Kueue adds the selector of the approved hardware when it admits the pod, so a pod that runs with it is on such a worker.
     running=$(read_list Pod "$NS" | jq --arg name "$NAME" 'any(.items[]; .metadata.labels["app.kubernetes.io/name"] == $name
-        and any(.spec.containers[]; .resources.requests["nvidia.com/gpu"] != null) and any(.status.conditions[]?; .type == "Ready" and .status == "True"))') || running=unreadable
-    if [[ $running == true ]]; then report PASS "The pod of the model is Ready"; else report PENDING "No pod of the model is Ready on a GPU ($running)" "Inspect: oc get pods -n $NS"; fi
+        and .spec.nodeSelector["cluster-api/accelerator"] == "nvidia-rtxpro6000" and any(.spec.containers[]; .resources.requests["nvidia.com/gpu"] != null) and any(.status.conditions[]?; .type == "Ready" and .status == "True"))') || running=unreadable
+    if [[ $running == true ]]; then report PASS "The pod of the model is Ready on the approved GPU worker"; else report PENDING "No pod of the model is Ready on the approved GPU worker ($running)" "Inspect: oc get pods -n $NS"; fi
     # The queue belongs to this project, and the model is all that asks for a GPU here. Kueue itself counts what it admitted.
     admitted=$(read_resource LocalQueue.v1beta2.kueue.x-k8s.io gpu "$NS" | jq '.status.admittedWorkloads // 0') || admitted=0
     if ((admitted)); then report PASS "Kueue admitted the model through the GPU queue"; else report PENDING "Kueue has admitted nothing through the GPU queue" "Inspect: oc describe localqueue gpu -n $NS"; fi

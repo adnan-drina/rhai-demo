@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Functional test of platform-external-models. Run it with: ./deployment/deploy.sh test --component platform-external-models
 # Prove from outside the cluster that each external model answers its audience only, and that its tokens are reported.
-# Side effects: requests two tokens and two API keys that expire after 10 minutes, and revokes the keys.
+# Side effects: requests two tokens and two API keys that expire after 10 minutes, and revokes the keys at every end.
 #   Sends one short harmless prompt to each provider, which costs less than a cent in all, but only if somebody named this component. The gateway refuses all others.
 test_platform_external_models() {
-    CALL_SECONDS=60
+    CALL_SECONDS=60 key_id=""
+    undo() { [[ -z $key_id ]] || revoke_key "$key_id"; }
     account_token model-checks
     account_token default
     echo 'Authorization: Bearer invalid' >"$work/invalid"
@@ -36,9 +37,9 @@ test_platform_external_models() {
     state=$(read_resource MaaSSubscription.v1alpha1.maas.opendatahub.io "$CHECKS" "$MAAS_NS" | jq -r 'first(.status.conditions[]? | select(.type == "Ready") | .status) // "none"') || state=unreadable
     if [[ $state == True ]]; then
         create_key other
-        other=$key_id refused=""
+        refused=""
         for model in $models; do refused="$refused $(chat "$model" "$work/other")"; done
-        revoke_key "$other"
+        revoke_key "$key_id"
         [[ $refused =~ ^(\ 403)+$ ]] || stop FAIL "A key of a subscription for Qwen only got$refused instead of 403 for each external model" "Compare the subscriptions with Git."
         report PASS "A key of a subscription for Qwen only is refused by every external model"
     else report PENDING "Not shown: the refusal of a key of a subscription for Qwen only" "Repeat this test while Qwen runs."; fi
@@ -55,6 +56,5 @@ test_platform_external_models() {
             report PASS "The check account gets an answer from $model, which reports $(jq -r .usage.total_tokens "$work/answer") tokens"
         else report FAIL "$model got $code instead of an answer" "Inspect: oc describe externalmodel $model -n external-models. A 400, 401, 429 or 503 can come from the provider."; fi
     done
-    revoke_key "$key_id"
     completed
 }

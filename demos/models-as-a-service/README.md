@@ -327,7 +327,7 @@ Which tools may an assistant use, and whose permissions count? The MCP Gateway a
    ./deployment/deploy.sh test --component platform-mcp-servers
    ```
 
-**What you should see** — Two lines tell the story. The gateway refuses a caller without a token and an account outside the audience. Then it offers the tools of the virtual server, and one of them returns the published model to a permitted account. Some lines say **inconclusive**: the tool refused, but its answer names no reason. The [evidence](../../gitops/platform/components/openshift-mcp-servers/README.md#verify-the-refusals-by-hand) explains each of them.
+**What you should see** — Two lines tell the story. The gateway refuses a caller without a token and an account outside the audience. Then it offers the tools of the virtual server, and one of them returns the published model to a permitted account. The other lines show [what stays closed](../../gitops/platform/components/openshift-mcp-servers/README.md#verify): Secrets, other projects and callers without permission.
 
 ```text
 PASS     The MCP Gateway refuses a caller without a token and an account outside the audience

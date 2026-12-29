@@ -45,12 +45,15 @@ The [shared validation](../../../../deployment/README.md#validate) checks that t
 
 Since stage 10 the [functional test](../../../../deployment/tests/functional/platform-maas.sh) proves the shared rules with the first published model. It calls the public address with the account `model-checks` and shows that:
 
-- a missing and an invalid key are refused at once, and a revoked key within 90 seconds, because the gateway remembers a valid one for up to 60
+- a missing and an invalid key are refused
 - an account gets no key for the subscription of others
-- the request after the limit gets `429`, and the same key works again after a minute
-- Prometheus attributes the tokens to the subscription and the model
+- one key goes through its whole life:
+  1. A new key gets a visible answer.
+  2. The request after the limit gets `429`, and the key works again after a minute.
+  3. Prometheus attributes the tokens to the subscription and the model.
+  4. Once revoked, the same key is refused within 90 seconds. The gateway [remembers a valid key](../openshift-ai/README.md) for up to 60.
 
-It takes about two minutes, because it waits for the budget to return, and needs a running GPU.
+It takes about three minutes, because it waits for the budget to return and for the gateway to forget the key, and needs a running GPU.
 
 ```bash
 ./deployment/deploy.sh test --component platform-maas

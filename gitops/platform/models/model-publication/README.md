@@ -130,7 +130,7 @@ Only the route of Qwen changes. On 2026-12-26 its pod kept running through three
 
 The [shared validation](../../../../deployment/README.md#validate) checks that the resources are active. A [step of its own](../../../../deployment/lib/platform/models.sh) adds what they do not say: whether the gateway enforces the resulting policies, and whether anyone added a policy or subscription outside Git. An administrator can do that in the dashboard, and Argo CD would not notice.
 
-The [functional test](../../../../deployment/tests/functional/platform-model-publication.sh) calls the public address, as a client does. It proves that the check account finds the model and gets an answer, that an account outside the audience gets a valid list without the model and no answer, that no endpoint without counted tokens can be reached, and that the former gateway serves nobody. The test of [MaaS](../../components/models-as-a-service/README.md#verify) covers keys, limits and usage.
+The [functional test](../../../../deployment/tests/functional/platform-model-publication.sh) calls the public address, as a client does. It proves that the check account finds the model and reaches it under its published name, that an account outside the audience gets a valid list without the model and no answer, that no endpoint without counted tokens can be reached, and that the former gateway serves nobody. The test of [MaaS](../../components/models-as-a-service/README.md#verify) covers keys, limits and usage.
 
 ```bash
 ./deployment/deploy.sh test --component platform-model-publication

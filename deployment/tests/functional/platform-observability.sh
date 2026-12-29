@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Functional test of platform-observability. Run it with: ./deployment/deploy.sh test --component platform-observability
-# Prove that a trace reaches Tempo through the collector of OpenShift AI and that metrics are collected, also from a running GPU. Uses your own login.
+# Prove that a trace reaches Tempo through the collector of OpenShift AI and that the utilization of the running GPU reaches Prometheus. Uses your own login. Needs a running GPU.
 # Side effects: stores one synthetic trace without content, which expires with the retention.
 test_platform_observability() {
     NS=redhat-ods-monitoring TEMPO=tempo-data-science-tempomonolithic-gateway METRICS=data-science-prometheus-namespace-proxy
@@ -26,18 +26,15 @@ test_platform_observability() {
     WAIT_SECONDS=60 wait_for stored || stop FAIL "The collector accepted a trace, but Tempo does not return it (status $code)" "Inspect the log of the collector for refused exports to Tempo."
     report PASS "A synthetic trace came back from Tempo through the collector with the same ID"
 
-    # metric <namespace> <query>: a sample from the last two minutes exists.
-    metric() {
-        code=$(call_service "$NS" "$METRICS" /api/v1/query "$work/token" --get --data-urlencode "namespace=$1" --data-urlencode "query=$2") || code=none
+    # OpenShift AI collects the metrics of the GPU itself and stores them under its own project. A recent sample from the current worker shows the whole way.
+    node=$(read_list Node | jq -r '[.items[] | select(((.status.allocatable["nvidia.com/gpu"] // "0") | tonumber) > 0) | .metadata.name][0] // ""') || stop PENDING "Nodes could not be read" "Resolve access, then rerun."
+    [[ -n $node ]] || stop PENDING "No GPU is running, so its metrics are not tested" "Start it with ./deployment/deploy.sh gpu resume, after approval of the cost."
+    forward "$NS" "service/$METRICS" 8443 || stop FAIL "The metrics could not be reached" "Run: ./deployment/deploy.sh validate --component platform-observability"
+    sampled() {
+        code=$(call_service "$NS" "$METRICS" /api/v1/query "$work/token" --get --data-urlencode "namespace=$NS" --data-urlencode "query=time() - timestamp(DCGM_FI_DEV_GPU_UTIL{node=\"$node\"}) < 120") || code=none
         [[ $code == 200 ]] && jq -e '.data.result | length > 0' "$work/answer" >/dev/null
     }
-    forward "$NS" "service/$METRICS" 8443 || stop FAIL "The metrics could not be reached" "Run: ./deployment/deploy.sh validate --component platform-observability"
-    metric "$NS" 'up == 1 and time() - timestamp(up) < 120' || stop FAIL "No current metric was returned (status $code)" "Inspect: oc get servicemonitors.monitoring.rhobs -n $NS"
-    report PASS "Prometheus returned metrics from the last two minutes"
-    gpus=$(read_list Node | jq '[.items[] | select(((.status.allocatable["nvidia.com/gpu"] // "0") | tonumber) > 0)] | length') || stop PENDING "Nodes could not be read" "Resolve access, then rerun."
-    if ((gpus == 0)); then report PENDING "No GPU is running, so its metrics are not tested" "Start it with ./deployment/deploy.sh gpu resume, after approval of the cost."
-    # OpenShift AI collects these itself and stores them under its own project.
-    elif metric "$NS" 'DCGM_FI_DEV_GPU_UTIL'; then report PASS "Prometheus returned the utilization of the GPU"
-    else report FAIL "Prometheus has no GPU utilization (status $code)" "Compare gitops/platform/components/gpu-operator-certified/instance/gpu-metrics.yaml with the metric names in the collector: oc get opentelemetrycollectors data-science-collector -n $NS -o yaml"; fi
+    WAIT_SECONDS=120 wait_for sampled || stop FAIL "Prometheus has no utilization of the current GPU from the last two minutes (status $code)" "Compare gitops/platform/components/gpu-operator-certified/instance/gpu-metrics.yaml with the metric names in the collector: oc get opentelemetrycollectors data-science-collector -n $NS -o yaml"
+    report PASS "Prometheus returned the utilization of the current GPU from the last two minutes"
     completed
 }

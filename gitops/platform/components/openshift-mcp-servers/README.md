@@ -119,7 +119,14 @@ It joins the profile Models-as-a-Service in [stage 09](../../ARCHITECTURE.md#dep
 
 The [step](../../../../deployment/lib/platform/mcp.sh) adds whether the gateway enforces its policy, knows its server and has no address outside the cluster, and whether each registry entry still leads to our server. `Verified` with the reason `AuthSkipped` is normal for the read-write server, because the operator has no token.
 
-The [functional test](../../../../deployment/tests/functional/platform-mcp-servers.sh) shows the tools, a permitted read through each server, and the refusal of a caller without a token. Through the gateway it repeats the call of an assistant: refused without a token (401) and for an account outside the audience (403), the tools of the virtual server, and a permitted read. It uses short tokens of three restricted accounts and never your own. It also asks for what must stay closed and fails if it gets an answer. An error there proves nothing, because a tool reports every problem as an error without a code. The test then says **inconclusive**, and a person [verifies the refusal](#verify-the-refusals-by-hand).
+The [functional test](../../../../deployment/tests/functional/platform-mcp-servers.sh) uses short tokens of three restricted accounts and never your own. It shows:
+
+- **Tools** — Each server and the virtual server offer what Git selects, and no tool behind them changes anything.
+- **Permitted reads** — Each server and the gateway return the published model to an account that may read it.
+- **Refusals by code** — The read-write server refuses a caller without a token (401). The gateway refuses one too (401), and an account outside the audience (403).
+- **Refusals by permission** — OpenShift confirms that the accounts may not read Secrets, another project or, for two of them, the models. Requests for these through the servers return an error and no data. The same request succeeds for the permitted account, so each server uses the permissions of its caller.
+
+A tool reports every problem as an error without a code. If it gives neither data nor such an error, the test stays pending.
 
 ```bash
 ./deployment/deploy.sh test --component platform-mcp-servers
@@ -127,13 +134,9 @@ The [functional test](../../../../deployment/tests/functional/platform-mcp-serve
 
 ### Verify the refusals by hand
 
-After the first deployment and after each change of the permissions or the server. These commands only read, and need a cluster administrator.
+After the first deployment and after each change of the permissions or the server. The test asks about its own accounts only. These commands only read, and need a cluster administrator.
 
-1. Ask OpenShift who has the permissions.
-
-   ```bash
-   oc adm policy who-can list maasmodelrefs.maas.opendatahub.io -n private-models
-   ```
+1. Ask OpenShift who else has the permissions.
 
    ```bash
    oc adm policy who-can list pods -n demo-sandbox
@@ -143,8 +146,8 @@ After the first deployment and after each change of the permissions or the serve
    oc adm policy who-can list secrets -n private-models
    ```
 
-   *Expect* `system:serviceaccount:mcp-servers:openshift-mcp` in the first list only. No other account of `mcp-servers`, and not `system:serviceaccount:private-models:default`, may be in any of them.
-2. Compare `denied_resources` in both configurations in [instance/](instance/). It blocks Secrets in the server itself, whatever the caller may do.
+   *Expect* no account of `mcp-servers` in either list.
+2. Compare `denied_resources` in the configurations in [instance/](instance/). It blocks Secrets in the server itself, also for a caller who may read them.
 3. If a test result is unclear, read the reason in the log of the server. Do not copy it elsewhere, because it can name private resources.
 
 **Evidence, 2026-12-26** — The three lists were as expected, and both configurations block Secrets.

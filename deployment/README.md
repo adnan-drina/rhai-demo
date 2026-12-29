@@ -216,15 +216,17 @@ Functional tests show a user outcome, so they write to the cluster. They run wit
 
 **A missing or skipped test is never a pass.** The [Platform architecture](../gitops/platform/ARCHITECTURE.md#acceptance) names the mandatory tests of each profile. A test ends with `completed`. One that ends earlier counts as pending. The command ends with a list of the tests that passed, failed or did not complete, and of the components without one. For a target of the Platform it fails if a mandatory test did not run. Tests that passed earlier in the same deployment are listed separately. The acceptance of a profile stays open for a person. If no test covers a target, the command fails as well. No result is stored.
 
+A test removes its buckets, experiments and API keys at every end, also after a failure and after Ctrl+C. If the computer stops, keys and tokens end by themselves after 10 minutes, and a bucket or experiment with the name `functional-test-…` can be left.
+
 | Test | Writes | Cleanup |
 | --- | --- | --- |
 | `bootstrap` | The Application `bootstrap-smoke-test` with one namespace and one ConfigMap | Stays to show reconciliation after a restart. Remove it with `test bootstrap --remove`. |
-| `platform-object-storage` | One ObjectBucketClaim with its bucket in `openshift-storage` | Removed at the end, also after a failure |
+| `platform-object-storage` | One ObjectBucketClaim with its bucket in `openshift-storage` | Removed |
 | `platform-nvidia-gpu-operator` | Nothing. It needs a running GPU. | — |
-| `platform-observability` | One synthetic trace without content | Expires with the retention |
-| `platform-mlflow` | One experiment in the project `model-evaluation` | Deleted at the end. MLflow keeps a deleted experiment until garbage collection. |
-| `platform-model-qwen3-8-27b` | Nothing. It requests two tokens and sends three short synthetic prompts, which needs a running GPU. | The tokens expire after 10 minutes |
-| `platform-maas` | Two API keys. It sends a few short prompts and uses up the small budget of the check account, which needs a running GPU. | Both keys are revoked. The budget returns within about two minutes. |
+| `platform-observability` | One synthetic trace without content. It needs a running GPU. | Expires with the retention |
+| `platform-mlflow` | One experiment in the project `model-evaluation` | Deleted with its artifact. MLflow keeps a deleted experiment until garbage collection. |
+| `platform-model-qwen3-8-27b` | One API key, once the model uses MaaS. It requests one or two tokens and sends three short synthetic prompts, which needs a running GPU. | The key is revoked, and the tokens expire after 10 minutes |
+| `platform-maas` | One API key. It sends a few prompts and uses up the small budget of the check account, which needs a running GPU. | The key is revoked as part of the test. The budget returns within about two minutes. |
 | `platform-model-publication` | One API key. It requests two tokens and sends a few short prompts, which needs a running GPU. | The key is revoked, and the tokens expire after 10 minutes |
 | `platform-mcp-servers` | Nothing. It requests three tokens and only reads, also through the MCP Gateway. | The tokens expire after 10 minutes |
 | `platform-external-models` | Two API keys. It requests two tokens. Only if you name this component, it also sends one short prompt to each provider, less than a cent in all. One check needs a running GPU. | Both keys are revoked, and the tokens expire after 10 minutes |
@@ -325,7 +327,7 @@ A component needs none. Before adding one, show that neither a manifest nor the 
 | `preflight_…` | A prerequisite that neither OLM nor Argo CD checks. Read-only. With `--plan` it may only name what it would check. |
 | `configure_…` | What Git cannot declare. Describe side effects and rerun behavior above the function. It never waits for a condition that it must first establish itself. |
 | `validate_…` | What no status shows. Read-only. |
-| `test_…` | A user outcome. Document its identity, side effects and cleanup. Its last line is `completed`. A deployment never runs it unasked. |
+| `test_…` | A user outcome. Document its identity, side effects and cleanup. If it leaves something behind, it defines `undo`, which runs at every end. Its last line is `completed`. A deployment never runs it unasked. |
 
 The files of all modules are loaded together, so they only define functions. Put the name of the solution into every helper. Keep the special case of a component out of the shared functions. A function that a second owner needs moves to `lib/`.
 

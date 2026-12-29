@@ -38,7 +38,7 @@ The first deployment restarts the monitoring pods one by one, because they move 
 
 The settings are ConfigMaps, which report no result, and OpenShift AI creates the telemetry itself. A [step of its own](../../../../deployment/lib/platform/services.sh) therefore checks the outcome: Prometheus, Alertmanager and Thanos Ruler keep their data on volumes. The functional test below shows the GPU metrics. The telemetry of OpenShift AI is part of the ready `DSCInitialization`, which the validation of [Core](../../components/openshift-ai/README.md) checks. It also warns once the exception OBS-1 has ended. While a GPU runs, open the GPU dashboard as `ai-admin` and confirm that it shows values.
 
-The [functional test](../../../../deployment/tests/functional/platform-observability.sh) sends a synthetic trace through the collector, reads it back from Tempo by its ID and queries current metrics. With a running GPU it also reads the GPU’s utilization.
+The [functional test](../../../../deployment/tests/functional/platform-observability.sh) sends a synthetic trace through the collector, and reads it back from Tempo by its ID. Then it asks Prometheus for a sample of the GPU utilization that is less than two minutes old and comes from the current GPU worker. That shows the whole way of a metric, from the exporter on the node to Prometheus. Without a running GPU this part is pending.
 
 ```bash
 ./deployment/deploy.sh test --component platform-observability

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Functional test of platform-nvidia-gpu-operator. Run it with: ./deployment/deploy.sh test --component platform-nvidia-gpu-operator
-# Prove that CUDA works on the approved GPU and that its metrics are real. Reads the result of the CUDA workload that the Operator itself runs on each new node.
+# Prove that CUDA works on the approved GPU. The test of platform-observability shows its metrics. Reads the result of the CUDA workload that the Operator itself runs on each new node.
 # Side effects: none. Needs a running GPU.
 test_platform_nvidia_gpu_operator() {
     NS=nvidia-gpu-operator PRODUCT=NVIDIA-RTX-PRO-6000-Blackwell-Server-Edition
@@ -13,11 +13,5 @@ test_platform_nvidia_gpu_operator() {
         | .status.phase == "Succeeded" and any(.status.initContainerStatuses[]?; .name == "cuda-validation" and .state.terminated.exitCode == 0)' <<<"$pods" >/dev/null ||
         stop FAIL "NVIDIA’s CUDA workload has not succeeded on this node" "Inspect: oc get pods -n $NS -o wide, then the log of nvidia-operator-validator."
     report PASS "NVIDIA’s CUDA workload succeeded on this node"
-    exporter=$(jq -r '[.[] | select(.metadata.labels.app == "nvidia-dcgm-exporter")][0].metadata.name // ""' <<<"$pods")
-    # The exporter serves plain HTTP inside the cluster. No token is sent.
-    [[ -n $exporter ]] && forward "$NS" "pod/$exporter" 9400 && curl --silent --fail --max-time 30 "http://127.0.0.1:$local_port/metrics" >"$work/metrics" 2>"$work/error" ||
-        stop FAIL "The metrics exporter of this node did not answer" "Inspect: oc get pods -n $NS -o wide"
-    grep -qE '^DCGM_FI_DEV_GPU_UTIL[A-Z_]*\{.*modelName="NVIDIA ' "$work/metrics" || stop FAIL "The exporter reports no utilization for an NVIDIA GPU" "Inspect the log of $exporter in $NS."
-    report PASS "The exporter reports the utilization of this GPU"
     completed
 }

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Functional test of platform-mlflow. Run it with: ./deployment/deploy.sh test --component platform-mlflow
 # Prove that MLflow stores a run, its metric and an artifact, returns them and refuses an account without permission. Uses your own login.
-# Side effects: creates one experiment in the project model-evaluation, then deletes it. MLflow keeps deleted experiments until garbage collection.
+# Side effects: creates one experiment in the project model-evaluation, then deletes it with its artifact at every end. MLflow keeps deleted experiments until garbage collection.
 #   Requests one token that expires after 10 minutes, for an account of another project.
 test_platform_mlflow() {
-    NAMESPACE=redhat-ods-applications
+    NAMESPACE=redhat-ods-applications experiment="" stored=""
     { printf 'Authorization: Bearer '; oc whoami --show-token; printf 'X-MLFLOW-WORKSPACE: model-evaluation\n'; } >"$work/token"
     { printf 'Authorization: Bearer ' && oc --request-timeout=15s create token default -n demo-sandbox --duration=10m && printf '\nX-MLFLOW-WORKSPACE: model-evaluation\n'; } >"$work/stranger" 2>"$work/error" ||
         stop FAIL "No token for the account without permission" "Check permissions, then rerun."
@@ -20,6 +20,13 @@ test_platform_mlflow() {
         code=$(call_service "$NAMESPACE" "$server" "/$server/api/2.0/$2" "$work/token" "${args[@]}") || code=none
         [[ $code == 200 ]] || stop FAIL "The service $server answered $code to $1 ${2%%\?*}" "Inspect: oc logs deployment/$server -c $server -n $NAMESPACE"
     }
+    undo() {
+        [[ -n $experiment ]] || return 0
+        reach mlflow
+        call POST mlflow/experiments/delete "$(jq -nc --arg id "$experiment" '{experiment_id: $id}')"
+        [[ -z $stored ]] || { reach mlflow-artifacts; call DELETE "$artifacts/check.txt"; }
+        report PASS "Removed the test experiment"
+    }
     reach mlflow
     call POST mlflow/experiments/create "$(jq -nc --arg name "functional-test-$(date +%s)" '{name: $name}')"
     experiment=$(jq -r .experiment_id "$work/answer")
@@ -33,15 +40,12 @@ test_platform_mlflow() {
     jq -e '.run.data.metrics[] | select(.key == "answer" and .value == 42)' "$work/answer" >/dev/null || stop FAIL "The metric was not returned" "Inspect the MLflow log."
     report PASS "MLflow stored and returned a run with its metric"
     reach mlflow-artifacts
+    stored=true
     call PUT "$artifacts/check.txt" '{"check": "stored"}'
     call GET "$artifacts/check.txt"
     [[ $(<"$work/answer") == '{"check": "stored"}' ]] || stop FAIL "The artifact came back different" "Inspect the MLflow log and the bucket."
     report PASS "MLflow stored an artifact in object storage and returned it unchanged"
     code=$(call_service "$NAMESPACE" "$server" "/$server/api/2.0/$artifacts/check.txt" "$work/stranger") || code=none
-    call DELETE "$artifacts/check.txt"
-    reach mlflow
-    call POST mlflow/experiments/delete "$(jq -nc --arg id "$experiment" '{experiment_id: $id}')"
-    report PASS "Removed the test experiment"
     [[ $code == 403 ]] || stop FAIL "An account without permission got $code instead of 403 for the artifact" "Inspect: oc logs deployment/mlflow-artifacts -c mlflow-artifacts -n $NAMESPACE"
     report PASS "The artifact server refuses an account without permission in the project"
     completed

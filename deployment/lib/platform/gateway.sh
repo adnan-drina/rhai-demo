@@ -140,9 +140,10 @@ create_key() {
         stop FAIL "The check account got no API key (status $code)" "Inspect: oc get maassubscriptions,maasauthpolicies -n $MAAS_NS"
     rm -f "$work/answer"
 }
-# revoke_key <ID> [<service account>]
+# revoke_key <ID> [<service account>]. Afterwards $key_id is empty if it named this key, so nothing revokes it twice.
 revoke_key() {
     local code
     code=$(call_maas "/maas-api/v1/api-keys/$1" "$work/${2:-model-checks}" --request DELETE) || code=none
     [[ $code == 200 ]] || stop FAIL "The API key could not be revoked (status $code)" "It ends by itself when its time is over. Inspect: oc logs deployment/maas-api -n redhat-ai-gateway-infra"
+    [[ ${key_id:-} != "$1" ]] || key_id=""
 }

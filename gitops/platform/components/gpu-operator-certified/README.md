@@ -36,7 +36,7 @@ Review the plan, then deploy. [Deployment](../../../../deployment/README.md#depl
 
 The [shared validation](../../../../deployment/README.md#validate) checks the Operator and the policy. A [step of its own](../../../../deployment/lib/platform/gpu.sh) adds that every GPU worker offers its GPU. The policy can report `ready` without that, because the Operator serves only nodes that Node Feature Discovery labelled. Without a GPU worker the component can be deployed, but it is not ready.
 
-With a running GPU, the [functional test](../../../../deployment/tests/functional/platform-nvidia-gpu-operator.sh) confirms the GPU type, the result of the CUDA workload that the Operator runs on each new node and live values from the metrics exporter.
+With a running GPU, the [functional test](../../../../deployment/tests/functional/platform-nvidia-gpu-operator.sh) confirms the GPU type and the result of the CUDA workload that the Operator runs on each new node. The test of [observability](../../cluster-configs/monitoring/README.md#verify) shows that the metrics of the GPU arrive in Prometheus.
 
 ```bash
 ./deployment/deploy.sh test --component platform-nvidia-gpu-operator

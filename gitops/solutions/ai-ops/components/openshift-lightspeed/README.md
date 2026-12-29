@@ -4,7 +4,7 @@ Lets administrators ask questions in the OpenShift web console. The approved pri
 
 > **Status, 2026-12-29** — Both stages are deployed. Lightspeed answers with Qwen through MaaS, also after a restart of the cluster, and reads the cluster through a [direct connection to the shared MCP server](#cluster-tools). It also draws charts, which the owner accepted on 2026-12-29 although [one of five was wrong](#limitations). The owner accepted both stages on the same day, while the second one still ran through the MCP Gateway and with one [check](#verify) that was only shown indirectly. The acceptance covers the technical implementation and the demonstrated troubleshooting. It does not [qualify Qwen for cluster operations](#qualify-qwen-for-cluster-operations). The owner allows its use for this demonstration only.
 
-> **Third stage, prepared on 2026-12-29** — [Corrections with approval](#corrections-with-approval) are designed and in Git, and neither deployed nor tested. They wait for the part of the Platform.
+> **Third stage, prepared on 2026-12-29** — [Corrections with approval](#corrections-with-approval) are in Git, and neither deployed nor accepted. The part of the Platform is live since that day: the gateway offers the one tool, and it is not marked as reading.
 
 ## Architecture
 
@@ -73,7 +73,7 @@ Red Hat documents both ways: [through an MCP gateway](https://docs.redhat.com/en
 **Four layers decide about a change**
 
 1. **The gateway** admits `rhods-admins` only. By its source code, Lightspeed skips a server that refuses the person, so `ai-developer` never sees the tool. The reading tools stay.
-2. **The server** has no tool to delete, scale or run anything, and it refuses Secrets and permissions such as Roles and RoleBindings.
+2. **The server** has no tool to delete, scale or run anything, and it refuses Secrets, service accounts and permissions such as Roles and RoleBindings.
 3. **The person** sees **Review required** in the chat, opens **View action details** with the complete manifest, and chooses **Approve** or **Reject**.
 4. **OpenShift** applies the permissions of that person. In `order-service`, `ai-admin` may [edit and `ai-developer` may look](../../../../../demos/ai-ops/gitops/order-service/README.md#architecture).
 
@@ -131,7 +131,7 @@ The second stage follows once the first one is accepted and the shared MCP serve
 ./deployment/deploy.sh apply cluster-tools
 ```
 
-The third stage is not ready for deployment. It needs the tool of the Platform behind the gateway first. `apply remediation` will then deploy all three.
+The third stage needs the tool of the Platform behind the gateway, which is live since 2026-12-29. `apply remediation` deploys all three.
 
 Lightspeed cannot start before the step has created the key. The Operator waits for the Secret and continues by itself. Reload the web console afterwards, because it loads new pages only then.
 

@@ -12,7 +12,7 @@ Argo CD owns the Kueue queues in [instance/](instance/).
 | --- | --- | --- |
 | `private-models` | `gpu` | 1 GPU, 7 CPU, 56 GiB |
 | `model-evaluation` | `default` | 8 CPU, 32 GiB, no GPU |
-| `private-models`, only in the stage [model-candidate](../../../../deployment/README.md#compare-a-candidate) | [`gpu-candidate`](overlays/candidate/candidate-queue.yaml) | 1 GPU, 7 CPU, 56 GiB on the second worker |
+| `private-models`, only in the stage [prepare-candidate](../../../../deployment/README.md#compare-a-candidate) | [`gpu-candidate`](overlays/candidate/candidate-queue.yaml) | 1 GPU, 7 CPU, 56 GiB on the second worker |
 
 The GPU flavor adds the node selector and the toleration, so a model names only its queue. The GPU queue is deliberately not called `default`. Kueue would then send every pod in the project there, including helpers that need no GPU.
 

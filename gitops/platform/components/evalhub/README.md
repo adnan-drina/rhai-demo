@@ -14,13 +14,15 @@ Argo CD owns the project `evalhub` with the EvalHub instance and its PostgreSQL 
 - **Collections for the API** — `leaderboard-v2`, `standard-llm-evals-v1`, `reasoning-v1` and `instruction-following-v1`. Red Hat ships them without curation, so EvalHub reports them as active and the gallery leaves them out.
 - **Access** — Only OpenShift AI administrators and the account of the [automated runs](#architecture) run evaluations in `model-evaluation`. Developers can view the project and its MLflow experiments, but have no rights on the evaluations themselves. A job can use any credential that the project holds, so whoever starts one could reach a restricted model with the key of an evaluator. The owner decided this on 2026-12-25.
 
-**Benchmarks** — The same measurements for every model, so results can be compared. EvalHub runs them in `model-evaluation` and records the results in MLflow. The three performance runs use synthetic prompts of 2,000 tokens and answers of 256.
+**Benchmarks** — The same measurements for every model, so results can be compared. EvalHub runs them in `model-evaluation` and records the results in MLflow. The first three runs use synthetic prompts of 2,000 tokens and answers of 256. The two long ones send 16,000 tokens, of which 12,000 repeat an earlier request, and get 512. `qualify` runs them only by name.
 
 | File | Question | Load |
 | --- | --- | --- |
 | [latency.json](benchmarks/latency.json) | How fast does one user get an answer? | 1 request at a time, 120 seconds |
 | [concurrency.json](benchmarks/concurrency.json) | How does that change with eight users at once? | 8 requests at a time, 180 seconds |
 | [throughput.json](benchmarks/throughput.json) | How much can this GPU serve in total? | 128 requests, 16 at a time, at most 180 seconds |
+| [long-context.json](benchmarks/long-context.json) | How fast is it with long prompts, as a coding assistant sends them? | 1 request at a time, 180 seconds |
+| [long-context-concurrency.json](benchmarks/long-context-concurrency.json) | The same with eight users at once | 8 requests at a time, 240 seconds |
 | [coding.json](benchmarks/coding.json) | How often does its first solution pass the tests? | 50 problems of LiveCodeBench v6 from **Coding v1**, metric `pass@1` |
 | [aime25.json](benchmarks/aime25.json) | How close do we come to the score that Red Hat published? | All 30 problems of AIME 2025, `pass@1` |
 | [math500.json](benchmarks/math500.json) | The same, with another test | 100 problems of MATH-500, `pass@1` |

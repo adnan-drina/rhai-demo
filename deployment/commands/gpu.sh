@@ -44,7 +44,7 @@ read_state() {
         | select(any(.spec.containers[]; .resources.limits["nvidia.com/gpu"] != null)) | "\(.metadata.namespace)/\(.metadata.name)"' <<<"$pods")
 }
 read_state || stop FAIL "GPU capacity could not be read" "Resolve access, then rerun."
-[[ $sets != "[]" ]] || stop PENDING "This project has no such GPU MachineSets yet" "$(if [[ $worker == candidate ]]; then echo "Deploy the stage model-candidate."; else echo "Deploy the stage that adds platform-gpu-workers."; fi)"
+[[ $sets != "[]" ]] || stop PENDING "This project has no such GPU MachineSets yet" "$(if [[ $worker == candidate ]]; then echo "Deploy the stage prepare-candidate."; else echo "Deploy the stage that adds platform-gpu-workers."; fi)"
 
 mark_models() { # mark_models <annotation change>
     local namespace name _

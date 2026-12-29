@@ -3,7 +3,7 @@
 # Source it. A step carries the ID of its component, and commands/step.sh runs it. The README of the component says why it is needed.
 
 REGISTRIES=rhoai-model-registries
-# approved_models: the models in Git, one JSON object per line. The stage model-candidate adds the candidates.
+# approved_models: the models in Git, one JSON object per line. The stage prepare-candidate adds the candidates.
 approved_models() {
     desired platform-model-registry |
         jq -c 'select(.kind == "ConfigMap" and .metadata.name == "demo-registry-models") | .data | (.["models.json"], .["candidates.json"] // empty) | fromjson[]'
@@ -212,8 +212,8 @@ check_model() { # check_model <model> <accelerator of its worker> <its queue>
     # A model that waits for a GPU has no workload yet. The shared validation reports that.
     [[ $(jq -r '[.status.conditions[]? | select(.type == "Ready") | .status][0]' <<<"$live") == True ]] || finish
     # Kueue adds the selector of the approved hardware when it admits the pod, so a pod that runs with it is on such a worker.
-    running=$(read_list Pod "$NS" | jq --arg name "$NAME" 'any(.items[]; .metadata.labels["app.kubernetes.io/name"] == $name
-        and .spec.nodeSelector["cluster-api/accelerator"] == "nvidia-rtxpro6000" and any(.spec.containers[]; .resources.requests["nvidia.com/gpu"] != null) and any(.status.conditions[]?; .type == "Ready" and .status == "True"))') || running=unreadable
+    running=$(read_list Pod "$NS" | jq --arg name "$NAME" --arg accelerator "$2" 'any(.items[]; .metadata.labels["app.kubernetes.io/name"] == $name
+        and .spec.nodeSelector["cluster-api/accelerator"] == $accelerator and any(.spec.containers[]; .resources.requests["nvidia.com/gpu"] != null) and any(.status.conditions[]?; .type == "Ready" and .status == "True"))') || running=unreadable
     if [[ $running == true ]]; then report PASS "The pod of the model is Ready on the approved GPU worker"; else report PENDING "No pod of the model is Ready on the approved GPU worker ($running)" "Inspect: oc get pods -n $NS"; fi
     # The queue belongs to this project, and the model is all that asks for a GPU in it. Kueue itself counts what it admitted.
     admitted=$(read_resource LocalQueue.v1beta2.kueue.x-k8s.io "$3" "$NS" | jq '.status.admittedWorkloads // 0') || admitted=0

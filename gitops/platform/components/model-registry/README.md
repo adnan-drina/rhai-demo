@@ -40,7 +40,7 @@ The [shared validation](../../../../deployment/README.md#validate) checks the da
 
 ## Operations
 
-- **Compare a candidate** — It stands in [candidates.yaml](overlays/candidate/candidates.yaml), which only the optional stage [model-candidate](../../../../deployment/README.md#compare-a-candidate) adds. A normal deployment therefore does not depend on it. The registration itself is the same, and it is no approval.
+- **Compare a candidate** — It stands in [candidates.yaml](overlays/candidate/candidates.yaml), which only the optional stage [prepare-candidate](../../../../deployment/README.md#compare-a-candidate) adds. A normal deployment therefore does not depend on it. The registration itself is the same, and it is no approval.
 - **Approve a model** — Add it to [registered-models.yaml](instance/registered-models.yaml) with a digest, publish the change and deploy the stage again.
 - **New artifact** — Give it a new version. A registered version never changes.
 - **Database** — PostgreSQL 16 with 10 GiB on `gp3-csi`, only reachable from this service. Its password was generated once, lives only in the Secret and stays the same on every rerun.

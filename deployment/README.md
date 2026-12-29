@@ -111,7 +111,7 @@ Stage 10 completes the profile. Stage 11 is optional and adds [models of externa
 
 ### Compare a candidate
 
-Stage 12 is optional and temporary. It adds one [candidate](../gitops/platform/models/README.md) beside the promoted model, with a second GPU worker, a [queue of its own](../gitops/platform/cluster-configs/gpu-quotas/README.md) and access for evaluators only. The target `platform` never includes it, so a normal deployment needs one GPU. The stage starts no GPU and no candidate.
+Stages 12 and 13 are optional and temporary. Stage 12 prepares a second GPU worker, a [queue of its own](../gitops/platform/cluster-configs/gpu-quotas/README.md) and the registry entry. Stage 13 adds one [candidate](../gitops/platform/models/README.md) beside the promoted model, with access for evaluators only. The target `platform` includes neither, so a normal deployment needs one GPU. Both start no GPU and no candidate.
 
 ```bash
 ./deployment/deploy.sh apply model-candidate
@@ -250,6 +250,7 @@ A test removes its buckets, experiments and API keys at every end, also after a 
 | `platform-observability` | One synthetic trace without content. It needs a running GPU. | Expires with the retention |
 | `platform-mlflow` | One experiment in the project `model-evaluation` | Deleted with its artifact. MLflow keeps a deleted experiment until garbage collection. |
 | `platform-model-qwen3-8-27b` | One API key, once the model uses MaaS. It requests one or two tokens and sends three short synthetic prompts, which needs a running GPU. | The key is revoked, and the tokens expire after 10 minutes |
+| `platform-model-qwen3-8-27b-fp8` | The same for the candidate, with the account and the budget of the evaluators. It needs the second GPU worker. | The key is revoked, and the token expires after 10 minutes |
 | `platform-maas` | One API key. It sends a few prompts and uses up the small budget of the check account, which needs a running GPU. | The key is revoked as part of the test. The budget returns within about two minutes. |
 | `platform-model-publication` | One API key. It requests two tokens and sends a few short prompts, which needs a running GPU. | The key is revoked, and the tokens expire after 10 minutes |
 | `platform-mcp-servers` | Nothing. It requests three tokens and only reads, also through the MCP Gateway. | The tokens expire after 10 minutes |

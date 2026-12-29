@@ -56,7 +56,7 @@ each_stage() {
     for at in "$root"/gitops/platform/argocd/overlays/* "$root"/gitops/solutions/*/argocd/overlays/* "$root"/demos/*/gitops/argocd/overlays/*; do [[ ! -d $at ]] || echo "$at"; done
 }
 module_of() { local at=${1%/argocd/overlays/*}; at=${at%/gitops}; echo "${at##*/}"; }
-# find_stage <name>: the directory of this stage. A module alone means its last stage, but never one for a candidate: that needs a second GPU and its own name.
+# find_stage <name>: the directory of this stage. A module alone means its last stage, but never one for a candidate, which needs a second GPU. People name that one.
 find_stage() {
     local at name module found=""
     while IFS= read -r at; do

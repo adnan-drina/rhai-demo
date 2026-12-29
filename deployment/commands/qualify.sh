@@ -89,9 +89,7 @@ if [[ $left != none ]]; then
     drop_secret || stop FAIL "The Secret of an interrupted run could not be removed" "Check permissions, then rerun."
     report INFO "Removed what an interrupted run left behind"
 fi
-# Whoever publishes a model says which budget its evaluators have.
-SUBSCRIPTION=$(read_list MaaSSubscription.v1alpha1.maas.opendatahub.io | jq -re --arg model "$MODEL" --arg account "system:serviceaccount:$PROJECT:$ACCOUNT" '[.items[]
-    | select(any(.spec.owner.users[]?; . == $account) and any(.spec.modelRefs[]?; .namespace == "private-models" and .name == $model)) | .metadata.name] | if length == 1 then .[0] else empty end') ||
+SUBSCRIPTION=$(evaluator_subscription "$MODEL") ||
     stop FAIL "The account $ACCOUNT does not have exactly one subscription for $MODEL" "Compare the subscriptions with Git."
 code=$(request_key "$SUBSCRIPTION" "$ACCOUNT" qualification 4h false) || code=none
 [[ $code == 201 ]] && key_id=$(jq -re .id "$work/answer") || stop FAIL "The account $ACCOUNT got no API key (status $code)" "Inspect: oc get maassubscriptions,maasauthpolicies -n $MAAS_NS"

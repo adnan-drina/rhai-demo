@@ -72,6 +72,7 @@ Check the [environment](../../deployment/environments/rhdp-aws/README.md#preflig
 | | [Monitoring](cluster-configs/monitoring/README.md) | |
 | Models and evidence | [Model registry](components/model-registry/README.md), [MLflow](components/mlflow/README.md) and [EvalHub](components/evalhub/README.md) | |
 | Private model | [Qwen3.8 27B](models/qwen3-8-27b/README.md) | [QWEN-1, MAAS-1](models/qwen3-8-27b/README.md#limitations) |
+| Optional and temporary | [Qwen3.8 27B FP8](models/qwen3-8-27b-fp8/README.md), a candidate for comparison | [QWEN-2, MAAS-1](models/qwen3-8-27b-fp8/README.md#limitations) |
 | Governed access | [Connectivity Link](components/redhat-connectivity-link/README.md) with the gateways, [Models-as-a-Service](components/models-as-a-service/README.md) and [model publication](models/model-publication/README.md) | |
 | Tools for assistants | [MCP servers and MCP Gateway](components/openshift-mcp-servers/README.md) | [MCP-1, MCP-2, MCP-4](components/openshift-mcp-servers/README.md#limitations) |
 | Optional | [External models](models/external-models/README.md) | [EXT-1](models/external-models/README.md#limitations) |

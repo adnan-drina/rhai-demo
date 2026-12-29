@@ -4,14 +4,16 @@
 # It follows the gateway that the model names. On the inference gateway of the Foundation it also proves who is refused.
 # On Models-as-a-Service it uses an API key, and the tests of platform-maas and platform-model-publication prove the refusals.
 # Side effects: requests at most two tokens that expire after 10 minutes and one key, which it revokes at every end. Sends three short prompts with synthetic text. Needs a running GPU.
-test_platform_model_qwen3_8_27b() {
-    path=/private-models/qwen3-8-27b/v1/chat/completions key_id=""
-    undo() { [[ -z $key_id ]] || revoke_key "$key_id"; }
+test_platform_model_qwen3_8_27b() { model_answers qwen3-8-27b model-checks private-models; }
+# model_answers <model> <service account> <its project> [<subscription>]: the test itself. The one of a candidate uses it too, so both prove the same.
+model_answers() {
+    model=$1 account=$2 path=/private-models/$1/v1/chat/completions key_id=""
+    undo() { [[ -z $key_id ]] || revoke_key "$key_id" "$account"; }
     CALL_SECONDS=120
     # The model thinks before it answers, and both count towards max_tokens. So it gets more room than a short answer needs.
-    request='{"model": "qwen3-8-27b", "max_tokens": 1000, "messages": [{"role": "user", "content": "Count from one to ten in words."}]}'
-    account_token model-checks
-    gateway=$(model_gateway) || stop FAIL "The model could not be read" "Resolve access, then rerun."
+    request='{"model": "'"$model"'", "max_tokens": 1000, "messages": [{"role": "user", "content": "Count from one to ten in words."}]}'
+    account_token "$account" "$3"
+    gateway=$(model_gateway "$model") || stop FAIL "The model could not be read" "Resolve access, then rerun."
     # expect <code> <token file or ""> <finding>
     expect() {
         local code
@@ -22,7 +24,7 @@ test_platform_model_qwen3_8_27b() {
     report INFO "The model uses the gateway $gateway"
     case $gateway in
         openshift-ai-inference)
-            allowed=$work/model-checks
+            allowed=$work/$account
             forward openshift-ingress service/openshift-ai-inference-openshift-ai-inference 443 || stop FAIL "The inference gateway could not be reached" "Run: ./deployment/deploy.sh validate --component platform-maas-operators"
             ask() { call_service openshift-ingress openshift-ai-inference-openshift-ai-inference "$@"; }
             account_token default
@@ -34,7 +36,7 @@ test_platform_model_qwen3_8_27b() {
         "$MAAS_GATEWAY")
             allowed=$work/key
             open_maas
-            create_key key
+            create_key key "${4:-$CHECKS}" "$account"
             ask() { call_maas "$@"; } ;;
         *) stop FAIL "The model names no known gateway" "Compare the model with its component in Git." ;;
     esac
@@ -47,7 +49,7 @@ test_platform_model_qwen3_8_27b() {
     # Only .content is what a user sees. The thoughts of the model come in a field of their own and do not count.
     visible='.choices[0].finish_reason == "stop" and (.choices[0].message.content // "" | test("\\S")) and .usage.prompt_tokens > 0 and .usage.completion_tokens > 0'
 
-    expect 200 "$allowed" "The model accepts a request of the check account"
+    expect 200 "$allowed" "The model accepts a request of the account $account"
     shows "$visible" "The model gives a visible answer and reports its token usage" "The answer has no visible text or no token usage"
 
     request=$(jq -c '. + {stream: true, stream_options: {include_usage: true}}' <<<"$request")
@@ -60,7 +62,7 @@ test_platform_model_qwen3_8_27b() {
     mv "$work/stream" "$work/answer"
     shows ".parts > 1 and $visible" "The model streams its visible answer in parts and reports its token usage" "The stream has no visible text in parts or no token usage"
 
-    request='{"model": "qwen3-8-27b", "max_tokens": 1000, "tool_choice": "auto", "messages": [{"role": "user", "content": "Which time is it in Utrecht? Use the tool."}],
+    request='{"model": "'"$model"'", "max_tokens": 1000, "tool_choice": "auto", "messages": [{"role": "user", "content": "Which time is it in Utrecht? Use the tool."}],
         "tools": [{"type": "function", "function": {"name": "get_time", "description": "Returns the time in a city", "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}}]}'
     expect 200 "$allowed" "The model accepts a request with a tool"
     shows 'any(.choices[0].message.tool_calls[]?; .function.name == "get_time" and (.function.arguments | fromjson? | .city != null))' "The model calls a tool with valid arguments" "The model did not call the tool. Check --tool-call-parser in model.yaml"

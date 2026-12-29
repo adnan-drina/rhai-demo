@@ -107,8 +107,8 @@ validate_platform_inference_services() {
 
 # ---- Calls through Models-as-a-Service, for functional tests and the qualification. They use the public address, as every client does. ----
 MAAS_GATEWAY=maas-default-gateway MAAS_NS=models-as-a-service CHECKS=platform-checks
-# model_gateway: the gateway that Qwen uses now, or nothing if the model does not exist.
-model_gateway() { read_resource LLMInferenceService.v1alpha2.serving.kserve.io qwen3-8-27b private-models | jq -r '.spec.router.gateway.refs[0].name // ""'; }
+# model_gateway [<model>]: the gateway that the model uses now, by default the promoted Qwen, or nothing if it does not exist.
+model_gateway() { read_resource LLMInferenceService.v1alpha2.serving.kserve.io "${1:-qwen3-8-27b}" private-models | jq -r '.spec.router.gateway.refs[0].name // ""'; }
 # account_token <service account> [<project>]: write the header with its token to a protected file, not to a command line.
 account_token() {
     { printf 'Authorization: Bearer '; oc --request-timeout=15s create token "$1" -n "${2:-private-models}" --duration=10m; } >"$work/$1" 2>"$work/error" ||
@@ -132,12 +132,17 @@ request_key() {
     call_maas /maas-api/v1/api-keys "$work/${2:-model-checks}" --request POST --header "Content-Type: application/json" \
         --data '{"name": "'"${3:-functional-test}"'", "subscription": "'"$1"'", "expiresIn": "'"${4:-10m}"'", "ephemeral": '"${5:-true}"'}'
 }
-# create_key <name>: write the header with a new key to the protected file $work/<name> and set $key_id. Needs account_token model-checks.
-create_key() {
+# evaluator_subscription <model>: the one subscription that gives the account of the automated qualification this model. Whoever publishes a model sets that budget.
+evaluator_subscription() {
+    read_list MaaSSubscription.v1alpha1.maas.opendatahub.io | jq -re --arg model "$1" '[.items[] | select(any(.spec.owner.users[]?; . == "system:serviceaccount:model-evaluation:model-evaluator")
+        and any(.spec.modelRefs[]?; .namespace == "private-models" and .name == $model)) | .metadata.name] | if length == 1 then .[0] else empty end'
+}
+# create_key <name>: write the header with a new key to the protected file $work/<name> and set $key_id. Needs account_token.
+create_key() { # create_key <name> [<subscription> <service account>]
     local code
-    code=$(request_key "$CHECKS") || code=none
+    code=$(request_key "${2:-$CHECKS}" "${3:-model-checks}") || code=none
     [[ $code == 201 ]] && key_id=$(jq -re .id "$work/answer") && jq -re '"Authorization: Bearer \(.key | strings)"' "$work/answer" >"$work/$1" ||
-        stop FAIL "The check account got no API key (status $code)" "Inspect: oc get maassubscriptions,maasauthpolicies -n $MAAS_NS"
+        stop FAIL "The account ${3:-model-checks} got no API key (status $code)" "Inspect: oc get maassubscriptions,maasauthpolicies -n $MAAS_NS"
     rm -f "$work/answer"
 }
 # revoke_key <ID> [<service account>]. Afterwards $key_id is empty if it named this key, so nothing revokes it twice.

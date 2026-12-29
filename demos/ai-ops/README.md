@@ -15,7 +15,7 @@ Ask OpenShift Lightspeed how a rollout protects customers. Then switch to **Trou
 ## Before you begin
 
 - Use `ai-admin` in a fresh [private browser session](../README.md#visuals-and-live-evidence) for each scene. Select dark mode. Use the **Red Hat OpenShift Lightspeed** button at the bottom right to open the panel. Select **Expand** for a larger view.
-- Step 1 needs [Lightspeed](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) and a running Qwen. It also works after cluster tools are enabled. Step 2 adds the [MCP Gateway](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools-through-the-mcp-gateway) and the [synthetic order service](gitops/order-service/README.md#verify). Keep the cause of the fault a surprise.
+- Step 1 needs [Lightspeed](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) and a running Qwen. It also works after cluster tools are enabled. Step 2 adds the [cluster tools](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools) and the [synthetic order service](gitops/order-service/README.md#verify). Keep the cause of the fault a surprise.
 - Use only the questions and synthetic data below. Lightspeed sends prompts and tool results to private Qwen through MaaS on this cluster. [Feedback and transcripts are off](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#architecture). The tools read with your OpenShift permissions. Leave all changes to a person.
 
 ## Step 1 — Meet Lightspeed
@@ -85,13 +85,18 @@ These scenes are outside the current live walkthrough. Keep their [prerequisites
 
 ### Create a chart
 
-The current gateway offers six read-only tools without metrics. Before this scene, confirm the approved metrics path and the [Perses permissions and prerequisites](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-generate_and_save_perses_charts_to_analyze_performance).
+The [metrics tools and the direct connection](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools) are approved and not deployed yet, so nobody has shown this scene. It follows [Red Hat’s procedure](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-generate_and_save_perses_charts_to_analyze_performance).
 
-In **Troubleshooting**, ask the following question as `ai-admin`.
+1. As `ai-admin`, open **Observe → Dashboards (Perses)**. Create the dashboard `Investigation Hub` in the project **Demo sandbox**. The order service stays as Git declares it.
+2. Open Lightspeed, choose **Troubleshooting** and ask the following question.
 
-> Show me the memory use of the pods in the project order-service during the last hour and visualize it.
+   > Show me the memory use of the pods in the project order-service during the last hour. Use Prometheus and visualize it.
 
-Compare the preview with **Observe → Metrics**. Look for the [AI-assisted badge](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-ai_assisted_panel_identification). With approval, open a demo dashboard under **Observe → Dashboards (Perses)**, choose **Add To dashboard**, save and reopen the dashboard to confirm the panel persists.
+3. Compare the chart in the chat with **Observe → Metrics**. Look for the [AI-assisted badge](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-ai_assisted_panel_identification).
+4. Open `Investigation Hub`, choose **Add To dashboard** below the chart and save the dashboard. Until then, the chart exists only in your browser.
+5. Open the dashboard again.
+
+**What you should see** — One line for each of the two pods. The saved chart is still there and shows current values.
 
 ### From alert to proposed fix
 

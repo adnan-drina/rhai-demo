@@ -3,4 +3,4 @@
   value: ai-ops-lightspeed
 - op: replace
   path: /spec/generators/0/list/elements/0/path
-  value: gitops/solutions/ai-ops/components/openshift-lightspeed/overlays/mcp-gateway
+  value: gitops/solutions/ai-ops/components/openshift-lightspeed/overlays/cluster-tools

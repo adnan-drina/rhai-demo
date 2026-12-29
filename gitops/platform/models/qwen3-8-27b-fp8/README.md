@@ -2,7 +2,7 @@
 
 The same model as our [promoted one](../qwen3-8-27b/README.md), quantized to FP8 instead of NVFP4. It exists only to be compared with it. Only evaluators may call it.
 
-> **Status, 2026-12-29** — Stopped. The [first start](#first-start-2026-12-29) interrupted the promoted model and ended before FP8 was ready. The owner approved the comparison on 2026-12-29: one second GPU worker for at most 16 hours or about $54 in total, and evaluators only. That covers steps 1 to 6 of the [plan](#plan). Nothing here is measured yet.
+> **Status, 2026-12-29** — Running for the comparison since 16:32 UTC, for evaluators only. The [start](#start-2026-12-29), the [access](#access-2026-12-29) and the [effective configuration](#effective-configuration-2026-12-29) are recorded below. The owner approved the comparison on 2026-12-29: one second GPU worker for at most 16 hours or about $54 in total, and evaluators only. That covers steps 1 to 6 of the [plan](#plan). Nothing here is measured yet.
 
 ## Architecture
 
@@ -103,20 +103,51 @@ Steps 1 to 6 take about 13 hours, or $44 at $3.36 an hour. The rest of the 16 is
 
 **Facts in long prompts** — No tool that we use tests this, and the owner excluded new ones. So send a few requests by hand: one fact at the beginning, in the middle and at the end of a prompt for each length, with 8,000 tokens left for thinking and the answer. Record the answer, the tokens and the times here.
 
-### First start, 2026-12-29
+### Start, 2026-12-29
 
-The candidate started at 15:18:37 UTC and was stopped after 16 minutes, before it was ready. In that time [the promoted model answered 503](#limitations) through MaaS.
+The first start was stopped after 16 minutes, because [the promoted model answered 503](#limitations) in that time. The second one, with route rules of its own, succeeded without a workaround and with 0 restarts.
 
-| Phase | Took |
+| Phase, second start | Took |
 | --- | --- |
-| Machine ordered until its node was ready | 3 min 53 s |
-| Node ready until its GPU was offered and Kueue admitted the pod | 3 min 9 s |
-| Image of the model, downloaded and checked | 8 min 15 s |
-| Image of vLLM, until the container ran | 3 min 57 s |
-| Weights | 45 of 66 parts after 118 s, then stopped |
+| Machine ordered until its node was ready | 6 min 8 s |
+| Node ready until its GPU was offered and Kueue admitted the pod | 3 min 17 s |
+| Image of the model, downloaded and checked | 6 min 40 s |
+| Image of vLLM, until the container ran | 4 min 4 s |
+| vLLM until ready | 7 min 47 s |
+| of which loading the weights | 3 min 40 s |
+| of which compilation | 47 s |
+| of which kernel tuning | 30 s |
 
-- **Kernels** — vLLM 0.31 chose CUTLASS for FP8 and switched DeepGEMM off by itself, because it costs accuracy with this model on this GPU. The setting `VLLM_USE_DEEP_GEMM=0` of the earlier project is therefore not needed. The start ended before the kernel tuning.
-- **Tokenizer** — Vocabulary, merges, special tokens and chat template are the same as in the NVFP4 image. One rule for splitting text differs: the FP8 file keeps combining marks with the letter before them. That matters for some scripts, not for plain English or code. Compare the prompt tokens that both models report before the first benchmark, because GuideLLM counts with the NVFP4 tokenizer.
+From its admission the pod needed 18 min 31 s of the 30 minutes that Kueue allows. A restart on the same machine is not measured yet.
+
+### Access, 2026-12-29
+
+| Caller | FP8 | Shown by |
+| --- | --- | --- |
+| Account `model-evaluator` with its FP8 subscription | 200 with an answer, on both addresses | Requests at 16:33 UTC |
+| `ai-developer` with the personal key of its coding workspace | 403 without an answer, on both addresses. Its list names only `qwen3-8-27b`. | Two requests by AI Development at 16:33:57 UTC, approved by the owner |
+| Account `model-checks` with its own subscription for Qwen | 403 without an answer, on both addresses. Its list of models has no FP8, and it gets no key for the subscription of the evaluators (400). The same key works with `qwen3-8-27b`. | Requests at 16:33 UTC |
+
+### Effective configuration, 2026-12-29
+
+From the logs of both vLLM processes, both `0.31.0+rhaiv.9.cuda` on one RTX PRO 6000. Compared line by line, the two engines differ only in what this table shows.
+
+| | NVFP4 | FP8 | Origin |
+| --- | --- | --- | --- |
+| Weights in GPU memory | 22.49 GiB | 28.51 GiB | Quantization |
+| Kernels | CUTLASS for its FP8 layers, FlashInfer with CUTLASS for its FP4 layers | CUTLASS for FP8. vLLM switches DeepGEMM off by itself, because it costs accuracy with this model on this GPU. | Quantization |
+| Fusion of normalization and activation | Off | On | Default for each format |
+| KV cache | FP8 | BF16 | Default of each build, can be changed |
+| Size of the KV cache | 60.35 GiB, 1,721,685 tokens | 54.86 GiB, 834,491 tokens | Weights and precision |
+| Full requests of 65,536 tokens at once | 26 | 12 | Weights and precision |
+| FlashInfer tuning | Off | On, but it stored 0 settings | Setting without an effect on FP8 |
+| GPU memory, batch, sequences | 0.92, 8,192, 1,024 | The same | Defaults |
+| Prefix cache, chunked prefill, CUDA graphs | On | The same | Defaults |
+| Speculative decoding | Off | Off | Default |
+
+- **Reading** — At equal conditions, differences in speed and quality come from the quantization, with one exception: the precision of the KV cache is a choice. Step 4 of the plan tests it.
+- **Earlier workaround** — `VLLM_USE_DEEP_GEMM=0`, which the earlier project needed, is no longer necessary.
+- **Tokenizer** — One rule for splitting text differs in the files of the two images. It has no effect at runtime: both models counted the same tokens for English (12,461), shell code (16,511), mixed European and Asian text (890) and Hindi with Thai (2,010). So GuideLLM may count with the NVFP4 tokenizer for both.
 
 ### Rules for a fair reading
 
@@ -197,7 +228,7 @@ The candidate stores nothing, and nothing depends on it. Pausing its GPU stops i
   - **Way back and end** — Pause the worker and remove the candidate. It ends with the comparison. A promotion would need a new decision.
 - **Names of the route rules** — Two models with a scheduler on one gateway must not share the name of a rule.
   - **Why** — Istio 1.30.5, which OpenShift 5.0.6 installs, [keeps the scheduler per rule name](https://github.com/istio/istio/blob/1.30.5/pilot/pkg/config/kube/gateway/route_collections.go), and the last model wins. Both of ours used the same names. From 15:18:37 to about 15:34:50 UTC on 2026-12-29 the scheduler of FP8 got the requests for the promoted model, held them for 60 seconds and dropped them.
-  - **What we do** — The chat rules of the candidate have names of their own. The promoted model stays as it is. This follows from the source and is not yet proven live. At the next start, check at once that the routes of `qwen3-8-27b` name its own scheduler, and pause the candidate if not.
+  - **What we do** — The chat rules of the candidate have names of their own. The promoted model stays as it is. Proven live on 2026-12-29: from 16:13:51 UTC all chat routes on both gateway pods named the scheduler of their own model, and Qwen answered. After each restart of the candidate, check the routes and send Qwen a request.
   - **End** — [Istio 1.30.6](https://github.com/istio/istio/blob/1.30.6/pilot/pkg/config/kube/gateway/route_collections.go) keeps them apart. The names may stay.
 - **MAAS-1** — The candidate uses the same [own route rules](../qwen3-8-27b/README.md#limitations) as the promoted model, so that uncounted endpoints stay closed. They end together.
 - **Other settings that would have to follow** — If a longer context wins, its consumers need changes by their owners: the context of [Kilo Code](../../../solutions/ai-appdev/components/kilo-code/README.md) and [OpenShift Lightspeed](../../../solutions/ai-ops/components/openshift-lightspeed/README.md), both 65,536 today, and the [budgets](../model-publication/README.md) of 200,000 tokens a minute, which a single full request would exceed. Speculation or another reasoning effort needs a new test of tool calls by both.

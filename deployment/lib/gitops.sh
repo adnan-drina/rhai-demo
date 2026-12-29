@@ -165,7 +165,7 @@ SETTINGS='^(v1$|(operators\.coreos\.com|rbac\.authorization\.k8s\.io|networking\
 SHOWN_BY_CONSUMER="ResourceFlavor HardwareProfile OdhDashboardConfig ReferenceGrant MCPVirtualServer"
 # check_status <ID> [--deployed]: the custom resources that Argo CD has no health for. It calls them healthy, so their own condition decides, for the
 # configuration that they have now. For all others check_application has the result of Argo CD. MaaS reports the missing route of a stopped model with
-# the reasons below. Only these are accepted with --deployed. Any other reason has another cause and stays a finding.
+# the reasons below. Only these are accepted with --deployed. Any other reason has another cause and stays a finding, as does a degraded or outdated status.
 check_status() {
     local resources judged waiting stopped="[]"
     resources=$(delivered "$1") && judged=$(live_application "$1" | jq -c '[.status.resources[]? | select(.health.status != null) | "\(.kind) \(.namespace // "")/\(.name)"]') ||
@@ -182,7 +182,7 @@ check_status() {
            elif $phase != null then (if $phase | IN("Active", "Ready") then empty else $phase end)
            else "no status" end) as $reason
         | (if .kind == "MaaSModelRef" then (name | IN($references[])) and $reason == "Ready: BackendNotReady"
-           elif .kind == "MaaSSubscription" then (.spec.modelRefs // [] | . != [] and all(.[]; "\(.namespace)/\(.name)" | IN($references[])))
+           elif .kind == "MaaSSubscription" then $reason == "Ready: ReconcileFailed" and (.spec.modelRefs // [] | . != [] and all(.[]; "\(.namespace)/\(.name)" | IN($references[])))
                and ([$s.modelRefStatuses[]?, $s.tokenRateLimitStatuses[]?, $s.flowControlStatuses[]?] | . != [] and all(.[]; .ready or (.reason | IN("NotFound", "BackendNotReady", "PoolPending"))))
            else false end) as $paused
         | "\(if $paused then "model" else "other" end) \(.kind) \(.metadata.name) \($reason)"' <<<"$resources") ||

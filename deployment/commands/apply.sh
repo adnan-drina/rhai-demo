@@ -116,7 +116,9 @@ deploy_component() {
     done 5< <(subscriptions "$id")
     wait_for synced || stop FAIL "Application $id did not sync commit ${expected:0:12}: $status" "$look"
     if has_step configure "$id"; then
-        "$BASH" "$root/deployment/commands/step.sh" configure "$id" || stop FAIL "$id could not be configured" "Resolve the finding above, then rerun."
+        local code=0
+        "$BASH" "$root/deployment/commands/step.sh" configure "$id" || code=$?
+        ((code == 0)) || stop "$(if ((code == 2)); then echo PENDING; else echo FAIL; fi)" "$id is not configured" "Resolve the finding above, then rerun."
     fi
     wait_for settled || true
     cat "$work/readiness"

@@ -49,14 +49,16 @@ gpu_start() {
     gpu_scale "$set" 1
 }
 # stopped_models [candidate]: a JSON list of "<namespace>/<name>" of the models that a person stopped, as gpu pause does, and that report nothing else as the reason.
-# Empty while their GPU is requested. With candidate, only candidates count. A model that nobody stopped or that has another problem is never in it, so it stays a finding.
+# Empty while their GPU is requested. With candidate, only candidates count. A model that nobody stopped, that has another problem or whose status does not
+# describe its present configuration is never in it, so it stays a finding.
 stopped_models() {
     local models worker paused=""
     for worker in ${1:-main candidate}; do ! gpu_paused "$worker" || paused="$paused $worker"; done
     if [[ -n $paused ]] && models=$(read_list LLMInferenceService.v1alpha2.serving.kserve.io); then
         jq -c --arg paused "$paused" --arg queue "$CANDIDATE_QUEUE" '[.items[]
             | select((if .metadata.labels["kueue.x-k8s.io/queue-name"] == $queue then "candidate" else "main" end) | IN($paused | split(" ")[]))
-            | select(.metadata.annotations["serving.kserve.io/stop"] == "true" and any(.status.conditions[]?; .type == "Ready" and .reason == "Stopped"))
+            | select(.metadata.annotations["serving.kserve.io/stop"] == "true" and .status.observedGeneration == .metadata.generation
+                and any(.status.conditions[]?; .type == "Ready" and .reason == "Stopped"))
             | "\(.metadata.namespace)/\(.metadata.name)"]' <<<"$models"
     else echo '[]'; fi
 }

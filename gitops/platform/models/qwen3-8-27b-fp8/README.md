@@ -2,7 +2,7 @@
 
 The same model as our [promoted one](../qwen3-8-27b/README.md), quantized to FP8 instead of NVFP4. It exists only to be compared with it. Only evaluators may call it.
 
-> **Status, 2026-12-29** — Prepared in Git, never deployed. The owner approved the comparison on 2026-12-29: one second GPU worker for at most 16 hours or about $54 in total, and evaluators only. That covers steps 1 to 6 of the [plan](#plan). Nothing here is measured yet.
+> **Status, 2026-12-29** — Stopped. The [first start](#first-start-2026-12-29) interrupted the promoted model and ended before FP8 was ready. The owner approved the comparison on 2026-12-29: one second GPU worker for at most 16 hours or about $54 in total, and evaluators only. That covers steps 1 to 6 of the [plan](#plan). Nothing here is measured yet.
 
 ## Architecture
 
@@ -103,6 +103,21 @@ Steps 1 to 6 take about 13 hours, or $44 at $3.36 an hour. The rest of the 16 is
 
 **Facts in long prompts** — No tool that we use tests this, and the owner excluded new ones. So send a few requests by hand: one fact at the beginning, in the middle and at the end of a prompt for each length, with 8,000 tokens left for thinking and the answer. Record the answer, the tokens and the times here.
 
+### First start, 2026-12-29
+
+The candidate started at 15:18:37 UTC and was stopped after 16 minutes, before it was ready. In that time [the promoted model answered 503](#limitations) through MaaS.
+
+| Phase | Took |
+| --- | --- |
+| Machine ordered until its node was ready | 3 min 53 s |
+| Node ready until its GPU was offered and Kueue admitted the pod | 3 min 9 s |
+| Image of the model, downloaded and checked | 8 min 15 s |
+| Image of vLLM, until the container ran | 3 min 57 s |
+| Weights | 45 of 66 parts after 118 s, then stopped |
+
+- **Kernels** — vLLM 0.31 chose CUTLASS for FP8 and switched DeepGEMM off by itself, because it costs accuracy with this model on this GPU. The setting `VLLM_USE_DEEP_GEMM=0` of the earlier project is therefore not needed. The start ended before the kernel tuning.
+- **Tokenizer** — Vocabulary, merges, special tokens and chat template are the same as in the NVFP4 image. One rule for splitting text differs: the FP8 file keeps combining marks with the letter before them. That matters for some scripts, not for plain English or code. Compare the prompt tokens that both models report before the first benchmark, because GuideLLM counts with the NVFP4 tokenizer.
+
 ### Rules for a fair reading
 
 - **One model at a time** — In quiet windows that are agreed with the other users. Alternate the order, repeat short or unclear runs, and report how much they vary.
@@ -180,6 +195,10 @@ The candidate stores nothing, and nothing depends on it. Pausing its GPU stops i
   - **Why** — It is the GPU of our platform, and only the same GPU makes a fair comparison. An earlier project ran an FP8 version of this model on it, with 28 GiB of weights.
   - **Affects** — Only the stage `model-candidate`. Speed and quality may differ from published figures, and support may ask for a listed configuration.
   - **Way back and end** — Pause the worker and remove the candidate. It ends with the comparison. A promotion would need a new decision.
+- **Names of the route rules** — Two models with a scheduler on one gateway must not share the name of a rule.
+  - **Why** — Istio 1.30.5, which OpenShift 5.0.6 installs, [keeps the scheduler per rule name](https://github.com/istio/istio/blob/1.30.5/pilot/pkg/config/kube/gateway/route_collections.go), and the last model wins. Both of ours used the same names. From 15:18:37 to about 15:34:50 UTC on 2026-12-29 the scheduler of FP8 got the requests for the promoted model, held them for 60 seconds and dropped them.
+  - **What we do** — The chat rules of the candidate have names of their own. The promoted model stays as it is. This follows from the source and is not yet proven live. At the next start, check at once that the routes of `qwen3-8-27b` name its own scheduler, and pause the candidate if not.
+  - **End** — [Istio 1.30.6](https://github.com/istio/istio/blob/1.30.6/pilot/pkg/config/kube/gateway/route_collections.go) keeps them apart. The names may stay.
 - **MAAS-1** — The candidate uses the same [own route rules](../qwen3-8-27b/README.md#limitations) as the promoted model, so that uncounted endpoints stay closed. They end together.
 - **Other settings that would have to follow** — If a longer context wins, its consumers need changes by their owners: the context of [Kilo Code](../../../solutions/ai-appdev/components/kilo-code/README.md) and [OpenShift Lightspeed](../../../solutions/ai-ops/components/openshift-lightspeed/README.md), both 65,536 today, and the [budgets](../model-publication/README.md) of 200,000 tokens a minute, which a single full request would exceed. Speculation or another reasoning effort needs a new test of tool calls by both.
 - Red Hat’s model card for FP8 names no evaluation scores, so there is no published reference for its quality.

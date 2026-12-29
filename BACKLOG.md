@@ -236,7 +236,6 @@ Deferred by the owner on 2026-12-28:
 
 [AI Ops](gitops/solutions/ai-ops/README.md) owns the OpenShift Lightspeed lifecycle. Both stages are deployed, and the owner accepted them on 2026-12-29.
 
-- **OpenShift Ops Assistant** — The prompt and the Playground settings are [prepared](demos/ai-ops/README.md). Run the scene with Qwen and compare each statement with the cluster.
 - **Supplied installation** — Confirm that a replacement cluster ordered without Lightspeed arrives without it, and that `deploy.sh` refuses an installation that AI Ops did not create.
 - **Limit for long answers** — [14,336 tokens](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations) since 2026-12-29. The long question arrived complete twice. No answer has used the whole limit yet, so a cut at 5 minutes stays possible. If one appears, lower the value.
 - **Qwen for cluster operations** — The [first scenario](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations) failed on 2026-12-28 with wrong numbers of pods. It failed again in the independent rehearsal on 2026-12-29, where Qwen also denied tool calls that it had made. The other four passed. This stays open until all five pass and the owner approves this use. Until then, Qwen keeps its approved scope, and nobody else gets access.

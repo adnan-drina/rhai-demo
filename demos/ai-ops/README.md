@@ -113,42 +113,10 @@ This scene ran on 2026-12-29 at `81dbbe2` and waits for the owner’s [acceptanc
 
 [Autonomous agents](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-configure_and_deploy_openshift_lightspeed_autonomous_agents) are a deferred Technology Preview. No autonomous agent, provider or run was configured during rehearsal. In the [proposed design](../../gitops/solutions/ai-ops/README.md#design-for-autonomous-agents), an alert prompts an investigation. An agent presents evidence and proposes a correction. A person reviews the proposal and, if approved, changes the selector in Git. The agent gets no write access.
 
-## Optional scene — OpenShift Ops Assistant
-
-The same idea in OpenShift AI instead of the web console. It needs no Lightspeed, only a running Qwen and the [MCP servers of the Platform](../../gitops/platform/components/openshift-mcp-servers/README.md). It waits for the owner’s decision about [MCP-1](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1) and has not been demonstrated. **Never choose an external model in this Playground**, because the tool results would go to its provider.
-
-The **OpenShift Ops Assistant** is a Playground with a [reviewed prompt](prompts/openshift-ops-assistant.md) and five tools that can only read. Git holds the prompt, and MLflow keeps its versions in the project.
-
-1. As `ai-admin`, open **Gen AI studio → Prompts** in **Demo sandbox**, the project where [developers get the MCP servers](../../gitops/platform/components/openshift-mcp-servers/README.md), and select `openshift-ops-assistant`. If it is missing, create it with the text of the [prompt](prompts/openshift-ops-assistant.md). Developers can edit prompts in this project, so compare the text with Git before you use it.
-2. Open **Playground** in the same project with these settings:
-
-   | Setting | Value |
-   | --- | --- |
-   | Model | **Qwen3.8 27B** through MaaS, with the subscription **Evaluators** |
-   | Prompt | `openshift-ops-assistant`, latest version |
-   | MCP servers | **OpenShift-MCP** only. It asks for no token. |
-   | Temperature | 0.2 |
-   | RAG, attachments, guardrails | Off |
-
-3. Ask the questions one after the other. Open the tool calls below each answer.
-
-   > Which models do we have, and are they working?
-
-   > Who may use them, and with which token budget?
-
-   > Are there warnings that I should look at? What would you do first?
-
-4. Check two statements yourself in **Settings → MaaS governance** and **AI hub → Models → Deployments**.
-
-**What you should see** — A table of the private and the external model with their state, the restricted access and the budgets, and each finding with its evidence. A model that someone stopped on purpose is called stopped, not failed. A statement without a tool call behind it is a failed demonstration, so say so and stop.
-
-Coordinate this scene with the [MaaS walkthrough](../models-as-a-service/README.md) before recording it.
-
-This is a Playground, not a saved agent. [Saving and deploying agents](../../gitops/platform/components/openshift-ai/README.md#mcp-servers) are Developer Previews and stay off. Its session ends with the browser, and the prompt stays.
-
 ## References
 
 - [OpenShift Lightspeed in AI Ops](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md) and [Red Hat’s documentation of 2.0](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/administer-ols_about_lightspeed_and_role_based_access_control)
+- [OpenShift Ops Assistant](../models-as-a-service/README.md#step-11--give-qwen-access-to-openshift), a similar idea in Gen AI studio instead of the web console
 - [OpenShift 5 First Look lab](https://github.com/rhpds/ocp5-first-look-lab), an example of the Red Hat Demo Platform. It uses its own versions, gateway and services.
 
 ## Next demo

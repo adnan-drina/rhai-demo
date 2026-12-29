@@ -26,7 +26,7 @@ The [walkthrough](../../../demos/ai-ops/README.md) follows these four milestones
 | 3. Create a chart | A chart from a question, saved in Perses | [Visualizations](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-ai_assisted_panel_identification) | Works since 2026-12-29. `ai-admin` saved a chart in `demo-sandbox` and opened it again. **One of five charts showed [wrong numbers](components/openshift-lightspeed/README.md#limitations)**, so a person checks the query. Waits for the owner’s acceptance. |
 | 4. From alert to proposed fix | A person decides about a proposed fix and applies it | [Autonomous agents](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-configure_and_deploy_openshift_lightspeed_autonomous_agents) are a Technology Preview | **Design only.** The owner deferred the agents until the first three work. |
 
-The [OpenShift Ops Assistant](../../../demos/ai-ops/README.md#optional-scene--openshift-ops-assistant) is an optional scene in Gen AI Studio. It needs nothing from this solution.
+The [OpenShift Ops Assistant](../../../demos/models-as-a-service/README.md#step-11--give-qwen-access-to-openshift) belongs to the MaaS walkthrough. It needs nothing from this solution.
 
 ### Design for autonomous agents
 

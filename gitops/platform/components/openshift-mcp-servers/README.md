@@ -189,11 +189,11 @@ The test uses a forwarded port, which passes the network policies. Check those o
 
 ## Limitations
 
-- **MCP-1 · No MCP Gateway** — Red Hat’s procedure names a ready [MCP Gateway](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers) as a prerequisite for this one server, and the [release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) ask for guardrails on it, so that tool calls are filtered. The dashboard blocks the deployment without it. A declared `MCPServer` works without a gateway, but departs from that guidance. *Risk* — Nothing filters what a tool returns before a model reads it. *Mitigation* — No destructive tools, no Secrets, narrow permissions, internal addresses only and no connection to an external model. *Approval* — The owner accepted this on 2026-12-26 for the demo. *Review again* before the first assistant session with a model, before another consumer uses the servers, before any tool may write, and at every upgrade of OpenShift AI, Connectivity Link or the MCP server. *Remove when* a gateway is approved, or Red Hat drops the requirement.
+- **MCP-1 · No MCP Gateway** — Red Hat’s procedure names a ready [MCP Gateway](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-deploying_and_managing_mcp_servers) as a prerequisite for this one server, and the [release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) ask for guardrails on it, so that tool calls are filtered. The dashboard blocks the deployment without it. A declared `MCPServer` works without a gateway, but departs from that guidance. *Risk* — Nothing filters what a tool returns before a model reads it. *Mitigation* — No destructive tools, no Secrets, narrow permissions, internal addresses only and no connection to an external model. *Approval* — The owner accepted this on 2026-12-26 for the demo. The [first use with a model](#review-of-mcp-1) was approved on 2026-12-29. *Review again* before another consumer uses the servers, before any tool may write, and at every upgrade of OpenShift AI, Connectivity Link or the MCP server. *Remove when* a gateway is approved, or Red Hat drops the requirement.
 
 ### Review of MCP-1
 
-Due before the first session with a model. Reviewed on 2026-12-26 against the installed configuration. **The owner has not decided yet, and no model is connected.** On 2026-12-29 the owner opened both servers to developers in `demo-sandbox`. That makes such a session possible for them too, and it decides nothing about this review.
+Due before the first session with a model. Reviewed on 2026-12-26 against the installed configuration. **The owner approved the exception on 2026-12-29 for step 11 of the MaaS walkthrough, under the conditions below.** On the same day the owner had opened both servers to developers in `demo-sandbox`.
 
 | Question | Finding |
 | --- | --- |
@@ -203,12 +203,12 @@ Due before the first session with a model. Reviewed on 2026-12-26 against the in
 | Would a gateway close the gap? | Not by itself. It adds one address, permissions for each tool and a record of the calls. Only guardrails read the content of a result, and they are another service. |
 | What would it cost now? | A gateway listener and an extension for two servers with few users. Its integration into OpenShift AI is a Technology Preview, and the release notes list a controller that runs out of memory. |
 
-*Recommendation* — Extend the exception for [step 11](../../../../demos/models-as-a-service/README.md#step-11--give-qwen-access-to-openshift) of the MaaS walkthrough under these conditions. The architecture review of 2026-12-26 supports it, and the owner has not approved it yet.
+*Approved* — For [step 11](../../../../demos/models-as-a-service/README.md#step-11--give-qwen-access-to-openshift) of the MaaS walkthrough, under these conditions:
 
-- the private Qwen only, and no external model
-- the read-only server only, and no write tool
+- the private Qwen only, and never an external model
+- the server OpenShift-MCP only, with its five reading tools
 - in `demo-sandbox` only, where the owner offers the servers since 2026-12-29
-- for `ai-developer` and `ai-admin`, with the budgets that they already have
+- for `ai-developer` and `ai-admin`. The developer uses the existing subscription **Coding assistants** with 60,000 tokens a minute.
 - a person reviews every proposed remediation
 
 Ask again before one of them changes, before a second consumer, and at every upgrade.

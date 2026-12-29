@@ -25,7 +25,8 @@ end
 stages = Dir["{gitops/platform,gitops/solutions/*,demos/*/gitops}/argocd/overlays/*"].sort
 sets = render(stages)
 paths = Hash.new { |all, id| all[id] = [] }
-stages.group_by { |stage| File.dirname(stage) }.each_value do |module_stages|
+homes = {}
+stages.group_by { |stage| File.dirname(stage) }.each do |home, module_stages|
   before = {}
   module_stages.each do |stage|
     set = sets[stage][0] or next
@@ -37,7 +38,10 @@ stages.group_by { |stage| File.dirname(stage) }.each_value do |module_stages|
     names = elements.map { |element| element["name"] }
     selected = elements.map { |element| element.values_at("name", "path") }.to_h
     check((before.keys - names).empty? && names.uniq == names && selected != before, "#{stage} must keep every earlier component, name each once and add one or change the path of one")
-    selected.each { |name, path| paths[name] |= [path] }
+    selected.each do |name, path|
+      paths[name] |= [path]
+      check((homes[name] ||= home) == home, "#{name} is a component of both #{homes[name]} and #{home}. Its Application and --component need one")
+    end
     before = selected
   end
 end

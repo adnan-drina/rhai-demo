@@ -98,7 +98,7 @@ validate_platform_inference_services() {
     if [[ $policy == unreadable || $routes == unreadable ]]; then report PENDING "The gateway’s policy and routes could not be read" "Resolve access, then rerun."
     elif [[ $policy != null ]] && ((routes)); then check_ready "Authentication on the inference gateway" AuthPolicy.v1.kuadrant.io openshift-ai-inference-authn openshift-ingress Enforced
     elif [[ $policy != null && $(model_gateway) == "$MAAS_GATEWAY" ]]; then report PASS "No route uses the inference gateway, because the model moved to Models-as-a-Service"
-    elif [[ $policy != null && ${1:-} == --deployed && $(stopped_models) != "[]" ]]; then report INFO "No route uses the inference gateway, because its model is stopped"
+    elif [[ $policy != null && ${1:-} == --deployed && $(stopped_models) == *'"private-models/qwen3-8-27b"'* ]]; then report INFO "No route uses the inference gateway, because its model is stopped"
     elif [[ $policy != null ]]; then report PENDING "No route uses the inference gateway, so its authentication is unproven" "Deploy its stage again."
     elif ((routes)); then report FAIL "The inference gateway serves $routes route(s) without authentication" "Stop the models with ./deployment/deploy.sh gpu pause. Then inspect: oc get authpolicy -n openshift-ingress"
     else report PENDING "OpenShift AI has not added its authentication to the inference gateway" "Run: ./deployment/deploy.sh validate --component platform-rhoai-core Then inspect: oc get authpolicy -n openshift-ingress"; fi

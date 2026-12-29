@@ -12,9 +12,7 @@ guard
 [[ $(read_resource CustomResourceDefinition.v1.apiextensions.k8s.io applicationsets.argoproj.io) != null ]] || stop INFO "OpenShift GitOps is not installed" "Start with: ./deployment/deploy.sh preflight"
 sets=$(read_list ApplicationSet.v1alpha1.argoproj.io "$INSTANCE_NS") && apps=$(read_list Application.v1alpha1.argoproj.io "$INSTANCE_NS") ||
     stop PENDING "The Applications could not be read" "Resolve access, then rerun."
-for stage in "$root"/gitops/platform/argocd/overlays/* "$root"/gitops/solutions/*/argocd/overlays/* "$root"/demos/*/gitops/argocd/overlays/*; do
-    [[ -d $stage && ${stage%/*} != "${module:-}" ]] || continue
-    module=${stage%/*} stage=${stage#"$root"/}
+for stage in $(modules); do
     name=$(set_name "$stage") present=$(deployed_stage "$stage") || stop PENDING "The stage could not be read" "Resolve access, then rerun."
     [[ -n $present ]] || { echo "$name · not deployed"; continue; }
     echo "$name · stage ${present##*/} · follows $(jq -r --arg name "$name" '.items[] | select(.metadata.name == $name) | .spec.template.spec.source.targetRevision' <<<"$sets")"

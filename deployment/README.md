@@ -41,7 +41,7 @@ If two targets share a name, put the first part in front, as in `platform/02-ope
 **Parts of a deployment**, for a controlled rollout, recovery or a closer look:
 
 - `apply --stage <stage>` deploys only that stage. Everything in the stage before it must be [deployed](#validate), not only started. Otherwise nothing begins.
-- `validate --component <ID>` and `test --component <ID>` look at single components, for example `platform-mlflow`.
+- `validate --component <ID>` and `test --component <ID>` look at single components of the Platform, a solution or a demo, for example `platform-mlflow`. The ID is enough, because every component belongs to one module. Each is judged as the deployed stage of its module configures it.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -199,13 +199,13 @@ The command answers one of [three questions](../docs/decisions/0012-modular-comp
 | `validate <target>` | **Ready.** All services and all required capacity work. No functional test ran. |
 | `test <target>` | **Tested.** Everything is ready, and every functional test that Git has for the target ran and passed. A person decides whether that [accepts a profile](#test). |
 
-**Paused** means that nobody requests a GPU worker, as after `gpu pause`. If one is requested but missing, or offers no GPU, that is a problem of the infrastructure. It stays pending, also with `--deployed`. Only a model that somebody stopped may wait, together with its reference and its subscriptions. To continue after the first deployment of a model without a GPU, run `gpu pause`, which also stops the model.
+**Paused** means that nobody requests a GPU worker, as after `gpu pause`. If one is requested but missing, or offers no GPU, that is a problem of the infrastructure. It stays pending, also with `--deployed`. Only a model that somebody stopped may wait, together with its own reference and the subscriptions that offer nothing else. To continue after the first deployment of a model without a GPU, run `gpu pause`, which also stops the model.
 
 Validation is read-only. It reads what the products report:
 
 - **Argo CD** — The ApplicationSet and each Application follow the intended revision, are Synced and Healthy, and have no error.
 - **OLM** — The pinned build is installed and `Succeeded`.
-- **Custom resources** — None reports a problem. Argo CD calls a kind healthy if it has no rule for it, so the command reads the status itself. A kind that never reports one is no finding. The functional tests show whether it works.
+- **Custom resources** — Each reports that it is ready, and for its current configuration. Argo CD calls a kind healthy if it has no rule for it, so the command reads the status itself. A resource without a status is pending. Only a few kinds never report one, such as roles and network policies. [gitops.sh](lib/gitops.sh) lists them, and the functional tests show whether they work.
 - **What no status shows** — The component’s own step, if it has one
 
 A failure needs a person. Something that is still starting, or that cannot be read, is pending.
@@ -214,7 +214,7 @@ A failure needs a person. Something that is still starting, or that cannot be re
 
 Functional tests show a user outcome, so they write to the cluster. They run with `test`, with `apply --test` and once between the two Platform profiles, and `test <target>` first checks that everything is ready. Use them after the first deployment and after an upgrade.
 
-**A missing or skipped test is never a pass.** The [Platform architecture](../gitops/platform/ARCHITECTURE.md#acceptance) names the mandatory tests of each profile. A test ends with `completed`. One that ends earlier counts as pending. The command ends with a list of the tests that passed, failed or did not complete, and of the components without one. The acceptance of a profile stays open for a person, who compares the list with the mandatory tests. If no test covers a target, the command fails. No result is stored.
+**A missing or skipped test is never a pass.** The [Platform architecture](../gitops/platform/ARCHITECTURE.md#acceptance) names the mandatory tests of each profile. A test ends with `completed`. One that ends earlier counts as pending. The command ends with a list of the tests that passed, failed or did not complete, and of the components without one. For a target of the Platform it fails if a mandatory test did not run. The acceptance of a profile stays open for a person. If no test covers a target, the command fails as well. No result is stored.
 
 | Test | Writes | Cleanup |
 | --- | --- | --- |

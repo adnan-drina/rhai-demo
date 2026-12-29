@@ -32,6 +32,16 @@ deployed_stage() {
     done | jq -rs --argjson live "$live" '([$live.spec.generators[].list.elements[] | {name, path}] | sort) as $now
         | map(select(.components == $now).at) | if length == 1 then .[0] else "unknown" end'
 }
+# modules: the last stage of the Platform and of each solution and demo that Git has. It names every component of its module.
+modules() {
+    local module at
+    for module in "$root"/gitops/platform "$root"/gitops/solutions/* "$root"/demos/*/gitops; do
+        at=$(printf '%s\n' "$module"/argocd/overlays/* | tail -1)
+        [[ ! -d $at ]] || echo "${at#"$root"/}"
+    done
+}
+# module_with <ID>: the last stage of the module that has this component.
+module_with() { local at; for at in $(modules); do ! STAGE=$at in_stage "$1" || { echo "$at"; return; }; done; return 1; }
 # STAGE is the stage whose configuration counts. A later stage can give a component another directory.
 component_path() { components "$STAGE" | jq -r --arg id "$1" 'select(.name == $id) | .path' | grep .; }
 in_stage() { component_path "$1" >/dev/null; }
@@ -75,7 +85,11 @@ application_status() {
 generated() {
     live=$(live_application "$1") && jq -e --arg path "$(component_path "$1")" --arg revision "$revision" '.spec.source? | .path == $path and .targetRevision == $revision' <<<"$live" >/dev/null
 }
-# check_application <ID> [--deployed]: with --deployed, a model that a person stopped together with the GPU is accepted.
+# delivers_stopped_model <ID>: a model that a person stopped together with the GPU belongs to this component.
+delivers_stopped_model() {
+    desired "$1" | jq -se --argjson stopped "$(stopped_models)" 'any(.[]; .kind == "LLMInferenceService" and ("\(.metadata.namespace)/\(.metadata.name)" | IN($stopped[])))' >/dev/null
+}
+# check_application <ID> [--deployed]: with --deployed, such a model is accepted.
 check_application() {
     local live sync health at errors look="Inspect: oc describe applications.argoproj.io $1 -n $INSTANCE_NS"
     if ! generated "$1"; then
@@ -84,7 +98,7 @@ check_application() {
         return
     fi
     read -r sync health at errors < <(application_status <<<"$live")
-    if [[ "$sync $health $at$errors" == "Synced Suspended $expected" && $(stopped_models) != "[]" ]]; then
+    if [[ "$sync $health $at$errors" == "Synced Suspended $expected" ]] && delivers_stopped_model "$1"; then
         if [[ ${2:-} == --deployed ]]; then report INFO "Application $1 is Synced at ${at:0:12}. Its model is stopped, because GPU capacity is paused"; else
             report PENDING "The model of $1 is stopped, because GPU capacity is paused" "Start it with ./deployment/deploy.sh gpu resume, after approval of the cost."; fi
     elif [[ $health == Degraded ]]; then report "${degraded:-FAIL}" "Application $1 is Degraded" "$look"
@@ -96,10 +110,21 @@ check_application() {
 # ---- Resources ----
 # delivered <ID>: a JSON list of those resources of the component that exist. An API that the cluster does not serve yet has none.
 delivered() {
+    local api names='def api: (.apiVersion | split("/")) as [$group, $version] | "\(.kind).\($version).\($group)";'
     desired "$1" >"$work/desired" || return 1
-    oc --request-timeout=60s get --ignore-not-found -f - -o json <"$work/desired" >"$work/delivered" 2>"$work/error" ||
-        ! grep -vE 'no matches for kind|ensure CRDs are installed first' "$work/error" >/dev/null || return 1
+    if ! read_desired; then
+        : >"$work/absent"
+        for api in $(jq -r "$names"' select(.apiVersion | contains("/")) | api' "$work/desired" | sort -u); do ! not_served "$api" || echo "$api" >>"$work/absent"; done
+        [[ -s $work/absent ]] || return 1
+        jq -c --rawfile absent "$work/absent" "$names"' select(api as $api | $absent | split("\n") | index($api) == null)' "$work/desired" >"$work/served"
+        mv "$work/served" "$work/desired"
+        read_desired || return 1
+    fi
     jq -s 'map(if .kind == "List" then .items[] else . end)' "$work/delivered"
+}
+read_desired() {
+    if [[ ! -s $work/desired ]]; then : >"$work/delivered"; return; fi
+    oc --request-timeout=60s get --ignore-not-found -f - -o json <"$work/desired" >"$work/delivered" 2>"$work/error"
 }
 # The only existing resources that Argo CD may take over. ARCHITECTURE.md records the owner’s approval, and any other needs a new one.
 HANDOFFS="platform-rhoai-core:dscinitialization.opendatahub.io/DSCInitialization:/default-dsci
@@ -132,23 +157,32 @@ check_operators() {
     done 3< <(subscriptions "$1")
 }
 
-# check_status <ID> [--deployed]: no custom resource reports a problem. Argo CD calls a resource healthy if it has no rule for its kind.
-# Argo CD judges Deployments and the like itself, and check_operators judges Operators. Some kinds never report a status. That is no finding,
-# but a new resource gets half a minute to report one. With --deployed, a model and its access may wait for paused GPU capacity.
+# These kinds never report whether they work, so Argo CD’s Synced is all there is. Any other resource without a status counts as pending.
+SILENT="ClusterRole ClusterRoleBinding Role RoleBinding NetworkPolicy Group ReferenceGrant ResourceFlavor HardwareProfile OdhDashboardConfig MCPVirtualServer"
+# check_status <ID> [--deployed]: every custom resource reports that it works, with the configuration that it has now. Argo CD calls a resource healthy
+# if it has no rule for its kind. It judges Deployments and the like itself, and check_operators judges Operators. With --deployed, only these may wait
+# for paused GPU capacity: a stopped model, its MaaS reference and the subscriptions that offer nothing else.
 check_status() {
     local resources waiting stopped="[]"
     resources=$(delivered "$1") || { report PENDING "The resources of $1 could not be read" "Resolve access, then rerun."; return; }
     [[ $resources != *LLMInferenceService* ]] || stopped=$(stopped_models) || stopped="[]"
-    waiting=$(jq -r --argjson stopped "$stopped" '.[] | select(.apiVersion | test("^(v1$|apps/|operators\\.coreos\\.com/)") | not) | .status as $s
-        | (first(("Ready", "Available", "Programmed", "Active", "Accepted") as $type | $s.conditions[]? | select(.type == $type)) // null) as $main
+    waiting=$(jq -r --argjson stopped "$stopped" --arg silent "$SILENT" 'def name: "\(.metadata.namespace)/\(.metadata.name)";
+        [.[] | select(.kind == "MaaSModelRef" and .spec.modelRef.kind == "LLMInferenceService" and ("\(.metadata.namespace)/\(.spec.modelRef.name)" | IN($stopped[]))) | name] as $references
+        | .[] | select((.apiVersion | test("^(v1$|apps/|operators\\.coreos\\.com/)") | not) and (.kind | IN($silent | split(" ")[]) | not)) | .status as $s
+        | (if .kind == "LLMInferenceService" then name | IN($stopped[]) elif .kind == "MaaSModelRef" then name | IN($references[])
+           elif .kind == "MaaSSubscription" then (.spec.modelRefs // []) | . != [] and all(.[]; "\(.namespace)/\(.name)" | IN($references[])) else false end) as $paused
+        | [$s.conditions[]?, $s.ingress[]?.conditions[]?] as $conditions
+        | (first(("Ready", "Available", "Programmed", "Active", "Accepted", "Admitted", "Deployed") as $type | $conditions[] | select(.type == $type)) // null) as $main
         | ($s.phase // $s.state // $s.chePhase // $s.overallStatus) as $phase
-        | (if any($s.conditions[]?; .type == "Degraded" and .status == "True") then "Degraded"
+        | ([$main.observedGeneration, $s.observedGeneration] | max) as $seen
+        | (if any($conditions[]; .type == "Degraded" and .status == "True") then "Degraded"
+           elif $seen != null and $seen < .metadata.generation then "last change not processed"
            elif $main != null then (if $main.status == "True" then empty else "\($main.type): \($main.reason // $main.status)" end)
            elif $phase != null then (if $phase | ascii_downcase | IN("ready", "bound", "available", "active", "running", "succeeded") then empty else $phase end)
-           elif now - (.metadata.creationTimestamp | fromdateiso8601) < 30 then "no status yet" else empty end) as $reason
-        | "\(if $stopped != [] and $reason != "Degraded" and (.kind | IN("LLMInferenceService", "MaaSModelRef", "MaaSSubscription")) then "model" else "other" end) \(.kind) \(.metadata.name) \($reason)"' <<<"$resources") ||
+           else "no status" end) as $reason
+        | "\(if $paused and ($reason | IN("Degraded", "last change not processed") | not) then "model" else "other" end) \(.kind) \(.metadata.name) \($reason)"' <<<"$resources") ||
         { report PENDING "The status of $1 could not be judged" "Rerun."; return; }
-    if [[ -z $waiting ]]; then report PASS "None of its custom resources reports a problem"
+    if [[ -z $waiting ]]; then report PASS "Its custom resources are ready, as far as their kinds report it"
     elif ! grep -qv '^model ' <<<"$waiting"; then
         if [[ ${2:-} == --deployed ]]; then report INFO "Deployed and waiting, because GPU capacity is paused: $(cut -d ' ' -f 2,3 <<<"$waiting" | paste -sd ',' -)"; else
             report PENDING "The model is stopped, because GPU capacity is paused" "Start it with ./deployment/deploy.sh gpu resume, after approval of the cost."; fi

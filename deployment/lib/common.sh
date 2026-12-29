@@ -78,11 +78,21 @@ read_resource() {
     [[ -z ${3:-} ]] || args+=(-n "$3")
     if out=$(oc --request-timeout=15s "${args[@]}" 2>"$work/error"); then
         echo "${out:-null}"
-    elif grep -qE "the server doesn't have a resource type|no matches for kind" "$work/error"; then
+    elif not_served "$1"; then
         echo null
     else
         return 1
     fi
+}
+# not_served <kind.version.group>: the cluster answers and does not offer this API. If that is in doubt, it fails.
+not_served() {
+    local kind version group found
+    IFS=. read -r kind version group <<<"$1"
+    [[ -n $group ]] || return 1
+    found=$(oc --request-timeout=15s get --raw /apis 2>"$work/error" |
+        jq --arg group "$group" --arg version "$version" 'any(.groups[]; .name == $group and any(.versions[]; .version == $version))') || return 1
+    [[ $found != true ]] || found=$(oc --request-timeout=15s get --raw "/apis/$group/$version" 2>"$work/error" | jq --arg kind "$kind" 'any(.resources[]; .kind == $kind)') || return 1
+    [[ $found == false ]]
 }
 
 # exists <kind.version.group> <name> [namespace]: it was read and is there. A failed read is no evidence, so it counts as missing.

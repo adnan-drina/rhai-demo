@@ -36,10 +36,14 @@ On the reference cluster, GitLab was available about six minutes after its datab
 ## Verify
 
 ```bash
-./deployment/deploy.sh validate --component ai-appdev-gitlab
+./deployment/deploy.sh validate ai-appdev/workspaces
 ```
 
-The [shared validation](../../../../../deployment/README.md#validate) checks the Operator, the database, the bucket and that GitLab is available. To see it work, open the address, choose **OpenShift login** and sign in as `ai-developer`:
+The [validation of the stage](../../../../../deployment/README.md#validate) shows the first two. A person checks the third.
+
+- **Installed** — OLM reports the pinned build of the Operator as installed.
+- **Reconciled** — The database, the cache, the bucket and the Route are healthy, and the `GitLab` resource reports no problem.
+- **Accepted** — Open the address, choose **OpenShift login** and sign in as `ai-developer`:
 
 ```bash
 oc get route gitlab -n gitlab-system

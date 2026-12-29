@@ -30,10 +30,14 @@ No other component in stage `10-workspaces`. The login needs GitLab, which that 
 ## Verify
 
 ```bash
-./deployment/deploy.sh validate --component ai-appdev-dev-spaces
+./deployment/deploy.sh validate ai-appdev/workspaces
 ```
 
-The [shared validation](../../../../../deployment/README.md#validate) checks the Operator and that Dev Spaces is active. To see it work, sign in as `ai-developer`, start an empty workspace and open its terminal.
+The [validation of the stage](../../../../../deployment/README.md#validate) shows the first two. A person checks the third.
+
+- **Installed** — OLM reports the pinned build of the Operator as installed.
+- **Reconciled** — The `CheCluster` reports no problem.
+- **Accepted** — Sign in as `ai-developer`, start an empty workspace and open its terminal. From stage `20-coding` on, a workspace also pushes to GitLab without a password.
 
 ## Operations
 

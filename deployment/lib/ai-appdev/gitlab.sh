@@ -6,7 +6,7 @@
 # ai_appdev_gitlab_open: set $gitlab, the public address, and write the header with a new administrator token to the protected file $work/gitlab.
 # GitLab creates the token inside its own pod, which takes about a minute. An interruption in that minute can leave a token whose value nobody received.
 ai_appdev_gitlab_open() {
-    gitlab=https://$(ai_appdev_route_host gitlab gitlab-system) || stop PENDING "GitLab has no public address" "Run: ./deployment/deploy.sh validate --component ai-appdev-gitlab"
+    gitlab=https://$(ai_appdev_route_host gitlab gitlab-system) || stop PENDING "GitLab has no public address" "Run: ./deployment/deploy.sh validate ai-appdev/workspaces"
     guard
     trap ai_appdev_gitlab_close EXIT
     trap 'exit 1' HUP

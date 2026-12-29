@@ -29,10 +29,12 @@ A coding assistant in the editor of every workspace. It explains code, changes f
 ## Verify
 
 ```bash
-./deployment/deploy.sh validate --component ai-appdev-kilo-code
+./deployment/deploy.sh validate ai-appdev/coding
 ```
 
-This checks that the settings are deployed. To see it work, open Coolstore in a workspace as `ai-developer`, select the Kilo Code icon and ask which endpoints the service has.
+The [validation of the stage](../../../../../deployment/README.md#validate) shows only that the settings are on the cluster. Kilo Code has no Operator and reports nothing, because it runs inside a workspace.
+
+**Accepted** — Open Coolstore in a workspace as `ai-developer`, select the Kilo Code icon and ask which endpoints the service has. **My Usage** in OpenShift AI then counts the request.
 
 ## Operations
 

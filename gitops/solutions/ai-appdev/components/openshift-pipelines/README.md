@@ -25,10 +25,19 @@ No other component. A project needs a volume from the default storage class for 
 ## Verify
 
 ```bash
-./deployment/deploy.sh validate --component ai-appdev-pipelines
+./deployment/deploy.sh validate ai-appdev/delivery
 ```
 
-This checks the Operator and the console pages. To see it work, open **Pipelines** in the web console in the project `coolstore-build`.
+The [validation of the stage](../../../../../deployment/README.md#validate) shows only the first. The second needs one more command, and a person checks the third.
+
+- **Installed** — OLM reports the pinned build of the Operator as installed, and the console pages are turned on.
+- **Reconciled** — The Operator creates the resource `TektonConfig` itself, so neither Argo CD nor the validation sees it. After an installation it can still be working while the validation passes. It has finished when this shows `True`:
+
+  ```bash
+  oc get tektonconfig config -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}'
+  ```
+
+- **Accepted** — A pipeline of [Coolstore](../../../../../demos/enterprise-development/gitops/coolstore/README.md#verify) succeeds and appears under **Pipelines** in the web console, in the project `coolstore-build`.
 
 ## Operations
 

@@ -33,10 +33,14 @@ The [deployment step](../../../../../deployment/lib/ai-appdev/developer-hub.sh) 
 ## Verify
 
 ```bash
-./deployment/deploy.sh validate --component ai-appdev-developer-hub
+./deployment/deploy.sh validate ai-appdev/portal
 ```
 
-This checks the Operator and the portal. To see it work, open the address of the Route `developer-hub`, sign in as `ai-developer` and open **Coolstore inventory** in the catalog. The tab **CI** lists its pipelines, and the overview shows what Argo CD deployed.
+The [validation of the stage](../../../../../deployment/README.md#validate) shows the first two. A person checks the third.
+
+- **Installed** — OLM reports the pinned build of the Operator as installed.
+- **Reconciled** — The `Backstage` resource reports no problem. This does not show that every plugin loaded.
+- **Accepted** — Open the address of the Route `developer-hub`, sign in as `ai-developer` and open **Coolstore inventory** in the catalog. The tab **CI** lists its pipelines, and the overview shows what Argo CD deployed.
 
 ## Operations
 

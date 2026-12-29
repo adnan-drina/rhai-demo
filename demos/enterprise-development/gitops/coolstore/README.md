@@ -70,11 +70,15 @@ After stage `40-portal` of the solution:
 
 ## Verify
 
+Name the stage that is deployed: `project`, `delivery` or `portal`.
+
 ```bash
-./deployment/deploy.sh validate --component enterprise-development-coolstore
+./deployment/deploy.sh validate enterprise-development/delivery
 ```
 
-To see it work, sign in to GitLab as `ai-developer`, copy the address of the project **coolstore-inventory-service** and start a workspace from it in Dev Spaces. Run the task **1. Run the tests**. With delivery, push a branch and open a merge request. It shows the pipeline after a few seconds, and its log shows what the quality gate found.
+No product is installed here. The [validation of the stage](../../../../deployment/README.md#validate) shows that the OpenShift projects and permissions are in place. From stage `20-delivery` on it also shows that Argo CD runs what `coolstore-gitops` describes, which needs a first successful pipeline.
+
+**Accepted** — Sign in to GitLab as `ai-developer`, copy the address of the project **coolstore-inventory-service** and start a workspace from it in Dev Spaces. Run the task **1. Run the tests**. With delivery, push a branch and open a merge request. It shows the pipeline after a few seconds, and its log shows what the quality gate found.
 
 ## Operations
 

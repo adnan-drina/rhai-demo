@@ -29,10 +29,12 @@ The database needs a volume from the class `gp3-csi`. A project brings its own p
 ## Verify
 
 ```bash
-./deployment/deploy.sh validate --component ai-appdev-sonarqube
+./deployment/deploy.sh validate ai-appdev/delivery
 ```
 
-This checks SonarQube and its database. To see it work, [open the web page](#operations) and look at the project **coolstore-inventory-service**.
+SonarQube has no Operator here. The [validation of the stage](../../../../../deployment/README.md#validate) shows that SonarQube and its database run and answer their health checks.
+
+**Accepted** — [Open the web page](#operations). After the first pipeline of Coolstore, the project **coolstore-inventory-service** shows a result.
 
 ## Operations
 

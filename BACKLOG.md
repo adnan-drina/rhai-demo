@@ -224,7 +224,7 @@ Still to show:
 - **SonarQube** — The first merge request with untested code fails its quality gate.
 - **Argo CD and GitLab** — Argo CD can clone through the Service of GitLab, and refuses a kind that the AppProject does not allow.
 - **Developer Hub** — Its Kubernetes plugin works with the account of the pod. The Platform has already tested its account in Argo CD.
-- **Coding budget** — [Measured](gitops/solutions/ai-appdev/components/kilo-code/README.md#limitations) on 2026-12-29. The owner decides about the limit of 60,000 tokens per minute. Proposed are 200,000.
+- **Coding budget** — [Measured](gitops/solutions/ai-appdev/components/kilo-code/README.md#limitations) on 2026-12-29. The owner chose 200,000 tokens per minute the same day. Repeat the change once the limit is live.
 
 Taken out of the walkthrough when it moved from the order service to Coolstore:
 

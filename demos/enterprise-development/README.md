@@ -24,7 +24,7 @@ Open a ready workspace in the browser, let a private model add an endpoint from 
 - **Key** — The first start of the workspace [creates it](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#operations) and restarts the workspace once.
 - **First start** — Start the workspace once before the audience arrives, because a new machine downloads large images and the tests download their libraries.
 - **Data** — The [inventory service](https://github.com/adnan-drina/coolstore-inventory-service) and its three items are synthetic. Kilo Code sends the prompts and the code only to Qwen on this cluster. The workspace downloads the extension and the libraries from the internet.
-- **Budget** — 60,000 tokens a minute. If Kilo Code reports status 429, wait a minute and continue.
+- **Budget** — If Kilo Code reports status 429, its [budget](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#limitations) for this minute is used up. It tries again by itself, so wait.
 
 ## Step 1 — Open the project in a workspace
 

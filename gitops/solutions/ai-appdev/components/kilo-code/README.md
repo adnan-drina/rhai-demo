@@ -62,7 +62,7 @@ The ConfigMaps hold no data of their own, so deploying the stage again restores 
 
 ## Limitations
 
-- **Budget** — 60,000 tokens a minute for each developer, less than one full context of 65,536 tokens. Kilo Code sends about 12,500 tokens with its first request, and more with each further one. On 2026-12-29 one question about the code took four requests and 56,523 tokens in 30 seconds. A small change took 11 requests and 173,163 tokens in 136 seconds. The limit refused it eight times in two bursts. Kilo Code shows status 429, tries again by itself and finished without help.
+- **Budget** — The [limit for each developer](../../../../platform/models/model-publication/README.md#coding-assistants) counts tokens a minute. Kilo Code sends about 12,500 tokens with its first request, and more with each further one. On 2026-12-29 one question about the code took four requests and 56,523 tokens in 30 seconds. A small change took 11 requests and 173,163 tokens in 136 seconds. The limit of 60,000 at that time refused it eight times in two bursts. Kilo Code shows status 429, tries again by itself and finished without help.
 - **One GPU** — All developers and the chat share one model, so answers slow down when several assistants work at once.
 - **Not a network barrier** — The settings remove other models from Kilo Code. A workspace can still reach the internet, so a developer who installs another tool can use another service.
 - **Port 4096** — Kilo Code runs a server inside the workspace, and the editor offers to make its port reachable. Always answer **no**.

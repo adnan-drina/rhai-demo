@@ -44,9 +44,9 @@ oc get endpointslices -n order-service -l kubernetes.io/service-name=orders
 
 ## Operations
 
-**Correct it** — In [service.yaml](instance/service.yaml), change `release: v1` to `release: v2` and publish it, with approval. Argo CD reverts a correction that somebody makes on the cluster. **Prepare the next session** by reverting that commit.
+**Correct it** — In [service.yaml](instance/service.yaml), change `release: v1` to `release: v2` and publish it, with approval. Until the next change is deployed, Argo CD reverts a correction that somebody makes on the cluster. **Prepare the next session** by reverting that commit.
 
-**Planned for the correction from the chat** — Argo CD stops [healing](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/) this one application, so that a correction stays and shows as **OutOfSync**. That needs an exception in the shared checks of the Platform. To reset the scene then, `ai-admin` sets the selector back to `v1` in the console, or a cluster administrator chooses **Sync**. By Argo CD’s documentation, a new commit on `main` resets it too, so publish nothing during a presentation.
+**Prepared for the correction from the chat, not deployed yet** — In [Git](../argocd/base/applicationset.yaml), Argo CD stops [healing](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/) this one application, so that a correction stays and shows as **OutOfSync**. [ADR 0012](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md) allows this for the order service only. To reset the scene then, `ai-admin` sets the selector back to `v1` in the console, or a cluster administrator chooses **Sync**. By Argo CD’s documentation, a new commit on `main` resets it too, so publish nothing during a presentation.
 
 ## Recovery and removal
 

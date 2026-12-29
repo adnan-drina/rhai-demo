@@ -36,4 +36,5 @@ spec:
       syncPolicy:
         automated:
           prune: false
-          selfHeal: true
+          # The only exception from self-healing: a person corrects the fault on the cluster, and the correction stays until somebody syncs or main changes.
+          selfHeal: false

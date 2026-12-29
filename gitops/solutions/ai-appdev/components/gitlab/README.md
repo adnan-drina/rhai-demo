@@ -51,6 +51,7 @@ oc get route gitlab -n gitlab-system
 - **Setup of projects** — The steps of this solution use a temporary token of `root`, named `rhai-demo`. They revoke it at the end, which we checked after the first use on 2026-12-28, and also after a failure and after Ctrl+C. If GitLab does not answer or the computer stops, the token ends within a day.
 - **Git access** — Over HTTPS only. A Route carries no SSH.
 - **Replace a credential** — Needed if the bucket or the address is new. Delete its Secret and deploy the stage again. For the sign-in, also delete the client `gitlab` in Keycloak.
+- **After a restart of the environment** — Wait about ten minutes. The worker `gitlab-sidekiq` can start more slowly than its health check allows, and OpenShift then starts it again. On 2026-12-29 it was ready at the third start without any action.
 - **The first migration failed** — The Operator does not repeat a failed Job, so GitLab stays at **Preparing**. Find the cause in the log of the Job’s pod and correct it. Then delete only the failed Job, and the Operator creates it again:
 
   ```bash

@@ -2,7 +2,7 @@
 
 A small synthetic application with one known fault. [AI Ops with OCP5](../../README.md) lets OpenShift Lightspeed find it.
 
-> **Status, 2026-12-28** — Prepared in Git, **not deployed**.
+> **Status, 2026-12-29** — Deployed with its fault. Lightspeed found it in two separate chats.
 
 ## Architecture
 
@@ -54,7 +54,7 @@ Deploy again after an interruption. To remove it, take it out of Git with approv
 
 | Setting | Source | Project choice | Evidence | Status |
 | --- | --- | --- | --- | --- |
-| Image | [Red Hat Ecosystem Catalog](https://catalog.redhat.com) | `ubi9/httpd-24`, digest read from the registry on 2026-12-28 | Pods are ready | Pending |
+| Image | [Red Hat Ecosystem Catalog](https://catalog.redhat.com) | `ubi9/httpd-24`, digest read from the registry on 2026-12-28 | Live, 2026-12-29. Both pods are ready. | Aligned |
 
 ## Limitations
 

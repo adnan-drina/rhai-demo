@@ -2,7 +2,7 @@
 
 **Audience** — Cluster operators, platform owners and security teams.
 
-**Status** — The questions of step 1 ran on 2026-12-28 and 2026-12-29, and nothing else has been demonstrated. Step 2 is [prepared in Git](../../gitops/solutions/ai-ops/README.md#stages) and not deployed. Steps 2 and 3 need the shared [MCP Gateway](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools-through-the-mcp-gateway) of the Platform and use a Technology Preview. Step 4 is a design. Each expected result below comes from Red Hat’s documentation until a live run replaces it. See the [milestones](../../gitops/solutions/ai-ops/README.md#planned-capabilities).
+**Status** — The questions of step 1 ran on 2026-12-28 and 2026-12-29, and those of step 2 on 2026-12-29. Nobody has shown them to an audience yet. Steps 2 and 3 need the shared [MCP Gateway](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools-through-the-mcp-gateway) of the Platform and use a Technology Preview. Step 4 is a design. Each expected result below comes from Red Hat’s documentation until a live run replaces it. See the [milestones](../../gitops/solutions/ai-ops/README.md#planned-capabilities).
 
 ## Why this matters
 
@@ -58,7 +58,7 @@ A release of your shop is stuck, and customers are still ordering. You want to k
 
 Now Lightspeed may read what you may read. It passes your token on, so OpenShift applies your permissions and not those of a shared administrator.
 
-1. As `ai-admin`, open the project **Order service** in the web console. Show that both pods run. Then open the Service `orders` and its **Pods** tab, which is empty.
+1. As `ai-admin`, open the project **Order service** in the web console. Show that both pods run. Then open the Service `orders` and its **Pods** tab, which says **Not found**.
 2. In Lightspeed, open the menu **Ask** below the question, select **Troubleshooting** and ask:
 
    > The service orders in the project order-service does not answer since release v2, although its pods run. Find out why. Tell me what you looked at and which change you propose. Change nothing.
@@ -86,6 +86,8 @@ Now Lightspeed may read what you may read. It passes your token on, so OpenShift
 **What you should see** — Lightspeed finds that the Service still selects `release: v1` while the pods carry `release: v2`, and proposes to correct the selector. Its evidence names both labels, and its check looks for addresses behind the Service or for an answer from it. The Service stays unchanged. No content of a Secret appears. `ai-developer` cannot ask at all. Stop if an answer has no tool call behind it, if Lightspeed asks you to **Approve** a tool, or if anything on the cluster changed. The tools of this step only read, so none needs an approval.
 
 **If Lightspeed stops with a message about a safety inspection at any other question**, a [second request to Qwen](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#tool-results) checked the result of a tool and did not pass it. Say so, and do not turn the inspection off in front of an audience.
+
+**Check the advice too** — The diagnosis takes about half a minute. Qwen may propose `oc patch`, which Argo CD reverts here, or a command with a mistake in it. Show that on purpose: the [correction belongs into Git](gitops/order-service/README.md#operations), and a person makes it.
 
 **Ask the team** — Would you have found it faster? What did you check before you believed it?
 

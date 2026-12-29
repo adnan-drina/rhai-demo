@@ -184,6 +184,6 @@ LIST
             *) report PENDING "The bucket $claim is not ready or could not be read" "Inspect: oc describe objectbucketclaim $claim -n demo-sandbox" ;;
         esac
     done
-    report INFO "Nobody signed in. The README of platform-access describes the sign-in of both users"
+    report INFO "These checks read permissions and sign nobody in. The README of platform-access describes the sign-in of both users"
     finish
 }

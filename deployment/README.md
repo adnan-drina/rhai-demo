@@ -78,7 +78,7 @@ Order the [RHDP environment](environments/rhdp-aws/README.md), log in, fill in `
 | Stage 05 | Shows with a [temporary route](../gitops/platform/components/redhat-connectivity-link/README.md#operations) that the gateway enforces authentication |
 | Stage 06 | Deploys the model and removes the temporary route. Without `--gpu` the model stays stopped. |
 | Before stage 07 | Runs the functional tests of the Foundation. Nothing of Models-as-a-Service starts before they have passed. |
-| At the end | Validates the target, with `--test` also with its functional tests |
+| At the end | Validates the target. With `--test` it also runs the functional tests, except those of the Foundation that [nothing has affected](../gitops/platform/ARCHITECTURE.md#acceptance) since they passed in this run. |
 
 **It stops** at a build, takeover or owner that Git does not name, a failed check or test, missing GPU capacity at AWS, and an unknown stage of the cluster. Without `--gpu` it stops after stage 06, because the tests need the model. The message names the next action. Rerun the same command, and it continues. A GPU machine that was started keeps running and costs money until `gpu pause`.
 
@@ -183,7 +183,7 @@ It then applies the ApplicationSet of the stage and follows one component after 
 - **Takeovers** — Only `default-dsci` and `odh-dashboard-config`, which OpenShift AI creates with its [defaults](../gitops/platform/ARCHITECTURE.md#shared-resource-ownership), and `default`, the ingress controller of OpenShift, and only while nothing else owns them. `plan` names them.
 - **Cost** — Only `--gpu <zone>` and `gpu resume` start a GPU machine, and never a second one.
 
-**Summary.** `apply` ends with the validation of the target, so the last lines say whether it is ready. While the GPU is paused, the target is deployed but not ready, and the exit code is 2. With `--test` it also runs the functional tests.
+**Summary.** `apply` ends with the validation of the target, so the last lines say whether it is ready. While the GPU is paused, the target is deployed but not ready, and the exit code is 2. With `--test` it also runs the functional tests. A rerun after an interruption runs all of them.
 
 **Interruption.** Rerun the same command. It continues at the stage that the cluster is at and changes nothing that already matches.
 
@@ -205,7 +205,7 @@ Validation is read-only. It reads what the products report:
 
 - **Argo CD** — The ApplicationSet and each Application follow the intended revision, are Synced and Healthy, and have no error.
 - **OLM** — The pinned build is installed and `Succeeded`.
-- **Custom resources** — Each reports that it is ready, and for its current configuration. Argo CD calls a kind healthy if it has no rule for it, so the command reads the status itself. A resource without a status is pending. Only a few kinds never report one, such as roles and network policies. [gitops.sh](lib/gitops.sh) lists them, and the functional tests show whether they work.
+- **Custom resources** — Each reports that it is ready, and for its current configuration. Argo CD calls a kind healthy if it has no rule for it, so the command reads the status itself. A resource without a status is pending. Settings of Kubernetes, such as roles and network policies, have none. Five custom resources never report one either. [gitops.sh](lib/gitops.sh) names them with the consumer that shows whether each works. Add a kind there only with such a consumer.
 - **What no status shows** — The component’s own step, if it has one
 
 A failure needs a person. Something that is still starting, or that cannot be read, is pending.
@@ -214,7 +214,7 @@ A failure needs a person. Something that is still starting, or that cannot be re
 
 Functional tests show a user outcome, so they write to the cluster. They run with `test`, with `apply --test` and once between the two Platform profiles, and `test <target>` first checks that everything is ready. Use them after the first deployment and after an upgrade.
 
-**A missing or skipped test is never a pass.** The [Platform architecture](../gitops/platform/ARCHITECTURE.md#acceptance) names the mandatory tests of each profile. A test ends with `completed`. One that ends earlier counts as pending. The command ends with a list of the tests that passed, failed or did not complete, and of the components without one. For a target of the Platform it fails if a mandatory test did not run. The acceptance of a profile stays open for a person. If no test covers a target, the command fails as well. No result is stored.
+**A missing or skipped test is never a pass.** The [Platform architecture](../gitops/platform/ARCHITECTURE.md#acceptance) names the mandatory tests of each profile. A test ends with `completed`. One that ends earlier counts as pending. The command ends with a list of the tests that passed, failed or did not complete, and of the components without one. For a target of the Platform it fails if a mandatory test did not run. Tests that passed earlier in the same deployment are listed separately. The acceptance of a profile stays open for a person. If no test covers a target, the command fails as well. No result is stored.
 
 | Test | Writes | Cleanup |
 | --- | --- | --- |

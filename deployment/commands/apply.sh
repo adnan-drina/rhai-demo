@@ -123,7 +123,9 @@ deploy_component() {
     ((failed + pending == 0)) || stop INFO "Stopped at $id. Nothing after it was started" "Follow the finding above, then rerun the same command. It continues here."
 }
 
-previous=""
+# The tests of the Foundation that no later stage affects. The others run again at the end: the model gets another gateway, and usage logs change the telemetry.
+UNAFFECTED="platform-object-storage platform-nvidia-gpu-operator platform-mlflow"
+previous="" tested=""
 for stage in "$root/$module"/*; do
     stage=${stage#"$root"/}
     if [[ $stage < $present || (-n $only && $stage != "$target") ]]; then previous=$stage; continue; fi
@@ -139,7 +141,8 @@ for stage in "$root/$module"/*; do
         "$BASH" "$root/deployment/commands/validate.sh" "${before[@]}" ${wanted:+--revision "$wanted"} >"$work/readiness" 2>&1 || code=$?
         [[ ${before[0]} == validate && $code == 0 ]] || { echo; cat "$work/readiness"; }
         ((code == 0)) || stop "$(if ((code == 2)); then echo PENDING; else echo FAIL; fi)" "${previous##*/} did not pass, so nothing of ${stage##*/} was started" "Resolve the findings above, then rerun."
-        report PASS "${previous##*/} is $(if [[ ${before[0]} == test ]]; then echo tested; else echo deployed; fi)"
+        [[ ${before[0]} != test ]] || tested=$UNAFFECTED
+        report PASS "${previous##*/} is $(if [[ -n $tested ]]; then echo tested; else echo deployed; fi)"
     fi
     printf '\nStage %s\n' "${stage##*/}"
     export STAGE=$stage
@@ -160,7 +163,9 @@ done
 
 # ---- Deployed is not ready, and ready is not verified. The last lines say which of them this is. ----
 echo
+# A result counts only within this run and for the same commit. It is not stored, so a rerun and the command test always run every test.
+[[ $check == test && $(published "$revision") == "$expected" ]] || tested=""
 code=0
-"$BASH" "$root/deployment/commands/validate.sh" "$check" "$target" ${wanted:+--revision "$wanted"} || code=$?
+"$BASH" "$root/deployment/commands/validate.sh" "$check" "$target" ${wanted:+--revision "$wanted"} ${tested:+--tested "$tested"} || code=$?
 finished=true
 exit "$code"

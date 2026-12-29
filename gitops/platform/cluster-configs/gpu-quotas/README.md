@@ -2,7 +2,7 @@
 
 Decides which work may use the GPU and how much CPU evaluations may take, so that models and evaluations do not compete.
 
-> **Status, 2026-12-25** — Deployed on the reference cluster. Kueue admitted the first private model to the GPU queue. The refusal of excess work is unproven.
+> **Status, 2026-12-25** — Deployed on the reference cluster. Kueue admitted the first private model to the GPU queue.
 
 ## Architecture
 
@@ -56,7 +56,9 @@ Review the plan, then deploy. [Deployment](../../../../deployment/README.md#depl
 ./deployment/deploy.sh validate --component platform-gpu-quotas
 ```
 
-The [shared validation](../../../../deployment/README.md#validate) checks that every queue is active. That also shows the Kueue instance and its webhook: the cluster accepts a queue only through the webhook, and Kueue itself reports whether a queue is active. The resource flavors report nothing themselves, but a queue without its flavor is not active. Prove admission with the first model. Then request a second GPU and confirm that Kueue holds the work back.
+The [shared validation](../../../../deployment/README.md#validate) checks that every queue is active. Kueue itself reports that, so its instance and webhook need no check of their own. The resource flavors report nothing, but a queue without its flavor is not active. The [first model](../../models/qwen3-8-27b/README.md) shows admission: its validation requires that the GPU queue has admitted it.
+
+**Optional exercise** — Request a second GPU and watch Kueue hold the work back. Nothing depends on it.
 
 ## Operations
 
@@ -73,16 +75,16 @@ An interrupted deployment continues with the same command. The queues store no d
 
 Use the project’s single-owner rule for resource flavors, ClusterQueues and LocalQueues. [platform-gpu-quotas ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0012](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md)
 
-The [readiness gates](../../ARCHITECTURE.md#readiness-gates) require Core integration and NVIDIA capacity before queue configuration. No separate check comes before the queues. While the Kueue webhook does not answer, the cluster refuses them, and Argo CD tries again.
+The [second readiness gate](../../ARCHITECTURE.md#readiness-gates) asks for active queues. No separate check comes before them. While Kueue does not answer, the cluster refuses them, and Argo CD tries again.
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
 | Queue creation | [Self-managed queues](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_workloads_with_kueue) | With GitOps ownership keep `autoCreateQueues` false through Core. This is the 3.6 default. Switching off automatic creation leaves existing queues behind. | Inventory existing queues and owners before reconciliation. | Pending |
 | Dashboard | [Dashboard queue creation](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_workloads_with_kueue) | Off, because [`disableKueue`](../../components/openshift-ai/README.md#dashboard-features) stays unset. If it is ever turned on, the dashboard puts each new project under Kueue and creates a LocalQueue there. Such a project then offers only hardware profiles with a queue. It would need a CPU queue and profile first, because our queues accept only their own projects. | None while it is off. | Not used |
 | Showback | [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) and [example](https://access.redhat.com/articles/7150978) | Native metrics of Kueue and DCGM, without the tenant labels of the example | Live, 2026-12-26. The [queries](#gpu-showback) returned the use of the previous day. Open the dashboard page as `ai-admin`. | Pending in the browser |
-| Admission | [Workload management](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_workloads_with_kueue) | Match resource flavors to GPU nodes and link each LocalQueue to the intended ClusterQueue. | Live, 2026-12-25. Kueue admitted the first model to the GPU queue. Show the [refusal beyond the quota](#limitations). | Pending for the refusal |
+| Admission | [Workload management](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/administer-managing_workloads_with_kueue) | Match resource flavors to GPU nodes and link each LocalQueue to the intended ClusterQueue. | Live, 2026-12-25. Kueue admitted the first model to the GPU queue. | Aligned |
 
 ## Limitations
 
-- The refusal of work beyond the GPU quota is unproven.
+- Nobody has tried work beyond the GPU quota. That is an [optional exercise](#verify).
 - OpenShift AI labels Kueue support for evaluation jobs a Technology Preview.

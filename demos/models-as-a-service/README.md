@@ -363,7 +363,7 @@ Show the change between readings. The benchmarks of the evaluators [count with t
 
 **Usage isolation** — Check that `ai-developer` sees only personal usage. Compare with the provider’s row over the same period. Stop if another user’s records appear.
 
-**Verify access separately.** A visible endpoint alone cannot prove who can call it. The [access, metering and rollback evidence](../../gitops/platform/ARCHITECTURE.md#readiness-gates) had to be complete before the qualification.
+**Verify access separately.** A visible endpoint alone cannot prove who can call it. The evidence for [restricted access](../../gitops/platform/models/README.md#model-lifecycle), metering and rollback had to be complete before the qualification.
 
 1. Match the registry version, artifact digest and deployment identity to Foundation. Show the [gateway change](../../gitops/platform/ARCHITECTURE.md#private-model-serving) from `openshift-ai-inference` to `maas-default-gateway`.
 2. Verify `ModelsAsAServiceReady=True` and `Enforced=True` on the required authentication and token policies. Show each subscription with its matching authorization policy.

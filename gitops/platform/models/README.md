@@ -11,14 +11,14 @@ Each model has its own component here. It names the exact artifact, its runtime 
 
 ## Model lifecycle
 
-Enterprise AI Platform owns the process for private models and external providers under [ADR 0021](../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md). The `openshift-ai-foundation` profile covers onboarding and a restricted deployment. `models-as-a-service` adds qualification and publication. Verify the [readiness gates](../ARCHITECTURE.md#readiness-gates) for each step. These are project gates. [ADR 0021](../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) makes qualification proportional to the intended use and leaves advanced security evaluation to later solution work.
+Enterprise AI Platform owns the process for private models and external providers under [ADR 0021](../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md). The `openshift-ai-foundation` profile covers onboarding and a restricted deployment. `models-as-a-service` adds qualification and publication. The [readiness gates](../ARCHITECTURE.md#readiness-gates) say when the Platform can serve a model. They qualify none. [ADR 0021](../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) makes qualification proportional to the intended use and leaves advanced security evaluation to later solution work.
 
 **Model Catalog → Model Registry → private deployment → restricted MaaS access → qualification → evidence in MLflow → human approval → governed publication**
 
 | Stage | Required evidence |
 | --- | --- |
 | Onboarding | Identify source, license, model revision, intended use and data destination. Record the serving configuration, hardware profile or external provider, and rollback target. Name the evidence that this use needs. |
-| Restricted access | Restrict the candidate to evaluators through MaaS. Prove that ordinary users cannot reach it or bypass policy. |
+| Restricted access | Restrict the candidate to evaluators through MaaS. Prove that ordinary users cannot reach it, bypass policy or start an evaluation with the credential of an evaluator. |
 | Performance | Measure latency, throughput, concurrency and resource usage on a fixed workload. Use the shared [benchmark definitions](../components/evalhub/README.md#architecture). |
 | Capability | Measure the intended task with a standard benchmark. A person also reviews one practical example, except for the first [Qwen qualification](qwen3-8-27b/README.md#qualification). |
 | Cost | Estimate the GPU cost from the measured throughput. State the price and every assumption. |
@@ -26,7 +26,7 @@ Enterprise AI Platform owns the process for private models and external provider
 
 [Qwen](qwen3-8-27b/README.md#qualification) is the first candidate. Optimization is separate work: compare each change with the baseline on the same workload.
 
-MLflow holds the evidence, including the decision. No result promotes a model by itself. Keep real credentials and sensitive payloads outside Git. A successful deployment alone cannot authorize promotion. Neither a catalog listing nor a registry entry grants access. Keep a failed or unreviewed candidate restricted. When a provider, a model revision or a material part of the configuration changes, repeat the affected tests and obtain renewed approval before switching traffic. An approved revision may be deployed again with its approved consumer access, for example on a fresh environment, without a new qualification.
+MLflow holds the evidence, including the decision. No result promotes a model by itself. Keep real credentials and sensitive payloads outside Git. A successful deployment alone cannot authorize promotion. Neither a catalog listing nor a registry entry grants access. Keep a failed or unreviewed candidate restricted. Its rejection does not make the Platform less ready. When a provider, a model revision or a material part of the configuration changes, repeat the affected tests and obtain renewed approval before switching traffic. An approved revision may be deployed again with its approved consumer access, for example on a fresh environment, without a new qualification.
 
 ## Operation and retirement
 

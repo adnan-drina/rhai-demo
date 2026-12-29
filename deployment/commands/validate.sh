@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Check deployed components. deploy.sh calls it for the commands validate and test. See deployment/README.md.
-# Arguments: <validate|test> <stage directory> | --component <ID>... [--deployed] [--revision <release or commit SHA>]
+# Arguments: <validate|test> <stage directory> | --component <ID>... [--deployed] [--revision <release or commit SHA>] [--tested "<ID>..."]
 #   validate    Read-only. Is everything ready?
 #   test        When everything is ready, also run the functional tests and list which ones ran. They write and remove their own test data.
 #   --deployed  Accept paused GPU capacity. This shows that the configuration is applied, not that anyone can use it.
 #   --revision  Expect this release or this temporary pin instead of main.
+#   --tested    Only for apply.sh: these functional tests passed earlier in the same run and stay valid, so they do not run again.
 # Exit codes: 0 passed, 1 failed, 2 pending.
 set -euo pipefail
 # shellcheck source=../lib/gitops.sh
@@ -15,20 +16,21 @@ begin
 FOUNDATION_TESTS="platform-object-storage platform-nvidia-gpu-operator platform-observability platform-mlflow platform-model-qwen3-8-27b"
 MAAS_TESTS="platform-maas platform-model-publication platform-mcp-servers"
 
-stage="" ids="" mode="" functional="" wanted=""
+stage="" ids="" mode="" functional="" wanted="" tested=""
 case "${1:-}" in validate) ;; test) functional=true ;; *) bad_usage ;; esac
 shift
 while (($#)); do
     case "$1" in
         --deployed) mode=$1 ;;
         --component) ids="$ids ${2:?}"; shift ;;
+        --tested) tested=${2:?}; shift ;;
         --revision) wanted=${2:-}; valid_revision "$wanted" || bad_usage; shift ;;
         -*) bad_usage ;;
         *) [[ -z $stage ]] || bad_usage; stage=$(stage_directory "$1") || bad_usage ;;
     esac
     shift
 done
-if [[ (-z $ids && -z $stage) || (-n $ids && -n $stage) || (-n $mode && -n $functional) ]]; then bad_usage; fi
+if [[ (-z $ids && -z $stage) || (-n $ids && -n $stage) || (-n $mode && -n $functional) || (-n $tested && -z $functional) ]]; then bad_usage; fi
 
 echo "Validate ·${stage:+ ${stage##*/}}$ids${functional:+ · with functional tests}${mode:+ · deployment only}"
 guard
@@ -71,6 +73,7 @@ if [[ -n $functional ]]; then
     succeeded="" unsuccessful="" unfinished="" without=""
     while read -r id STAGE <&4; do
         if ! has_step test "$id"; then without="$without $id"; continue; fi
+        [[ " $tested " != *" $id "* ]] || continue
         echo "$id · functional test"
         # Nobody asked for this one by name, so a test must not spend money at an external provider.
         count_step test "$id" ${stage:+--unasked}
@@ -81,9 +84,10 @@ if [[ -n $functional ]]; then
         [[ ${stage##*/} < 06-openshift-ai-foundation ]] || mandatory=$FOUNDATION_TESTS
         [[ ${stage##*/} < 10-models-as-a-service ]] || mandatory="$mandatory $MAAS_TESTS"
     fi
-    for id in $mandatory; do [[ " $succeeded$unsuccessful$unfinished " == *" $id "* ]] || missing="$missing $id"; done
+    for id in $mandatory; do [[ " $tested$succeeded$unsuccessful$unfinished " == *" $id "* ]] || missing="$missing $id"; done
     echo "Functional tests"
     [[ -z $succeeded ]] || report PASS "Passed:$succeeded"
+    [[ -z $tested ]] || report PASS "Passed earlier in this deployment, and nothing changed for them since: $tested"
     [[ -z $unsuccessful ]] || report FAIL "Failed:$unsuccessful"
     [[ -z $unfinished ]] || report PENDING "Not completed:$unfinished"
     [[ -z $missing ]] || report FAIL "Mandatory for this profile, but did not run:$missing" "Restore the test in deployment/tests/functional/ and the component in its stage."

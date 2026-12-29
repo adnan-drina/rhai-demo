@@ -204,7 +204,7 @@ validate_platform_rhoai_core() {
     finish
 }
 
-# What the monitoring settings produce: volumes and the GPU metrics path. ConfigMaps report no result themselves.
+# What the monitoring settings produce: volumes. ConfigMaps report no result themselves. The functional test shows the GPU metrics.
 # DSCInitialization is ready only with the whole telemetry of OpenShift AI, and the shared validation of platform-rhoai-core reads that.
 validate_platform_observability() {
     check_ready "Cluster monitoring" ClusterOperator.v1.config.openshift.io monitoring "" Available
@@ -215,8 +215,6 @@ validate_platform_observability() {
         if ((volumes)); then report PASS "$name keeps its data on a volume"; else
             report PENDING "$name has no volume yet" "OpenShift replaces the pods one by one. Allow a few minutes. Inspect: oc describe clusteroperator monitoring"; fi
     done
-    if exists ServiceMonitor.v1.monitoring.coreos.com nvidia-dcgm-exporter nvidia-gpu-operator; then report PASS "GPU metrics have a monitoring target"; else
-        report PENDING "GPU metrics have no monitoring target" "Inspect: oc get servicemonitors -n nvidia-gpu-operator"; fi
     # OBS-1 allows the Operators without confirmed support until this day. See components/observability-operators/README.md.
     # Afterwards it warns and does not fail, because a failure would stop every deployment, also of components without tracing.
     if [[ $(date +%Y%m%d) > 20270124 ]]; then report INFO "WARNING: the exception OBS-1 for tracing ended on 2027-01-24" "Upgrade to a supported release, or ask the owner for a new decision."; else

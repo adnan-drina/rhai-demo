@@ -69,7 +69,7 @@ Use the same change request throughout. A lookup for a missing order must return
 
 ## Tell the story
 
-Before presenting, follow the [environment lifecycle checks](../deployment/environments/rhdp-aws/README.md#lifecycle) for a fresh, resumed or rebuilt cluster. After [core and inference readiness](../gitops/platform/ARCHITECTURE.md#readiness-gates), follow the [model lifecycle](../gitops/platform/models/README.md#model-lifecycle).
+Before presenting, follow the [environment lifecycle checks](../deployment/environments/rhdp-aws/README.md#lifecycle) for a fresh, resumed or rebuilt cluster. Once the [readiness gate](../gitops/platform/ARCHITECTURE.md#readiness-gates) of the profile is passed, follow the [model lifecycle](../gitops/platform/models/README.md#model-lifecycle).
 
 ## Offer a model
 

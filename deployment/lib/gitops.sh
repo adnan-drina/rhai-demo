@@ -157,8 +157,12 @@ check_operators() {
     done 3< <(subscriptions "$1")
 }
 
-# These kinds never report whether they work, so Argo CD’s Synced is all there is. Any other resource without a status counts as pending.
-SILENT="ClusterRole ClusterRoleBinding Role RoleBinding NetworkPolicy Group ReferenceGrant ResourceFlavor HardwareProfile OdhDashboardConfig MCPVirtualServer"
+# Resources that check_status leaves out. Those of Kubernetes and OLM are judged by Argo CD and check_operators, or are plain settings without a status.
+JUDGED_ELSEWHERE='^(v1$|(apps|operators\.coreos\.com|rbac\.authorization\.k8s\.io|networking\.k8s\.io|user\.openshift\.io)/)'
+# These custom resources never report whether they work, but their consumer does: the queue of a ResourceFlavor, the model of the HardwareProfile, the
+# dashboard of OdhDashboardConfig, the MCPGatewayExtension behind the ReferenceGrant, and the functional test that lists the tools of an MCPVirtualServer.
+# Any other custom resource without a status counts as pending. Add a kind only together with the consumer that shows it.
+SHOWN_BY_CONSUMER="ResourceFlavor HardwareProfile OdhDashboardConfig ReferenceGrant MCPVirtualServer"
 # check_status <ID> [--deployed]: every custom resource reports that it works, with the configuration that it has now. Argo CD calls a resource healthy
 # if it has no rule for its kind. It judges Deployments and the like itself, and check_operators judges Operators. With --deployed, only these may wait
 # for paused GPU capacity: a stopped model, its MaaS reference and the subscriptions that offer nothing else.
@@ -166,9 +170,9 @@ check_status() {
     local resources waiting stopped="[]"
     resources=$(delivered "$1") || { report PENDING "The resources of $1 could not be read" "Resolve access, then rerun."; return; }
     [[ $resources != *LLMInferenceService* ]] || stopped=$(stopped_models) || stopped="[]"
-    waiting=$(jq -r --argjson stopped "$stopped" --arg silent "$SILENT" 'def name: "\(.metadata.namespace)/\(.metadata.name)";
+    waiting=$(jq -r --argjson stopped "$stopped" --arg elsewhere "$JUDGED_ELSEWHERE" --arg consumer "$SHOWN_BY_CONSUMER" 'def name: "\(.metadata.namespace)/\(.metadata.name)";
         [.[] | select(.kind == "MaaSModelRef" and .spec.modelRef.kind == "LLMInferenceService" and ("\(.metadata.namespace)/\(.spec.modelRef.name)" | IN($stopped[]))) | name] as $references
-        | .[] | select((.apiVersion | test("^(v1$|apps/|operators\\.coreos\\.com/)") | not) and (.kind | IN($silent | split(" ")[]) | not)) | .status as $s
+        | .[] | select((.apiVersion | test($elsewhere) | not) and (.kind | IN($consumer | split(" ")[]) | not)) | .status as $s
         | (if .kind == "LLMInferenceService" then name | IN($stopped[]) elif .kind == "MaaSModelRef" then name | IN($references[])
            elif .kind == "MaaSSubscription" then (.spec.modelRefs // []) | . != [] and all(.[]; "\(.namespace)/\(.name)" | IN($references[])) else false end) as $paused
         | [$s.conditions[]?, $s.ingress[]?.conditions[]?] as $conditions

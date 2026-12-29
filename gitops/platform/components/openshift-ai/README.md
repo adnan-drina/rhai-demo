@@ -256,7 +256,7 @@ The [MaaS Portal](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/
 
 ## Dependencies
 
-**Operator** — No other component. A [check of its own](../../../../deployment/lib/platform/operators.sh) stops the deployment before its first write without a single default storage class that provisions volumes, or if Open Data Hub is installed. OLM checks neither.
+**Operator** — No other component. It needs one default storage class that provisions volumes, and a cluster without Open Data Hub. OLM checks neither, so the [preflight of the environment](../../../../deployment/README.md#start-on-a-new-cluster) does, before anything is installed.
 
 **Core** — The Operator above, the [observability Operators](../observability-operators/README.md), [Connectivity Link](../redhat-connectivity-link/README.md) and [Kueue](../redhat-build-of-kueue/README.md). Bootstrap needs the permissions and the health rule for `DataScienceCluster` from the same commit, so rerun it first.
 
@@ -312,21 +312,11 @@ The same validation then checks that both resources of OpenShift AI are ready wi
 
 ### After stage 08
 
-The shared validation covers MaaS only as part of the ready `DataScienceCluster`. A person therefore follows [Red Hat’s verification](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-verify_maas_installation) once, before stage 10. On 2026-12-25 checks 1–9 passed at commit `48776b1`. For check 10 the owner found **MaaS governance** as `ai-admin`. The view of `ai-developer` is open.
+The deployment itself covers most of [Red Hat’s verification](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-verify_maas_installation). `DataScienceCluster` is ready only with MaaS, and before stage 10 the deployment requires that the gateway enforces authentication and token limits. If it does not and `Kuadrant` reports `MissingDependency`, Red Hat asks for a restart of the Connectivity Link Operator.
 
-1. MaaS is ready. *Expect* `True`. `AIGatewayReady` alone does not show that.
+A person checks the rest once, before stage 10. These checks passed at `48776b1` on 2026-12-25 and on a fresh cluster at `f80bb57` on 2026-12-28. On the first cluster, the last check covered only the view of `ai-admin`.
 
-   ```bash
-   oc get dsc default-dsc -o jsonpath='{.status.conditions[?(@.type=="ModelsAsAServiceReady")].status}{"\n"}'
-   ```
-
-2. Its APIs are installed. *Expect* `aitenants`, `maasauthpolicies`, `maasmodelrefs`, `maassubscriptions`, `maastenantconfigs` and `tenants`.
-
-   ```bash
-   oc get crd -o name | grep -E 'maas.opendatahub.io|aitenants'
-   ```
-
-3. The tenant is ready. *Expect* `True`, `Reconciled` and `redhat-ai-gateway-infra`.
+1. The tenant is ready. *Expect* `True`, `Reconciled` and `redhat-ai-gateway-infra`.
 
    ```bash
    oc get maastenantconfigs.maas.opendatahub.io -n models-as-a-service
@@ -342,31 +332,19 @@ The shared validation covers MaaS only as part of the ready `DataScienceCluster`
    oc get maastenantconfigs.maas.opendatahub.io default-tenant -n models-as-a-service -o jsonpath='{.status.conditions[?(@.type=="Degraded")].message}{"\n"}'
    ```
 
-4. `maas-api` started with its database. *Expect* it running without restarts.
-
-   ```bash
-   oc get pods -n redhat-ai-gateway-infra
-   ```
-
-5. The policies are enforced. *Expect* `True` for the gateway policies in `openshift-ingress`. An empty list or another value blocks stage 10. If `Kuadrant` then reports `MissingDependency`, Red Hat asks for a restart of the Connectivity Link Operator.
-
-   ```bash
-   oc get authpolicy,tokenratelimitpolicy -A -o jsonpath='{range .items[*]}{.metadata.namespace}{"\t"}{.metadata.name}{"\t"}{.status.conditions[?(@.type=="Enforced")].status}{"\n"}{end}'
-   ```
-
-6. Authorino kept its certificate. *Expect* `authorino-server-cert`. [Its Operator can drop this annotation](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass), and API keys then fail with HTTP 500.
+2. Authorino kept its certificate. *Expect* `authorino-server-cert`. [Its Operator can drop this annotation](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass), and API keys then fail with HTTP 500.
 
    ```bash
    oc get service authorino-authorino-authorization -n kuadrant-system -o jsonpath='{.metadata.annotations.service\.beta\.openshift\.io/serving-cert-secret-name}{"\n"}'
    ```
 
-7. The Connectivity Link Operator has memory to spare. *Expect* well below its limit of 500 MiB. On 2026-12-25 it used 129 MiB before MaaS.
+3. The Connectivity Link Operator has memory to spare. *Expect* well below its limit of 500 MiB. On 2026-12-25 it used 129 MiB before MaaS.
 
    ```bash
    oc adm top pods -n openshift-operators
    ```
 
-8. Consumer access is closed. *Expect* `No resources found`, then `200` for the health page and `401` for the list of models without a login.
+4. Consumer access is closed. *Expect* `No resources found`, then `200` for the health page and `401` for the list of models without a login.
 
    ```bash
    oc get maassubscriptions,maasauthpolicies,maasmodelrefs -A
@@ -376,15 +354,7 @@ The shared validation covers MaaS only as part of the ready `DataScienceCluster`
    maas="https://$(oc get route maas -n openshift-ingress -o jsonpath='{.spec.host}')"; for page in /maas-api/health /v1/models; do curl --silent --output /dev/null --write-out "%{http_code} $page\n" "$maas$page"; done
    ```
 
-9. Qwen still answers on its own gateway. This needs the GPU.
-
-   ```bash
-   ./deployment/deploy.sh test --component platform-model-qwen3-8-27b
-   ```
-
-10. In the dashboard, `ai-admin` finds **Settings → MaaS governance** without subscriptions. `ai-developer` finds no MaaS model under **Gen AI studio → AI asset endpoints**.
-
-On a fresh cluster on 2026-12-28, checks 1–9 passed at `f80bb57`, and the architect confirmed check 10.
+5. In the dashboard, `ai-admin` finds **Settings → MaaS governance** without subscriptions. `ai-developer` finds no MaaS model under **Gen AI studio → AI asset endpoints**.
 
 ### After stage 09
 
@@ -453,7 +423,7 @@ Removing the Operator also needs owner approval. Follow Red Hat’s procedure in
 
 The Operator supplies the APIs. Core is the sole GitOps owner of `DSCInitialization`, `DataScienceCluster` (DSC) and `OdhDashboardConfig`. Keep feature activation here and service configuration with the consumers. [Ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0012](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md) · [ADR 0013](../../../../docs/decisions/0013-protected-platform-architecture.md)
 
-The [readiness gates](../../ARCHITECTURE.md#readiness-gates) make Core wait for the Connectivity Link and Kueue Operators. Verify controller integration here and perform final Kuadrant and enforcement checks on the MaaS path.
+The first [readiness gate](../../ARCHITECTURE.md#readiness-gates) makes Core wait for the Connectivity Link and Kueue Operators. The third and fourth check that authentication and token limits are enforced.
 
 **Target** — The project selects OpenShift AI 3.6 on `stable-3.6`. On 2026-12-23 the reference cluster’s catalog offered 3.6.0, and Red Hat’s [support matrix](https://access.redhat.com/kb/rhoai-supported-configs) listed OpenShift 5.0 for this release. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists OpenShift 5.0 support, full support until 2027-09-17 with no Extended Update Support. Next support deadline 2027-09-17. Git pins `rhods-operator.3.6.0`, with manual approval of each build. The reference cluster runs that build.
 

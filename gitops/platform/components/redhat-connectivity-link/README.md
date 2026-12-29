@@ -122,7 +122,7 @@ Removal needs owner approval and must follow the removal of MaaS, the gateway po
 
 This component owns Connectivity Link, Kuadrant and gateway infrastructure. The startup order needs explicit verification on a clean cluster. [platform-maas-operators ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0013](../../../../docs/decisions/0013-protected-platform-architecture.md)
 
-The [readiness gates](../../ARCHITECTURE.md#readiness-gates) distinguish pre-Core installation from post-Core enforcement. Keep both checks with the same resource owner. See [validation still required](../../../../BACKLOG.md#platform-ordering).
+The first [readiness gate](../../ARCHITECTURE.md#readiness-gates) asks for the installation before Core, the third for enforcement before the first model and the fourth for the policies of MaaS. Keep the checks with the owner of the resource. See [validation still required](../../../../BACKLOG.md#platform-ordering).
 
 **Target** — The project selects Connectivity Link 1.5 on `stable-1.5`. On 2026-12-23 the reference cluster’s catalog offered 1.5.3, above the 1.5.1 minimum recommended for MaaS. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists OpenShift 5.0 support, full support until 2027-08-31 and maintenance until 2027-12-31. Next support deadline 2027-08-31. Git pins `rhcl-operator.v1.5.3`, with manual approval of each build. The reference cluster runs that build.
 

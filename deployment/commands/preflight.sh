@@ -49,8 +49,10 @@ zones=$(gpu_zones | paste -sd ' ' -) || zones=""
 report INFO "Zones for a GPU worker: ${zones:-unknown}. Whether AWS has one there shows only when it starts"
 
 # ---- Storage and catalogs ----
-classes=$(read_list StorageClass.v1.storage.k8s.io | jq '[.items[] | select(.metadata.annotations["storageclass.kubernetes.io/is-default-class"] == "true")] | length') || classes=unreadable
-if [[ $classes == 1 ]]; then report PASS "One default storage class exists"; else report FAIL "Expected one default storage class, found $classes" "Set one default first."; fi
+classes=$(read_list StorageClass.v1.storage.k8s.io | jq '[.items[] | select(.metadata.annotations["storageclass.kubernetes.io/is-default-class"] == "true")
+    | select(.provisioner != "kubernetes.io/no-provisioner")] | length') || classes=unreadable
+if [[ $classes == 1 ]]; then report PASS "One default storage class provisions volumes dynamically"; else
+    report FAIL "Expected one default storage class with dynamic provisioning, found $classes" "Set one default first."; fi
 for catalog in redhat-operators certified-operators; do
     state=$(read_resource CatalogSource.v1alpha1.operators.coreos.com "$catalog" openshift-marketplace | jq -r '.status.connectionState.lastObservedState // "missing"') || state=unreadable
     if [[ $state == READY ]]; then report PASS "The catalog $catalog is ready"; else report PENDING "The catalog $catalog is $state" "$WAIT Otherwise inspect: oc get pods -n openshift-marketplace"; fi

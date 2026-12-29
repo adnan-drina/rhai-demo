@@ -50,7 +50,7 @@ oc get route gitlab -n gitlab-system
 - **Administrator** — The Operator generates the password of `root` once, in the Secret `gitlab-gitlab-initial-root-password`. Use this account only for administration.
 - **Setup of projects** — The steps of this solution use a temporary token of `root`, named `rhai-demo`. They revoke it at the end, which we checked after the first use on 2026-12-28, and also after a failure and after Ctrl+C. If GitLab does not answer or the computer stops, the token ends within a day.
 - **Git access** — Over HTTPS only. A Route carries no SSH.
-- **Replace a credential** — Needed if the bucket or the address is new. Delete its Secret and deploy the stage again. For the sign-in, also delete the client `gitlab` in Keycloak.
+- **Replace a credential** — Needed if the bucket or the address is new. Delete its Secret and deploy the stage again. For the sign-in, also delete the client `gitlab` in Keycloak. A change of the sign-in settings alone keeps the client. GitLab does not notice a new Secret by itself, so restart the Deployment `gitlab-webservice-default` afterwards.
 - **After a restart of the environment** — Wait about ten minutes. The worker `gitlab-sidekiq` can start more slowly than its health check allows, and OpenShift then starts it again. On 2026-12-29 it was ready at the third start without any action.
 - **The first migration failed** — The Operator does not repeat a failed Job, so GitLab stays at **Preparing**. Find the cause in the log of the Job’s pod and correct it. Then delete only the failed Job, and the Operator creates it again:
 
@@ -82,7 +82,7 @@ Argo CD never prunes GitLab, its database, its cache or its bucket. Deleting the
 | Database size | [Required settings](https://docs.gitlab.com/administration/postgresql/tune/) | GitLab asks for 400 connections and 2 GB of shared buffers. The image sets 100 and 512 MB, which we keep for one replica and a few users. | GitLab does not run out of connections during the walkthrough. | Pending |
 | Cache | [Requirements](https://docs.gitlab.com/install/requirements/) | Valkey 7.2 or later. We run Red Hat’s image of Valkey 8. | Sign-in and background jobs work. | Pending |
 | Object storage | [Consolidated form](https://docs.gitlab.com/administration/object_storage/) | One connection for all types, which GitLab recommends. Only uploads are on. | An uploaded image appears again after a restart. | Pending |
-| Sign-in | [OpenID Connect](https://docs.gitlab.com/administration/auth/oidc/) | Discovery, `sub` as identifier and PKCE. A [prepared account](https://docs.gitlab.com/integration/omniauth/) is linked by its address, which only Keycloak’s administrators set. | `ai-developer` signs in and gets an account. | Pending. The Keycloak client exists and its sign-in page opens. |
+| Sign-in | [OpenID Connect](https://docs.gitlab.com/administration/auth/oidc/) | Discovery, `sub` as identifier and PKCE. A [prepared account](https://docs.gitlab.com/integration/omniauth/) is linked by its address, which only Keycloak’s administrators set. | `ai-developer` signs in and gets an account. | Passed on 2026-12-29. The account is **AIdeveloper**. |
 
 **Deviation GITLAB-1, approved by the owner on 2026-12-28** — GitLab calls the [installation through OLM](https://docs.gitlab.com/operator/installation/) experimental and does not support problems of instances installed this way.
 

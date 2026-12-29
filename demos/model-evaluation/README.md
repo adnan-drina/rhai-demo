@@ -111,10 +111,13 @@ MATH-500 has competition problems in mathematics, and AIME 2025 has harder ones.
 
 | | Qwen3.8 27B | Candidate |
 | --- | --- | --- |
-| MATH-500, 100 problems, run directly | 86 | 86 |
+| MATH-500, 100 problems, as LightEval scored it | 86 | 86 |
+| The same answers after we corrected their format | 98 | 98 |
 | AIME 2025, 30 problems, run directly | Open | Open |
 
-**What you should see** — In MATH-500 both solve the same 86 problems and miss the same 14. No answer was cut. This test shows no loss from the smaller format, but it is one run with 100 problems.
+**What you should see** — In MATH-500 both miss the same 14 problems, and no answer was cut. Now read those answers. Twelve of them are correct. LightEval expected `$` signs around a formula or a word, and the models had left them out. With the signs added, the same scorer counts 98 for both.
+
+**Ask the team** — Would you have opened the single answers, or trusted the 86? The [guide of EvalHub](../../gitops/platform/components/evalhub/README.md#limitations) explains the error. Both numbers stay on record, and the second one is our own.
 
 ## Step 6 — Test the coding, and question the score
 

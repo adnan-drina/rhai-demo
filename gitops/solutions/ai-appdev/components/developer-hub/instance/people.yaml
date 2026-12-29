@@ -1,4 +1,4 @@
-# Who may sign in, with the names and groups of the Platform. Developer Hub accepts nobody else.
+# Who may sign in, with the names, addresses and groups of the Platform. Developer Hub accepts nobody else.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -27,6 +27,8 @@ data:
     metadata:
       name: ai-admin
     spec:
+      profile:
+        email: ai-admin@example.com
       memberOf: [ai-administrators]
     ---
     apiVersion: backstage.io/v1alpha1
@@ -34,4 +36,6 @@ data:
     metadata:
       name: ai-developer
     spec:
+      profile:
+        email: ai-developer@example.com
       memberOf: [ai-developers]

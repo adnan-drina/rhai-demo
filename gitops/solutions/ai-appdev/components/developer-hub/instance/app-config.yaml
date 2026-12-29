@@ -27,7 +27,8 @@ data:
             prompt: auto
             signIn:
               resolvers:
-                - resolver: preferredUsernameMatchingUserEntityName
+                # The complete address, which the Platform sets in Keycloak. This plugin has no rule for user names.
+                - resolver: emailMatchingUserEntityProfileEmail
     signInPage: oidc
     integrations:
       # Without a token, so the portal sees only public projects.

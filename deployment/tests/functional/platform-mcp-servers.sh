@@ -104,7 +104,9 @@ END
     tools_of() { desired platform-mcp-servers | jq -r --arg name "$1" 'select(.kind == "MCPVirtualServer" and .metadata.name == $name) | .spec.tools | sort | join(" ")'; }
     [[ $writing == change_resources_create_or_update && $writing == "$(tools_of lightspeed-remediation)" ]] || stop FAIL "The tools behind the gateway that change something are not the one that the owner approved: ${writing:-none}" "Compare the configurations of both servers and gateway-extension.yaml."
     report PASS "Only the approved tool behind the gateway changes something, and it is not marked as reading"
-    closed "A change through the gateway by an account without permission" "$work/openshift-mcp" change_resources_create_or_update "$change"
+    code=$(call "$work/openshift-mcp" change_resources_create_or_update "$change")
+    [[ $code == 403 ]] || stop FAIL "The MCP Gateway answered a change by an account outside rhods-admins with $code instead of 403" "Compare gateway-access.yaml."
+    report PASS "The MCP Gateway refuses a change by an account that may only read"
     extra+=(--header "X-Mcp-Virtualserver: mcp-servers/lightspeed")
     found=$(tools "$work/openshift-mcp") || stop FAIL "The virtual server lightspeed does not list its tools" "Inspect: oc describe mcpvirtualserver lightspeed -n mcp-servers"
     wanted=$(tools_of lightspeed)

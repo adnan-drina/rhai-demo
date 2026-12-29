@@ -1,5 +1,5 @@
 # Who may pass the gateway: a caller with an OpenShift token who may also look at this MCP server in OpenShift. The token goes on to the server.
-# This opens the door only. What a tool returns depends on the permissions of the caller.
+# This opens the door only. What a tool returns depends on the permissions of the caller. The server that changes something is for administrators of OpenShift AI only.
 apiVersion: kuadrant.io/v1
 kind: AuthPolicy
 metadata:
@@ -35,6 +35,11 @@ spec:
               value: mcp-servers
             name:
               value: openshift-mcp-readonly
+      # The gateway gives a call the host name of its server before this policy counts, and nobody else can. Every name but the reading ones counts as changing.
+      changes-for-administrators:
+        patternMatching:
+          patterns:
+            - predicate: request.host in ["mcp.openshift-ingress.svc", "read.mcp.openshift-ingress.svc"] || "rhods-admins" in auth.identity.user.groups
 ---
 # The functional test calls through the gateway with two accounts. One may read the private models, the other nothing at all.
 apiVersion: rbac.authorization.k8s.io/v1

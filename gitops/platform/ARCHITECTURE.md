@@ -468,6 +468,6 @@ These tests must show:
 | `platform-maas` | Authentication, authorization, quotas, throttling and usage attribution |
 | `platform-model-publication` | An approved private model answers its audience, and unauthorized access is denied |
 | `platform-external-models` | When enabled: governed external inference and the access controls of the provider. Not needed for the acceptance of a profile. |
-| `platform-mcp-servers` | The permitted tools work, also through the MCP Gateway, and a caller without a token is refused. A person [verifies the refusal](components/openshift-mcp-servers/README.md#verify-the-refusals-by-hand) of Secrets, other projects and accounts without permission. |
+| `platform-mcp-servers` | The permitted tools work, also through the MCP Gateway, and none of them changes anything. A caller without a token is refused, and Secrets, other projects and accounts without permission stay closed. |
 
 Passing them approves no model. [Qualification and human approval](models/README.md#model-lifecycle) stay separate. [Qualification is proportional](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) to the intended use. These access controls are mandatory for every model.

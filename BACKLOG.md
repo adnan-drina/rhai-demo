@@ -85,7 +85,7 @@ Follow-up of Task 005. Close each item with live evidence.
 - **HTTPS for the read-write MCP server** — [Recommended](gitops/platform/components/openshift-mcp-servers/README.md#limitations) before anyone beyond the demo accounts enters a token. Two questions about certificates are open.
 - **MAAS-1** — [Our own route rules](gitops/platform/models/qwen3-8-27b/README.md#limitations) open only the counted endpoint. Compare them with the product at every upgrade. Close when MaaS counts every endpoint or can close them itself.
 - **Further use of external models** — Each needs its own qualification before any promotion.
-- **Budgets of assistants** — Deploy the [200,000 tokens a minute](gitops/platform/models/model-publication/README.md#coding-assistants) for coding assistants and repeat one code change without a refusal. Measure OpenShift Lightspeed with cluster tools, then confirm or change [its budget](gitops/platform/models/model-publication/README.md#openshift-lightspeed) of the same size.
+- **Budgets of assistants** — Repeat one code change with the [200,000 tokens a minute](gitops/platform/models/model-publication/README.md#coding-assistants) for coding assistants, without a refusal. Measure OpenShift Lightspeed with cluster tools, then confirm or change [its budget](gitops/platform/models/model-publication/README.md#openshift-lightspeed) of the same size.
 - **Mandatory tests** — They passed on the [fresh environment](demos/models-as-a-service/README.md#fresh-environment). Repeat them before the first solution starts.
 
 ### RHDP validation

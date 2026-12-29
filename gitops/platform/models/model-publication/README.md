@@ -50,9 +50,9 @@ The owner approved this design and then the [promotion](../qwen3-8-27b/README.md
 
 ### Coding assistants
 
-> **Status, 2026-12-28** — Deployed at `cb58fa9` and Active, with 60,000 tokens a minute. Kilo Code uses it since 2026-12-29. The higher limit below is not deployed yet.
+> **Status, 2026-12-29** — Active, and Kilo Code uses it. The limit of 200,000 tokens a minute is deployed at `577ed49`, and the gateway enforces it. No code change has run under it yet.
 
-The owner approved this subscription and the [use in an IDE](../qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. It adds to **Developers** and changes nothing there.
+The owner approved this subscription and the [use in an IDE](../qwen3-8-27b/README.md#promotion-decision) on 2026-12-28, and the higher limit on 2026-12-29. It adds to **Developers** and changes nothing there.
 
 | Setting | Agreed value |
 | --- | --- |
@@ -74,7 +74,7 @@ AI Development measured one small code change with Kilo Code on 2026-12-29, unde
 | --- | --- | --- | --- | --- |
 | 11 | 173,163 | 136 seconds | 86,023 | 8, in two bursts of about half a minute |
 
-Kilo Code waited and finished by itself. Without the waits it would need roughly 130,000 tokens a minute. That is an estimate. The new limit leaves room for a larger change and is not tested yet.
+Kilo Code waited and finished by itself. Without the waits it would need roughly 130,000 tokens a minute. That is an estimate. The new limit leaves room for a larger change.
 
 ### OpenShift Lightspeed
 

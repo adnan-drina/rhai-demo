@@ -329,7 +329,14 @@ Which tools may an assistant use, and whose permissions count? The MCP Gateway a
 
 **What you should see** — Two lines tell the story. The gateway refuses a caller without a token and an account outside the audience. Then it offers the tools of the virtual server, and one of them returns the published model to a permitted account. Some lines say **inconclusive**: the tool refused, but its answer names no reason. The [evidence](../../gitops/platform/components/openshift-mcp-servers/README.md#verify-the-refusals-by-hand) explains each of them.
 
-*Visual pending* — The two results of the functional test.
+```text
+PASS     The MCP Gateway refuses a caller without a token and an account outside the audience
+PASS     It offers the tools of the virtual server, and one returns the published model to a permitted account
+```
+
+![The virtual server in the public repository. It lists six tools of OpenShift, all of them for reading.](media/virtual-server.jpg)
+
+*Test result and [file](https://github.com/adnan-drina/rhai-demo/blob/05ce039/gitops/platform/components/openshift-mcp-servers/instance/gateway-extension.yaml) of 2026-12-29 at `05ce039`.*
 
 | Who decides | What it checks |
 | --- | --- |
@@ -399,7 +406,7 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 | 9 | With recent traffic | None for this cluster. | [Developer Portal](#step-9--understand-usage-and-cost) at `0772e99`. Personal usage, limit recovery and key revocation confirmed. [Before promotion](media/maas-usage.jpg), this developer had no usage. |
 | 10 | With Qwen, and approval for a few paid requests | The walkthrough by a person, with a request to an external model. The [automated account](../../gitops/platform/models/external-models/README.md#verify) got an answer of each provider on 2026-12-28. Show the tokens of Claude or Nemotron, because MaaS does not count [plain chats of GPT-6 Luna](../../gitops/platform/models/external-models/README.md#limitations). | [Captured as ai-admin](#step-10--compare-private-and-external-models) on 2026-12-29 at `9a00c9e`. The list only, without a request. |
 | 11 | With Qwen, under the [conditions of MCP-1](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1) | None for this cluster. | [Captured as ai-developer](#step-11--give-qwen-access-to-openshift) on 2026-12-29 at `577ed49`. Four tool calls, two answers that match the cluster, 35,228 tokens and no refusal. |
-| 12 | Always, after stage 09 | None for this cluster. | The functional test passed on 2026-12-29 at `9a00c9e`. The visual is pending. |
+| 12 | Always, after stage 09 | None for this cluster. | [The virtual server in the public repository](#step-12--govern-access-to-tools), captured on 2026-12-29 at `05ce039` without a login. The functional test passed at the same commit. |
 
 ### Fresh environment
 

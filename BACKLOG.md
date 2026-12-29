@@ -9,7 +9,7 @@ The owner accepted both profiles on the [fresh environment](demos/models-as-a-se
 1. **Complete Models-as-a-Service.** The [MCP Gateway](gitops/platform/components/openshift-mcp-servers/README.md#mcp-gateway-for-assistants) runs since 2026-12-28.
    - Deploy the [direct access for Lightspeed](gitops/platform/components/openshift-mcp-servers/README.md#direct-access-for-openshift-lightspeed), then let AI Ops switch to it and draw a chart. Compare two users of different permissions.
    - Find out why the token budget misses [most chats of GPT-6 Luna](gitops/platform/models/external-models/README.md#limitations), although the usage log has them all. The next step needs a few paid requests, or an answer of Red Hat.
-   - Run steps 10 and 12 of the [walkthrough](demos/models-as-a-service/README.md#step-10--compare-private-and-external-models) and capture their visuals.
+   - Run step 10 of the [walkthrough](demos/models-as-a-service/README.md#step-10--compare-private-and-external-models) with a request to an external model and capture it.
 2. **Finish what the acceptance left open.**
    - AIME 2025 is [inconclusive](gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28). Repeat it when EvalHub allows longer answers.
    - Try [documents](demos/enterprise-ai-platform/README.md#ground-the-answer-in-a-document) and images in a Playground.

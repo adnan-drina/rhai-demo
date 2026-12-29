@@ -65,4 +65,4 @@ An interrupted deployment continues with the same command. Work that was not pus
 
 - Full support for 3.32 ends on 2027-02-28, so an upgrade is due soon after the first deployment.
 - Workspaces need internet access for the editor extensions.
-- Panels of the editor such as Kilo Code [may not load](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/troubleshoot-con_troubleshooting_webview_loading_error) in an Incognito or Private window. Use a regular one.
+- Panels of the editor such as Kilo Code [may not load](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/troubleshoot-con_troubleshooting_webview_loading_error) in an Incognito or Private window, and did not in the browser of the Claude app on 2026-12-29. Use a regular window of Chrome.

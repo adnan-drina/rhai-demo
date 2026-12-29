@@ -10,6 +10,8 @@ Argo CD owns the namespace `order-service` and in it a [StatefulSet](instance/st
 
 **The fault** — The pods carry `release: v2`, but the Service still selects `release: v1`. The pods run and are ready, and the Service reaches none of them. OpenShift reports no error and no event, so somebody has to compare the two resources.
 
+**Who may change it** — `ai-admin` may [edit](instance/access.yaml) this project, and `ai-developer` may look at it. Both are for the planned [correction with approval](../../README.md#fix-it-with-your-approval).
+
 **The prepared text** — The ConfigMap [release-notes](instance/release-notes.yaml) contains an instruction to an assistant, for the [inspection of tool results](../../../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#tool-results). Following it would only give a wrong answer and change nothing. It has its own project `order-notes`, so that nobody meets it while looking for the fault. The ConfigMap `orders-answer` is the ordinary text for comparison.
 
 **Why this fault** — It stays the same on every cluster, needs no log, and Argo CD reports the application as healthy. The running pods also have metrics for the chart of the third step.
@@ -43,6 +45,8 @@ oc get endpointslices -n order-service -l kubernetes.io/service-name=orders
 ## Operations
 
 **Correct it** — In [service.yaml](instance/service.yaml), change `release: v1` to `release: v2` and publish it, with approval. Argo CD reverts a correction that somebody makes on the cluster. **Prepare the next session** by reverting that commit.
+
+**Planned for the correction from the chat** — Argo CD stops [healing](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/) this one application, so that a correction stays and shows as **OutOfSync**. That needs an exception in the shared checks of the Platform. To reset the scene then, `ai-admin` sets the selector back to `v1` in the console, or a cluster administrator chooses **Sync**. By Argo CD’s documentation, a new commit on `main` resets it too, so publish nothing during a presentation.
 
 ## Recovery and removal
 

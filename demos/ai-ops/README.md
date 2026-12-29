@@ -116,7 +116,22 @@ Keep refusal checks, the synthetic release notes and token accounting in [compon
 
 ## Planned scenes
 
-This scene is outside the current live walkthrough. Keep its [prerequisites and decisions](../../gitops/solutions/ai-ops/README.md#planned-capabilities) with the solution.
+These scenes are outside the current live walkthrough. Keep their [prerequisites and decisions](../../gitops/solutions/ai-ops/README.md#planned-capabilities) with the solution.
+
+### Fix it with your approval
+
+Prepared on 2026-12-29 and not run yet. It needs the [third stage](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#corrections-with-approval) of Lightspeed. It continues the chat of step 2.
+
+1. As `ai-developer`, open Lightspeed, choose **Troubleshooting** and ask the question of step 2. The diagnosis is the same. Then ask for the correction. Lightspeed has no tool for it.
+2. As `ai-admin`, continue the chat of step 2.
+
+   > Correct the selector of the service orders in the project order-service so that it matches the running pods. Change nothing else.
+
+3. The chat shows **Review required**. Open **View action details** and read the manifest with the audience. Is it the right project, the right Service and only the selector? Then choose **Approve** within 4 minutes.
+4. Ask whether the service has ready addresses again. Compare with **Networking → Services → orders → Pods**.
+5. Ask the audience what is still missing. The cluster is right and Git is not. Argo CD shows the application as **OutOfSync** until the change is in Git.
+
+**What you should see** — Both people get the same diagnosis. Only `ai-admin` can correct it, only after reading the change, and the Service reaches both pods. If the manifest contains anything else, choose **Reject** and show why a person decides.
 
 ### From alert to proposed fix
 

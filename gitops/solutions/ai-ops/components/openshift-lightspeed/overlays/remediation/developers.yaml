@@ -1,0 +1,8 @@
+# Developers may ask too. They read what OpenShift shows them, and the gateway refuses them the tool that writes.
+# In this binding and not in one of their own, because Argo CD may manage only this name.
+- op: add
+  path: /subjects/-
+  value:
+    apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: ai-developers

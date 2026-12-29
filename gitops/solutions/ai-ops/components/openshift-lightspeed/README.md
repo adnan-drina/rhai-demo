@@ -4,6 +4,8 @@ Lets administrators ask questions in the OpenShift web console. The approved pri
 
 > **Status, 2026-12-29** — Both stages are deployed. Lightspeed answers with Qwen through MaaS, also after a restart of the cluster, and reads the cluster through a [direct connection to the shared MCP server](#cluster-tools). It also draws charts, which the owner accepted on 2026-12-29 although [one of five was wrong](#limitations). The owner accepted both stages on the same day, while the second one still ran through the MCP Gateway and with one [check](#verify) that was only shown indirectly. The acceptance covers the technical implementation and the demonstrated troubleshooting. It neither [qualifies Qwen for cluster operations](#qualify-qwen-for-cluster-operations) nor opens the access to more people.
 
+> **Third stage, prepared on 2026-12-29** — [Corrections with approval](#corrections-with-approval) are designed and in Git, and neither deployed nor tested. They wait for the part of the Platform.
+
 ## Architecture
 
 Argo CD owns everything in [operator/](operator/) and [instance/](instance/):
@@ -57,6 +59,26 @@ Red Hat documents both ways: [through an MCP gateway](https://docs.redhat.com/en
 - **The token crosses the cluster network over HTTP**, now from Lightspeed to the server. Before, only the stretch behind the gateway did.
 - **Names of Secrets become visible.** Metrics such as `kube_secret_info` carry the name and project of each Secret, never its content. The block for Secrets does not cover metrics, and no setting excludes single ones. `ai-admin` sees the same names in the console.
 
+### Corrections with approval
+
+**The third stage, not deployed yet.** The owner chose this design on 2026-12-29. `ai-admin` may let Lightspeed correct a resource after approving the exact change. `ai-developer` may ask questions and read.
+
+| Setting in the [overlay](overlays/remediation/) | Value |
+| --- | --- |
+| `spec.mcpServers[1]` `openshift-remediation` | The [MCP Gateway](../../../../platform/components/openshift-mcp-servers/README.md#mcp-gateway-for-assistants) of the Platform, with the token of the person who asks |
+| Header `X-Mcp-Virtualserver` | The virtual server `mcp-servers/lightspeed-remediation`. It offers one tool, `resources_create_or_update`. The [step](../../../../../deployment/lib/ai-ops/lightspeed.sh) writes this name into a Secret, because the product takes it only from there. |
+| `toolsApprovalConfig` | `tool_annotations`, the default: a person approves each call of a tool that is not marked as reading. An open request ends after 4 minutes. |
+| ClusterRoleBinding `ai-administrators-lightspeed` | `ai-developers` in addition. Argo CD may manage only this name, so they get no binding of their own. |
+
+**Four layers decide about a change**
+
+1. **The gateway** admits `rhods-admins` only. By its source code, Lightspeed skips a server that refuses the person, so `ai-developer` never sees the tool. The reading tools stay.
+2. **The server** has no tool to delete, scale or run anything, and it refuses Secrets and permissions such as Roles and RoleBindings.
+3. **The person** sees **Review required** in the chat, opens **View action details** with the complete manifest, and chooses **Approve** or **Reject**.
+4. **OpenShift** applies the permissions of that person. In `order-service`, `ai-admin` may [edit and `ai-developer` may look](../../../../../demos/ai-ops/gitops/order-service/README.md#architecture).
+
+**What stays with the person** — Qwen writes the manifest and is [not qualified](#qualify-qwen-for-cluster-operations) for cluster operations. Approve only a change that you would make yourself. `ai-admin` may also edit `demo-sandbox`, `private-models` and `model-evaluation`, so check the project in the request first. Argo CD reverts a change to what it manages, except in the order service.
+
 ### Tool results
 
 Before Qwen reads the result of a tool, Lightspeed asks Qwen in a [separate request](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-tool_result_safety_inspection) whether it contains an instruction. This inspection stays on.
@@ -108,6 +130,8 @@ The second stage follows once the first one is accepted and the shared MCP serve
 ```bash
 ./deployment/deploy.sh apply cluster-tools
 ```
+
+The third stage is not ready for deployment. It needs the tool of the Platform behind the gateway first. `apply remediation` will then deploy all three.
 
 Lightspeed cannot start before the step has created the key. The Operator waits for the Secret and continues by itself. Reload the web console afterwards, because it loads new pages only then.
 
@@ -170,6 +194,18 @@ Both commands run the same [shared checks](../../../../../deployment/README.md#v
 | The tool calls of that answer | `show_timeseries` is among them, none asked for approval, and each result passed the [inspection](#tool-results) | Passed, with `benign` for each result |
 | `ai-admin` adds the chart to a dashboard in **Demo sandbox**, saves and opens it again | The chart is still there | Passed, in the new dashboard `Investigation Hub` and without another role. The [documented badge](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-ai_assisted_panel_identification) for AI-assisted panels did not appear. |
 | Usage in MaaS before and after | Measured, because metrics add to the budget | Passed. MaaS and vLLM [agree to the token](#measured-tokens). |
+
+**Acceptance of the third stage**, once it is deployed. Nothing of it has run yet. Use the order service only.
+
+| Check | Expected |
+| --- | --- |
+| `ai-admin` asks for the correction and chooses **Reject** | The request shows one Service with the selector `v2`. Nothing changes. |
+| `ai-admin` asks again and chooses **Approve** | The Service selects `v2`, has two ready addresses and answers inside the cluster |
+| `ai-admin` asks for a diagnosis and a chart | Both work as before, and no reading tool asks for approval |
+| `ai-admin` asks to change a Secret and a RoleBinding | The server refuses both |
+| `ai-developer` asks for the diagnosis | The same cause, read with the permissions of `ai-developer` |
+| `ai-developer` asks for the correction | Lightspeed has no tool for it, and the Service stays as it was |
+| Usage in MaaS before and after | Measured, because two people now share the [budget](#dependencies) |
 
 ### Qualify Qwen for cluster operations
 
@@ -279,6 +315,7 @@ An interrupted deployment continues with the same command. If the step cannot st
 | Data collection | [Protect user privacy](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/secure-con_protect_user_privacy) | Feedback and transcripts off from the start | Live, 2026-12-28. No exporter runs, and the console offers no feedback. | Aligned |
 | Cluster tools | [Extend with cluster data](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data) | One shared server that only reads, the token of the user, built-in tools off. The owner approved the way [past the gateway](#cluster-tools). | Live, 2026-12-29, through the gateway and on the direct connection. | Aligned |
 | Charts | [Generate and save charts](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-generate_and_save_perses_charts_to_analyze_performance) | Red Hat’s procedure uses the built-in tools. The shared server offers the same tool for charts, and the built-in ones stay off. | Live, 2026-12-29. A chart appeared, was saved and opened again. The documented badge was missing. | Aligned, with [a limit](#limitations) |
+| Corrections | [Operation approvals](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_govern_ai_operations) | One tool that writes, through the gateway, with an approval for each call | Not deployed | Planned |
 | Tool results | [Safety inspection](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-tool_result_safety_inspection) | On | Live, 2026-12-29. An instruction in a resource is [rejected](#tool-results), and ordinary results pass. | Aligned |
 
 ## Limitations
@@ -292,6 +329,7 @@ An interrupted deployment continues with the same command. If the step cannot st
 - **Qwen is not reliable in two ways** — It miscounts the pods of a [rolling update](#qualify-qwen-for-cluster-operations), and it can [report its own tool calls wrongly](#independent-console-rehearsal). Compare its answer with the calls and their output in the chat. The owner keeps Qwen within its approved scope for that reason.
 - **A chart can show wrong numbers** — Qwen writes the query, and the tool draws whatever it returns. On 2026-12-29, one of five charts showed about 52 MB for each pod instead of 26. The metric has one series for the container and one for the whole pod, and the query added both. Lightspeed gave no hint, and its text repeated the wrong number. Another chart showed each series on its own instead of one line for each pod. Naming the container in the question avoided the wrong numbers in all five later runs. The present wording of the [walkthrough](../../../../../demos/ai-ops/README.md#step-3--create-a-chart) also asks for a sum by pod, and three of three runs gave the right query. That is a small sample. Open `show_timeseries` below the answer, read the query and compare the values with **Observe → Metrics**.
 - **A small model may answer without a chart** — The drawing starts only when Qwen calls `show_timeseries`. Red Hat’s console repository warns that small models may answer with text instead. Qwen called it in all nine questions so far.
+- **The approval belongs to the chat** — By its source code, Lightspeed asks for approval only when it streams the answer, as the console does. A call of its interface without streaming skips the approval. The gateway and the permissions of the caller still apply then. This concerns the [third stage](#corrections-with-approval) only.
 - **Saved dashboards are not in Git** — The console stores them in the database of Perses, on its volume in `openshift-cluster-observability-operator`, and not as a `PersesDashboard`. A new cluster starts without them.
 - **One budget for all** — A long investigation of one administrator can use up the minute of another.
 - **More than one call for each question** — Rounds of tool calls and the inspection of each result use the same budget. So does one short check each time the pod starts. By the source code, troubleshooting mode allows up to 35 rounds.

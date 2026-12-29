@@ -2,7 +2,7 @@
 
 Lets administrators ask questions in the OpenShift web console. The approved private model answers through Models-as-a-Service (MaaS), so nothing they type has to leave the cluster.
 
-> **Status, 2026-12-29** — Both stages are deployed. Lightspeed answers with Qwen through MaaS, also after a restart of the cluster, and reads the cluster through a [direct connection to the shared MCP server](#cluster-tools). It also draws charts, which [wait for the owner’s acceptance](#verify). The owner accepted both stages on 2026-12-29, while the second one still ran through the MCP Gateway and with one [check](#verify) that was only shown indirectly. The acceptance covers the technical implementation and the demonstrated troubleshooting. It neither [qualifies Qwen for cluster operations](#qualify-qwen-for-cluster-operations) nor opens the access to more people.
+> **Status, 2026-12-29** — Both stages are deployed. Lightspeed answers with Qwen through MaaS, also after a restart of the cluster, and reads the cluster through a [direct connection to the shared MCP server](#cluster-tools). It also draws charts, which the owner accepted on 2026-12-29 although [one of five was wrong](#limitations). The owner accepted both stages on the same day, while the second one still ran through the MCP Gateway and with one [check](#verify) that was only shown indirectly. The acceptance covers the technical implementation and the demonstrated troubleshooting. It neither [qualifies Qwen for cluster operations](#qualify-qwen-for-cluster-operations) nor opens the access to more people.
 
 ## Architecture
 
@@ -141,7 +141,7 @@ The [shared validation](../../../../../deployment/README.md#validate) covers Arg
 | Usage in MaaS before and after | The inspection of each tool result is counted for Lightspeed too | Passed. MaaS and vLLM [agree to the token](#measured-tokens). |
 | The person behind a tool call | A second account with fewer rights sees less through the gateway. The functional test of the Platform checks this at the gateway, because `ai-developer` may not use Lightspeed. | Indirectly. The MCP server has no permission of its own, so the reads used the token of `ai-admin`. That test shows a refused account, not one that sees less. |
 
-**Acceptance of the third milestone**, on the direct connection and with a running Qwen. The owner has not accepted it yet.
+**Acceptance of the third milestone**, on the direct connection and with a running Qwen. The owner accepted it on 2026-12-29, with a person who checks the query of each chart.
 
 | Check | Expected | Live, 2026-12-29 at `81dbbe2` |
 | --- | --- | --- |

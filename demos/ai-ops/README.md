@@ -89,7 +89,7 @@ These scenes are outside the current live walkthrough. Keep their [prerequisites
 
 ### Create a chart
 
-This scene ran on 2026-12-29 at `81dbbe2` and waits for the owner’s [acceptance](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify). It joins the walkthrough afterwards. It follows [Red Hat’s procedure](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-generate_and_save_perses_charts_to_analyze_performance).
+This scene ran on 2026-12-29 at `81dbbe2`, and the owner [accepted](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) it. It joins the walkthrough once its present question has been rehearsed again and recorded. It follows [Red Hat’s procedure](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-generate_and_save_perses_charts_to_analyze_performance).
 
 1. As `ai-admin`, open **Observe → Dashboards (Perses)**. Create the dashboard `Investigation Hub` in the project **Demo sandbox**. The order service stays as Git declares it.
 2. Open Lightspeed, choose **Troubleshooting** and ask the following question.

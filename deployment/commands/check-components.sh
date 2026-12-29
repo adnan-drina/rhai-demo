@@ -9,6 +9,8 @@ ruby -E UTF-8 -ryaml -ropen3 - <<'RUBY'
 # ADR 0013: the shared configuration of OpenShift AI has one owner. A new capability becomes a feature of that component.
 SHARED_OWNER = "platform-rhoai-core"
 SHARED = %w[DataScienceCluster DSCInitialization OdhDashboardConfig Monitoring].freeze
+# ADR 0012: only this demonstration may keep a change that somebody made in the cluster, until the next synchronization. There an assistant corrects an application.
+KEEPS_CHANGES = "demos/ai-ops/"
 
 $problems = []
 def check(condition, message)
@@ -32,8 +34,8 @@ stages.group_by { |stage| File.dirname(stage) }.each do |home, module_stages|
     set = sets[stage][0] or next
     spec = set["spec"]
     check(spec["syncPolicy"] == { "applicationsSync" => "create-update", "preserveResourcesOnDeletion" => true } &&
-          spec.dig("template", "spec", "syncPolicy", "automated") == { "prune" => false, "selfHeal" => true } &&
-          spec.dig("template", "spec", "project") == "rhai-demo", "#{stage} must use the project rhai-demo and never delete or prune")
+          spec.dig("template", "spec", "syncPolicy", "automated").then { |sync| sync["prune"] == false && (sync["selfHeal"] == true || stage.start_with?(KEEPS_CHANGES)) } &&
+          spec.dig("template", "spec", "project") == "rhai-demo", "#{stage} must use the project rhai-demo, restore what Git says and never delete or prune")
     elements = spec["generators"].flat_map { |generator| generator["list"]["elements"] }
     names = elements.map { |element| element["name"] }
     selected = elements.map { |element| element.values_at("name", "path") }.to_h

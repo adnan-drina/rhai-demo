@@ -3,7 +3,7 @@
 # Prove which tools each server offers, that permitted reads are answered and that everybody else gets nothing.
 # A tool reports a refusal as an error without a code. OpenShift itself confirms what each account may not read, so an error of the tool then shows that nothing got out.
 # Side effects: requests three tokens that expire after 10 minutes, for an account that may only read what OpenShift-MCP reads and for two without permissions.
-#   Your own token never goes to a server. Changes nothing.
+#   Your own token never goes to a server. Asks for a change that OpenShift has to refuse, so it changes nothing. A permitted change belongs to the acceptance of the assistant.
 #   Reaches the servers and the gateway through a forwarded port, so it does not test the network policies in front of them.
 test_platform_mcp_servers() {
     # post <file with the message> [<curl option>...]: print the status code. It goes to $server, with the options in ${extra[@]}.
@@ -62,6 +62,7 @@ test_platform_mcp_servers() {
     check_access <<END
 $inspector|list|/secrets||private-models|no|may not list Secrets in private-models
 $inspector|list|/pods||demo-sandbox|no|may not list pods in demo-sandbox
+$inspector|create|/configmaps||demo-sandbox|no|may not create a ConfigMap in demo-sandbox
 system:serviceaccount:mcp-servers:openshift-mcp-readonly|system:serviceaccounts system:serviceaccounts:mcp-servers|list|maas.opendatahub.io/maasmodelrefs||private-models|no|may not list the published models
 system:serviceaccount:private-models:default|system:serviceaccounts system:serviceaccounts:private-models|list|maas.opendatahub.io/maasmodelrefs||private-models|no|may not list the published models
 END
@@ -75,36 +76,38 @@ END
     closed "A request for Secrets" "" resources_list "$secrets"
     closed "A request for another project" "" pods_list_in_namespace '{"namespace": "demo-sandbox"}'
 
-    open openshift-mcp-readwrite
-    [[ $(call "" resources_list "$models") == 401 ]] || stop FAIL "OpenShift-MCP-ReadWrite did not refuse a caller without a token with 401" "Compare openshift-mcp-readwrite-config.yaml."
-    report PASS "OpenShift-MCP-ReadWrite refuses a caller without a token"
-    # The account of OpenShift-MCP may read the models and change nothing. Its token is enough to show a permitted read.
+    # The account of OpenShift-MCP may read the models and change nothing.
     account_token openshift-mcp mcp-servers
-    found=$(tools "$work/openshift-mcp") || stop FAIL "OpenShift-MCP-ReadWrite does not list its tools" "Inspect: oc logs deployment/openshift-mcp-readwrite -n mcp-servers"
-    jq -e '(.result.tools | length) > 0 and all(.result.tools[]; .annotations.readOnlyHint == true)' "$work/answer" >/dev/null || stop FAIL "OpenShift-MCP-ReadWrite offers no tool, or one that changes something: $found" "Compare openshift-mcp-readwrite-config.yaml."
-    finds_model OpenShift-MCP-ReadWrite "$work/openshift-mcp"
-    report PASS "It returns the published model to a permitted account and offers no tool that changes something"
-    closed "A request for Secrets" "$work/openshift-mcp" resources_list "$secrets"
     account_token default
-    # The same request as above. Only the caller differs, so the server uses the permissions of its caller.
-    closed "The same request by an account without permission" "$work/default" resources_list "$models"
+    change=$(jq -nc '{resource: ({apiVersion: "v1", kind: "ConfigMap", metadata: {name: "functional-test", namespace: "demo-sandbox"}} | tojson)}')
+    open openshift-mcp-readwrite
+    found=$(tools "") || stop FAIL "OpenShift-MCP-ReadWrite does not list its tools" "Inspect: oc logs deployment/openshift-mcp-readwrite -n mcp-servers"
+    [[ $found == resources_create_or_update ]] || stop FAIL "OpenShift-MCP-ReadWrite offers other tools than the one that the owner approved: $found" "Compare openshift-mcp-readwrite-config.yaml."
+    report PASS "OpenShift-MCP-ReadWrite offers one tool, which creates or updates a resource"
+    # The account of the server has no permission, so a call without a token must not change anything either.
+    closed "A change without a token" "" resources_create_or_update "$change"
+    closed "A change by an account without permission" "$work/openshift-mcp" resources_create_or_update "$change"
 
     # As OpenShift Lightspeed calls: through the gateway, with the token of a user and the name of the virtual server.
     forward openshift-ingress "service/$MCP_GATEWAY" 443 || stop FAIL "The MCP Gateway could not be reached" "Run: ./deployment/deploy.sh validate --component platform-mcp-servers"
-    code=$(call_service openshift-ingress "$MCP_GATEWAY" /mcp "" --request POST) || code=none
+    code=$(call_service openshift-ingress "$MCP_ADDRESS" /mcp "" --request POST) || code=none
     [[ $code == 401 ]] || stop FAIL "The MCP Gateway answered a caller without a token with $code instead of 401" "Inspect: oc describe authpolicy mcp-gateway -n openshift-ingress"
-    server="https://$MCP_GATEWAY.openshift-ingress.svc:$local_port/mcp"
-    extra=(--cacert "$work/service-ca.crt" --resolve "$MCP_GATEWAY.openshift-ingress.svc:$local_port:127.0.0.1")
+    server="https://$MCP_ADDRESS.openshift-ingress.svc:$local_port/mcp"
+    extra=(--cacert "$work/service-ca.crt" --resolve "$MCP_ADDRESS.openshift-ingress.svc:$local_port:127.0.0.1")
     code=$(call "$work/default" openshift_resources_list "$models")
     [[ $code == 403 ]] || stop FAIL "The MCP Gateway answered an account outside the audience with $code instead of 403" "Compare gateway-access.yaml."
     report PASS "The MCP Gateway refuses a caller without a token and an account outside the audience"
     # A virtual server only selects what is listed. Without one the gateway lists all that can be called, and two tools of its own for finding others.
     found=$(tools "$work/openshift-mcp") || stop FAIL "The MCP Gateway does not list its tools" "Inspect: oc describe mcpserverregistration -n mcp-servers"
-    jq -e '[.result.tools[] | select(.name | IN("discover_tools", "select_tools") | not)] | length > 0 and all(.[]; .annotations.readOnlyHint == true)' "$work/answer" >/dev/null || stop FAIL "The MCP Gateway offers no tool, or one that changes something: $found" "Compare openshift-mcp-readonly-config.yaml."
-    report PASS "No tool behind the gateway changes something"
+    writing=$(jq -r '[.result.tools[] | select(.name | IN("discover_tools", "select_tools") | not) | select(.annotations.readOnlyHint != true) | .name] | sort | join(" ")' "$work/answer")
+    # tools_of <virtual server>: what Git selects for it
+    tools_of() { desired platform-mcp-servers | jq -r --arg name "$1" 'select(.kind == "MCPVirtualServer" and .metadata.name == $name) | .spec.tools | sort | join(" ")'; }
+    [[ $writing == change_resources_create_or_update && $writing == "$(tools_of lightspeed-remediation)" ]] || stop FAIL "The tools behind the gateway that change something are not the one that the owner approved: ${writing:-none}" "Compare the configurations of both servers and gateway-extension.yaml."
+    report PASS "Only the approved tool behind the gateway changes something, and it is not marked as reading"
+    closed "A change through the gateway by an account without permission" "$work/openshift-mcp" change_resources_create_or_update "$change"
     extra+=(--header "X-Mcp-Virtualserver: mcp-servers/lightspeed")
     found=$(tools "$work/openshift-mcp") || stop FAIL "The virtual server lightspeed does not list its tools" "Inspect: oc describe mcpvirtualserver lightspeed -n mcp-servers"
-    wanted=$(desired platform-mcp-servers | jq -r 'select(.kind == "MCPVirtualServer") | .spec.tools | sort | join(" ")')
+    wanted=$(tools_of lightspeed)
     [[ $found == "$wanted" ]] || stop FAIL "The virtual server lightspeed offers other tools than Git selects: $found" "Compare gateway-extension.yaml and openshift-mcp-readonly-config.yaml."
     finds_model "The MCP Gateway" "$work/openshift-mcp" openshift_
     report PASS "It offers the tools of the virtual server, and one returns the published model to a permitted account"

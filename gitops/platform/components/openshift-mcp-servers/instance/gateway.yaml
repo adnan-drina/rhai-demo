@@ -17,7 +17,8 @@ spec:
       kind: ConfigMap
       name: mcp-gateway
   listeners:
-    # No host name: OpenShift issues the certificate for the two names of the service. The gateway uses the short one, and its server the long one.
+    # One listener for the callers and all servers, because with HTTPS the gateway reaches no route of another listener. No host name, because no wildcard
+    # covers both the service "mcp" and the names below it. The certificate does.
     - name: mcp
       port: 443
       protocol: HTTPS
@@ -26,7 +27,7 @@ spec:
         certificateRefs:
           - group: ""
             kind: Secret
-            name: mcp-gateway-tls
+            name: mcp-tls
       allowedRoutes:
         namespaces:
           from: Selector
@@ -42,11 +43,26 @@ metadata:
 data:
   # Only an address inside the cluster: no load balancer, no route and no public host name.
   service: |
-    metadata:
-      annotations:
-        service.beta.openshift.io/serving-cert-secret-name: mcp-gateway-tls
     spec:
       type: ClusterIP
+---
+# The address of the callers, https://mcp.openshift-ingress.svc/mcp. OpenShift issues the certificate of a headless service for its name and for every
+# name below it. So each server behind the gateway gets a name such as read.mcp.openshift-ingress.svc, which no DNS has to know.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp
+  namespace: openshift-ingress
+  annotations:
+    service.beta.openshift.io/serving-cert-secret-name: mcp-tls
+spec:
+  clusterIP: None
+  selector:
+    gateway.networking.k8s.io/gateway-name: mcp-gateway
+  ports:
+    - name: https
+      port: 443
+      targetPort: 443
 ---
 # Lets the extension in mcp-servers use this gateway, and nothing else.
 apiVersion: gateway.networking.k8s.io/v1

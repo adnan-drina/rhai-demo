@@ -2,8 +2,8 @@
 # The shared MCP servers, their entries in the MCP registry of MLflow, and the certificate that the MCP Gateway trusts.
 # Source it. A step carries the ID of its component, and commands/step.sh runs it. The README of the component says why it is needed.
 
-MCP_NS=mcp-servers MCP_VERSION=1.1.0 MCP_GATEWAY=mcp-gateway-openshift-default
-# mcp_entries: "<server> <project>" for each project in which Git wants a server registered. The server behind the gateway is in none.
+MCP_NS=mcp-servers MCP_VERSION=1.1.0 MCP_GATEWAY=mcp-gateway-openshift-default MCP_ADDRESS=mcp
+# mcp_entries: "<server> <project>" for each project in which Git wants a server registered. The servers behind the gateway are in none.
 mcp_entries() { desired platform-mcp-servers | jq -r 'select(.kind == "MCPServer") | .metadata as $m | $m.annotations["rhai-demo/registered-in"] // "" | split(" ")[] | "\($m.name) \(.)"'; }
 mcp_url() { echo "http://$1.$MCP_NS.svc.cluster.local:8080/mcp"; }
 # open_registry: reach MLflow with your own login. Each request names the project whose registry it means.
@@ -64,11 +64,12 @@ configure_platform_mcp_servers() {
     finish
 }
 
-# Whether the gateway admits only checked callers and knows its server, and whether the registry still leads to our servers. Whoever may edit a project
+# Whether the gateway admits only checked callers and knows its servers, and whether the registry still leads to our servers. Whoever may edit a project
 # can change its entries.
 validate_platform_mcp_servers() {
     check_ready "The policy of the MCP Gateway" AuthPolicy.v1.kuadrant.io mcp-gateway openshift-ingress Enforced
     check_ready "OpenShift-MCP-ReadOnly at the MCP Gateway" MCPServer.v1beta1.mcp.x-k8s.io openshift-mcp-readonly "$MCP_NS" GatewayRegistered
+    check_ready "OpenShift-MCP-ReadWrite at the MCP Gateway" MCPServer.v1beta1.mcp.x-k8s.io openshift-mcp-readwrite "$MCP_NS" GatewayRegistered
     type=$(read_resource Service "$MCP_GATEWAY" openshift-ingress | jq -r '.spec.type // "absent"') || type=unreadable
     if [[ $type == ClusterIP ]]; then report PASS "The MCP Gateway is reachable only inside the cluster"
     elif [[ $type =~ ^(absent|unreadable)$ ]]; then report PENDING "The service of the MCP Gateway is $type" "Inspect: oc describe gateway mcp-gateway -n openshift-ingress"

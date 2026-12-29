@@ -9,16 +9,69 @@ data:
     stateless = false
     list_output = "yaml"
 
-    # Hides every tool that can change something. Version 1.1.0 then offers only reads.
-    disable_destructive = true
+    # The only tool. It creates or updates one resource. No delete, scale, exec or run.
     toolsets = ["core"]
+    enabled_tools = ["resources_create_or_update"]
 
-    # Refuses a request without a token and hands the token on. The API of the cluster checks it and applies the permissions of its owner.
-    require_oauth = true
-    skip_jwt_verification = true
+    # Always the token of the caller. The API of the cluster checks it and applies the permissions of its owner.
+    # The gateway lists the tools without a token, so the server asks for none. A call without one has no permission.
     cluster_auth_mode = "passthrough"
 
     [[denied_resources]]
     group = ""
     version = "v1"
     kind = "Secret"
+
+    # Nobody gives permissions through an assistant, whatever the caller may do. OpenShift serves the same four kinds in a second API group.
+    [[denied_resources]]
+    group = "rbac.authorization.k8s.io"
+    version = "v1"
+    kind = "Role"
+
+    [[denied_resources]]
+    group = "rbac.authorization.k8s.io"
+    version = "v1"
+    kind = "RoleBinding"
+
+    [[denied_resources]]
+    group = "rbac.authorization.k8s.io"
+    version = "v1"
+    kind = "ClusterRole"
+
+    [[denied_resources]]
+    group = "rbac.authorization.k8s.io"
+    version = "v1"
+    kind = "ClusterRoleBinding"
+
+    [[denied_resources]]
+    group = "authorization.openshift.io"
+    version = "v1"
+    kind = "Role"
+
+    [[denied_resources]]
+    group = "authorization.openshift.io"
+    version = "v1"
+    kind = "RoleBinding"
+
+    [[denied_resources]]
+    group = "authorization.openshift.io"
+    version = "v1"
+    kind = "ClusterRole"
+
+    [[denied_resources]]
+    group = "authorization.openshift.io"
+    version = "v1"
+    kind = "ClusterRoleBinding"
+---
+# How the MCP Lifecycle Operator registers the server at the gateway. The prefix comes before the name of every tool.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openshift-mcp-readwrite-gateway
+  namespace: mcp-servers
+data:
+  extension-name: mcp-gateway
+  extension-namespace: mcp-servers
+  section-name: mcp
+  route-hostname: change.mcp.openshift-ingress.svc
+  prefix: change_

@@ -5,7 +5,7 @@ metadata:
   name: openshift-mcp-readwrite
   namespace: mcp-servers
 ---
-# OpenShift-MCP-ReadWrite: acts with the token of the caller and has no permission of its own.
+# OpenShift-MCP-ReadWrite: changes one resource at a time, with the token of the caller and no permission of its own. Reached only through the MCP Gateway.
 apiVersion: mcp.x-k8s.io/v1beta1
 kind: MCPServer
 metadata:
@@ -13,10 +13,7 @@ metadata:
   namespace: mcp-servers
   annotations:
     openshift.io/display-name: OpenShift-MCP-ReadWrite
-    openshift.io/description: Works with the OpenShift permissions of the caller, who has to supply a token. Deletes nothing and reads no Secret.
-    # Callers send this server a token, and developers can change the entry in Demo sandbox and its address. So only demo accounts enter a token there.
-    # Administrators can view the entry in MCP servers and not change it.
-    rhai-demo/registered-in: demo-sandbox mcp-servers
+    openshift.io/description: Creates or updates one resource with the OpenShift permissions of the caller. Deletes nothing and touches no Secret and no permission.
 spec:
   source:
     type: ContainerImage
@@ -35,8 +32,11 @@ spec:
           configMap:
             name: openshift-mcp-readwrite
   mcp:
-    # Gen AI Studio opens a stream, which needs a session. Keep it equal to the configuration of the server.
+    # Keep it equal to the configuration of the server.
     stateless: false
+  gateway:
+    provider: kuadrant
+    configRef: openshift-mcp-readwrite-gateway
   runtime:
     replicas: 1
     security:
@@ -57,20 +57,17 @@ spec:
           matchLabels:
             app.kubernetes.io/name: mcp-lifecycle-operator
             control-plane: controller-manager
-      # Gen AI Studio lists the tools. It finds a server only in a project that the signed-in user can read.
+      # The broker of the gateway lists the tools.
+      - podSelector:
+          matchLabels:
+            app.kubernetes.io/name: mcp-gateway
+      # The gateway passes the calls on.
       - namespaceSelector:
           matchLabels:
-            kubernetes.io/metadata.name: redhat-ods-applications
+            kubernetes.io/metadata.name: openshift-ingress
         podSelector:
           matchLabels:
-            deployment: gen-ai-ui
-      # Playgrounds in Demo sandbox
-      - namespaceSelector:
-          matchLabels:
-            kubernetes.io/metadata.name: demo-sandbox
-        podSelector:
-          matchLabels:
-            app: ogx
+            gateway.networking.k8s.io/gateway-name: mcp-gateway
     # Only the API of the cluster and its DNS. The operator adds port 53, but the DNS pods of OpenShift listen on 5353.
     egressPorts:
       - port: 6443

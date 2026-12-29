@@ -11,7 +11,7 @@ spec:
     name: mcp-gateway
     namespace: openshift-ingress
     sectionName: mcp
-  publicHost: mcp-gateway-openshift-default.openshift-ingress.svc
+  publicHost: mcp.openshift-ingress.svc
   # The gateway calls itself to open a session. It needs its address and has to trust the issuer of its own certificate. The deployment creates this Secret.
   privateHost: https://mcp-gateway-openshift-default.openshift-ingress.svc.cluster.local:443
   caCertBundleRef:
@@ -35,3 +35,16 @@ spec:
     - openshift_pods_log
     - openshift_resources_get
     - openshift_resources_list
+---
+# The one tool that changes something, apart from the reading ones. OpenShift Lightspeed asks for approval before each call. The permissions of the caller decide what it may change.
+apiVersion: mcp.kuadrant.io/v1
+kind: MCPVirtualServer
+metadata:
+  name: lightspeed-remediation
+  namespace: mcp-servers
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  description: Creates or updates one resource of OpenShift, for OpenShift Lightspeed
+  tools:
+    - change_resources_create_or_update

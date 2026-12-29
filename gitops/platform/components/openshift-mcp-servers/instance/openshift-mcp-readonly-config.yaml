@@ -38,5 +38,5 @@ data:
   extension-name: mcp-gateway
   extension-namespace: mcp-servers
   section-name: mcp
-  route-hostname: mcp-gateway-openshift-default.openshift-ingress.svc.cluster.local
+  route-hostname: read.mcp.openshift-ingress.svc
   prefix: openshift_

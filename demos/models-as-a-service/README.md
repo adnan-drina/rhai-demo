@@ -2,7 +2,7 @@
 
 **Audience** — Platform engineers, AI administrators and application developers.
 
-**Status** — The owner [approved Qwen for developer chat and demonstrations](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. `ai-developer` used the Playground and a personal API key on the reference cluster and again on the fresh one. Step 1 follows the deployment. Steps 2–4 use the restricted candidate’s history. Steps 5–9 show the promoted service. Steps 10 and 11 add models of external providers and governed tools. Both run on this environment since 2026-12-28 and passed their functional tests. Nobody has walked through them in the browser yet. See [profile acceptance](#profile-acceptance) for the evidence, and the [fresh environment](#fresh-environment) for the results there and the owner’s acceptance.
+**Status** — The owner [approved Qwen for developer chat and demonstrations](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. `ai-developer` used the Playground and a personal API key on the reference cluster and again on the fresh one. Step 1 follows the deployment. Steps 2–4 use the restricted candidate’s history. Steps 5–9 show the promoted service. Step 10 adds models of external providers, and steps 11 and 12 add governed tools. All three are deployed and passed their functional tests. Nobody has walked through them in the browser yet, and step 11 waits for the [owner’s decision](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1). See [profile acceptance](#profile-acceptance) for the evidence, and the [fresh environment](#fresh-environment) for the results there and the owner’s acceptance.
 
 ## Why this matters
 
@@ -10,7 +10,7 @@ The order service still [leaks customer details](../README.md#start-with-the-dec
 
 ## What you'll do
 
-Follow one Qwen deployment from private inference to a shared service. First decide whether its speed, coding results and cost justify publication. Then change sides. Try the approved model as a developer, find it in the MaaS Portal, call it from an application, and track the tokens the application used. Finish with the wider offer: external models under the same rules, and tools that an administrator selected.
+Follow one Qwen deployment from private inference to a shared service. First decide whether its speed, coding results and cost justify publication. Then change sides. Try the approved model as a developer, find it in the MaaS Portal, call it from an application, and track the tokens the application used. Finish with the wider offer: external models under the same rules, and an assistant that looks at the cluster with approved tools.
 
 ## The 15-minute path
 
@@ -27,7 +27,7 @@ One developer of the order service needs help today. Follow them from the public
 | 2 | **See the use** | Check how many tokens the application used. | [Step 9](#step-9--understand-usage-and-cost), My Usage |
 | 1 | **Take the key away** | Revoke the temporary key off screen when the demo ends. | [Step 9](#step-9--understand-usage-and-cost), Finish with the key |
 
-Everything else is optional. Steps 1–3 prove how the model was measured, step 5 shows the rules of the provider, steps 10 and 11 widen the offer, and the provider can explain GPU costs in the optional discussion. Skip a page that has nothing to show, such as a usage page without records.
+Everything else is optional. Steps 1–3 prove how the model was measured, step 5 shows the rules of the provider, steps 10–12 widen the offer, and the provider can explain GPU costs in the optional discussion. Skip a page that has nothing to show, such as a usage page without records.
 
 ## Before you begin
 
@@ -36,7 +36,7 @@ Everything else is optional. Steps 1–3 prove how the model was measured, step 
 Follow the [deployment guide](../../deployment/README.md#start-on-a-new-cluster), which deploys both profiles with one command. Keep these checks separate from the presentation.
 
 - **Stage 08** — Verify enforcement and confirm that `ai-developer` sees no MaaS model in OpenShift AI. The Portal comes later.
-- **Stage 09** — Brings usage, the Portal and the MCP servers for step 11. Confirm that they are ready. Prepare a shared Playground in **Demo sandbox** if needed, with storage approval. Use an approved synthetic request to populate **My Usage**. Revoke the temporary key after the session.
+- **Stage 09** — Brings usage, the Portal, and the MCP servers and the MCP Gateway for steps 11 and 12. Confirm that they are ready. Prepare a shared Playground in **Demo sandbox** if needed, with storage approval. Use an approved synthetic request to populate **My Usage**. Revoke the temporary key after the session.
 - **Stage 10** — Git [grants developer access](../../deployment/README.md#who-gets-access-at-stage-10) to the approved model. Announce the service only after the mandatory MaaS tests have passed.
 - **Stage 11** — Optional, for step 10. Set the [limits at each provider](../../gitops/platform/models/external-models/README.md#limit-the-spending) first.
 
@@ -44,10 +44,10 @@ A new MLflow instance has no reference runs. For steps 2–4, use the [recorded 
 
 ### Presenter preparation
 
-- **On both clusters**, the developer completed steps 6–9, including personal usage and key revocation. Steps 1, 5–8 and 10 need a running Qwen. Use the [readiness table](#profile-acceptance) to select scenes.
+- **On both clusters**, the developer completed steps 6–9, including personal usage and key revocation. Steps 1, 5–8 and 10–12 need a running Qwen. Use the [readiness table](#profile-acceptance) to select scenes.
 - **For the full session**, use [separate private sessions](../README.md#visuals-and-live-evidence) in dark mode for `ai-admin` and `ai-developer`. The administrator acts as evaluator under the restricted policy, the developer uses the **Developers** subscription. Only administrators can [start evaluations](../../gitops/platform/components/evalhub/README.md#architecture) in `model-evaluation`.
 - **Prepare the evidence** from the [model lifecycle](../../gitops/platform/models/README.md#model-lifecycle). Use the existing runs, decision and bounded quota test for the same candidate. Agree on the evaluation budget in advance. A presentation needs no new load test, gateway change or access grant.
-- **Keep the session private.** Use only approved synthetic prompts and public benchmark problems. Qwen processes them on the cluster. In step 10 the prompt goes to external providers. Tracing can retain prompts and answers in MLflow. Keep keys, addresses, raw traces and private data off screen. Send live requests only with approval.
+- **Keep the session private.** Use only approved synthetic prompts and public benchmark problems. Qwen processes them on the cluster. In step 10 the prompt goes to external providers. In steps 11 and 12 the answers describe the cluster, so check a recording for internal names and addresses before you share it. Tracing can retain prompts and answers in MLflow. Keep keys, addresses, raw traces and private data off screen. Send live requests only with approval.
 - **Preview features** include the [MaaS Portal](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-access_models_with_maas), the [MaaS governance flag](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-dashboard_configuration_reference), the metrics dashboard and the Playground database. Confirm which views the presenter can open before the session.
 
 ## Step 1 — Follow Qwen from private inference to MaaS
@@ -280,19 +280,66 @@ Some tasks may need a model that the team cannot run itself. Do developers then 
 
 *Visual pending* — The four models together in **AI asset endpoints**.
 
-## Step 11 — Find the tools that an administrator approved
+## Step 11 — Give Qwen access to OpenShift
 
-A model answers from what it knows. To look at the cluster it needs tools, and tools need rules of their own. Stay `ai-admin`.
+Ask Qwen which models run on our platform, and it can only guess. A model needs tools to look, and tools need rules of their own. Sign in as `ai-developer` and work in **Demo sandbox**.
 
-1. In **AI hub → MCP servers**, open the catalog. It holds servers that Red Hat offers. Being listed here gives nobody a tool.
-2. In **Gen AI studio → AI asset endpoints**, select **MCP servers** and open the **MCP** tab. Find the two servers for OpenShift that the Platform offers here.
-3. Switch to `ai-developer` and open the same tab in **Demo sandbox**. It lists the same two servers, ready to use in a Playground.
+1. **See what an administrator approved** — In **Gen AI studio → AI asset endpoints**, open the **MCP** tab. Red Hat’s catalog under **AI hub → MCP servers** holds many more servers. Only the ones that the Platform registered for this project appear here.
+2. **Choose one server** — Select **OpenShift-MCP** and **Try in playground**. It offers five tools, and all of them only read.
+3. **Set up the assistant** — Use the settings below. The [prompt](prompts/openshift-ops-assistant.md) tells Qwen where to look, and to state nothing without a tool call.
 
-**What you should see** — The administrator sees the approved servers in their inventory, and the developer finds them where the work happens. **Private models** lists none. The models on the **Models** tab follow the subscription of the user instead, so they appear in every project. The servers [offer only reading tools and no Secrets](../../gitops/platform/components/openshift-mcp-servers/README.md#architecture). In [AI Ops with OCP5](../ai-ops/README.md), an assistant reaches such tools through the MCP Gateway, and OpenShift checks the permissions of the person who asks.
+   | Setting | Value |
+   | --- | --- |
+   | Model | **Qwen3.8 27B** with the subscription **Coding assistants** |
+   | Prompt | `openshift-ops-assistant`, latest version. If it is missing, paste the [text](prompts/openshift-ops-assistant.md) and save it under this name. |
+   | MCP | **OpenShift-MCP** only, with its five tools. It asks for no token. |
+   | Temperature | 0.2 |
+   | Knowledge, guardrails | Off |
 
-Never connect these tools to an external model, because their results describe the cluster. The catalog, the registry and this discovery are Technology Previews.
+4. **Ask about the platform**, and open the tool calls above the answer.
 
-*Visual pending* — The **MCP** tab of **MCP servers** and of **Demo sandbox**.
+   > Which private models are deployed on our platform? Check their actual status and tell me whether they are ready to serve requests.
+
+5. After a minute, ask who may use what you just found.
+
+   > Who can use Qwen, and what are their token budgets?
+
+**What you should see** — Qwen calls the tools first and answers from their results: one private model, its state, and the budgets that you saw in [step 5](#step-5--govern-access-and-consumption). A statement without a tool call behind it is a guess, so say so.
+
+**Whose permission was that?** — Not the developer’s, who cannot open **Private models**. OpenShift-MCP reads with an account of its own, which the Platform limited to this information. Everybody who may use this project gets the same answer. Step 12 shows the other way.
+
+**Why another subscription** — Each look at the cluster goes back to the model as text. One question therefore uses many times the tokens of a chat, more than the 6,000 a minute of **Developers**.
+
+**Keep it private** — Never choose an external model here. The tool results describe the cluster and would go to its provider. The Playground, the catalog, the registry and this discovery are Technology Previews. The assistant is a set of settings and no saved agent, so it ends with the session.
+
+*Visual pending* — One question, its tool calls and the answer, as `ai-developer`.
+
+## Step 12 — Govern access to tools
+
+Which tools may an assistant use, and whose permissions count? One shared entrance answers both. Sign in to the **OpenShift web console** as `ai-admin`. OpenShift Lightspeed uses the same Qwen and reaches its tools through the MCP Gateway.
+
+**Before you start** — This step borrows the assistant of [AI Ops](../ai-ops/README.md), with its stage `cluster-tools`. The Platform works without it, so skip the step if it is not deployed.
+
+1. Open **Lightspeed** and select **Troubleshooting**.
+2. Ask for a look at the pods behind the model.
+
+   > Inspect the Qwen serving pods in private-models. Are they healthy? Explain what you checked.
+
+3. Open the tool calls. Their names start with `openshift_`, which the gateway adds to the tools of the server behind it.
+
+**What you should see** — Lightspeed names the pods, their state and what it read. Compare one statement with **Workloads → Pods**.
+
+| Who decides | What it checks |
+| --- | --- |
+| The gateway | Is the OpenShift token of the caller valid, and may this person use the tools at all? |
+| The selection | Which six tools does an assistant see? All of them only read. |
+| OpenShift | May this person read this object? The same rules apply as with `oc`. |
+
+**Compare it with step 11** — There the server had one account for everybody. Here it has no permission of its own, so the answer depends on who asks.
+
+*Visual pending* — The question, the tool calls and the answer, as `ai-admin`.
+
+[AI Ops with OCP5](../ai-ops/README.md) continues from here and investigates a fault.
 
 ## Profile acceptance
 
@@ -349,7 +396,8 @@ The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITEC
 | 8 | With Qwen | None for this cluster. | [Live response excerpt](#step-8--ask-qwen-from-an-application) at `0772e99`. The client reported 552 tokens. |
 | 9 | With recent traffic | None for this cluster. | [Developer Portal](#step-9--understand-usage-and-cost) at `0772e99`. Personal usage, limit recovery and key revocation confirmed. [Before promotion](media/maas-usage.jpg), this developer had no usage. |
 | 10 | With Qwen, and approval for a few paid requests | The four models in one list, and the walkthrough by a person. The [automated account](../../gitops/platform/models/external-models/README.md#verify) got an answer of each provider on 2026-12-28. Show the tokens of Claude or Nemotron, because MaaS does not count [plain chats of GPT-6 Luna](../../gitops/platform/models/external-models/README.md#limitations). | Pending |
-| 11 | Now | The view of both users on the fresh environment. `ai-admin` found both servers on the reference cluster on 2026-12-26. The read-only one [showed an error](../../gitops/platform/components/openshift-mcp-servers/README.md#further-limitations) there. Its configuration has changed since, so look whether the error is gone. | Pending |
+| 11 | With Qwen, after the [decision about MCP-1](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1) | Both users see the servers in their projects, the Playground lists the five tools, and the answers match the cluster. | Pending |
+| 12 | With Qwen and the AI Ops stage `cluster-tools` | One permitted read in Lightspeed that matches the cluster. The [functional test](../../gitops/platform/components/openshift-mcp-servers/README.md#verify) of the gateway does not need Lightspeed. | Pending |
 
 ### Fresh environment
 

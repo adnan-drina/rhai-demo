@@ -146,7 +146,7 @@ The test uses a forwarded port, which passes the network policies. Check those o
 
 ## Operations
 
-- **Use them** — Open **Gen AI studio → AI asset endpoints → MCP servers** in the project, then choose the server in a Playground. The [Ops Assistant](../../../../demos/ai-ops/README.md) shows how.
+- **Use them** — Open **Gen AI studio → AI asset endpoints → MCP servers** in the project, then choose the server in a Playground. The [Ops Assistant](../../../../demos/models-as-a-service/README.md#step-11--give-qwen-access-to-openshift) shows how.
 - **Token for the read-write server** — Gen AI Studio asks each user for a token and keeps it for the session. Use a token of a restricted account. Enter it only while the validation reports the entry as registered, because developers can change its address. Never use the token of `ai-admin` or of a cluster administrator.
 - **Offer a server in another project** — Add the project to the annotation and to the network policy. That needs approval of the owner. Deploying removes no old entry, so [delete](#recovery-and-removal) one that is no longer wanted.
 - **Look into a refused call** — `oc logs deployment/openshift-mcp-readonly -n mcp-servers`. A refusal by OpenShift names the account, the verb and the resource.
@@ -194,11 +194,12 @@ Due before the first session with a model. Reviewed on 2026-12-26 against the in
 | Would a gateway close the gap? | Not by itself. It adds one address, permissions for each tool and a record of the calls. Only guardrails read the content of a result, and they are another service. |
 | What would it cost now? | A gateway listener and an extension for two servers with few users. Its integration into OpenShift AI is a Technology Preview, and the release notes list a controller that runs out of memory. |
 
-*Recommendation* — Extend the exception for the first demonstration of the Ops Assistant under these conditions. The architecture review of 2026-12-26 supports it, and the owner has not approved it yet.
+*Recommendation* — Extend the exception for [step 11](../../../../demos/models-as-a-service/README.md#step-11--give-qwen-access-to-openshift) of the MaaS walkthrough under these conditions. The architecture review of 2026-12-26 supports it, and the owner has not approved it yet.
 
 - the private Qwen only, and no external model
 - the read-only server only, and no write tool
 - in `demo-sandbox` only, where the owner offers the servers since 2026-12-29
+- for `ai-developer` and `ai-admin`, with the budgets that they already have
 - a person reviews every proposed remediation
 
 Ask again before one of them changes, before a second consumer, and at every upgrade.

@@ -2,7 +2,7 @@
 
 Keeps the source code of the AI Development Platform and shows every change as a merge request, which a person reviews.
 
-> **Status, 2026-12-28** — Deployed on the reference cluster with OpenShift 5.0.6. GitLab 19.7.0 runs and validation passes. The button **OpenShift login** leads to the sign-in page of Keycloak, but nobody has signed in yet.
+> **Status, 2026-12-28** — Deployed on the reference cluster with OpenShift 5.0.6. GitLab 19.7.0 runs and validation passes. `ai-developer` signed in through **OpenShift login** on 2026-12-29.
 
 ## Architecture
 

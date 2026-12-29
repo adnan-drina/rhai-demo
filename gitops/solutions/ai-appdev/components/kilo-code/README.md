@@ -2,7 +2,7 @@
 
 A coding assistant in the editor of every workspace. It explains code, changes files and runs commands, and it uses only the approved private model.
 
-> **Status, 2026-12-28** — The settings are deployed on the reference cluster and pass validation. Nobody has opened Kilo Code yet, because that needs a workspace, a key and a running Qwen.
+> **Status, 2026-12-28** — The settings are deployed on the reference cluster and pass validation. Version 7.4.8 runs in a workspace of `ai-developer` since 2026-12-29. It has not sent a request yet, because that needs a key.
 
 ## Architecture
 
@@ -66,7 +66,7 @@ The ConfigMaps hold no data of their own, so deploying the stage again restores 
 | Settings for everyone | [Synchronize resources](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/configure-proc_configuring_a_user_namespace) | ConfigMaps in `openshift-devspaces` with the label `workspaces-config` | Both appear in the project of `ai-developer`. | Passed on 2026-12-29 |
 | Editor | [Apply IDE settings](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_applying_editor_configurations) | The name `vscode-editor-configurations` is fixed | The model picker shows Qwen. | Pending |
 | Certificates | [Trust custom certificates](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/configure-proc_importing_untrusted_tls_certificates) and [CA of services](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/secure-customize_certificates_add_service_serving_configmap) | The label `ca-bundle` and the annotation `inject-cabundle`. | Kilo Code reaches the model without a certificate warning. | Partly. A request from the workspace of `ai-developer` trusted the gateway on 2026-12-29. Kilo Code itself has not sent one. |
-| Extension | [Default extensions](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_configuring_default_extensions) | Downloaded when the workspace starts, with a checksum | The editor shows version 7.4.8. | Pending |
+| Extension | [Default extensions](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_configuring_default_extensions) | Downloaded when the workspace starts, with a checksum | The editor shows version 7.4.8. | Partly. The same file, installed by hand on 2026-12-29, passed the checksum, runs and survived a restart. |
 | Key | [Mount Secrets](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/develop-proc_mounting_secrets) | An environment variable, added when a workspace starts | A request counts for `ai-developer` under **Coding assistants**. | Pending |
 | Managed settings | [Source of 7.4.8](https://github.com/Kilo-Org/kilocode/blob/v7.4.8/packages/opencode/src/config/managed.ts) | `/etc/kilo` overrides the other files. We found this in the source, not in the documentation. | No other provider can be selected. | Pending |
 
@@ -75,4 +75,5 @@ The ConfigMaps hold no data of their own, so deploying the stage again restores 
 - **Budget** — 60,000 tokens a minute for each developer, less than one full context of 65,536 tokens. We measure a real session before anyone changes it.
 - **One GPU** — All developers and the chat share one model, so answers slow down when several assistants work at once.
 - **Not a network barrier** — The settings remove other models from Kilo Code. A workspace can still reach the internet, so a developer who installs another tool can use another service.
+- **Port 4096** — Kilo Code runs a server inside the workspace, and the editor offers to make its port reachable. Always answer **no**.
 - Any process in a workspace can read the key of its owner. It ends when the Portal says so, or when the owner revokes it.

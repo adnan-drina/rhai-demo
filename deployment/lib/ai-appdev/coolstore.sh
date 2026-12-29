@@ -34,8 +34,9 @@ ai_appdev_coolstore_repository() {
     local group at=$work/$1 token
     ai_appdev_gitlab_ensure "the group coolstore" /groups/coolstore /groups <<<'{"name": "Coolstore", "path": "coolstore", "visibility": "public"}'
     group=$(jq -re .id "$work/answer")
+    # GitLab’s own Auto DevOps has no runner here. Its pipeline would wait forever and block every merge.
     jq -nc --argjson group "$group" --arg name "$1" --arg about "$2" '{name: $name, path: $name, namespace_id: $group, description: $about, visibility: "public",
-            default_branch: "main", initialize_with_readme: false, remove_source_branch_after_merge: true}' |
+            default_branch: "main", initialize_with_readme: false, auto_devops_enabled: false, remove_source_branch_after_merge: true}' |
         ai_appdev_gitlab_ensure "the project $1" "/projects/coolstore%2F$1" /projects
     if ! jq -e .empty_repo "$work/answer" >/dev/null; then report INFO "The repository $1 has content and stays unchanged"; return; fi
 

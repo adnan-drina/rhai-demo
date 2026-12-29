@@ -219,7 +219,6 @@ The Platform’s part is live since 2026-12-28: the [AppProject `coolstore`](dep
 
 Still to show:
 
-- **Sign-in** — `ai-developer` signs in to GitLab and Dev Spaces, starts a workspace and pushes a branch.
 - **Private model only** — Kilo Code offers no other model, and its counted tokens match the answers. It must not send `continuous_usage_stats`.
 - **Model address** — Kilo Code trusts the certificate of the MaaS gateway inside the cluster.
 - **Pipelines** — GitLab reaches the public address of Pipelines as Code, and the tasks can share one volume.

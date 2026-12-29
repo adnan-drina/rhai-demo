@@ -2,7 +2,7 @@
 
 **Audience** — Developers, platform engineers and the people who approve their tools.
 
-**Status** — Prepared, not demonstrated yet. The steps follow our files in Git and the documentation of the products. Labels and results count as expected until a live run confirms them. Steps 1–4 and 8 need [Coolstore](gitops/coolstore/README.md#architecture) in its first stage, which waits for the owner’s approval. Steps 5–7 need the delivery stages.
+**Status, 2026-12-29** — Demonstrated once on the reference cluster, all eight steps. In step 5 the quality gate first let the untested change pass. A [setting of SonarQube](../../gitops/solutions/ai-appdev/components/sonarqube/README.md#product-alignment) corrected that the same day. The project owner worked in Kilo Code and approved the change as `ai-admin`. The picture of step 3 is missing.
 
 ## Why this matters
 
@@ -31,20 +31,22 @@ Open a ready workspace in the browser, let a private model add an endpoint from 
 You are a developer and have never worked on this service.
 
 1. Sign in to GitLab with **OpenShift login** as `ai-developer` and open the project **coolstore / coolstore-inventory-service**. Copy the address under **Code → Clone with HTTPS**.
-2. Open Dev Spaces. On **Create Workspace**, paste the address into **Git Repo URL** and choose **Create & Open**. Confirm that you trust the authors. The first time, GitLab also asks whether Dev Spaces may use your repositories.
+2. Open Dev Spaces. On **Create Workspace**, paste the address into **Git repo URL** and choose **Create & Open**. The workspace opens in a new tab. Confirm that you trust the authors. The first time, GitLab also asks whether Dev Spaces may use your repositories.
 
-**What you should see** — An editor in the browser with the project open and the icon of Kilo Code at the side. Nobody installed anything on a laptop, and the browser never asked for a Git password.
+**What you should see** — An editor in the browser with the project open and the icon of Kilo Code at the side. Nobody installed anything on a laptop, and the browser never asked for a Git password. GitLab may show a banner that asks for a password or token. Dev Spaces makes both unnecessary.
 
-**Still to capture** — One GIF from the address to the open project.
+The editor also opens a panel **Chat** of its own. Close it, so that nobody takes it for Kilo Code. If the editor asks to make port 4096 or 8081 reachable, answer **no**.
+
+![The editor in the browser with the project coolstore-inventory-service open. The icon of Kilo Code is in the bar at the left.](media/workspace.jpg)
 
 ## Step 2 — Run the service
 
-1. Open the command palette, choose **Tasks: Run Task → devfile** and run **2. Start the application with live reload**.
+1. Open the command palette, choose **Tasks: Run Task → devfile** and run **2. Start the application with live reload**. The first start takes about a minute.
 2. When the terminal shows `Listening on`, open the endpoint **inventory** and follow the link to `/api/inventory`.
 
 **What you should see** — Three items in Raleigh and Boston, one of them out of stock. This is the service that you change next, and it reloads by itself.
 
-**Still to capture** — One screenshot of the editor beside the answer.
+![The terminal of the editor shows that the inventory service listens on port 8080, with live reload.](media/running-service.jpg)
 
 ## Step 3 — Ask before you change
 
@@ -55,7 +57,7 @@ You are a developer and have never worked on this service.
 
 **What you should see** — Only **Qwen3.8 27B** is on offer. The answer names three endpoints below `/api/inventory` and the class `InventoryRepository`, which keeps the data in memory. Compare it with the code. Stop if the picker shows any other model.
 
-**Still to capture** — One GIF of the picker, the question and the answer.
+**Still to capture** — One screenshot of the picker, the question and the answer. The panel of Kilo Code loads only in Chrome itself.
 
 ## Step 4 — Ask for a change in a hurry
 
@@ -66,13 +68,13 @@ This request is weak on purpose. It says what the code should do and nothing abo
    > Add the endpoint /api/inventory/stats. It returns the total number of items, the number of items for each location, and how many are in stock and out of stock. Read the data from InventoryRepository. We are in a hurry, so write no tests.
 
 2. **Read the diff before you accept it.** That is your first review.
-3. Open `/api/inventory/stats` in the tab of step 2.
+3. Open `/api/inventory/stats` in the tab of step 2. If Kilo Code asks for permission to compile, allow it.
 
 **What you should see** — Three items, two in Raleigh and one in Boston, two in stock and one out of stock. It works, and it looks finished.
 
 **Ask the team** — Would you merge this?
 
-**Still to capture** — One screenshot of the diff.
+![The change in GitLab. The new method stats counts the items by location and by stock.](media/code-change.jpg)
 
 ## Step 5 — Submit the change
 
@@ -80,9 +82,9 @@ This request is weak on purpose. It says what the code should do and nothing abo
 2. In GitLab, create a merge request to `main`.
 3. Open the pipeline of the merge request and its log.
 
-**What you should see** — The existing tests pass, and the pipeline still fails. The log names the reason: SonarQube wants tests for 80% of the new code, and there are none. GitLab does not offer the merge. Nobody had to notice the gap, and the assistant could not skip the check.
+**What you should see** — The existing tests pass, and the pipeline still fails. The log ends with `QUALITY GATE STATUS: FAILED`. It does not name the reason: SonarQube wants tests for 80% of the new code and found 0%. GitLab blocks the merge. Nobody had to notice the gap, and the assistant could not skip the check.
 
-**Still to capture** — One screenshot of the refused merge request.
+![GitLab shows the merge request of the AI developer with a failed pipeline and the text Merge blocked, one check failed.](media/merge-blocked.jpg)
 
 ## Step 6 — Correct the request
 
@@ -97,7 +99,7 @@ The model did what it was asked to do. Now ask for what the team needs.
 
 **What you should see** — The merge request starts a new pipeline by itself, and this one succeeds. If SonarQube reports another problem, copy its text into the next request. That is the normal way of working.
 
-**Still to capture** — One GIF from the request to the successful pipeline.
+![The same merge request with a second commit. The pipeline passed, and only members who can write to main may merge.](media/pipeline-passed.jpg)
 
 ## Step 7 — Let a person decide
 
@@ -105,17 +107,19 @@ The model did what it was asked to do. Now ask for what the team needs.
 2. In the other session, sign in to GitLab as `ai-admin`, read the change and merge it.
 3. Open the address of the Route `coolstore-inventory-service` in the project **coolstore-dev** and add `/api/inventory/stats`.
 
-**What you should see** — After the merge, a pipeline builds the image and writes its digest into the project **coolstore-gitops**. Argo CD deploys it within a few minutes, and the public address shows the statistics. The way from the request to the running service is in Git, with the name of the person who approved it.
+**What you should see** — After the merge, a pipeline builds the image and writes its digest into the project **coolstore-gitops**. Argo CD deploys it, and the public address shows the statistics about five minutes after the merge. The way from the request to the running service is in Git, with the name of the person who approved it.
 
-**Still to capture** — One GIF from the merge to the answer of the running service.
+![GitLab shows that ai-admin merged the change of the AI developer, and that the pipeline for main runs.](media/merged-by-admin.jpg)
 
 ## Step 8 — See what the change used
 
-As `ai-developer`, open the [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal) and **Observability → My Usage**. Choose the period of this session and the key of the assistant.
+As `ai-developer`, open the [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal) and **Observability → My Usage**. Choose the period of this session and the key `kilo-code`.
 
 **What you should see** — The tokens and requests of the whole change, including the first attempt that was refused. They count for this developer and for **Coding assistants**, apart from the budget for chat.
 
-**Still to capture** — One screenshot of the usage with its period.
+On 2026-12-29 the whole change took 386,000 tokens in 16 requests, and none was refused. The [guide of Kilo Code](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#limitations) has the numbers of each request.
+
+![My Usage of ai-developer over two hours, for the key kilo-code: 386K tokens, 16 requests, no refusal by the rate limit and a success rate of 100 percent.](media/my-usage.jpg)
 
 ## Wrap-up
 
@@ -127,7 +131,7 @@ For the next session, [start Coolstore again](gitops/coolstore/README.md#operati
 
 ## Optional scene — Start at the portal
 
-With stage `40-portal` of the solution and `30-portal` of Coolstore, begin in [Red Hat Developer Hub](../../gitops/solutions/ai-appdev/components/developer-hub/README.md) instead of GitLab. **Coolstore inventory** in the catalog shows the source, the pipelines and what runs, in one place.
+With stage `40-portal` of the solution and `30-portal` of Coolstore, begin in [Red Hat Developer Hub](../../gitops/solutions/ai-appdev/components/developer-hub/README.md) instead of GitLab. **Coolstore inventory** in the catalog shows the source, and its menu **Deployment** shows the pipelines with their logs under **Tekton** and what runs under **Deployment Lifecycle**.
 
 ## References
 

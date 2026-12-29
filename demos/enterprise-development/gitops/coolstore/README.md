@@ -2,7 +2,7 @@
 
 The sample project of [Enterprise AI Development](../../README.md): a small Quarkus service that tells a shop what is in stock. Developers change it with the assistant and submit the change for review.
 
-> **Status, 2026-12-28** — Written and not deployed yet. No statement here is verified on a cluster.
+> **Status, 2026-12-29** — All three stages are deployed on the reference cluster and pass validation. One change went from a workspace through a refused and a successful merge request to the running service.
 
 ## Architecture
 
@@ -84,7 +84,7 @@ No product is installed here. The [validation of the stage](../../../../deployme
 
 - **Go back to an earlier version** — Revert the last commit in `coolstore-gitops`. Argo CD then runs the image before it.
 - **The first pipeline is missing or failed** — The deployment starts it once. Validation then reports the Application `coolstore` as pending. Look at the run with `oc get pipelinerun -n coolstore-build`, correct the cause and repeat it in GitLab as `ai-admin`: open **Settings > Webhooks** of the project and choose **Test > Push events**.
-- **Repeat a check** — Comment `/retest` in the merge request.
+- **Repeat a check** — Comment `/test` in the merge request. It also repeats a check that succeeded.
 - **Start again for the next session** — Delete the project in GitLab as an administrator and deploy the stage again. That removes every change and merge request of the last session, so it needs the agreement of whoever presented it. With delivery, delete both projects in GitLab and the project in SonarQube, and in `coolstore-build` the three Secrets and the `Repository`.
 - **Tokens end after 360 days** — Delete the Secrets `gitlab-webhook` and `coolstore-gitops` and the webhook in GitLab, then deploy the stage again.
 - **Another starting point** — Change the commit in the deployment step and the files in [repositories/](../../repositories/) together.
@@ -101,14 +101,14 @@ The versions come with the example. No product is installed here.
 
 | Setting | Official section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
-| Workspace | [Devfile](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_configuring_default_extensions) | The developer image of Dev Spaces 3.32.1, by digest | The tests pass in a new workspace. | Pending |
-| Accounts | [Accounts through the API](https://docs.gitlab.com/api/users/) | Created before the first sign-in, linked by address | `ai-developer` signs in and is a Developer of the group. | Pending |
+| Workspace | [Devfile](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_configuring_default_extensions) | The developer image of Dev Spaces 3.32.1, by digest | The tests pass in a new workspace. | Passed on 2026-12-29 |
+| Accounts | [Accounts through the API](https://docs.gitlab.com/api/users/) | Created before the first sign-in, linked by address | `ai-developer` signs in and is a Developer of the group. | Passed on 2026-12-29 |
 | Review | [Protected branches](https://docs.gitlab.com/user/project/repository/branches/protected/) | Only Maintainers push to `main`, which is the default | A direct push of `ai-developer` is refused. | Pending |
-| Pipelines from GitLab | [Pipelines as Code with GitLab](https://docs.redhat.com/en/documentation/red_hat_openshift_pipelines/1.25/integrate-op_using_pipelines_as_code_with_gitlab) | Webhook for pushes, comments and merge requests. A project token with `api` instead of a person’s. | A merge request shows its pipeline. | Pending |
+| Pipelines from GitLab | [Pipelines as Code with GitLab](https://docs.redhat.com/en/documentation/red_hat_openshift_pipelines/1.25/integrate-op_using_pipelines_as_code_with_gitlab) | Webhook for pushes, comments and merge requests. A project token with `api` instead of a person’s. | A merge request shows its pipeline. | Passed on 2026-12-29 |
 | Trusted definition | [Change source branch](https://docs.redhat.com/en/documentation/red_hat_openshift_pipelines/1.25/integrate-op_changing_source_branch_in_repository_crd) | `pipelinerun_provenance: default_branch` | A merge request that edits `.tekton/` runs the old definition. | Pending |
-| Tasks | [Tasks of Red Hat](https://docs.redhat.com/en/documentation/red_hat_openshift_pipelines/1.25/develop-op_resolver_cluster_tasks_ref) | `git-clone`, `buildah` and `git-cli`. Only the test with SonarQube is our own. | The first pipeline succeeds, although its tasks run as different users on one volume. | Pending |
-| Deployment from GitLab | [Argo CD projects](https://argo-cd.readthedocs.io/en/stable/user-guide/projects/) | One source, one destination and three kinds | A merged change runs, and a resource of another kind is refused. | Pending |
-| Mandatory check | [Merge only after success](https://docs.gitlab.com/user/project/merge_requests/auto_merge/) | GitLab counts the external result as a pipeline | A failed quality gate blocks the merge. | Pending |
+| Tasks | [Tasks of Red Hat](https://docs.redhat.com/en/documentation/red_hat_openshift_pipelines/1.25/develop-op_resolver_cluster_tasks_ref) | `git-clone`, `buildah` and `git-cli`. Only the test with SonarQube is our own. | The first pipeline succeeds, although its tasks run as different users on one volume. | Passed on 2026-12-29 |
+| Deployment from GitLab | [Argo CD projects](https://argo-cd.readthedocs.io/en/stable/user-guide/projects/) | One source, one destination and three kinds | A merged change runs, and a resource of another kind is refused. | Partly. The merged change ran on 2026-12-29. The refusal is not checked. |
+| Mandatory check | [Merge only after success](https://docs.gitlab.com/user/project/merge_requests/auto_merge/) | GitLab counts the external result as a pipeline | A failed quality gate blocks the merge. | Passed on 2026-12-29 |
 
 ## Limitations
 

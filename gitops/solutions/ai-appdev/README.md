@@ -2,7 +2,7 @@
 
 Give developers a workspace where they can use an approved coding model, run tests and submit changes for human review. This solution builds on [Enterprise AI Platform](../../platform/README.md) and uses its approved models through MaaS. It needs no other solution.
 
-> **Status, 2026-12-28** — The stages `10-workspaces` and `20-coding` are deployed on the reference cluster and pass validation. On 2026-12-29 `ai-developer` signed in, started a workspace and pushed a branch to GitLab. Kilo Code answered a first question with Qwen and added an endpoint. The owner accepted both stages that day. The other stages are written and not deployed.
+> **Status, 2026-12-29** — All four stages are deployed on the reference cluster and pass validation. The [walkthrough](../../../demos/enterprise-development/README.md) ran once from the workspace to the running service: `ai-developer` changed Coolstore with Kilo Code, the quality gate refused the change without tests, and `ai-admin` merged it after tests were added. The owner accepted the stages `10-workspaces` and `20-coding`. The acceptance of the other two is open.
 
 ## Stages
 
@@ -10,8 +10,8 @@ Give developers a workspace where they can use an approved coding model, run tes
 | --- | --- | --- |
 | `10-workspaces` | [OpenShift Dev Spaces](components/openshift-dev-spaces/README.md) and [GitLab](components/gitlab/README.md), each by itself | Deployed on 2026-12-28, validation passes |
 | `20-coding` | GitLab login in the [workspaces](components/openshift-dev-spaces/README.md#login-at-gitlab) and [Kilo Code](components/kilo-code/README.md) with the approved private model | Deployed on 2026-12-28, validation passes |
-| `30-delivery` | [OpenShift Pipelines](components/openshift-pipelines/README.md) and [SonarQube](components/sonarqube/README.md) | Written, not deployed |
-| `40-portal` | [Red Hat Developer Hub](components/developer-hub/README.md) with the projects and their pipelines | Written, not deployed |
+| `30-delivery` | [OpenShift Pipelines](components/openshift-pipelines/README.md) and [SonarQube](components/sonarqube/README.md) | Deployed on 2026-12-29, validation passes |
+| `40-portal` | [Red Hat Developer Hub](components/developer-hub/README.md) with the projects and their pipelines | Deployed on 2026-12-29, validation passes |
 
 The components of the first stage do not depend on each other. What connects them comes with the second. The sample project Coolstore has [stages of its own](../../../demos/enterprise-development/gitops/coolstore/README.md) beside the demonstration.
 
@@ -45,4 +45,4 @@ Keep the sample application, example tests, measurements and presenter instructi
 
 ## Ready when
 
-A developer can open a workspace, use an approved model, run tests and submit a change. The same developer cannot use a restricted model or go around MaaS. Neither is verified yet.
+A developer can open a workspace, use an approved model, run tests and submit a change. The same developer cannot use a restricted model or go around MaaS. The first was shown on 2026-12-29. The second is not verified yet.

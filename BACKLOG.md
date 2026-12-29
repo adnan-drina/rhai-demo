@@ -209,9 +209,11 @@ None is implemented. Each starts only on a complete and validated Platform.
 
 ### AI Development
 
-[AI Development Platform](gitops/solutions/ai-appdev/README.md) has its four stages in Git, with Dev Spaces, GitLab, Kilo Code, OpenShift Pipelines, SonarQube and Developer Hub. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md) is the sample project. The stages `10-workspaces` and `20-coding` are live since 2026-12-28 and pass validation. The owner accepted both on 2026-12-29. The other stages are not deployed.
+[AI Development Platform](gitops/solutions/ai-appdev/README.md) has its four stages in Git, with Dev Spaces, GitLab, Kilo Code, OpenShift Pipelines, SonarQube and Developer Hub. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md) is the sample project. All stages of both are live since 2026-12-29 and pass validation. The owner accepted `10-workspaces` and `20-coding` that day.
 
-**Next** — The [walkthrough](demos/enterprise-development/README.md) is written and waits for its first live run. Steps 1–4 need the running GPU and Coolstore in its first stage `project`, which installs no Operator. The first start of its workspace also shows whether the key creates itself.
+**Next** — The [walkthrough](demos/enterprise-development/README.md) ran once on 2026-12-29. The owner decides on the acceptance of the remaining stages. The picture of step 3 is missing, because Kilo Code loads only in Chrome itself.
+
+**For the owner to decide** — The editor opens a chat panel of its own beside Kilo Code, which can confuse an audience. A setting of the editor could switch it off. Not tried yet.
 
 **APP-8 is decided.** On 2026-12-28 the owner approved that Argo CD deploys Coolstore from `coolstore/coolstore-gitops` in GitLab, limited by an AppProject. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md#what-argo-cd-may-do-here) describes the limits. The owner also approved that the deployment step applies this one Application, as an exception to ADR 0012.
 
@@ -220,11 +222,10 @@ The Platform’s part is live since 2026-12-28: the [AppProject `coolstore`](dep
 Still to show:
 
 - **Usage records** — Kilo Code must not send `continuous_usage_stats`.
-- **Pipelines** — GitLab reaches the public address of Pipelines as Code, and the tasks can share one volume.
-- **SonarQube** — The first merge request with untested code fails its quality gate.
-- **Argo CD and GitLab** — Argo CD can clone through the Service of GitLab, and refuses a kind that the AppProject does not allow.
-- **Developer Hub** — Its Kubernetes plugin works with the account of the pod. The Platform has already tested its account in Argo CD.
-- **Coding budget** — [Measured](gitops/solutions/ai-appdev/components/kilo-code/README.md#limitations) on 2026-12-29. The owner chose 200,000 tokens per minute the same day. Repeat the change once the limit is live.
+- **Argo CD and GitLab** — Argo CD refuses a kind that the AppProject does not allow.
+- **Developer Hub** — It refuses an account that is not in its catalog.
+- **Coolstore** — GitLab refuses a direct push of `ai-developer` to `main`, and a merge request that edits `.tekton/` runs the old definition.
+- **Restricted models** — A developer cannot use a model outside the own subscriptions from a workspace.
 
 Taken out of the walkthrough when it moved from the order service to Coolstore:
 

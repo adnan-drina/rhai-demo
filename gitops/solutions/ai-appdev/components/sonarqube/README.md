@@ -2,7 +2,7 @@
 
 Checks the code of every change for faults and missing tests, whether a person or an assistant wrote it. A change that misses the quality gate cannot be merged.
 
-> **Status, 2026-12-28** — Written and not deployed yet. No statement here is verified on a cluster.
+> **Status, 2026-12-29** — Deployed on the reference cluster, and validation passes. The quality gate refused a change without tests and accepted it with tests.
 
 ## Architecture
 
@@ -59,9 +59,9 @@ Argo CD keeps the volume of the database. An interrupted deployment continues wi
 
 | Setting | Official section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
-| Database | [Install the database](https://docs.sonarsource.com/sonarqube-community-build/server-installation/installing-the-database) | PostgreSQL 16, in UTF-8 | SonarQube starts and creates its schema. | Pending |
-| Container | [Host requirements](https://docs.sonarsource.com/sonarqube-community-build/server-installation/server-host-requirements) | The restricted security profile of OpenShift. The search engine needs limits that the nodes of OpenShift set. | The pod becomes ready without further permissions. | Pending |
-| Small changes | [Quality gate](https://docs.sonarsource.com/sonarqube-community-build/project-administration/adjusting-analysis/changing-quality-gate-and-fudge-factor) | The server counts them from its start, because the default ignores missing tests below 20 new lines that a test can cover. The documentation also allows the setting in the pipeline, but this build ignored it there on 2026-12-29. | A small change without a test fails. | Pending |
+| Database | [Install the database](https://docs.sonarsource.com/sonarqube-community-build/server-installation/installing-the-database) | PostgreSQL 16, in UTF-8 | SonarQube starts and creates its schema. | Passed on 2026-12-29 |
+| Container | [Host requirements](https://docs.sonarsource.com/sonarqube-community-build/server-installation/server-host-requirements) | The restricted security profile of OpenShift. The search engine needs limits that the nodes of OpenShift set. | The pod becomes ready without further permissions. | Passed on 2026-12-29 |
+| Small changes | [Quality gate](https://docs.sonarsource.com/sonarqube-community-build/project-administration/adjusting-analysis/changing-quality-gate-and-fudge-factor) | The server counts them from its start, because the default ignores missing tests below 20 new lines that a test can cover. The documentation also allows the setting in the pipeline, but this build ignored it there on 2026-12-29. | A small change without a test fails. | Passed on 2026-12-29. A change with 12 such lines and no test failed. Before the server had the setting, the same change passed. |
 
 ## Limitations
 

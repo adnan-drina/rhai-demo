@@ -2,7 +2,7 @@
 
 One place where developers find their projects, who owns them and what their pipelines did. Nobody has to know which console holds the answer.
 
-> **Status, 2026-12-28** — Written and not deployed yet. No statement here is verified on a cluster.
+> **Status, 2026-12-29** — Deployed on the reference cluster, and validation passes. `ai-developer` signed in and saw Coolstore, its pipelines with their logs and what Argo CD runs. A start takes four to five minutes, because the portal loads its plugins each time.
 
 ## Architecture
 
@@ -40,7 +40,7 @@ The [validation of the stage](../../../../../deployment/README.md#validate) show
 
 - **Installed** — OLM reports the pinned build of the Operator as installed.
 - **Reconciled** — The `Backstage` resource reports no problem. This does not show that every plugin loaded.
-- **Accepted** — Open the address of the Route `developer-hub`, sign in as `ai-developer` and open **Coolstore inventory** in the catalog. The tab **CI** lists its pipelines, and the overview shows what Argo CD deployed.
+- **Accepted** — Open the address of the Route `developer-hub`, sign in as `ai-developer` and open **Coolstore inventory** in the catalog. In the menu **Deployment**, **Tekton** lists its pipelines and **Deployment Lifecycle** shows what Argo CD deployed.
 
 ## Operations
 
@@ -61,12 +61,12 @@ An interrupted deployment continues with the same command. Without its database,
 
 | Setting | Official section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
-| Operator | [Configuration of the Operator](https://docs.redhat.com/en/documentation/red_hat_developer_hub/2.1/configure-con_default_configurations_to_establish_a_deployment_foundation) | Mode for all namespaces | The portal becomes ready. | Pending |
-| Sign-in | [Authentication with Keycloak](https://docs.redhat.com/en/documentation/red_hat_developer_hub/2.1/get_started-proc_enable_authentication_with_rhbk) | A deviation: Red Hat describes the plugin for Keycloak. The plugin for OpenID Connect also belongs to the product and sends PKCE. It can find a person only by address: with the rule for user names, which only the plugin for Keycloak has, the portal did not start on 2026-12-29. Red Hat recommends the permanent ID for production, which Git cannot know. | `ai-developer` signs in, and another account is refused. | Pending |
-| Address | [Default base URLs](https://docs.redhat.com/en/documentation/red_hat_developer_hub/2.1/configure-con_default_configurations_to_establish_a_deployment_foundation) | Our own Route, because Keycloak needs the address before the Operator can start the portal | The address in the browser stays the same after the sign-in. | Pending |
-| Access to the cluster | [Changes to the Deployment](https://docs.redhat.com/en/documentation/red_hat_developer_hub/2.1/configure-ref_configure_rhdh_deployment_when_using_the_operator) | The pod’s own ServiceAccount. The documentation shows a stored token instead. | The tab **CI** shows pipelines and their logs. | Pending |
-| Argo CD | [Argo CD plugin](https://docs.redhat.com/en/documentation/red_hat_developer_hub/2.1/integrate-con_track_deployment_history_and_rollouts_with_argo_cd) | The recommended pair of community plugins, with a [local user](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/secure-gitops_local_user_configuration_in_argo_cd) that has a token and no login | The portal shows Coolstore, and its token cannot read another Application or start a sync. | Pending |
-| AI assistant off | [Fixed in 2.1](https://docs.redhat.com/en/documentation/red_hat_developer_hub/2.1/whats_new-fixed_issues) | `flavours: []` turns off every default extra | No assistant appears. | Pending |
+| Operator | [Configuration of the Operator](https://docs.redhat.com/en/documentation/red_hat_developer_hub/2.1/configure-con_default_configurations_to_establish_a_deployment_foundation) | Mode for all namespaces | The portal becomes ready. | Passed on 2026-12-29 |
+| Sign-in | [Authentication with Keycloak](https://docs.redhat.com/en/documentation/red_hat_developer_hub/2.1/get_started-proc_enable_authentication_with_rhbk) | A deviation: Red Hat describes the plugin for Keycloak. The plugin for OpenID Connect also belongs to the product and sends PKCE. It can find a person only by address: with the rule for user names, which only the plugin for Keycloak has, the portal did not start on 2026-12-29. Red Hat recommends the permanent ID for production, which Git cannot know. | `ai-developer` signs in, and another account is refused. | Partly. `ai-developer` signed in on 2026-12-29. The refusal is not checked. |
+| Address | [Default base URLs](https://docs.redhat.com/en/documentation/red_hat_developer_hub/2.1/configure-con_default_configurations_to_establish_a_deployment_foundation) | Our own Route, because Keycloak needs the address before the Operator can start the portal | The address in the browser stays the same after the sign-in. | Passed on 2026-12-29 |
+| Access to the cluster | [Changes to the Deployment](https://docs.redhat.com/en/documentation/red_hat_developer_hub/2.1/configure-ref_configure_rhdh_deployment_when_using_the_operator) | The pod’s own ServiceAccount. The documentation shows a stored token instead. | The page **Tekton** shows pipelines and their logs. | Passed on 2026-12-29 |
+| Argo CD | [Argo CD plugin](https://docs.redhat.com/en/documentation/red_hat_developer_hub/2.1/integrate-con_track_deployment_history_and_rollouts_with_argo_cd) | The recommended pair of community plugins, with a [local user](https://docs.redhat.com/en/documentation/red_hat_openshift_gitops/1.23/secure-gitops_local_user_configuration_in_argo_cd) that has a token and no login | The portal shows Coolstore, and its token cannot read another Application or start a sync. | Partly. The portal showed Coolstore on 2026-12-29. The Platform had tested the limits of the account before. |
+| AI assistant off | [Fixed in 2.1](https://docs.redhat.com/en/documentation/red_hat_developer_hub/2.1/whats_new-fixed_issues) | `flavours: []` turns off every default extra | No assistant appears. | Passed on 2026-12-29 |
 
 ## Limitations
 

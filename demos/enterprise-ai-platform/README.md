@@ -99,7 +99,7 @@ As `ai-admin`, open **AI hub → Models**. Follow one artifact without registeri
 We know which model is running. Before we ask Qwen to fix the order service, how could we check whether the code it writes actually works?
 
 1. As `ai-admin`, open **Develop & train → Evaluations** (Technology Preview). Select `model-evaluation` and open **Gallery**.
-2. Find **Coding v1** among the three [curated collections](../../gitops/platform/components/evalhub/README.md#architecture). Click its title. Leave **Run** and **Customize** untouched.
+2. Find **Coding v1** among the [curated collections](../../gitops/platform/components/evalhub/README.md#architecture). Click its title. Leave **Run** and **Customize** untouched. **Software v1** is experimental, so skip it here.
 3. Under **Benchmarks**, expand **LiveCodeBench v6 — code generation**. Read how it runs generated code against hidden test cases. Find **Primary scorer metric** and **Benchmark threshold**.
 
 **What you should see** — The metric ends in `pass@1`. It asks how often a single generated solution passes the tests. The configured threshold is `0.3`. That is the Gallery default. Here we choose the test. In MaaS we compare Qwen’s measured result with our own promotion criterion.
@@ -280,7 +280,7 @@ EOF
 
 *Expect* `Read back: synthetic test data`, then `Removed`. If the terminal closes before that, delete the object with the printed name.
 
-**3. Browse the Evaluation Gallery.** Follow [step 5](#step-5--choose-a-coding-benchmark-for-qwen) as `ai-admin`. Confirm that **Coding v1**, **Fairness and Bias v1** and **Safety and Ethical Principles v1** appear. Inspect the scoring rule without starting a run.
+**3. Browse the Evaluation Gallery.** Follow [step 5](#step-5--choose-a-coding-benchmark-for-qwen) as `ai-admin`. Confirm that **Coding v1**, **Fairness and Bias v1**, **Safety and Ethical Principles v1** and the experimental **Software v1** appear. Inspect the scoring rule without starting a run.
 
 **4. Ask the model as each user.** Use a terminal on your own trusted computer, never a workbench. Others can edit that project, and the token of an administrator does not belong there. The gateway has only an internal address, so the login of the platform administrator opens a way to it. Keep this running in one terminal:
 

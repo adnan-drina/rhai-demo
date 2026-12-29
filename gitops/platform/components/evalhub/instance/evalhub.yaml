@@ -18,15 +18,21 @@ spec:
     - lighteval
     - inspect
   collections:
-    # Curated by Red Hat. Only these appear in the gallery of the dashboard.
+    # Curated by Red Hat, so they appear in the gallery of the dashboard.
     - coding-v1
     - fairness-bias-v1
     - safety-ethical-principles-v1
+    # Experimental. The override below shows it in the gallery.
+    - software-v1
     # Available through the API.
     - leaderboard-v2
     - standard-llm-evals-v1
     - reasoning-v1
     - instruction-following-v1
+  # Changes only the place in the gallery. Red Hat's definition, scoring and parameters stay.
+  collectionOverrides:
+    - collection: software-v1
+      curationOrder: 20
   env:
     # The artifact server, not the tracking server. EvalHub sends results and files to one address, and only this server accepts both.
     - name: MLFLOW_TRACKING_URI

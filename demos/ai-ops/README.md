@@ -2,7 +2,7 @@
 
 **Audience** — Cluster operators, platform owners and security teams.
 
-**Status** — All three scenes have run in the OpenShift console. The owner accepted both stages and the charts on 2026-12-29. Stage 2 uses [cluster interaction](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data), a Technology Preview. Limit steps 2 and 3 to `ai-admin` rehearsals until the owner [qualifies Qwen for cluster operations](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations).
+**Status** — All three scenes have run in the OpenShift console. The owner accepted both stages and the charts on 2026-12-29. Stage 2 uses [cluster interaction](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data), a Technology Preview. Qwen is [not qualified for cluster operations](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations). The owner allows it for `ai-admin` and `ai-developer` in this demonstration only, so tell the audience and check its answers.
 
 ## Why this matters
 

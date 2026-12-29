@@ -14,8 +14,8 @@
       "parameters": {
         "profile": "concurrent",
         "rate": 1,
-        "max_seconds": 180,
-        "data": "{\"prompt_tokens\": 4000, \"output_tokens\": 512, \"prefix_buckets\": [{\"prefix_count\": 4, \"prefix_tokens\": 12000}]}",
+        "max_seconds": 300,
+        "data": "{\"prompt_tokens\": 32000, \"output_tokens\": 1024}",
         "processor": "RedHatAI/Qwen3.8-27B-NVFP4",
         "backend_kwargs": {
           "validate_backend": false

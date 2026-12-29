@@ -14,15 +14,16 @@ Argo CD owns the project `evalhub` with the EvalHub instance and its PostgreSQL 
 - **Collections for the API** — `leaderboard-v2`, `standard-llm-evals-v1`, `reasoning-v1` and `instruction-following-v1`. Red Hat ships them without curation, so EvalHub reports them as active and the gallery leaves them out.
 - **Access** — Only OpenShift AI administrators and the account of the [automated runs](#architecture) run evaluations in `model-evaluation`. Developers can view the project and its MLflow experiments, but have no rights on the evaluations themselves. A job can use any credential that the project holds, so whoever starts one could reach a restricted model with the key of an evaluator. The owner decided this on 2026-12-25.
 
-**Benchmarks** — The same measurements for every model, so results can be compared. EvalHub runs them in `model-evaluation` and records the results in MLflow. The first three runs use synthetic prompts of 2,000 tokens and answers of 256. The two long ones send 16,000 tokens, of which 12,000 repeat an earlier request, and get 512. `qualify` runs them only by name.
+**Benchmarks** — The same measurements for every model, so results can be compared. EvalHub runs them in `model-evaluation` and records the results in MLflow. The first three runs use synthetic prompts of 2,000 tokens and answers of 256. The next three send longer prompts and get 1,024 tokens. `qualify` runs them only by name.
 
 | File | Question | Load |
 | --- | --- | --- |
 | [latency.json](benchmarks/latency.json) | How fast does one user get an answer? | 1 request at a time, 120 seconds |
 | [concurrency.json](benchmarks/concurrency.json) | How does that change with eight users at once? | 8 requests at a time, 180 seconds |
 | [throughput.json](benchmarks/throughput.json) | How much can this GPU serve in total? | 128 requests, 16 at a time, at most 180 seconds |
-| [long-context.json](benchmarks/long-context.json) | How fast is it with long prompts, as a coding assistant sends them? | 1 request at a time, 180 seconds |
-| [long-context-concurrency.json](benchmarks/long-context-concurrency.json) | The same with eight users at once | 8 requests at a time, 240 seconds |
+| [coding-assistant.json](benchmarks/coding-assistant.json) | How fast is it for a coding assistant, which repeats most of its prompt? | 1 request at a time, 300 seconds. 16,000 tokens, of which 12,000 repeat an earlier request |
+| [long-context.json](benchmarks/long-context.json) | How fast is it with a long prompt that is new? | 1 request at a time, 300 seconds. 32,000 tokens |
+| [long-context-concurrency.json](benchmarks/long-context-concurrency.json) | The same with four users at once | 4 requests at a time, 300 seconds |
 | [coding.json](benchmarks/coding.json) | How often does its first solution pass the tests? | 50 problems of LiveCodeBench v6 from **Coding v1**, metric `pass@1` |
 | [aime25.json](benchmarks/aime25.json) | How close do we come to the score that Red Hat published? | All 30 problems of AIME 2025, `pass@1` |
 | [math500.json](benchmarks/math500.json) | The same, with another test | 100 problems of MATH-500, `pass@1` |
@@ -33,7 +34,9 @@ The definitions match the published API of EvalHub 3.6. In the dashboard, choose
 
 **What each run records** — EvalHub reports the throughput. Request latency at P95 and failed requests are only in the full GuideLLM report, which the [adapter for 3.6](https://github.com/red-hat-data-services/eval-hub-contrib/blob/rhoai-3.6/adapters/guidellm/main.py) attaches to the same MLflow run. GPU utilization and memory come from the [GPU dashboard](../../cluster-configs/monitoring/README.md) for the same minutes.
 
-**First token** — The time to first token and the latency between tokens show 0 for Qwen. The adapter uses GuideLLM 0.5.3, which [counts only the text of the answer](https://github.com/vllm-project/guidellm/blob/v0.5.3/src/guidellm/backends/response_handlers.py), and Qwen spends these 256 tokens on thinking. Take both from the metrics of vLLM for the same minutes. They leave out the way through the gateway.
+**First token** — The time to first token and the latency between tokens show 0 for Qwen. The adapter uses GuideLLM 0.5.3, which [counts only the text of the answer](https://github.com/vllm-project/guidellm/blob/v0.5.3/src/guidellm/backends/response_handlers.py), and Qwen spends these 256 tokens on thinking. Take both from the metrics of vLLM for the same minutes. They leave out the way through the gateway. Where an answer has visible text, the first token in the GuideLLM report is the first visible one.
+
+**Every answer uses its whole budget** — For synthetic prompts GuideLLM [tells the model to ignore its end](https://github.com/vllm-project/guidellm/blob/v0.5.3/src/guidellm/data/preprocessors/formatters.py). This keeps runs comparable, but they cannot show how long a finished answer takes.
 
 **MLflow** — EvalHub knows one address for results and files. Our [tracking server](../mlflow/README.md#architecture) refuses files, so a run failed on 2026-12-26 after its measurement. The artifact server accepts both, with the same permissions for each project.
 

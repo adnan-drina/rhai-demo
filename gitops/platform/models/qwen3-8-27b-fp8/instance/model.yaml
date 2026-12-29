@@ -1,5 +1,5 @@
 # A candidate for comparison with the promoted model qwen3-8-27b. Only evaluators may call it, and nobody has promoted it.
-# Every setting that affects speed or answers is the same as there, so that the comparison shows the quantization. The README names the one difference.
+# The first start keeps its settings except for the kernel tuning. Later ones change one setting at a time, in the order of the README.
 apiVersion: serving.kserve.io/v1alpha2
 kind: LLMInferenceService
 metadata:
@@ -141,14 +141,13 @@ spec:
       # OpenShift AI supplies the vLLM image, the command, its default arguments and the probes.
       - name: main
         env:
-          # Merged with the default arguments. Keep them equal to those of qwen3-8-27b until the comparison is complete.
+          # Merged with the default arguments. As in qwen3-8-27b, but vLLM may tune its kernels. That was too slow only with NVFP4.
           - name: VLLM_ADDITIONAL_ARGS
             value: >-
               --max-model-len=65536
               --reasoning-parser=qwen3
               --enable-auto-tool-choice
               --tool-call-parser=qwen3_xml
-              --no-enable-flashinfer-autotune
               --default-chat-template-kwargs.reasoning_effort=medium
         resources:
           requests:

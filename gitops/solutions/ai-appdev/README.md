@@ -2,7 +2,7 @@
 
 Give developers a workspace where they can use an approved coding model, run tests and submit changes for human review. This solution builds on [Enterprise AI Platform](../../platform/README.md) and uses its approved models through MaaS. It needs no other solution.
 
-> **Status, 2026-12-28** — The stages `10-workspaces` and `20-coding` are deployed on the reference cluster and pass validation. On 2026-12-29 `ai-developer` signed in, started a workspace and pushed a branch to GitLab. Nobody has sent a request with Kilo Code yet. The other stages are written and not deployed.
+> **Status, 2026-12-28** — The stages `10-workspaces` and `20-coding` are deployed on the reference cluster and pass validation. On 2026-12-29 `ai-developer` signed in, started a workspace and pushed a branch to GitLab. Kilo Code answered a first question with Qwen. It has not changed any code yet. The other stages are written and not deployed.
 
 ## Stages
 

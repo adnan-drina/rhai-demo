@@ -1,14 +1,26 @@
 # Who may correct the order service, and who may only look at it. OpenShift Lightspeed acts with the permissions of the person who asks.
 # In this project only. Administrators read the whole cluster anyway, and developers have no other access here.
+# Administrators may patch the one Service with the fault, and nothing else. A Role cannot limit the fields of a change, so the person reads the request.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: orders-correction
+  namespace: order-service
+rules:
+  - apiGroups: [""]
+    resources: [services]
+    resourceNames: [orders]
+    verbs: [patch]
+---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: ai-administrators
+  name: orders-correction
   namespace: order-service
 roleRef:
   apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: edit
+  kind: Role
+  name: orders-correction
 subjects:
   - apiGroup: rbac.authorization.k8s.io
     kind: Group

@@ -4,7 +4,7 @@ Help cluster operators investigate problems with an approved private model and k
 
 It builds on [Enterprise AI Platform](../../platform/README.md) and uses an [approved model](../../platform/models/README.md) through MaaS. It needs no other solution. Keep scenario tasks and fixtures in [AI Ops with OCP5](../../../demos/ai-ops/README.md).
 
-**Status** — The owner approved the design on 2026-12-28. The first stage is deployed since that day, and [all its checks passed](components/openshift-lightspeed/README.md#verify) by 2026-12-29. The second and the third one are deployed since 2026-12-29, and [their checks passed](components/openshift-lightspeed/README.md#verify) too. The owner accepted all three on that day.
+**Status** — The owner approved the design on 2026-12-28. The first stage is deployed since that day, and [all its checks passed](components/openshift-lightspeed/README.md#verify) by 2026-12-29. The second and the third one are deployed since 2026-12-29, and [their checks passed](components/openshift-lightspeed/README.md#verify) too. The owner accepted all three on that day and then reopened the third one, to [narrow its permissions](components/openshift-lightspeed/README.md#corrections-with-approval).
 
 ## Stages
 

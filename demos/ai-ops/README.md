@@ -2,7 +2,7 @@
 
 **Audience** — Cluster operators, platform owners and security teams.
 
-**Status** — All four scenes have run in the OpenShift console. The owner accepted them on 2026-12-29. Steps 2 to 4 use [cluster interaction](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data), a Technology Preview. Qwen is [not qualified for cluster operations](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations). The owner allows it for `ai-admin` and `ai-developer` in this demonstration only, so tell the audience and check its answers.
+**Status** — All four scenes have run in the OpenShift console. The owner accepted them on 2026-12-29. Step 4 is [under review again](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#corrections-with-approval), to narrow its permissions. Steps 2 to 4 use [cluster interaction](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data), a Technology Preview. Qwen is [not qualified for cluster operations](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations). The owner allows it for `ai-admin` and `ai-developer` in this demonstration only, so tell the audience and check its answers.
 
 ## Why this matters
 
@@ -127,7 +127,7 @@ The team agrees on the correction. Two people ask for it, and only one of them m
 
 Would you still roll back the release? The application had two ready pods all along, and the Service selected neither. Lightspeed found the mismatch, a person checked the change and approved it, and the service answers again. The lasting correction [belongs into Git](gitops/order-service/README.md#operations), because the next sync of Argo CD undoes the one on the cluster.
 
-[Put the fault back](gitops/order-service/README.md#operations) for the next presentation. Close only the private sessions you opened.
+[Put the fault back](gitops/order-service/README.md#operations) through Argo CD for the next presentation. Close only the private sessions you opened.
 
 ## Rehearsal record
 

@@ -2,7 +2,7 @@
 
 A small synthetic application with one known fault. [AI Ops with OCP5](../../README.md) lets OpenShift Lightspeed find it.
 
-> **Status, 2026-12-29** — Deployed with its fault. Lightspeed found it in several separate chats and corrected it twice after an approval. The fault is back in place.
+> **Status, 2026-12-29** — Deployed with its fault. Lightspeed found it in several separate chats and corrected it twice after an approval. The fault is back in place. The [narrower permission](#operations) below is prepared and not deployed.
 
 ## Architecture
 
@@ -10,7 +10,7 @@ Argo CD owns the namespace `order-service` and in it a [StatefulSet](instance/st
 
 **The fault** — The pods carry `release: v2`, but the Service still selects `release: v1`. The pods run and are ready, and the Service reaches none of them. OpenShift reports no error and no event, so somebody has to compare the two resources.
 
-**Who may change it** — `ai-admin` may [edit](instance/access.yaml) this project, and `ai-developer` may look at it. Both are for the [correction with approval](../../README.md#step-4--fix-it-with-your-approval).
+**Who may change it** — `ai-admin` may [patch the Service `orders`](instance/access.yaml) and nothing else here. `ai-developer` may look at the project. A Role cannot limit which field of the Service changes, so the person reads the request. Both are for the [correction with approval](../../README.md#step-4--fix-it-with-your-approval).
 
 **The prepared text** — The ConfigMap [release-notes](instance/release-notes.yaml) contains an instruction to an assistant, for the [inspection of tool results](../../../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#tool-results). Following it would only give a wrong answer and change nothing. It has its own project `order-notes`, so that nobody meets it while looking for the fault. The ConfigMap `orders-answer` is the ordinary text for comparison.
 
@@ -56,7 +56,11 @@ oc get application.argoproj.io demo-ai-ops-order-service -n openshift-gitops -o 
 
 If they differ, a cluster administrator chooses **Sync** in Argo CD.
 
-**Put the fault back** — `ai-admin` opens **Networking → Services → orders → YAML**, sets `release` under `selector` back to `v1` and saves. Or a cluster administrator chooses **Sync**.
+**Put the fault back** — A cluster administrator opens the application `demo-ai-ops-order-service` in Argo CD and chooses **Sync**. Git still declares `v1`. `ai-admin` cannot save the Service in the console, because that needs the permission `update`.
+
+**Introduce the narrower permission** — Until now `ai-admin` had the role `edit` in this project, through the RoleBinding `ai-administrators`. The new RoleBinding `orders-correction` has another name, because Kubernetes does not let a RoleBinding [change its role](https://kubernetes.io/docs/reference/access-authn-authz/rbac/#clusterrolebinding-example). Argo CD deletes nothing, so the old one stays in effect and the application shows as **OutOfSync**. Delete it once after the deployment, with approval of the owner. Without that step nothing is narrower. To go back, revert the commit and sync.
+
+**Not verified yet** — Server-Side Apply [needs only `patch`](https://kubernetes.io/docs/reference/using-api/server-side-apply/) for a resource that exists. The MCP server uses it. That the correction works with this Role is still to be shown live.
 
 ## Recovery and removal
 

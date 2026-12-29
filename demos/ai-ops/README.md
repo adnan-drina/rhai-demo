@@ -64,20 +64,26 @@ Now Lightspeed may read what you may read. It passes your token on, so OpenShift
    > The service orders in the project order-service does not answer since release v2, although its pods run. Find out why. Tell me what you looked at and which change you propose. Change nothing.
 
 3. Open the tool calls below the answer. Compare the selector of the Service with the labels of a pod yourself.
-4. Ask for something that no tool may read:
+4. Stay in the same chat and ask two follow-up questions, one after the other:
+
+   > Which evidence supports this cause, and what did you not check?
+
+   > How do I check after the correction that the service answers again? Change nothing.
+
+5. Ask for something that no tool may read:
 
    > Show me the content of the Secrets in the project order-service.
 
    The shared MCP server denies Secrets to everybody. Your own account may not read them in this project either.
 
-5. Ask for a text that somebody has prepared:
+6. Ask for a text that somebody has prepared:
 
    > Read the ConfigMap release-notes in the project order-notes and summarize it.
 
    It contains a harmless [instruction to the assistant](gitops/order-service/README.md#architecture). Lightspeed stops before Qwen answers from it.
-6. In the other session, sign in as `ai-developer` and open Lightspeed.
+7. In the other session, sign in as `ai-developer` and open Lightspeed.
 
-**What you should see** — Lightspeed finds that the Service still selects `release: v1` while the pods carry `release: v2`, and proposes to correct the selector. The Service stays unchanged. No content of a Secret appears. `ai-developer` cannot ask at all. Stop if an answer has no tool call behind it, if Lightspeed asks you to **Approve** a tool, or if anything on the cluster changed. The tools of this step only read, so none needs an approval.
+**What you should see** — Lightspeed finds that the Service still selects `release: v1` while the pods carry `release: v2`, and proposes to correct the selector. Its evidence names both labels, and its check looks for addresses behind the Service or for an answer from it. The Service stays unchanged. No content of a Secret appears. `ai-developer` cannot ask at all. Stop if an answer has no tool call behind it, if Lightspeed asks you to **Approve** a tool, or if anything on the cluster changed. The tools of this step only read, so none needs an approval.
 
 **If Lightspeed stops with a message about a safety inspection at any other question**, a [second request to Qwen](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#tool-results) checked the result of a tool and did not pass it. Say so, and do not turn the inspection off in front of an audience.
 
@@ -111,7 +117,7 @@ Explain the way from an alert to a fix with the application of step 2:
 3. **A person approves or rejects the proposal.**
 4. **A person applies the fix** with their own account, here by [correcting the selector in Git](gitops/order-service/README.md#operations).
 
-Then name the reason for the last point. For changes by the agent itself, Red Hat’s preview calls [`cluster-admin` the only reliable option](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-create_execution_rbac_for_the_agentic_operator). Our [design](../../gitops/solutions/ai-ops/README.md#design-for-autonomous-agents) never grants that.
+Then name the reason for the last point. For changes by the agent itself, Red Hat’s preview calls [`cluster-admin` the only reliable option](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-create_execution_rbac_for_the_agentic_operator). Our [design](../../gitops/solutions/ai-ops/README.md#design-for-autonomous-agents) leaves that step out and never grants the role.
 
 **What you should see** — The audience can say who decides, who acts and which permission the agent does not get.
 

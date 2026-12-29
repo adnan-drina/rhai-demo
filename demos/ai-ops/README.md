@@ -2,7 +2,7 @@
 
 **Audience** — Cluster operators, platform owners and security teams.
 
-**Status** — Both scenes have run in the OpenShift console. The owner accepted both stages on 2026-12-29. Stage 2 uses [cluster interaction](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data), a Technology Preview. Limit step 2 to `ai-admin` rehearsals until the owner [qualifies Qwen for cluster operations](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations).
+**Status** — All three scenes have run in the OpenShift console. The owner accepted both stages and the charts on 2026-12-29. Stage 2 uses [cluster interaction](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data), a Technology Preview. Limit steps 2 and 3 to `ai-admin` rehearsals until the owner [qualifies Qwen for cluster operations](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations).
 
 ## Why this matters
 
@@ -10,12 +10,12 @@ Customers can’t reach the order service after a release. Both pods are running
 
 ## What you'll do
 
-Ask OpenShift Lightspeed how a rollout protects customers. Then switch to **Troubleshooting** to find out why a running application is unreachable. Use the evidence to decide what you would change in Git.
+Ask OpenShift Lightspeed how a rollout protects customers. Then switch to **Troubleshooting** to find out why a running application is unreachable. Use the evidence to decide what you would change in Git. Finish with a chart that you check and save.
 
 ## Before you begin
 
 - Use `ai-admin` in a fresh [private browser session](../README.md#visuals-and-live-evidence) for each scene. Select dark mode. Use the **Red Hat OpenShift Lightspeed** button at the bottom right to open the panel. Select **Expand** for a larger view.
-- Step 1 needs [Lightspeed](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) and a running Qwen. It also works after cluster tools are enabled. Step 2 adds the [cluster tools](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools) and the [synthetic order service](gitops/order-service/README.md#verify). Keep the cause of the fault a surprise.
+- Step 1 needs [Lightspeed](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) and a running Qwen. It also works after cluster tools are enabled. Step 2 adds the [cluster tools](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools) and the [synthetic order service](gitops/order-service/README.md#verify). Step 3 needs the same tools and the project **Demo sandbox**. Keep the cause of the fault a surprise.
 - Ask one short question shortly before the audience arrives. Lightspeed can [report ready](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) while Qwen does not answer.
 - Use only the questions and synthetic data below. Lightspeed sends prompts and tool results to private Qwen through MaaS on this cluster. [Feedback and transcripts are off](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#architecture). The tools read with your OpenShift permissions. Leave all changes to a person.
 
@@ -56,13 +56,42 @@ The order service has a different symptom. The pods are ready, yet customers get
 <details>
 <summary>Watch ai-admin trace the outage to one label in order-service</summary>
 
-![In Troubleshooting mode, Lightspeed calls OpenShift tools and compares the Service selector with the pod and StatefulSet labels.](media/lightspeed-orders.gif)
-
-*Captured through the MCP Gateway. On the direct connection, the names of the tools no longer start with `openshift_`.*
+![In Troubleshooting mode, Lightspeed finds that the Service selects release v1 while the pods carry v2. It proposes a change, applies nothing and lists the OpenShift tools it called.](media/lightspeed-orders.gif)
 
 </details>
 
 **Stop before making a change.** If the diagnosis lacks a matching tool result, the [safety inspection](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#tool-results) blocks the answer, or a tool asks for approval, pause the scene. Leave the safeguards enabled.
+
+## Step 3 — Create a chart
+
+Whatever the team decides, it wants to keep an eye on the order service. Ask for a chart, check it and keep it. The scene follows [Red Hat’s procedure](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-generate_and_save_perses_charts_to_analyze_performance).
+
+1. As `ai-admin`, open **Observe → Dashboards (Perses)**. Create the dashboard `Investigation Hub` in the project **Demo sandbox**, or open it if it exists. The order service stays as Git declares it.
+2. Open Lightspeed, choose **Troubleshooting** and ask the following question.
+
+   > Show me the memory use of the container orders in the project order-service during the last hour, summed by pod. Use Prometheus and visualize it.
+
+3. **Check it before you trust it.** Open `show_timeseries` below the answer and read its query. Then run this one in **Observe → Metrics** and compare the values.
+
+   ```promql
+   sum by (pod) (container_memory_working_set_bytes{namespace="order-service",container="orders"})
+   ```
+
+4. Keep the chat open and return to `Investigation Hub`. Hold the pointer over the chart in the chat, choose **Add To Dashboard** at its top right and save the dashboard. Until then, the chart exists only in your browser.
+5. Open the dashboard again.
+
+**What you should see** — One line for each of the two pods, at about 26 MB. The saved chart is still there and shows current values. The chat shows times in UTC, the dashboard in your local time.
+
+<details>
+<summary>Watch ai-admin turn a question into a saved chart in Demo sandbox</summary>
+
+![In Troubleshooting mode, Lightspeed draws the memory of both order-service pods. The chart is added to the dashboard Investigation Hub and is still there after it is opened again.](media/lightspeed-chart.gif)
+
+*The upper chart in the dashboard comes from an earlier rehearsal.*
+
+</details>
+
+**Why check** — Qwen writes the query. In a rehearsal with a less precise question, [one chart showed twice the real memory](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations), and nothing in the answer said so. If that happens in front of an audience, show the query and why a person reviews it.
 
 ## Wrap-up
 
@@ -78,37 +107,16 @@ On 2026-12-29, Lightspeed, the MCP servers, Qwen and the order service were sync
 | --- | --- |
 | Ask | `ai-admin` received the expected answer about ten serving replicas, two extra pods and no automatic rollback. The harder [qualification question](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations) still failed. |
 | Troubleshooting | Both pods were ready. The Service’s Pods tab showed **Not found** and its EndpointSlice had no ready backend. Lightspeed identified the mismatched labels and suggested changing the selector. We opened the pod tool result and checked the labels independently. The Service stayed at `v1`. We discussed how to verify recovery without applying the fix. |
+| Chart | The present question ran three times in new chats and took between 18 and 34 seconds. Each query was the one in step 3. We read the values of two charts, and they matched Prometheus. `ai-admin` added one chart to `Investigation Hub`, saved it and opened it again. |
 | Access | In a separate session, `ai-developer` saw **Not authorized** with no input field. This checks access to chat. A comparison between two authorized operators with different permissions remains open. |
 
-The diagnosis worked again at `81dbbe2` on the same day, after Lightspeed changed to the [direct connection](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools).
+The chart and the recordings of steps 2 and 3 are from the same day at `99736d4`, after Lightspeed changed to the [direct connection](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools). The diagnosis gave the same cause there. Both were recorded in the built-in browser of the Claude app. We compared the charts with Prometheus through its API, not in **Observe → Metrics**.
 
 Keep refusal checks, the synthetic release notes and token accounting in [component acceptance](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify). See [limitations](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations) if a response stalls.
 
 ## Planned scenes
 
-These scenes are outside the current live walkthrough. Keep their [prerequisites and decisions](../../gitops/solutions/ai-ops/README.md#planned-capabilities) with the solution.
-
-### Create a chart
-
-This scene ran on 2026-12-29 at `81dbbe2`, and the owner [accepted](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) it. It joins the walkthrough once its present question has been rehearsed again and recorded. It follows [Red Hat’s procedure](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-generate_and_save_perses_charts_to_analyze_performance).
-
-1. As `ai-admin`, open **Observe → Dashboards (Perses)**. Create the dashboard `Investigation Hub` in the project **Demo sandbox**. The order service stays as Git declares it.
-2. Open Lightspeed, choose **Troubleshooting** and ask the following question.
-
-   > Show me the memory use of the container orders in the project order-service during the last hour, with one line for each pod. Use Prometheus and visualize it.
-
-3. **Check it before you trust it.** Open `show_timeseries` below the answer and read its query. Then run this one in **Observe → Metrics** and compare the values.
-
-   ```promql
-   sum by (pod) (container_memory_working_set_bytes{namespace="order-service",container="orders"})
-   ```
-
-4. Keep the chat open and open `Investigation Hub`. Hold the pointer over the chart in the chat, choose **Add To Dashboard** at its top right and save the dashboard. Until then, the chart exists only in your browser.
-5. Open the dashboard again.
-
-**What you should see** — One line for each of the two pods, at about 26 MB. The saved chart is still there and shows current values. The chat shows times in UTC, the dashboard in your local time.
-
-**Why check** — Qwen writes the query. In a rehearsal with a less precise question, [one chart showed twice the real memory](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations), and nothing in the answer said so. If that happens in front of an audience, show the query and why a person reviews it.
+This scene is outside the current live walkthrough. Keep its [prerequisites and decisions](../../gitops/solutions/ai-ops/README.md#planned-capabilities) with the solution.
 
 ### From alert to proposed fix
 

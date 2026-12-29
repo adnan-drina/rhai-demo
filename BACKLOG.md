@@ -238,14 +238,14 @@ Deferred by the owner on 2026-12-28:
 
 ### AI Ops
 
-[AI Ops](gitops/solutions/ai-ops/README.md) owns the OpenShift Lightspeed lifecycle. The first stage is deployed since 2026-12-28. The second one is prepared.
+[AI Ops](gitops/solutions/ai-ops/README.md) owns the OpenShift Lightspeed lifecycle. The first stage is deployed since 2026-12-28 and accepted by the owner since 2026-12-29. The second one is prepared.
 
 - **OpenShift Ops Assistant** — The prompt and the Playground settings are [prepared](demos/ai-ops/README.md). Run the scene with Qwen and compare each statement with the cluster.
 - **Supplied installation** — Confirm that a replacement cluster ordered without Lightspeed arrives without it, and that `deploy.sh` refuses an installation that AI Ops did not create.
 - **Limit for long answers** — [14,336 tokens](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations) since 2026-12-29. The long question arrived complete twice. No answer has used the whole limit yet, so a cut at 5 minutes stays possible. If one appears, lower the value.
 - **Qwen for cluster operations** — The [first scenario](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations) failed on 2026-12-28 with wrong numbers of pods. The other four need the second stage, except for the usage. It stays open until all five pass and the owner approves this use.
 - **Token budget** — 200,000 tokens a minute is an estimate. The [first measurements](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#measured-tokens) have no cluster tools. Measure an investigation before broader access.
-- **Cluster tools** — After the owner has accepted the first stage, deploy the stage with the [MCP Gateway](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools-through-the-mcp-gateway) of the Platform, then qualify Qwen with the [order service](demos/ai-ops/gitops/order-service/README.md). Confirm that the inspection of tool results works with Qwen, and that a chart survives the way through the gateway.
+- **Cluster tools** — When the owner asks for it, deploy the stage with the [MCP Gateway](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools-through-the-mcp-gateway) of the Platform, then qualify Qwen with the [order service](demos/ai-ops/gitops/order-service/README.md). Confirm that the inspection of tool results works with Qwen, and that a chart survives the way through the gateway.
 - **Autonomous agents** — Deferred by the owner until chat, tools and charts work. The [design](gitops/solutions/ai-ops/README.md#design-for-autonomous-agents) needs an architecture review first.
 
 ### AI Development

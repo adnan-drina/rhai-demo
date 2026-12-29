@@ -2,7 +2,7 @@
 
 **Audience** — Developers, platform engineers and the people who approve their tools.
 
-**Status, 2026-12-29** — Demonstrated once on the reference cluster, all eight steps. In step 5 the quality gate first let the untested change pass. A [setting of SonarQube](../../gitops/solutions/ai-appdev/components/sonarqube/README.md#product-alignment) corrected that the same day. The project owner worked in Kilo Code and approved the change as `ai-admin`. The pictures of the steps 3 and 4 are missing, and the setting that hides the editor’s own chat is not deployed yet.
+**Status, 2026-12-29** — Demonstrated once on the reference cluster, all eight steps. In step 5 the quality gate first let the untested change pass. A [setting of SonarQube](../../gitops/solutions/ai-appdev/components/sonarqube/README.md#product-alignment) corrected that the same day. The project owner worked in Kilo Code and approved the change as `ai-admin`. The pictures of the steps 3 and 4 are missing.
 
 ## Why this matters
 
@@ -35,7 +35,7 @@ You are a developer and have never worked on this service.
 
 **What you should see** — An editor in the browser with the project open and the icon of Kilo Code at the side. Nobody installed anything on a laptop, and the browser never asked for a Git password. GitLab may show a banner that asks for a password or token. Dev Spaces makes both unnecessary.
 
-The chat of the editor itself is [switched off](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#architecture), so that nobody takes it for Kilo Code. If the editor asks to make port 4096, 5005 or 8081 reachable, answer **no**.
+If a panel **Chat** with **Build with Agent** opens on the right, close it. It belongs to the editor and is [not connected to our model](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#architecture). If the editor asks to make port 4096, 5005 or 8081 reachable, answer **no**.
 
 ![The editor in the browser with the project coolstore-inventory-service open. The icon of Kilo Code is in the bar at the left.](media/workspace.jpg)
 

@@ -2,7 +2,7 @@
 
 A coding assistant in the editor of every workspace. It explains code, changes files and runs commands, and it offers only the approved private model.
 
-> **Status, 2026-12-29** — The settings are deployed on the reference cluster and pass validation. A new workspace of `ai-developer` installed version 7.4.8 and created its key by itself. In Chrome, Kilo Code answered a question about the code, added a working endpoint and later its test, all with Qwen. The setting that hides the editor’s own chat and the correction for unused keys are in Git and not deployed yet.
+> **Status, 2026-12-29** — The settings are deployed on the reference cluster and pass validation. A new workspace of `ai-developer` installed version 7.4.8 and created its key by itself. In Chrome, Kilo Code answered a question about the code, added a working endpoint and later its test, all with Qwen. The setting that hides the button of the editor’s own chat is in Git and not deployed yet.
 
 ## Architecture
 
@@ -17,7 +17,7 @@ A coding assistant in the editor of every workspace. It explains code, changes f
 | --- | --- |
 | [kilo-settings](instance/kilo-settings.yaml) | The only model is Qwen, through Models-as-a-Service. It is mounted at `/etc/kilo`, which Kilo Code reads last, so no project or personal setting replaces it. |
 | [service-certificates](instance/service-certificates.yaml) | Lets workspaces trust the certificates of services inside the cluster. OpenShift fills it. |
-| [vscode-editor-configurations](instance/editor-settings.yaml) | Selects Qwen in the editor and turns off completion while typing, which would use a model outside the platform. Hides the chat of the editor itself, which is not connected to our model. Kilo Code’s own usage reports are off as well. |
+| [vscode-editor-configurations](instance/editor-settings.yaml) | Selects Qwen in the editor and turns off completion while typing, which would use a model outside the platform. Hides the button of the editor’s own chat, which is not connected to our model. Kilo Code’s own usage reports are off as well. |
 
 - **The address of the model** is that of the MaaS gateway inside the cluster. It is the same on every cluster, so nothing runs at deployment. Keys, limits and usage work as they do on the public address.
 - **The key** belongs to each developer, so that usage and limits count for the right person. MaaS gives a key only to the person who asks, and [administrators cannot create one for others](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_admin_api_keys). So no step of the deployment can do it. The devfile lets the workspace ask with the login of its owner, and stores the answer as a Secret in their own project. It asks only after it has confirmed that this Secret does not exist. If it cannot store the key, it revokes it at once, because MaaS shows a key only once.
@@ -82,7 +82,7 @@ The ConfigMaps hold no data of their own, so deploying the stage again restores 
 | Managed settings | [Source of 7.4.8](https://github.com/Kilo-Org/kilocode/blob/v7.4.8/packages/opencode/src/config/managed.ts) | `/etc/kilo` overrides the other files. We found this in the source, not in the documentation. | No other provider can be selected. | Passed on 2026-12-29. The owner saw only **Qwen3.8 27B**. |
 | Models outside the subscription | [Manage API keys](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_admin_api_keys) | The key belongs to the subscription **Coding assistants**, which contains only Qwen | From a workspace, the key of `ai-developer` reaches no other model. | Passed on 2026-12-29. MaaS listed only Qwen and refused `claude-sonnet-5-5` with status 403. |
 | Key without a Secret | [Manage API keys](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_admin_api_keys) | The command `get-model-key` of the devfile | A key that cannot be stored is revoked, and an existing Secret prevents a request. | Passed on 2026-12-29 in a workspace of `ai-developer`. For the first part we left out the lookup, so that the Secret already existed. MaaS then showed the new key as revoked. |
-| Editor’s own chat hidden | [Apply IDE settings](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_applying_editor_configurations) | `chat.disableAIFeatures`, a setting of the editor | Its button is gone, and Kilo Code answers. | Partly. On 2026-12-29 we set it by hand in a workspace: the button went and the icons of Kilo Code stayed. An answer with this setting is not checked. |
+| Button of the editor’s own chat | [Apply IDE settings](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/extend-proc_applying_editor_configurations) | `chat.agentsControl.enabled`, an experimental setting of the editor. The panel of that chat still opens the first time a browser shows a workspace. | The button is gone, and Kilo Code answers. | Partly. On 2026-12-29 we set it by hand in a workspace: the button went, and the setting stayed after two more visits. The deployed setting and an answer of Kilo Code are not checked. `chat.disableAIFeatures`, deployed before, does not work here. In a browser that has not hidden the chat yet, the editor sets it back within seconds. |
 
 ### What one change used
 

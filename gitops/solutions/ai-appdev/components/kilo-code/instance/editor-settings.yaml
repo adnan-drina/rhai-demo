@@ -8,11 +8,11 @@ metadata:
     app.kubernetes.io/part-of: che.eclipse.org
     app.kubernetes.io/component: workspaces-config
 data:
-  # The completion while typing would use a model outside the platform, so it stays off. So does the chat that the editor brings itself, which is not
-  # connected to our model. This does not affect Kilo Code.
+  # The completion while typing would use a model outside the platform, so it stays off. The button of the
+  # chat that the editor brings itself is hidden, because that chat is not connected to our model.
   settings.json: |
     {
-      "chat.disableAIFeatures": true,
+      "chat.agentsControl.enabled": "hidden",
       "kilo-code.new.model.providerID": "private",
       "kilo-code.new.model.modelID": "qwen3-8-27b",
       "kilo-code.new.autocomplete.enableAutoTrigger": false,

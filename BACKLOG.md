@@ -126,9 +126,11 @@ AI Development and AI Ops are deployed. Enterprise Data and Agentic AI have not 
 
 [AI Development Platform](gitops/solutions/ai-appdev/README.md) has its four stages in Git, with Dev Spaces, GitLab, Kilo Code, OpenShift Pipelines, SonarQube and Developer Hub. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md) is the sample project. All stages of both are live since 2026-12-29 and pass validation. The owner accepted the stages up to `30-delivery` that day.
 
-**Next** — The [walkthrough](demos/enterprise-development/README.md) ran once on 2026-12-29. The owner decides on the acceptance of `40-portal`. The owner postponed the pictures of the steps 3 and 4 on 2026-12-29. They need Chrome and a pause in the measurements of Qwen, and they also show whether Kilo Code answers while the editor’s own chat is hidden.
+**Next** — The [walkthrough](demos/enterprise-development/README.md) ran once on 2026-12-29. The owner decides on the acceptance of `40-portal`. The owner postponed the pictures of the steps 3 and 4 on 2026-12-29. They need Chrome and a pause in the measurements of Qwen, and they also show whether Kilo Code answers while the button of the editor’s own chat is hidden.
 
-**Waiting for publication** — The setting that hides the editor’s own chat, and the correction that revokes a model key if the workspace cannot store it. The second reaches only projects that are created afterwards. The present project in GitLab needs its own merge request.
+**Waiting for publication** — The setting that hides the button of the editor’s own chat. It replaces one that the editor sets back.
+
+**Present project** — The correction that revokes a model key if the workspace cannot store it is published. It reaches only projects that are created afterwards, so the present project in GitLab needs its own merge request.
 
 **APP-8 is decided.** On 2026-12-28 the owner approved that Argo CD deploys Coolstore from `coolstore/coolstore-gitops` in GitLab, limited by an AppProject. [Coolstore](demos/enterprise-development/gitops/coolstore/README.md#what-argo-cd-may-do-here) describes the limits. The owner also approved that the deployment step applies this one Application, as an exception to ADR 0012.
 

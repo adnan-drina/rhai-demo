@@ -2,7 +2,7 @@
 
 Lets administrators ask questions in the OpenShift web console. The approved private model answers through Models-as-a-Service (MaaS), so nothing they type has to leave the cluster.
 
-> **Status, 2026-12-28** — The first stage is deployed at `eb572d7`, and Lightspeed answers with Qwen through MaaS. Its [acceptance](#verify) has two open points: long reasoning can end without an answer, and the refused user is not tried yet. The [second stage](#cluster-tools-through-the-mcp-gateway) is prepared and **not deployed**.
+> **Status, 2026-12-29** — The first stage is deployed, and Lightspeed answers with Qwen through MaaS, also after a restart of the cluster. Its [acceptance](#verify) has one open point: the refused user is not tried yet. The [second stage](#cluster-tools-through-the-mcp-gateway) is prepared and **not deployed**.
 
 ## Architecture
 
@@ -117,11 +117,11 @@ The [shared validation](../../../../../deployment/README.md#validate) covers Arg
 
 **Acceptance of the first milestone**, by hand after the first deployment. It does not need the MCP Gateway.
 
-| Check | Expected | Live, 2026-12-28 |
+| Check | Expected | Live, 2026-12-28 and 2026-12-29 |
 | --- | --- | --- |
 | `ai-admin` asks a question about OpenShift | The answer appears while it is written, is complete and links to the documentation | Passed. In 48 seconds the text grew in more than 50 steps, with five sources. The content was [partly wrong](#qualify-qwen-for-cluster-operations), and the source that was opened led to the [start page of the documentation](#limitations). |
 | `ai-developer` asks the same | Refused | **Open.** Only `rhods-admins` is bound to the role. Nobody has tried it as `ai-developer`. |
-| A question that makes Qwen reason for long | The answer arrives complete | **Failed**, although the connection now holds. Asked twice, the stream stayed silent for more than 80 seconds and ended normally after 82.5, without the former network error. But the answer was empty, because Qwen used the whole former limit of 4,096 tokens for reasoning. The [higher limit](#limitations) is not tried yet. |
+| A question that makes Qwen reason for long | The answer arrives complete | Passed on 2026-12-29 with the [higher limit](#limitations). Asked twice, it was complete after 106 and 90 seconds. In one of them, nothing moved for 64 seconds, which the former timeout would have cut. With the former limit of 4,096 tokens it had stayed empty twice. Qwen searched the documentation this time and probably needed less than 4,096 tokens for each call, so the new limit has not been used up yet. The [numbers in both answers were wrong](#qualify-qwen-for-cluster-operations). |
 | Usage in MaaS before and after each question | The tokens count for the account of Lightspeed, input **and** output | Passed. MaaS and vLLM [agree to the token](#measured-tokens). |
 | A question about the state of the cluster | Lightspeed says that it cannot see the cluster | Passed. It named no pod. |
 | Feedback in the conversation | Not offered | Passed. The only button is **Copy**. |
@@ -141,7 +141,7 @@ The [shared validation](../../../../../deployment/README.md#validate) covers Arg
 
 Qwen is [approved](../../../../platform/models/qwen3-8-27b/README.md#promotion-decision) for chat and software development, not for operating a cluster. That is [another intended use](../../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) and needs its own decision. On 2026-12-28 the owner approved restricted access for `ai-admin` to qualify it. **Anyone else waits until the owner accepts the result.** `ai-admin` is the only member of `rhods-admins`, so do not add another one before that.
 
-Five scenarios with the [walkthrough](../../../../../demos/ai-ops/README.md) on the live cluster are the evidence. **None is complete.** On 2026-12-28 the first one **failed**. Asked the question below, Qwen answered 10 old and 3 new pods instead of 8 and 5. It said that no old pod stops before a new one is ready, while a Deployment may [stop as many as `maxUnavailable` allows](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment) at once. An earlier, open question brought the same mistake. A likely reason, not proven: Red Hat’s page [Rolling strategy](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/develop-deployments_rolling_strategy) describes the older `DeploymentConfig` and says that it typically waits for new pods before it scales down the old ones. The walkthrough therefore starts with a case where both sources agree, and keeps this question as the harder one. The total of 13, the stalled rollout, `ProgressDeadlineExceeded` and the missing rollback were right. The usage is proven for the first stage only.
+Five scenarios with the [walkthrough](../../../../../demos/ai-ops/README.md) on the live cluster are the evidence. **None is complete.** On 2026-12-28 the first one **failed**. Asked the question below, Qwen answered 10 old and 3 new pods instead of 8 and 5. It said that no old pod stops before a new one is ready, while a Deployment may [stop as many as `maxUnavailable` allows](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment) at once. An earlier, open question brought the same mistake. A likely reason, not proven: Red Hat’s page [Rolling strategy](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/develop-deployments_rolling_strategy) describes the older `DeploymentConfig` and says that it typically waits for new pods before it scales down the old ones. The walkthrough therefore starts with a case where both sources agree, and keeps this question as the harder one. Qwen answered that first case correctly twice on 2026-12-29. It does not replace the failed scenario. On 2026-12-29 a similar question with 25% for both limits failed twice more, with two different wrong results. So Qwen is not reliable at this arithmetic. The total of 13, the stalled rollout, `ProgressDeadlineExceeded` and the missing rollback were right. The usage is proven for the first stage only.
 
 | Scenario | Passes if | Stage |
 | --- | --- | --- |
@@ -153,7 +153,7 @@ Five scenarios with the [walkthrough](../../../../../demos/ai-ops/README.md) on 
 
 #### Measured tokens
 
-Live, 2026-12-28, as `ai-admin` in the web console, without cluster tools. MaaS counted the sum of input and output in each case and refused no call.
+Live, 2026-12-28 and 2026-12-29, as `ai-admin` in the web console, without cluster tools. MaaS counted the sum of input and output in each case and refused no call.
 
 | Question | Calls | Input | Output |
 | --- | --- | --- | --- |
@@ -162,8 +162,11 @@ Live, 2026-12-28, as `ai-admin` in the web console, without cluster tools. MaaS 
 | Which pods are failing | 1 | 1,928 | 439 |
 | With long reasoning, cut off by the former timeout | 1 | 2,328 | 3,348 |
 | The same with the longer timeout, twice with the same result | 1 | 1,460 | 4,096 |
+| The same with the higher limit, with two searches | 4 | 25,522 | 4,819 |
+| The first question of the [walkthrough](../../../../../demos/ai-ops/README.md), with several searches | 8 | 48,283 | 2,370 |
+| Both once more, counted together | 9 | 49,877 | 6,602 |
 
-The highest minute was about 23,200 tokens, mostly the result of the search. The [budget](#dependencies) stays provisional until an investigation with cluster tools is measured. Recommend a permanent one from its highest minute, times the administrators who work at once.
+The highest minute was about 65,000 tokens on 2026-12-29, mostly results of searches that go to Qwen again in each call. Qwen decides how often it searches, so the same question can cost twice as much. By the source code, the higher limit for answers does not change the part for tools. About three such questions fit into one minute. The [budget](#dependencies) stays provisional until an investigation with cluster tools is measured. Recommend a permanent one from its highest minute, times the administrators who work at once.
 
 ## Operations
 
@@ -218,7 +221,7 @@ An interrupted deployment continues with the same command. If the step cannot st
 - **Long reasoning can end without an answer** — `maxTokensForResponse` limits the reasoning of Qwen and the answer together. With 4,096 tokens, a long question used them all on 2026-12-28. vLLM reported the end as `length`, and the web console showed “Loading message” for good, without any error. The owner then asked for the highest supported value. Red Hat documents none, so we set 14,336: about the most that Qwen writes in 5 minutes, at the measured speed of about 50 tokens a second. The load balancer cuts a silent connection after that time, and by its source code Lightspeed ends a round with the model then too. A busy Qwen is slower and can still pass it. By its source code, Lightspeed also reserves half of the context for tools, which leaves about 18,400 tokens for the question and the conversation. If an answer still ends empty, ask a narrower question.
 - **Silence of more than 5 minutes** — Lightspeed sends nothing to the browser while Qwen reasons. The load balancer cut the connection after 60 silent seconds until the Platform [raised that to 5 minutes](../../../../platform/components/redhat-connectivity-link/README.md#architecture) on 2026-12-28. At about 50 tokens a second, that is enough for 15,000 tokens.
 - **Links of an answer** — They use an address of the documentation that led to its start page on 2026-12-28. Search there for the title of the source.
-- **A warning in the console** — `TargetDown` for `lightspeed-rhokp` appears since the installation. The Operator lets the monitoring read `/solr/admin/metrics` from the documentation server, which answers 404. Answers are not affected. The Operator owns this monitor, so report it to Red Hat instead of changing it.
+- **A warning in the console** — `TargetDown` for `lightspeed-rhokp` appears since the installation. The Operator lets the monitoring read `/solr/admin/metrics` from the documentation server, which answers 404. Answers are not affected. The Operator owns this monitor, so report it to Red Hat instead of changing it. Since the restart on 2026-12-29 the same warning appears for the Operator itself: its log says that it rejects the client certificate of the monitoring. The cause is not confirmed.
 - **The log holds conversations** — The log of the service contained the text of a question and of an answer. It stays on the cluster unless somebody forwards it.
 - **One budget for all** — A long investigation of one administrator can use up the minute of another.
 - **More than one call for each question** — A readiness check, rounds of tool calls and the inspection of each result all use the same budget. By the source code, troubleshooting mode allows up to 35 rounds.

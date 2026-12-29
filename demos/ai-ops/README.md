@@ -2,7 +2,7 @@
 
 **Audience** — Cluster operators, platform owners and security teams.
 
-**Status** — The last two questions of step 1 ran on 2026-12-28. Its first question is new and not tried yet, and nothing else has been demonstrated. Step 2 is [prepared in Git](../../gitops/solutions/ai-ops/README.md#stages) and not deployed. Steps 2 and 3 need the shared [MCP Gateway](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools-through-the-mcp-gateway) of the Platform and use a Technology Preview. Step 4 is a design. Each expected result below comes from Red Hat’s documentation until a live run replaces it. See the [milestones](../../gitops/solutions/ai-ops/README.md#planned-capabilities).
+**Status** — The questions of step 1 ran on 2026-12-28 and 2026-12-29, and nothing else has been demonstrated. Step 2 is [prepared in Git](../../gitops/solutions/ai-ops/README.md#stages) and not deployed. Steps 2 and 3 need the shared [MCP Gateway](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools-through-the-mcp-gateway) of the Platform and use a Technology Preview. Step 4 is a design. Each expected result below comes from Red Hat’s documentation until a live run replaces it. See the [milestones](../../gitops/solutions/ai-ops/README.md#planned-capabilities).
 
 ## Why this matters
 
@@ -46,7 +46,7 @@ A release of your shop is stuck, and customers are still ordering. You want to k
 
    > Which pods in this cluster are failing right now?
 
-**What you should see** — For the first question: 10 pods still serve, 2 new ones wait, nothing rolls back by itself, and useful first checks such as the events, the log and the readiness probe of a new pod. This question has **not been tried with Qwen yet**. For the harder one, compare the numbers with the rules. If Qwen gets them wrong again, show it: this is why a person checks the answer. For the last one, Lightspeed says that it cannot see the cluster, because no tool is connected. Stop if it names pods. It invented them.
+**What you should see** — For the first question: 10 pods still serve, 2 new ones wait, nothing rolls back by itself, and useful first checks such as the events, the log and the readiness probe of a new pod. On 2026-12-29 Qwen answered this correctly twice, in less than 50 seconds. For the harder one, compare the numbers with the rules. If Qwen gets them wrong again, show it: this is why a person checks the answer. For the last one, Lightspeed says that it cannot see the cluster, because no tool is connected. Stop if it names pods. It invented them.
 
 **Sources** — Red Hat’s page [Rolling strategy](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/develop-deployments_rolling_strategy) explains both limits, but for the older `DeploymentConfig`, which does roll back by itself. The [documentation of Kubernetes](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment) describes the Deployment. The links below an answer currently [lead to the start page](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations) of the documentation.
 

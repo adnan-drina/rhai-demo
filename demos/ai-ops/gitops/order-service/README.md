@@ -2,7 +2,7 @@
 
 A small synthetic application with one known fault. [AI Ops with OCP5](../../README.md) lets OpenShift Lightspeed find it.
 
-> **Status, 2026-12-29** — Deployed with its fault. Lightspeed found it in several separate chats and corrected it three times after an approval, the last time with the [smaller permission](#operations). The fault is back in place.
+> **Status, 2026-12-29** — Deployed with its fault. Lightspeed found it in several separate chats and corrected it four times after an approval, the last two times with the [smaller permission](#operations). The fault is back in place.
 
 ## Architecture
 

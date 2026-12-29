@@ -1,4 +1,4 @@
-# The budget of each developer for a coding assistant in an IDE, which sends far more than a chat. The limit is provisional until real use is measured.
+# The budget of each developer for a coding assistant in an IDE, which sends far more than a chat. The limit follows a code change measured with Kilo Code on 2026-12-29.
 apiVersion: maas.opendatahub.io/v1alpha1
 kind: MaaSSubscription
 metadata:
@@ -20,5 +20,5 @@ spec:
     - name: qwen3-8-27b
       namespace: private-models
       tokenRateLimits:
-        - limit: 60000
+        - limit: 200000
           window: 1m

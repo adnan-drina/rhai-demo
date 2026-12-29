@@ -14,7 +14,7 @@ Argo CD owns nine resources in [instance/](instance/):
 | [MaaSAuthPolicy](instance/restricted-access.yaml) `qwen3-8-27b-restricted` | `rhods-admins` and the accounts `model-evaluator` and `model-checks` may call Qwen |
 | [MaaSAuthPolicy](instance/developers-access.yaml) `qwen3-8-27b-developers` | `ai-developers` may call Qwen |
 | [MaaSSubscription](instance/developers-subscription.yaml) `developers` | 6,000 tokens a minute for each developer |
-| [MaaSSubscription](instance/coding-assistants-subscription.yaml) `coding-assistants` | 60,000 tokens a minute for each developer, for a [coding assistant in an IDE](#coding-assistants) |
+| [MaaSSubscription](instance/coding-assistants-subscription.yaml) `coding-assistants` | 200,000 tokens a minute for each developer, for a [coding assistant in an IDE](#coding-assistants) |
 | [MaaSSubscription](instance/evaluators-subscription.yaml) `evaluators` | 1,000,000 tokens a minute for `rhods-admins` and the account of the [automated qualification](../../components/evalhub/README.md#architecture), more than one GPU delivers, so no limit distorts a benchmark |
 | [MaaSAuthPolicy](instance/lightspeed-access.yaml) `qwen3-8-27b-lightspeed` | The service account of [OpenShift Lightspeed](#openshift-lightspeed) may call Qwen |
 | [MaaSSubscription](instance/lightspeed-subscription.yaml) `lightspeed` | 200,000 tokens a minute for that account, a [provisional number](#openshift-lightspeed) |
@@ -50,7 +50,7 @@ The owner approved this design and then the [promotion](../qwen3-8-27b/README.md
 
 ### Coding assistants
 
-> **Status, 2026-12-28** — Deployed at `cb58fa9` and Active. No coding assistant has used it yet.
+> **Status, 2026-12-28** — Deployed at `cb58fa9` and Active, with 60,000 tokens a minute. Kilo Code uses it since 2026-12-29. The higher limit below is not deployed yet.
 
 The owner approved this subscription and the [use in an IDE](../qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. It adds to **Developers** and changes nothing there.
 
@@ -58,13 +58,23 @@ The owner approved this subscription and the [use in an IDE](../qwen3-8-27b/READ
 | --- | --- |
 | Name and display name | `coding-assistants`, **Coding assistants** |
 | OpenShift group | `ai-developers`, whose [policy](instance/developers-access.yaml) already allows Qwen |
-| Token limit | 60,000 tokens a minute for each developer. Provisional, until the use of a real assistant is measured. |
+| Token limit | 200,000 tokens a minute for each developer, from the [measurement](#measured-use) of 2026-12-29 |
 | Inference priority | 75 |
 | Subscription priority | 3, below **Developers**, so that a key without a named subscription keeps the small budget |
 
 - **Choose it when creating the key** — A developer has two budgets now. The key of the assistant belongs to **Coding assistants**, everything else to **Developers**.
 - **Streaming that counts** — The assistant must not send `continuous_usage_stats`, because its output would then [not be counted](../../components/models-as-a-service/README.md#limitations). That is a condition of the [exception](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage). Compare the counted tokens once with an answer of the assistant.
-- **One GPU for everyone** — The budget [reserves nothing](#limitations). Several assistants at once can fill the model, and requests then wait or are refused.
+- **One GPU for everyone** — The budget [reserves nothing](#limitations). Several assistants at once can fill the model, and requests then wait or are refused. The higher limit makes this more likely.
+
+#### Measured use
+
+AI Development measured one small code change with Kilo Code on 2026-12-29, under the limit of 60,000 tokens a minute.
+
+| Requests | Tokens | Duration | Most within 60 seconds | Refused with HTTP 429 |
+| --- | --- | --- | --- | --- |
+| 11 | 173,163 | 136 seconds | 86,023 | 8, in two bursts of about half a minute |
+
+Kilo Code waited and finished by itself. Without the waits it would need roughly 130,000 tokens a minute. That is an estimate. The new limit leaves room for a larger change and is not tested yet.
 
 ### OpenShift Lightspeed
 

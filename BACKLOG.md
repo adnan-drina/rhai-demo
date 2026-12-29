@@ -85,7 +85,7 @@ Follow-up of Task 005. Close each item with live evidence.
 - **HTTPS for the read-write MCP server** — [Recommended](gitops/platform/components/openshift-mcp-servers/README.md#limitations) before anyone beyond the demo accounts enters a token. Two questions about certificates are open.
 - **MAAS-1** — [Our own route rules](gitops/platform/models/qwen3-8-27b/README.md#limitations) open only the counted endpoint. Compare them with the product at every upgrade. Close when MaaS counts every endpoint or can close them itself.
 - **Further use of external models** — Each needs its own qualification before any promotion.
-- **Budgets of assistants** — Measure a real coding assistant, and OpenShift Lightspeed with cluster tools, then confirm or change the [60,000](gitops/platform/models/model-publication/README.md#coding-assistants) and [200,000 tokens a minute](gitops/platform/models/model-publication/README.md#openshift-lightspeed). The first is less than one full context of 65,536.
+- **Budgets of assistants** — Deploy the [200,000 tokens a minute](gitops/platform/models/model-publication/README.md#coding-assistants) for coding assistants and repeat one code change without a refusal. Measure OpenShift Lightspeed with cluster tools, then confirm or change [its budget](gitops/platform/models/model-publication/README.md#openshift-lightspeed) of the same size.
 - **Mandatory tests** — They passed on the [fresh environment](demos/models-as-a-service/README.md#fresh-environment). Repeat them before the first solution starts.
 
 ### RHDP validation
@@ -250,7 +250,7 @@ Deferred by the owner on 2026-12-28:
 
 What the Platform provides for this solution, approved on 2026-12-28.
 
-- **Coding assistants** — The [subscription](gitops/platform/models/model-publication/README.md#coding-assistants) is Active since 2026-12-28. No assistant has used it yet.
+- **Coding assistants** — The [subscription](gitops/platform/models/model-publication/README.md#coding-assistants) is Active since 2026-12-28, and Kilo Code uses it since 2026-12-29.
 - **Keycloak client for GitLab** — The shared function `keycloak_client` in [identity.sh](deployment/lib/platform/identity.sh) is written, and the step of GitLab calls it. It created the client on 2026-12-28, and GitLab opens the sign-in page of Keycloak with it. A complete sign-in is not verified.
 
 ### Demonstration evidence

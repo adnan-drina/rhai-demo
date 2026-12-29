@@ -155,7 +155,7 @@ Missing or inconclusive evidence leaves a criterion pending.
 | Model | `sha256:302ea228a61d6338cea42dbc224928763adb62d8b27b23b887a5cdcd1481688e` |
 | Serving configuration | As at `ea7e8a9`: `medium` reasoning, a context of 65,536 tokens and flow control |
 | Use | Chat and demonstrations of AI-assisted software development, also with approved coding assistants in an IDE |
-| Audience | The group `ai-developers`, with [6,000 tokens a minute](../model-publication/README.md#developer-access) for each person, and [60,000 for a coding assistant](../model-publication/README.md#coding-assistants) |
+| Audience | The group `ai-developers`, with [6,000 tokens a minute](../model-publication/README.md#developer-access) for each person, and [200,000 for a coding assistant](../model-publication/README.md#coding-assistants) |
 
 - **Not included** — Real users or real data, where the [exception for uncounted usage](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage) ends.
 - **Known when deciding** — The coding score meets the threshold although an estimated 22 cut problems count as unsolved. It does not measure the full ability of the model. The owner confirmed the approval with this in mind. Also, the order under load is not shown, and the GPU is [not on the tested list](#limitations) for this model.

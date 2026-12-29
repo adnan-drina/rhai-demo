@@ -28,6 +28,9 @@ spec:
         - name: sonarqube
           # SonarQube Community Build, tag 26.9.0.129388-community.
           image: docker.io/library/sonarqube@sha256:c0f1160bccfa435db4168c2d7df69af3c3ea7bfeb87395613014048fb33a68c1
+          # Small changes need tests too. By default the quality gate ignores missing tests below 20 new lines that a test can cover.
+          # The server ignores this setting when a pipeline sends it.
+          args: ["-Dsonar.qualitygate.ignoreSmallChanges=false"]
           ports:
             - name: http
               containerPort: 9000

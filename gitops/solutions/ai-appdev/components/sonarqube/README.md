@@ -61,7 +61,7 @@ Argo CD keeps the volume of the database. An interrupted deployment continues wi
 | --- | --- | --- | --- | --- |
 | Database | [Install the database](https://docs.sonarsource.com/sonarqube-community-build/server-installation/installing-the-database) | PostgreSQL 16, in UTF-8 | SonarQube starts and creates its schema. | Pending |
 | Container | [Host requirements](https://docs.sonarsource.com/sonarqube-community-build/server-installation/server-host-requirements) | The restricted security profile of OpenShift. The search engine needs limits that the nodes of OpenShift set. | The pod becomes ready without further permissions. | Pending |
-| Small changes | [Quality gate](https://docs.sonarsource.com/sonarqube-community-build/project-administration/adjusting-analysis/changing-quality-gate-and-fudge-factor) | The pipeline counts them, because the default ignores missing tests below 20 new lines | A small change without a test fails. | Pending |
+| Small changes | [Quality gate](https://docs.sonarsource.com/sonarqube-community-build/project-administration/adjusting-analysis/changing-quality-gate-and-fudge-factor) | The server counts them from its start, because the default ignores missing tests below 20 new lines that a test can cover. The documentation also allows the setting in the pipeline, but this build ignored it there on 2026-12-29. | A small change without a test fails. | Pending |
 
 ## Limitations
 

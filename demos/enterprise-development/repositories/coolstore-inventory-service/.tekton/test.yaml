@@ -23,11 +23,9 @@ spec:
             secretKeyRef:
               name: sonarqube
               key: token
-      # Small changes count too. By default SonarQube ignores missing tests below 20 new lines.
       script: |
         #!/usr/bin/env bash
         set -euo pipefail
         mvn --batch-mode --no-transfer-progress verify org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
           -Dsonar.projectKey=coolstore-inventory-service \
-          -Dsonar.qualitygate.ignoreSmallChanges=false \
           -Dsonar.qualitygate.wait=true

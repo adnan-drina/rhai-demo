@@ -4,7 +4,7 @@ Lets administrators ask questions in the OpenShift web console. The approved pri
 
 > **Status, 2026-12-29** — All three stages are deployed. Lightspeed answers with Qwen through MaaS, also after a restart of the cluster, and reads the cluster through a [direct connection to the shared MCP server](#cluster-tools). It also draws charts, which the owner accepted on 2026-12-29 although [one of five was wrong](#limitations). The owner accepted the first two stages on the same day, while the second one still ran through the MCP Gateway and with one [check](#verify) that was only shown indirectly. The acceptance covers the technical implementation and the demonstrated troubleshooting. It does not [qualify Qwen for cluster operations](#qualify-qwen-for-cluster-operations). The owner allows its use for this demonstration only.
 
-> **Third stage, deployed on 2026-12-29** — With [corrections after approval](#corrections-with-approval), `ai-admin` repaired the order service from the chat, and `ai-developer` could only read. All its [checks](#verify) passed on that day, one of them with a remark. The owner has not accepted it yet.
+> **Third stage, deployed on 2026-12-29** — With [corrections after approval](#corrections-with-approval), `ai-admin` repaired the order service from the chat, and `ai-developer` could only read. All its [checks](#verify) passed on that day, one of them with a remark. The owner accepted the stage on that day. That does not qualify Qwen either.
 
 ## Architecture
 
@@ -195,7 +195,7 @@ Both commands run the same [shared checks](../../../../../deployment/README.md#v
 | `ai-admin` adds the chart to a dashboard in **Demo sandbox**, saves and opens it again | The chart is still there | Passed, in the new dashboard `Investigation Hub` and without another role. The [documented badge](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-ai_assisted_panel_identification) for AI-assisted panels did not appear. |
 | Usage in MaaS before and after | Measured, because metrics add to the budget | Passed. MaaS and vLLM [agree to the token](#measured-tokens). |
 
-**Acceptance of the third stage**, on the order service and with harmless test names in `demo-sandbox`. The owner has not accepted it yet.
+**Acceptance of the third stage**, on the order service and with harmless test names in `demo-sandbox`. The owner accepted it on 2026-12-29.
 
 | Check | Expected | Live, 2026-12-29 at `801ac1a` |
 | --- | --- | --- |
@@ -322,7 +322,7 @@ An interrupted deployment continues with the same command. If the step cannot st
 | Data collection | [Protect user privacy](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/secure-con_protect_user_privacy) | Feedback and transcripts off from the start | Live, 2026-12-28. No exporter runs, and the console offers no feedback. | Aligned |
 | Cluster tools | [Extend with cluster data](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data) | One shared server that only reads, the token of the user, built-in tools off. The owner approved the way [past the gateway](#cluster-tools). | Live, 2026-12-29, through the gateway and on the direct connection. | Aligned |
 | Charts | [Generate and save charts](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-generate_and_save_perses_charts_to_analyze_performance) | Red Hat’s procedure uses the built-in tools. The shared server offers the same tool for charts, and the built-in ones stay off. | Live, 2026-12-29. A chart appeared, was saved and opened again. The documented badge was missing. | Aligned, with [a limit](#limitations) |
-| Corrections | [Operation approvals](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_govern_ai_operations) | One tool that writes, through the gateway, with an approval for each call | Live, 2026-12-29. A rejected request changed nothing, and an approved one corrected the Service. | Aligned, not accepted yet |
+| Corrections | [Operation approvals](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_govern_ai_operations) | One tool that writes, through the gateway, with an approval for each call | Live, 2026-12-29. A rejected request changed nothing, and an approved one corrected the Service. | Aligned, with [limits](#limitations) |
 | Tool results | [Safety inspection](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-tool_result_safety_inspection) | On | Live, 2026-12-29. An instruction in a resource is [rejected](#tool-results), and ordinary results pass. | Aligned |
 
 ## Limitations

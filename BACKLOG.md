@@ -237,7 +237,7 @@ Deferred by the owner on 2026-12-28:
 
 ### AI Ops
 
-[AI Ops](gitops/solutions/ai-ops/README.md) owns the OpenShift Lightspeed lifecycle. All three stages are deployed. The owner accepted the first two on 2026-12-29.
+[AI Ops](gitops/solutions/ai-ops/README.md) owns the OpenShift Lightspeed lifecycle. All three stages are deployed, and the owner accepted them on 2026-12-29.
 
 - **Supplied installation** — Confirm that a replacement cluster ordered without Lightspeed arrives without it, and that `deploy.sh` refuses an installation that AI Ops did not create.
 - **Limit for long answers** — [14,336 tokens](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations) since 2026-12-29. The long question arrived complete twice. No answer has used the whole limit yet, so a cut at 5 minutes stays possible. If one appears, lower the value.
@@ -245,7 +245,7 @@ Deferred by the owner on 2026-12-28:
 - **Token budget** — 200,000 tokens a minute is an estimate. The [first measurements](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#measured-tokens) cover one easy fault and one person, with about 49,000 tokens in the highest minute. Measure several people before broader access.
 - **Cluster tools** — A chart through the gateway is the condition that ends MCP-4. The Secret `mcp-virtual-server` of the way through the gateway is unused. Remove it after approval, unless Lightspeed goes back soon.
 - **Charts** — They work since 2026-12-29, and [one of five showed twice the real memory](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations). The owner accepted them on that day. The more precise question of the [walkthrough](demos/ai-ops/README.md#step-3--create-a-chart) gave the right query in three of three runs. A person still checks the query of each chart.
-- **Corrections with approval** — The owner chose the [design](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#corrections-with-approval) on 2026-12-29. It is deployed since that day, and its [checks passed](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify). The acceptance of the owner is open. Qwen [asked for more than the correction](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations) in both runs, so a person reads each request.
+- **Corrections with approval** — The owner chose the [design](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#corrections-with-approval) on 2026-12-29. It is deployed since that day, its [checks passed](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify), and the owner accepted it. Qwen [asked for more than the correction](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations) in both runs, so a person reads each request.
 - **Autonomous agents** — Deferred by the owner until chat, tools and charts work. The [design](gitops/solutions/ai-ops/README.md#design-for-autonomous-agents) needs an architecture review first.
 
 ### AI Development

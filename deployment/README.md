@@ -109,6 +109,30 @@ Stage 10 completes the profile. Stage 11 is optional and adds [models of externa
 ./deployment/deploy.sh apply --stage external-models
 ```
 
+### Compare a candidate
+
+Stage 12 is optional and temporary. It adds one [candidate](../gitops/platform/models/README.md) beside the promoted model, with a second GPU worker, a [queue of its own](../gitops/platform/cluster-configs/gpu-quotas/README.md) and access for evaluators only. The target `platform` never includes it, so a normal deployment needs one GPU. The stage starts no GPU and no candidate.
+
+```bash
+./deployment/deploy.sh apply model-candidate
+```
+
+The second worker costs as much as the first, so its start needs approval of its own. Look up the [quota](../gitops/platform/cluster-configs/gpu-workers/README.md#dependencies) before.
+
+```bash
+./deployment/deploy.sh gpu resume --candidate --zone <availability zone> --accept-cost
+```
+
+```bash
+./deployment/deploy.sh qualify --model <candidate>
+```
+
+```bash
+./deployment/deploy.sh gpu pause --candidate
+```
+
+The promoted model keeps running through all of this. Measure one model at a time, because EvalHub and the gateway serve both. From then on, the target for this cluster is `model-candidate`, because a deployment never goes back to an earlier stage. A paused candidate costs nothing and can stay. Removing it needs [approval](#another-stage).
+
 The test sends one paid request to each provider, so it needs approval of the cost and the name of the component:
 
 ```bash
@@ -181,7 +205,7 @@ It then applies the ApplicationSet of the stage and follows one component after 
 
 - **Operator builds** — Only the InstallPlan that the component’s own Subscription names counts, and only if it contains exactly the pinned build and any builds that Git lists with it in `rhai-demo/installs-with`. Subscriptions stay on manual approval, so no later upgrade installs itself.
 - **Takeovers** — Only `default-dsci` and `odh-dashboard-config`, which OpenShift AI creates with its [defaults](../gitops/platform/ARCHITECTURE.md#shared-resource-ownership), and `default`, the ingress controller of OpenShift, and only while nothing else owns them. `plan` names them.
-- **Cost** — Only `--gpu <zone>` and `gpu resume` start a GPU machine, and never a second one.
+- **Cost** — Only `--gpu <zone>` and `gpu resume` start a GPU machine, and never a second one for the same purpose. The one for a candidate needs `--candidate`.
 
 **Summary.** `apply` ends with the validation of the target, so the last lines say whether it is ready. While the GPU is paused, the target is deployed but not ready, and the exit code is 2. With `--test` it also runs the functional tests. A rerun after an interruption runs all of them.
 
@@ -237,10 +261,10 @@ A test removes its buckets, experiments and API keys at every end, also after a 
 ./deployment/deploy.sh qualify
 ```
 
-This runs the four [benchmarks](../gitops/platform/components/evalhub/README.md#architecture) one after the other through Models-as-a-Service. Name one or more to run only those, for example `qualify latency`. It needs a running GPU and stage 10, and can take more than an hour. Keep the terminal open.
+This runs the four [benchmarks](../gitops/platform/components/evalhub/README.md#architecture) one after the other through Models-as-a-Service. Name one or more to run only those, for example `qualify latency`. It needs a running GPU and stage 10, and can take more than an hour. Keep the terminal open. It measures `qwen3-8-27b`. Name another model of `private-models` first, as in `qualify --model <name> latency`.
 
 - **One candidate** — It starts only if this checkout is the published commit and the model and its publication are ready there. It compares the artifact and the configuration of the model again after each run. If they changed, it stops, and that run is no evidence.
-- **No key to handle** — The service account `model-evaluator` gets a key of the subscription `evaluators` for at most four hours. The command hands it to EvalHub as the Secret `model-access`, checks one real answer first, and never shows it.
+- **No key to handle** — The service account `model-evaluator` gets a key for at most four hours, of the one subscription that gives it this model. The command hands it to EvalHub as the Secret `model-access`, checks one real answer first, and never shows it.
 - **Cleanup** — At the end, after a failure and after Ctrl+C, it cancels the open run, revokes the key and removes the Secret. If the computer stops, the key ends by itself and the next `qualify` removes the rest.
 - **Limits** — It does not start while another evaluation is running, and leaves a Secret `model-access` that someone else created alone.
 
@@ -252,7 +276,7 @@ It measures and records. The approved Qwen [needs no new run](#who-gets-access-a
 ./deployment/deploy.sh gpu status
 ```
 
-`gpu pause` stops the models and removes the GPU machine. Run it before every shutdown of the environment. `gpu resume` starts billing, so it needs approval, a zone and `--accept-cost`. `apply --gpu <zone>` does the same as part of a deployment. No other command starts a GPU. See [GPU workers](../gitops/platform/cluster-configs/gpu-workers/README.md#operations).
+`gpu pause` stops the models and removes the GPU machine. Run it before every shutdown of the environment. `gpu resume` starts billing, so it needs approval, a zone and `--accept-cost`. `apply --gpu <zone>` does the same as part of a deployment. With `--candidate`, `gpu pause` and `gpu resume` concern only the worker of a [candidate](#compare-a-candidate). A plain `gpu pause` stops both workers, and a plain `gpu resume` starts only the first. No other command starts a GPU. See [GPU workers](../gitops/platform/cluster-configs/gpu-workers/README.md#operations).
 
 ## What is where
 

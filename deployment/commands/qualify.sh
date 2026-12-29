@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
 # Measure the restricted model with the benchmarks in Git. EvalHub runs them and records the results in MLflow. Nothing here promotes a model.
-# Arguments: [<benchmark>...], by default latency, concurrency, throughput and coding, one after the other.
-# Side effects: one API key of the subscription evaluators for at most 4 hours, the Secret model-access in model-evaluation, evaluation jobs and
+# Arguments: [--model <model in private-models>] [<benchmark>...], by default qwen3-8-27b with latency, concurrency, throughput and coding, one after the other.
+# Side effects: one API key of the model’s subscription for evaluators for at most 4 hours, the Secret model-access in model-evaluation, evaluation jobs and
 # their records. The key and the Secret are removed at the end, also after a failure or an interruption. Needs a running GPU.
 # Exit codes: 0 every run completed, 1 failed, 2 the model is not ready or another qualification is running.
 set -euo pipefail
 # shellcheck source=../lib/gitops.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/gitops.sh"
-ACCOUNT=model-evaluator PROJECT=model-evaluation SECRET=model-access SUBSCRIPTION=evaluators MODEL=qwen3-8-27b
+ACCOUNT=model-evaluator PROJECT=model-evaluation SECRET=model-access MODEL=qwen3-8-27b
 KEY_ID=rhai-demo/api-key-id # The annotation that lets a later run revoke what an interrupted one left behind.
 # Long answers need the address inside the cluster: the load balancer of AWS cuts a public connection that is silent for 5 minutes.
 GATEWAY=https://maas-default-gateway-openshift-default.openshift-ingress.svc
 definitions=gitops/platform/components/evalhub/benchmarks
+if [[ ${1:-} == --model ]]; then
+    MODEL=${2:-}
+    [[ $MODEL =~ ^[a-z0-9-]+$ ]] || bad_usage
+    shift 2
+fi
 runs=("$@")
 ((${#runs[@]})) || runs=(latency concurrency throughput coding)
 key_id="" job=""
@@ -84,6 +89,10 @@ if [[ $left != none ]]; then
     drop_secret || stop FAIL "The Secret of an interrupted run could not be removed" "Check permissions, then rerun."
     report INFO "Removed what an interrupted run left behind"
 fi
+# Whoever publishes a model says which budget its evaluators have.
+SUBSCRIPTION=$(read_list MaaSSubscription.v1alpha1.maas.opendatahub.io | jq -re --arg model "$MODEL" --arg account "system:serviceaccount:$PROJECT:$ACCOUNT" '[.items[]
+    | select(any(.spec.owner.users[]?; . == $account) and any(.spec.modelRefs[]?; .namespace == "private-models" and .name == $model)) | .metadata.name] | if length == 1 then .[0] else empty end') ||
+    stop FAIL "The account $ACCOUNT does not have exactly one subscription for $MODEL" "Compare the subscriptions with Git."
 code=$(request_key "$SUBSCRIPTION" "$ACCOUNT" qualification 4h false) || code=none
 [[ $code == 201 ]] && key_id=$(jq -re .id "$work/answer") || stop FAIL "The account $ACCOUNT got no API key (status $code)" "Inspect: oc get maassubscriptions,maasauthpolicies -n $MAAS_NS"
 [[ $(jq -r .subscription "$work/answer") == "$SUBSCRIPTION" ]] || stop FAIL "The key belongs to another subscription" "Compare the subscriptions with Git."
@@ -110,9 +119,8 @@ report INFO "Model $digest, serving revision ${serving:0:12}, benchmark revision
 
 for run in "${runs[@]}"; do
     echo "Benchmark · $run"
-    jq --arg url "https://$maas" --arg gateway "$GATEWAY" --arg digest "$digest" --arg serving "$serving" --arg benchmarks "$benchmarks" \
-        'walk(if type == "string" then {MODEL_URL: $url, GATEWAY_URL: $gateway, MODEL_DIGEST: $digest, SERVING_COMMIT: $serving, BENCHMARK_COMMIT: $benchmarks}[.] // . else . end)' "$root/$definitions/$run.json" >"$work/request"
-    [[ $(jq -r .model.name "$work/request") == "$published_name" ]] || { report FAIL "$run.json names another model than $published_name" "Correct the file."; continue; }
+    jq --arg name "$published_name" --arg experiment "$MODEL-qualification" --arg url "https://$maas" --arg gateway "$GATEWAY" --arg digest "$digest" --arg serving "$serving" --arg benchmarks "$benchmarks" \
+        'walk(if type == "string" then {MODEL_NAME: $name, EXPERIMENT: $experiment, MODEL_URL: $url, GATEWAY_URL: $gateway, MODEL_DIGEST: $digest, SERVING_COMMIT: $serving, BENCHMARK_COMMIT: $benchmarks}[.] // . else . end)' "$root/$definitions/$run.json" >"$work/request"
     evalhub jobs --request POST --header "Content-Type: application/json" --data "@$work/request" && job=$(jq -re .resource.id "$work/answer") ||
         { report FAIL "EvalHub did not accept the run (status $(cat "$work/code"))" "Inspect: oc logs deployment/evalhub -n evalhub"; continue; }
     report INFO "Job $job started at $(date -u +%FT%TZ)"

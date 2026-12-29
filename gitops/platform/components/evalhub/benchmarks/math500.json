@@ -1,7 +1,7 @@
 {
   "name": "MATH-500 sample",
   "model": {
-    "name": "publishers/private-models/models/qwen3-8-27b",
+    "name": "MODEL_NAME",
     "url": "GATEWAY_URL",
     "auth": {
       "secret_ref": "model-access"
@@ -27,7 +27,7 @@
     }
   ],
   "experiment": {
-    "name": "qwen3-8-27b-qualification",
+    "name": "EXPERIMENT",
     "tags": [
       {
         "key": "model_digest",

@@ -20,9 +20,11 @@ These change the cluster
   bootstrap                     Install OpenShift GitOps
   apply <target>                Deploy every stage up to the target, one after the other, and show whether it is ready
   test <target>                 Run the functional tests. They write test data and remove it.
-  qualify [<benchmark>...]      Measure the restricted model: latency, concurrency, throughput, coding. Results go to MLflow.
+  qualify [--model <name>] [<benchmark>...]
+                                Measure the restricted model: latency, concurrency, throughput, coding. Results go to MLflow.
   gpu pause                     Stop the private models and remove the GPU machine
-  gpu resume --zone <zone> --accept-cost
+                                With --candidate: only the worker and the model of an evaluation
+  gpu resume [--candidate] --zone <zone> --accept-cost
                                 Start one GPU machine, which AWS bills until you pause it
 
 Targets
@@ -54,11 +56,12 @@ each_stage() {
     for at in "$root"/gitops/platform/argocd/overlays/* "$root"/gitops/solutions/*/argocd/overlays/* "$root"/demos/*/gitops/argocd/overlays/*; do [[ ! -d $at ]] || echo "$at"; done
 }
 module_of() { local at=${1%/argocd/overlays/*}; at=${at%/gitops}; echo "${at##*/}"; }
-# find_stage <name>: the directory of this stage. A module alone means its last stage.
+# find_stage <name>: the directory of this stage. A module alone means its last stage, but never one for a candidate: that needs a second GPU and its own name.
 find_stage() {
     local at name module found=""
     while IFS= read -r at; do
         name=${at##*/} module=$(module_of "$at")
+        [[ $1 != "$module" || $name != *-candidate ]] || continue
         case "$1" in "$module" | "$name" | "${name#[0-9][0-9]-}" | "$module/$name" | "$module/${name#[0-9][0-9]-}") found=$at ;; esac
     done < <(each_stage)
     [[ -n $found ]] || refuse "Git has no stage $1."

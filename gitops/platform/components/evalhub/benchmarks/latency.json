@@ -1,7 +1,7 @@
 {
   "name": "Latency with one user",
   "model": {
-    "name": "publishers/private-models/models/qwen3-8-27b",
+    "name": "MODEL_NAME",
     "url": "MODEL_URL",
     "auth": {
       "secret_ref": "model-access"
@@ -24,7 +24,7 @@
     }
   ],
   "experiment": {
-    "name": "qwen3-8-27b-qualification",
+    "name": "EXPERIMENT",
     "tags": [
       {
         "key": "model_digest",

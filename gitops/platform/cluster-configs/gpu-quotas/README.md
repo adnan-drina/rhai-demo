@@ -12,6 +12,7 @@ Argo CD owns the Kueue queues in [instance/](instance/).
 | --- | --- | --- |
 | `private-models` | `gpu` | 1 GPU, 7 CPU, 56 GiB |
 | `model-evaluation` | `default` | 8 CPU, 32 GiB, no GPU |
+| `private-models`, only in the stage [model-candidate](../../../../deployment/README.md#compare-a-candidate) | [`gpu-candidate`](overlays/candidate/candidate-queue.yaml) | 1 GPU, 7 CPU, 56 GiB on the second worker |
 
 The GPU flavor adds the node selector and the toleration, so a model names only its queue. The GPU queue is deliberately not called `default`. Kueue would then send every pod in the project there, including helpers that need no GPU.
 
@@ -62,6 +63,7 @@ The [shared validation](../../../../deployment/README.md#validate) checks that e
 
 ## Operations
 
+- **A candidate** — It has a queue, a flavor and a worker of its own instead of a larger shared quota. With a shared one, a waiting candidate could take the only GPU while the promoted model restarts.
 - **More capacity** — Change the quota together with the limit in [the GPU functions](../../../../deployment/lib/platform/gpu.sh). Both follow the approved number of GPUs.
 - **Work waits** — Read the reason with `oc describe workloads.kueue.x-k8s.io -n private-models`.
 

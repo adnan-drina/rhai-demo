@@ -1,0 +1,42 @@
+# The GPU of a candidate, apart from the queue of the promoted model. Neither can use the quota or the worker of the other.
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ResourceFlavor
+metadata:
+  name: nvidia-rtxpro6000-candidate
+spec:
+  nodeLabels:
+    cluster-api/accelerator: nvidia-rtxpro6000-candidate
+  tolerations:
+    - key: nvidia-gpu-only
+      operator: Exists
+      effect: NoSchedule
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: nvidia-rtxpro6000-candidate
+spec:
+  namespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: private-models
+  queueingStrategy: BestEffortFIFO
+  resourceGroups:
+    - coveredResources: [cpu, memory, nvidia.com/gpu]
+      flavors:
+        - name: nvidia-rtxpro6000-candidate
+          resources:
+            # The same as for the promoted model, so that a comparison is fair.
+            - name: cpu
+              nominalQuota: "7"
+            - name: memory
+              nominalQuota: 56Gi
+            - name: nvidia.com/gpu
+              nominalQuota: "1"
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: LocalQueue
+metadata:
+  name: gpu-candidate
+  namespace: private-models
+spec:
+  clusterQueue: nvidia-rtxpro6000-candidate

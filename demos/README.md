@@ -1,12 +1,12 @@
 # Demo walkthroughs
 
-Start with the Platform. Each of its two [profiles](../gitops/platform/ARCHITECTURE.md#deployment-stages) has its own walkthrough, which shows what users can do with the deployed profile. Everything after them is planned, and each solution walkthrough can stand alone.
+Start with the Platform. Each of its two [profiles](../gitops/platform/ARCHITECTURE.md#deployment-stages) has its own walkthrough, which shows what users can do with the deployed profile. Each solution walkthrough can stand alone. Those of AI Development and AI Ops run today, and Enterprise RAG and Enterprise Agents are planned.
 
 1. [Enterprise AI Platform](enterprise-ai-platform/README.md) shows `openshift-ai-foundation` from the side of the team that provides a model. An early dashboard visit is optional. Present the full walkthrough at stage 06, before the move to MaaS.
 2. [Models-as-a-Service](models-as-a-service/README.md) shows `models-as-a-service` with the same Qwen model, from the decision to share it to the developer who finds it in the MaaS Portal and uses it within a budget. Present it once the profile is complete and the approved model is available to developers. Only step 10 needs the optional stage 11.
 3. [Model evaluation and selection](model-evaluation/README.md) compares two versions of that Qwen model and shows how to reach a decision that others can follow. It uses finished runs and starts none.
 
-Show how someone completes a task in the product. The [validation scripts and functional tests](../deployment/README.md#validate) cover system health, enforcement, failure and recovery. Keep those results and any required manual checks in the acceptance section, outside the presentation. Both profiles are finally confirmed in a [fresh environment](../BACKLOG.md#rhdp-validation).
+Show how someone completes a task in the product. The [validation scripts and functional tests](../deployment/README.md#validate) cover system health, enforcement, failure and recovery. Keep those results and any required manual checks in the acceptance section, outside the presentation. The owner accepted both profiles on a [fresh environment](models-as-a-service/README.md#fresh-environment).
 
 ## Which solution each demonstration shows
 
@@ -111,4 +111,4 @@ Use the shared MLflow service to compare runs. Enterprise AI Platform evaluates 
 
 Use only synthetic code, documents and test identities. Route all model calls through MaaS to on-cluster models for this scenario. Check tool destinations separately. If a call would send content to an unapproved destination, stop that scene. Follow the [capture guidelines](#visuals-and-live-evidence).
 
-When the solutions exist, verify Enterprise RAG works without the developer portal or agent runtime. Then add a second solution and confirm the same shared Applications and model publication still serve the first one. These checks are pending. See [open work](../BACKLOG.md).
+Once Enterprise Data exists, verify that Enterprise RAG works without the developer portal or agent runtime. Then add a second solution and confirm the same shared Applications and model publication still serve the first one. These checks are pending. See [open work](../BACKLOG.md).

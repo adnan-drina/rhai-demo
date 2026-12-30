@@ -44,7 +44,7 @@ A new MLflow instance has no reference runs. For steps 2–4, use the [recorded 
 
 ### Presenter preparation
 
-- **On both clusters**, the developer completed steps 6–9, including personal usage and key revocation. Steps 1, 5–8 and 10–12 need a running Qwen. Use the [readiness table](#profile-acceptance) to select scenes.
+- **On both clusters**, the developer completed steps 6–9, including personal usage and key revocation. Steps 1, 5–8, 10 and 11 need a running Qwen. Use the [readiness table](#profile-acceptance) to select scenes.
 - **For the full session**, use [separate private sessions](../README.md#visuals-and-live-evidence) in dark mode for `ai-admin` and `ai-developer`. The administrator acts as evaluator under the restricted policy, the developer uses the **Developers** subscription. Only administrators can [start evaluations](../../gitops/platform/components/evalhub/README.md#architecture) in `model-evaluation`.
 - **Prepare the evidence** from the [model lifecycle](../../gitops/platform/models/README.md#model-lifecycle). Use the existing runs, decision and bounded quota test for the same candidate. Agree on the evaluation budget in advance. A presentation needs no new load test, gateway change or access grant.
 - **Keep the session private.** Use only approved synthetic prompts and public benchmark problems. Qwen processes them on the cluster. In step 10 the prompt goes to external providers. In steps 11 and 12 the answers describe the cluster, so check a recording for internal names and addresses before you share it. Tracing can retain prompts and answers in MLflow. Keep keys, addresses, raw traces and private data off screen. Send live requests only with approval.
@@ -54,7 +54,7 @@ A new MLflow instance has no reference runs. For steps 2–4, use the [recorded 
 
 Turning on Models-as-a-Service gave nobody access. From 2026-12-26 until the promotion on 2026-12-28 the candidate was open to evaluators and automated checks only. Today developers may call it as well, through a policy and a subscription of their own.
 
-Follow the model across three views as `ai-admin`. You can show the three budgets in [step 5](#step-5--govern-access-and-consumption) alongside this step.
+Follow the model across three views as `ai-admin`. You can show the budgets in [step 5](#step-5--govern-access-and-consumption) alongside this step.
 
 1. In **AI hub → Models → Deployments**, select **Private models**. Find the single running **Qwen3.8 27B** deployment.
 2. In **Settings → MaaS governance → Overview**, expand Qwen. Point out the subscriptions **Evaluators**, **Platform checks** and **Developers**, the policy **Qwen3.8 27B, restricted** and the separate one for the developers. The list also shows **Coding assistants** and **OpenShift Lightspeed** as budgets of their own.
@@ -146,7 +146,7 @@ Close with the point of this step: the audience changed, and the deployment stay
 
 ## Step 5 — Govern access and consumption
 
-As `ai-admin`, return to **Settings → MaaS governance**. This is the provider’s side of the service. Ask the team why the same model needs three different budgets.
+As `ai-admin`, return to **Settings → MaaS governance**. This is the provider’s side of the service. Ask the team why the same model needs several budgets.
 
 | Question of the provider | Where the answer is |
 | --- | --- |
@@ -156,13 +156,15 @@ As `ai-admin`, return to **Settings → MaaS governance**. This is the provider�
 | Who changed it, and when? | The history in Git |
 
 1. Under **Authorization policies**, open **Qwen3.8 27B, restricted**. Find `rhods-admins` under **Groups** and Qwen under **Models**. Then open the policy of the developers and find `ai-developers`.
-2. Under **Subscriptions**, open **Evaluators**, **Platform checks** and **Developers**. Compare **Token limits** for Qwen. Then compare **Inference priority**: 100 for the developers, 50 for the evaluators, none for the checks. The scheduler can favor queued developer requests. This does not guarantee a response time. Keep it apart from the [priority of the subscription](../../gitops/platform/models/model-publication/README.md#two-kinds-of-priority), which only chooses a budget for a new key. Leave all settings unchanged.
+2. Under **Subscriptions**, open **Evaluators**, **Platform checks** and **Developers**. **Coding assistants** and **OpenShift Lightspeed** are budgets of the solutions. Compare **Token limits** for Qwen. Then compare **Inference priority**: 100 for the developers, 50 for the evaluators, none for the checks. The scheduler can favor queued developer requests. This does not guarantee a response time. Keep it apart from the [priority of the subscription](../../gitops/platform/models/model-publication/README.md#two-kinds-of-priority), which only chooses a budget for a new key. Leave all settings unchanged.
 3. Under **Overview**, expand Qwen and choose **Expand all** under **Subscriptions**. Compare the allowances side by side. **Platform checks** shows no group because it belongs to the [check service account](../../gitops/platform/models/model-publication/instance/platform-checks-subscription.yaml).
 4. Show the same budget as [a file in Git](../../gitops/platform/models/model-publication/instance/evaluators-subscription.yaml). The page explains the rules, and Git changes them. Argo CD reverts a change made in the page.
 
 **What you should see** — Evaluators have 1,000,000 tokens per minute for the benchmarks. The automated checks have a separate 3,000 tokens per minute so they can demonstrate throttling without exhausting the evaluator budget. Each developer has 6,000 tokens per minute. Nobody gets access by finding the model. It takes a policy and a subscription.
 
 ![Ready Qwen with Developers at 6,000 tokens per minute, Evaluators at 1,000,000 and separate authorization policies.](media/qwen-developer-budget.jpg)
+
+*Captured on 2026-12-28, before the budgets of the two solutions.*
 
 **Say what the priority does not do** — It keeps no part of the GPU free and promises no speed. With room on the model, nobody waits and it changes nothing. It is a Technology Preview.
 
@@ -274,7 +276,7 @@ Some tasks may need a model that the team cannot run itself. Do developers then 
 | Where the prompt goes | Stays on the cluster | To OpenAI, Anthropic or NVIDIA. NVIDIA’s trial may use it to improve its products. |
 | What it costs | The GPU, also while nobody asks | Each token, at the [price of the provider](../../gitops/platform/models/external-models/README.md) |
 | What the token budget does | Shares the GPU among the users | Slows the use down. Only the provider can limit its bill. |
-| Who has access today | Evaluators and developers | Evaluators only |
+| Who has access today | Evaluators, developers and both demo users in OpenShift Lightspeed | Evaluators only |
 
 **What you should see** — One catalog, one kind of key and one usage page for four models. The rules are the same, and the data boundary is not. Revoke the key at the end.
 
@@ -381,7 +383,7 @@ If one of these checks fails, stop and [close the access](../../gitops/platform/
 unset MAAS_API_KEY
 ```
 
-The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITECTURE.md#acceptance). Require `platform-maas` and `platform-model-publication` to pass. Reuse valid evidence and record the date, deployed revision and observed result for each step. [Capture and review one step at a time](../README.md#visuals-and-live-evidence) in an isolated browser session, with private details out of frame.
+The walkthrough complements the [mandatory tests](../../gitops/platform/ARCHITECTURE.md#acceptance). Require every test of the profile to pass. Reuse valid evidence and record the date, deployed revision and observed result for each step. [Capture and review one step at a time](../README.md#visuals-and-live-evidence) in an isolated browser session, with private details out of frame.
 
 **Playground usage before API traffic, 2026-12-28** — Over the same seven days, the Portal and OpenShift AI showed `ai-developer` one request, 349 tokens and no refusals. The cluster administrator saw that same row under **Developers** across three users. The developer saw no other user’s records. This was the Playground request in step 6.
 

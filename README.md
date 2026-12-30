@@ -6,7 +6,7 @@ A developer asks for a code change. An agent reads the project standards, edits 
 
 **rhai-demo** explores how an enterprise can answer those questions on Red Hat OpenShift AI. A platform team can serve private models on shared infrastructure and offer governed access to other teams. Developers get a common way to use models, connect authorized knowledge and delegate work while retaining human control.
 
-> **Project status** — See the [Platform review](gitops/platform/README.md#review-status). The Foundation with its first private model is accepted. The owner approved the model for developers of the demonstration on 2026-12-28, and their access through Models-as-a-Service is being verified. The solutions are planned.
+> **Project status** — See the [Platform review](gitops/platform/README.md#review-status). The owner accepted both Platform profiles on 2026-12-28, and developers of the demonstration use the private model through Models-as-a-Service. [AI Development and AI Ops](gitops/README.md#solutions) are deployed. Enterprise Data and Agentic AI are planned.
 
 ## Demo walkthroughs
 

@@ -17,7 +17,7 @@ The Platform delivers the first solution itself: an approved model that authoriz
 
 ## Solutions
 
-All four are planned. Git has nothing to deploy for them yet.
+AI Development Platform and AI Ops are deployed, and the owner accepted them for the demonstration. Enterprise Data and Agentic AI are planned, with nothing to deploy yet.
 
 | Solution | What it adds | Ready when | Demonstration |
 | --- | --- | --- | --- |
@@ -90,10 +90,10 @@ patches:
 ```yaml
 # applications.yaml of the later stage
 - op: test      # fails if the entry is another component
-  path: /spec/generators/0/list/elements/4/name
+  path: /spec/generators/0/list/elements/7/name
   value: platform-rhoai-core
 - op: replace
-  path: /spec/generators/0/list/elements/4/path
+  path: /spec/generators/0/list/elements/7/path
   value: gitops/platform/components/openshift-ai/overlays/<name>
 ```
 

@@ -138,7 +138,7 @@ restart_gen_ai_studio() {
 # Record the user and the organization of each request, let the store trust its bucket and let the page Usage reach the store, in the stage that turns usage logs on.
 # Side effects: sets spec.telemetry of the default tenant of Models-as-a-Service, as Red Hat documents it, storage.tls.caName of the generated LokiStack, and the login of the generated data source usage-logs-all.
 # In the earlier stages, the two restarts of a first installation.
-# Changes nothing on a rerun.
+# A rerun changes only the login, because maas-controller drops that field again. See MAAS-4 in the README of the component.
 configure_platform_rhoai_core() {
     if ! usage_logs_on; then
         if [[ ${1:-} == --plan ]]; then report INFO "Would restart the OpenTelemetry Operator and Gen AI Studio once, if they missed a dependency at their start"; finish; fi

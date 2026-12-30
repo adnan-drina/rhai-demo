@@ -6,7 +6,7 @@ Models-as-a-Service (MaaS) gives approved users a model through subscriptions, A
 
 ## Architecture
 
-Argo CD owns the namespace `maas-database` with one PostgreSQL 16 instance, and the namespace in which `maas-api` will run. See [instance/](instance/). `maas-api` keeps API keys there. OpenShift AI brings `maas-api` when [Core](../openshift-ai/README.md) turns MaaS on, but [no database](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass).
+Argo CD owns the namespace `maas-database` with one PostgreSQL 16 instance, and the namespace in which `maas-api` runs. See [instance/](instance/). `maas-api` keeps API keys there. OpenShift AI brings `maas-api` when [Core](../openshift-ai/README.md) turns MaaS on, but [no database](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-assembly_prerequisites_mass).
 
 - **A namespace of its own** — `maas-api` runs in `redhat-ai-gateway-infra`. OpenShift AI marks that namespace as generated, and [uninstalling the Operator deletes such namespaces](https://github.com/red-hat-data-services/rhods-operator/blob/rhoai-3.6/pkg/upgrade/uninstallation.go) with everything in them. The database would go with it.
 - **Connection before MaaS** — MaaS [does not become ready without the Secret](https://github.com/red-hat-data-services/models-as-a-service/blob/rhoai-3.6/maas-controller/pkg/platform/tenantreconcile/prerequisites.go) `maas-db-config`. So this component creates `redhat-ai-gateway-infra` and the Secret first. OpenShift AI [accepts the existing namespace](https://github.com/red-hat-data-services/ai-gateway-operator/blob/rhoai-3.6/internal/controller/aigateway/aigateway_infra_rbac.go) and adds its labels, which stay out of Git.

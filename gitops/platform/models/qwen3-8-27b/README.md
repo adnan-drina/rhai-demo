@@ -117,7 +117,7 @@ Serving revision `cdaf2d3`, before flow control.
   - *Tokens and latency* — In a first look on 2026-12-26, two coding tasks, each asked once, took 12,000 to 14,800 tokens and about five minutes at the default, and 900 to 1,800 tokens and under a minute at `low` or `medium`. Expect the same direction, not the same numbers.
 - **Cost** — An estimate from $3.36 an hour for the GPU machine and the measured tokens. It holds only while the GPU is busy. An idle GPU costs the same.
 
-- **Scope** — Use the benchmark for the [MaaS coding assessment](../../../../demos/models-as-a-service/README.md#step-3--evaluate-coding-capabilities). The team will review a practical code change in [Enterprise AI Development](../../../../demos/enterprise-development/README.md). Human approval of the model is still required.
+- **Scope** — Use the benchmark for the [MaaS coding assessment](../../../../demos/models-as-a-service/README.md#step-3--evaluate-coding-capabilities). The team will review a practical code change in [Enterprise AI Development](../../../../demos/enterprise-development/README.md).
 - **Baseline** — The runs measure the deployment as it is, including the disabled [kernel tuning](#limitations). An FP8 version was [compared later](#later-comparison-with-the-fp8-version-2026-12-30). Tuning stays a possible [optimization](../../../../BACKLOG.md#inference-optimization).
 - **Cost** — Hourly price of the GPU machine × 1,000,000 ÷ (generated tokens per second × 3,600). The [price](../../cluster-configs/gpu-workers/README.md#operations) covers the whole machine. Input tokens, idle time, storage and the rest of the cluster are left out. The result at maximum throughput is therefore a lower bound. Calculate it for eight users as well.
 - **Decision** — [Made on 2026-12-28](#promotion-decision) for the later candidate at `medium`. It names the artifact digest, the serving commit and the intended use. MLflow keeps it with the evidence.
@@ -232,7 +232,7 @@ The [shared validation](../../../../deployment/README.md#validate) checks the mo
 ## Operations
 
 - **Pause and resume** — Use the command [gpu](../../../../deployment/README.md#pause-and-resume-the-gpu). It stops the model before it removes the machine.
-- **Start** — On 2026-12-25 the model was ready 3.5 minutes after its containers started. A new machine first pulls about 25 GB, which took about 20 minutes. Kueue [starts the pod again](../../../../BACKLOG.md#component-deployment) if all of this takes more than 30 minutes. Red Hat says [not to change the probe limits](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-advanced_inference_settings). If the pod restarts while it still loads, report that before changing one.
+- **Start** — On 2026-12-25 the model was ready 3.5 minutes after its containers started. A new machine first pulls about 25 GB, which took about 20 minutes. Kueue [starts the pod again](../../components/redhat-build-of-kueue/README.md) if all of this takes more than 30 minutes. Red Hat says [not to change the probe limits](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-advanced_inference_settings). If the pod restarts while it still loads, report that before changing one.
 - **Ready too early** — OpenShift AI reports the model as Ready while its only pod still loads. The validation checks the pod as well.
 - **Change the artifact** — Register a new version first, then change the digest here. Never replace the model silently.
 

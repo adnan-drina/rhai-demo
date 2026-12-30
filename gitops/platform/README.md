@@ -11,7 +11,7 @@ Two profiles share the same components. Deploy the first one alone, or continue 
 | `openshift-ai-foundation` | GPU infrastructure, storage, monitoring and OpenShift AI with a private model. Only administrators and automated checks can call it. | [Enterprise AI Platform](../../demos/enterprise-ai-platform/README.md) |
 | `models-as-a-service` | The same model through Models-as-a-Service (MaaS): restricted evaluation, human approval, subscriptions, token budgets and usage, and shared tools for assistants | [Models-as-a-Service](../../demos/models-as-a-service/README.md) |
 
-One optional stage adds models of external providers for evaluators. No profile depends on it.
+Optional stages add [models of external providers](models/external-models/README.md) for evaluators, and a [candidate](../../deployment/README.md#compare-a-candidate) for a comparison. No profile depends on them.
 
 ### The Foundation in detail
 
@@ -60,7 +60,7 @@ Check the [environment](../../deployment/environments/rhdp-aws/README.md#preflig
 
 | Area | Component guide | Exceptions and limitations |
 | --- | --- | --- |
-| OpenShift AI | [OpenShift AI](components/openshift-ai/README.md), `platform-rhoai-operator` and `platform-rhoai-core` | [OGX-1](components/openshift-ai/README.md#limitations) |
+| OpenShift AI | [OpenShift AI](components/openshift-ai/README.md), `platform-rhoai-operator` and `platform-rhoai-core` | [OGX-1](components/openshift-ai/README.md#limitations), [MAAS-4](components/openshift-ai/README.md#login-of-the-page-usage) |
 | GPU and scheduling | [GPU workers](cluster-configs/gpu-workers/README.md) | [GPU-1](cluster-configs/gpu-workers/README.md#limitations) |
 | | [NVIDIA GPU Operator](components/gpu-operator-certified/README.md) | [GPU-2](components/gpu-operator-certified/README.md#limitations) |
 | | [Node Feature Discovery](components/nfd/README.md), [Kueue](components/redhat-build-of-kueue/README.md), [GPU quotas](cluster-configs/gpu-quotas/README.md) and [hardware profiles](cluster-configs/hardware-profiles/README.md) | |
@@ -71,7 +71,7 @@ Check the [environment](../../deployment/environments/rhdp-aws/README.md#preflig
 | Models and evidence | [Model registry](components/model-registry/README.md), [MLflow](components/mlflow/README.md) and [EvalHub](components/evalhub/README.md) | |
 | Private model | [Qwen3.8 27B](models/qwen3-8-27b/README.md) | [QWEN-1, MAAS-1](models/qwen3-8-27b/README.md#limitations) |
 | Optional and temporary | [Qwen3.8 27B FP8](models/qwen3-8-27b-fp8/README.md), a candidate that was compared and not promoted | [QWEN-2, MAAS-1](models/qwen3-8-27b-fp8/README.md#limitations) |
-| Governed access | [Connectivity Link](components/redhat-connectivity-link/README.md) with the gateways, [Models-as-a-Service](components/models-as-a-service/README.md) and [model publication](models/model-publication/README.md) | |
+| Governed access | [Connectivity Link](components/redhat-connectivity-link/README.md) with the gateways, [Models-as-a-Service](components/models-as-a-service/README.md) and [model publication](models/model-publication/README.md) | [MAAS-2, MAAS-3](components/models-as-a-service/README.md#limitations) |
 | Tools for assistants | [MCP servers and MCP Gateway](components/openshift-mcp-servers/README.md) | [MCP-1, MCP-2, MCP-4](components/openshift-mcp-servers/README.md#limitations) |
 | Optional | [External models](models/external-models/README.md) | [EXT-1](models/external-models/README.md#limitations) |
 

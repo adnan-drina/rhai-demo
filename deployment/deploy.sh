@@ -29,7 +29,7 @@ These change the cluster
 
 Targets
   bootstrap                     With plan, validate and test: OpenShift GitOps itself
-  platform                      Every stage of the Platform that Git has
+  platform                      Every stage of the Platform, except those of a model candidate
 TEXT
     each_stage | while IFS= read -r at; do echo "  $(path_of "$at")/${at##*/}"; done
     cat <<'TEXT'

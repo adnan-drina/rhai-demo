@@ -6,9 +6,9 @@ Each model has its own component here. It names the exact artifact, its runtime 
 | --- | --- | --- |
 | [Qwen3.8 27B](qwen3-8-27b/README.md) | First private model | Evaluators, automated checks and, since the [promotion](qwen3-8-27b/README.md#promotion-decision), the developers of the demonstration |
 | [Qwen3.8 27B FP8](qwen3-8-27b-fp8/README.md) | Compared with the first model and [not promoted](qwen3-8-27b-fp8/README.md#decision-2026-12-30). Stopped, in an optional stage. | Evaluators |
-| [GPT-6 Luna](external-models/README.md) | First external model, hosted by OpenAI | Evaluators |
+| [GPT-6 Luna, Claude Sonnet 5.5 and Nemotron 3.5 Super VL](external-models/README.md) | External models of OpenAI, Anthropic and NVIDIA, in an optional stage | Evaluators |
 
-[Model publication](model-publication/README.md) offers private models through Models-as-a-Service (MaaS), to evaluators first. [External models](external-models/README.md) adds approved providers outside the cluster, which need an explicit review of what leaves it. Follow the [component contract](../../../docs/decisions/0012-modular-component-and-deployment-contract.md) for a new model.
+[Model publication](model-publication/README.md) offers private models through Models-as-a-Service (MaaS). A new one goes to evaluators first. [External models](external-models/README.md) adds approved providers outside the cluster, which need an explicit review of what leaves it. Follow the [component contract](../../../docs/decisions/0012-modular-component-and-deployment-contract.md) for a new model.
 
 ## Model lifecycle
 
@@ -25,7 +25,7 @@ Enterprise AI Platform owns the process for private models and external provider
 | Cost | Estimate the GPU cost from the measured throughput. State the price and every assumption. |
 | Promotion | Agree on the criteria before the decision. Link the evidence and the human decision to the exact model revision, serving configuration and intended use. Missing required evidence blocks promotion. Verify policies, credential rejection, throttling and usage attribution before allowing the approved audience through MaaS. |
 
-[Qwen](qwen3-8-27b/README.md#qualification) is the first candidate. Optimization is separate work: compare each change with the baseline on the same workload.
+[Qwen](qwen3-8-27b/README.md#qualification) was the first to go through it. Optimization is separate work: compare each change with the baseline on the same workload.
 
 MLflow holds the evidence, including the decision. No result promotes a model by itself. Keep real credentials and sensitive payloads outside Git. A successful deployment alone cannot authorize promotion. Neither a catalog listing nor a registry entry grants access. Keep a failed or unreviewed candidate restricted. Its rejection does not make the Platform less ready. When a provider, a model revision or a material part of the configuration changes, repeat the affected tests and obtain renewed approval before switching traffic. An approved revision may be deployed again with its approved consumer access, for example on a fresh environment, without a new qualification.
 

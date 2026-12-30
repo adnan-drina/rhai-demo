@@ -50,7 +50,7 @@ The owner approved this design and then the [promotion](../qwen3-8-27b/README.md
 
 ### Coding assistants
 
-> **Status, 2026-12-29** — Active, and Kilo Code uses it. The limit of 200,000 tokens a minute is deployed at `577ed49`, and the gateway enforces it. No code change has run under it yet.
+> **Status, 2026-12-29** — Active, and Kilo Code uses it. The limit of 200,000 tokens a minute is deployed at `577ed49`, and the gateway enforces it.
 
 The owner approved this subscription and the [use in an IDE](../qwen3-8-27b/README.md#promotion-decision) on 2026-12-28, and the higher limit on 2026-12-29. It adds to **Developers** and changes nothing there.
 
@@ -91,7 +91,7 @@ The numbers come from Kilo Code. **My Usage** showed 386K tokens, 16 requests an
 The solution AI Ops connects OpenShift Lightspeed to Qwen. It calls the model with a service account of its own, `lightspeed-model-access` in the project `openshift-lightspeed`, and an API key that AI Ops creates.
 
 - **One identity for all questions** — MaaS sees the account and not the person who asks. The usage pages therefore show what Lightspeed uses in total. Who may ask is decided in OpenShift and belongs to AI Ops.
-- **The number is provisional** — One question causes several requests, each with the whole conversation, the instructions and the results of tools. With a context of up to 65,536 tokens a single question can use more than 200,000. AI Ops measured three questions on 2026-12-28: 2,367 tokens for one about the cluster, 5,676 with long reasoning, and 21,782 with a search in the documentation. MaaS and vLLM counted the same, and no call was refused. Questions that use cluster tools are not measured yet, and they decide about the budget.
+- **The number is provisional** — One question causes several requests, each with the whole conversation, the instructions and the results of tools. With a context of up to 65,536 tokens a single question can use more than 200,000. AI Ops measured three questions on 2026-12-28: 2,367 tokens for one about the cluster, 5,676 with long reasoning, and 21,782 with a search in the documentation. MaaS and vLLM counted the same, and no call was refused. Questions that use cluster tools decide about the budget. Their [first measurements](../../../solutions/ai-ops/components/openshift-lightspeed/README.md#measured-tokens) cover one person.
 - **It can wait** — Its inference priority of 75 is below that of a developer in a chat and above a benchmark.
 - **It works without the MCP servers** — Those add tools. The connection to the model does not depend on them.
 
@@ -150,13 +150,13 @@ The [functional test](../../../../deployment/tests/functional/platform-model-pub
 - **Use it as an evaluator** — Sign in as `ai-admin`, open **Gen AI studio → API keys** and create a key for the subscription **Evaluators** with a short expiry.
 - **Check the inference priority** — Three separate questions. The first two need a running Qwen, and the third also needs approval.
 
-  1. *Is it configured?* Expect `ObjectiveReconciled` for **Developers** and **Evaluators**, and `PriorityUnset` for **Platform checks**. While the GPU is paused all say `PoolPending`. This says nothing about requests.
+  1. *Is it configured?* Expect `ObjectiveReconciled` for **Developers**, **Coding assistants**, **OpenShift Lightspeed** and **Evaluators**, and `PriorityUnset` for **Platform checks**. While the GPU is paused all say `PoolPending`. This says nothing about requests.
 
      ```bash
      oc get maassubscriptions -n models-as-a-service -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.spec.inferencePriority}{"\t"}{.status.flowControlStatuses[*].reason}{"\n"}{end}'
      ```
 
-  2. *Does the scheduler use it?* Send one request with each subscription. Then look at `/metrics` of the scheduler for `llm_d_epp_flow_control_request_queue_duration_seconds` with the label `priority`. Expect the values 100, 50 and 0. [Red Hat names this metric](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-configure_flow_control) as the sign that requests are classified and queued. `llm_d_epp_flow_control_requests_total` alone is not enough, because it only counts outcomes.
+  2. *Does the scheduler use it?* Send one request with each subscription. Then look at `/metrics` of the scheduler for `llm_d_epp_flow_control_request_queue_duration_seconds` with the label `priority`. Expect the values 100, 75, 50 and 0. [Red Hat names this metric](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-configure_flow_control) as the sign that requests are classified and queued. `llm_d_epp_flow_control_requests_total` alone is not enough, because it only counts outcomes.
   3. *Does it change the order?* **Not proven.** Requests have to wait for this. Send lasting load with both priorities until `vllm:num_requests_waiting` stays above zero, and compare how long each priority waits. Our gateway [passes too few requests](../qwen3-8-27b/README.md#limitations) for that, so it needs a demonstration that the owner approves.
 
 - **Change a limit or an audience** — Change it in Git. Argo CD reverts a change of these resources in the dashboard. More people or another model need the approval of the owner.
@@ -179,7 +179,7 @@ An interrupted deployment continues with the same command. While the GPU is paus
    oc delete maasauthpolicy qwen3-8-27b-developers qwen3-8-27b-lightspeed qwen3-8-27b-restricted -n models-as-a-service
    ```
 
-3. Confirm that no policy for Qwen is left. The one of the [external model](../external-models/README.md) may remain.
+3. Confirm that no policy for Qwen is left. Those of the [external models](../external-models/README.md) and of a [candidate](../README.md) may remain.
 
    ```bash
    oc get maasauthpolicies -A
@@ -235,7 +235,7 @@ Both moves were tested live on 2026-12-26, with `c112f27` back and `198acb2` for
    oc delete maasmodelref qwen3-8-27b -n private-models
    ```
 
-3. Confirm that access is closed. *Expect* `No resources found`, and 404 or 403 for a request with a former key.
+3. Confirm that access is closed. *Expect* nothing that names `qwen3-8-27b`, and 404 or 403 for a request with a former key. The external models and a candidate keep their own entries. Do not delete those.
 
    ```bash
    oc get maassubscriptions,maasauthpolicies,maasmodelrefs -A

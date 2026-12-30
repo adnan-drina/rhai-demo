@@ -27,7 +27,7 @@ Argo CD and Kustomize do the deployment itself. The Platform and every solution 
 
 | Target | Means |
 | --- | --- |
-| `platform` | Every stage of the Platform that Git has |
+| `platform` | Every stage of the Platform, except those of a [model candidate](#compare-a-candidate) |
 | `openshift-ai-foundation` | The first Platform profile |
 | `models-as-a-service` | The second Platform profile, with its usage dashboards. It includes the first. |
 | `solutions/ai-appdev`, `demos/ai-ops` | The last stage of that [solution](../gitops/README.md#solutions) or demo |
@@ -100,7 +100,7 @@ Git decides this, not the command. The approved revision holds the access of `ai
 - **A new candidate** — Give it an identity of its own, as the [FP8 candidate](../gitops/platform/models/qwen3-8-27b-fp8/README.md) has: a model reference, a policy and a subscription under its own name, for evaluators only. The approved model and its consumers stay as they are. [Qualify](#qualify-a-model) the candidate. Consumer access follows the approval as a separate change.
 - **Never a candidate under the name of an approved model** — Its consumers would reach the candidate at once. Taking their policy and subscription out of Git does not prevent that, because Argo CD never prunes. If their access has to end, follow the [procedure for it](../gitops/platform/models/model-publication/README.md#recovery-and-removal), which includes deleting the policies and checking that they are gone.
 
-Tell nobody about the service before both [mandatory tests](../gitops/platform/ARCHITECTURE.md#acceptance) have passed. If one fails, [close the access](../gitops/platform/models/model-publication/README.md#recovery-and-removal).
+Tell nobody about the service before the [mandatory tests](../gitops/platform/ARCHITECTURE.md#acceptance) of the profile have passed. If one fails, [close the access](../gitops/platform/models/model-publication/README.md#recovery-and-removal).
 
 ### Add external models
 
@@ -109,6 +109,14 @@ Stage 10 completes the profile. Stage 11 is optional and adds [models of externa
 ```bash
 ./deployment/deploy.sh apply --stage external-models
 ```
+
+The test sends one paid request to each provider, so it needs approval of the cost and the name of the component:
+
+```bash
+./deployment/deploy.sh test --component platform-external-models
+```
+
+One refusal needs a running Qwen, and until then this test is pending. `test platform` covers stage 11 as well, but never sends a paid request. It shows the refusals and reports the answers as pending, so it ends with exit code 2.
 
 ### Compare a candidate
 
@@ -136,14 +144,6 @@ The promoted model keeps running through all of this. Measure one model at a tim
 
 - **While the candidate is paused**, `validate model-candidate` stays pending, because paused capacity never counts as ready. `validate platform` judges the promoted model and is not affected.
 - **While the second worker installs its driver**, `validate platform` can be pending for up to 20 minutes too, because the check of the NVIDIA GPU Operator covers every GPU worker.
-
-The test sends one paid request to each provider, so it needs approval of the cost and the name of the component:
-
-```bash
-./deployment/deploy.sh test --component platform-external-models
-```
-
-One refusal needs a running Qwen, and until then this test is pending. `test platform` covers stage 11 as well, but never sends a paid request. It shows the refusals and reports the answers as pending, so it ends with exit code 2.
 
 ## Return after a shutdown
 
@@ -320,22 +320,23 @@ Under [ADR 0024](../docs/decisions/0024-prefer-supported-native-capabilities.md)
 | Pausing the GPU | It costs money while it runs, so a person decides |
 | Two restarts during the installation | The OpenTelemetry Operator and Gen AI Studio look for a dependency only when they start. The owner [approved](../docs/decisions/0012-modular-component-and-deployment-contract.md#deployment-and-lifecycle) one restart of each, only if the symptom is there. |
 
-Everything else is declared in Git by [one owner](../docs/decisions/0012-modular-component-and-deployment-contract.md#ownership). These are the only writes outside Git, and none touches a resource of another component, except for the [two approved restarts](#what-the-scripts-add).
+Everything else is declared in Git by [one owner](../docs/decisions/0012-modular-component-and-deployment-contract.md#ownership). These are the only writes outside Git, and none touches a resource of another component, except for the two approved restarts above.
 
 | Written at run time | Why it cannot be in Git |
 | --- | --- |
-| TLS settings on the `Authorino` that Kuadrant creates, and the certificate request on its Service | Kuadrant generates both. Red Hat’s procedure changes them after installation. |
+| TLS settings on the `Authorino` that Kuadrant creates, the CA on its Deployment, and the certificate request on its Service | Kuadrant generates both. Red Hat’s procedure changes them after installation. |
 | One entry for each of our Operators in the console’s list of plugins | OpenShift owns the list, and each Operator owns its entry |
 | The demo users, and `ai-admin` as a member of `rhods-admins` | Git holds no passwords, and OpenShift AI creates the group |
 | Entries in the model registry, and their IDs as labels on the private model | The registry keeps its entries in a database and assigns the IDs. The component labels its own model. |
 | GPU MachineSets, their size and the pause of a model | They depend on the cluster’s zones and image, and a person decides about the cost |
 | Database credentials, the storage connections of `demo-sandbox` and the keys of the external providers, once | Secrets stay out of Git |
 | A copy of the public issuer certificate for the MCP Gateway | OpenShift creates it in a ConfigMap, and the gateway reads only a Secret |
-| The telemetry of the MaaS tenant, and the CA of the store for usage logs | OpenShift AI creates both resources and offers no setting that Git could own |
+| The telemetry of the MaaS tenant, the CA of the store for usage logs, and the login of the page Usage ([MAAS-4](../gitops/platform/components/openshift-ai/README.md#login-of-the-page-usage)) | OpenShift AI creates these resources and offers no setting that Git could own |
 | Entries in the MCP registry | MLflow keeps them in its database |
 | For GitLab: the credentials of its database, object storage and sign-in, its client in Keycloak, its host name, and its link in the application menu | Secrets stay out of Git, and the cluster assigns the host |
 | For Dev Spaces: its application in GitLab and the Secret for it | GitLab issues the credentials when the application is registered |
 | For Developer Hub: its Secret, its client in Keycloak and its link in the application menu | Secrets stay out of Git, and the cluster assigns the address |
+| For SonarQube, Coolstore and OpenShift Lightspeed: their credentials and accounts, and the Application of Coolstore. The guides of [AI Development](../gitops/solutions/ai-appdev/README.md) and [AI Ops](../gitops/solutions/ai-ops/README.md) name each. | Secrets stay out of Git, and GitLab, SonarQube and MaaS issue the credentials |
 | The temporary route `authentication-check`, from stage 05 to stage 06 | It only proves the authentication of the gateway and must not stay |
 
 The command applies the ApplicationSet itself. An App of Apps would have to manage objects in the Argo CD namespace, which the project’s [AppProject](bootstrap/instance/app-project.yaml) rules out on purpose.

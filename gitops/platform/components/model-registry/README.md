@@ -61,7 +61,7 @@ If the registry assigns new numbers after a rebuild, deploy the stage of each mo
 | Setting | Red Hat source | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
 | Registry | [Model registry API, 3.6](https://github.com/red-hat-data-services/model-registry-operator/tree/rhoai-3.6) | `v1beta1` with an external PostgreSQL database in [registry.yaml](instance/registry.yaml). | Live, 2026-12-25. The registry is available and answers. | Aligned |
-| Access | [Model registry Operator, 3.6](https://github.com/red-hat-data-services/model-registry-operator/tree/rhoai-3.6) | The Operator creates the role `registry-user-demo-registry`. We bind it to `rhods-admins` only. | Test both demo users in the dashboard. | Pending |
+| Access | [Model registry Operator, 3.6](https://github.com/red-hat-data-services/model-registry-operator/tree/rhoai-3.6) | The Operator creates the role `registry-user-demo-registry`. We bind it to `rhods-admins` only. | Live, 2026-12-28. The [walkthrough check](../../../../demos/enterprise-ai-platform/README.md#fresh-environment) with both users passed. | Aligned |
 | Catalog | [Model Catalog API, 3.6](https://github.com/red-hat-data-services/model-registry/blob/rhoai-3.6/api/openapi/catalog.yaml) | Red Hat’s default sources. | Live, 2026-12-25. The catalog offers exactly the approved digest. | Aligned |
 
 ## Limitations

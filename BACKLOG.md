@@ -10,7 +10,7 @@ The owner accepted [Foundation](demos/enterprise-ai-platform/README.md#fresh-env
 
 1. **Platform** — Check the [RHDP shutdown schedule and recovery notes](#rhdp-validation). Follow up on [OBS-1](#known-limitations) before **2027-01-24**. Prepare the outstanding [MaaS support questions](#task-006-models-as-a-service) from existing evidence.
 2. **AI Development** — Compare the existing Coolstore project with the published [key cleanup](#ai-development). Align the project overview with the delivered walkthrough.
-3. **AI Ops and Platform** — Reconcile the current [Lightspeed permissions](#ai-ops) with both guides. Distinguish the verified gateway write restriction from the outstanding direct read comparison.
+3. **AI Ops and Platform** — Compare two people over the [direct reads of Lightspeed](#ai-ops). The write restriction of the gateway is verified.
 
 **Next approved model session** — Prioritize the two-user Lightspeed check and the [Playground scenes](#component-deployment). Reserve [DEPLOY-1](#unattended-deployment) for a fresh environment. Neither requires repeating Task 008.
 
@@ -20,7 +20,7 @@ Only the [owner](PROJECT.md#who-decides) decides these.
 
 | Decision | When to decide |
 | --- | --- |
-| **Removal of the FP8 candidate** | The owner decided on December 30 [not to promote it](gitops/platform/models/qwen3-8-27b-fp8/README.md#decision-2026-12-30). Its worker, queue, access and [stages 12–13](deployment/README.md#compare-a-candidate) stay for now and cost nothing while paused. Decide on the removal when the Platform proposes it. Keep the results and the registry entry as a record, and keep one ApplicationSet. |
+| **Removal of the FP8 candidate** | The owner decided on December 30 [not to promote it](gitops/platform/models/qwen3-8-27b-fp8/README.md#decision-2026-12-30). Its worker, queue, access and [stages 12–13](deployment/README.md#compare-a-candidate) cost nothing while paused. Recommendation of the Platform: take them and the `--candidate` options out of Git right before the next fresh environment, because `deploy.sh` would no longer recognize the present cluster. The README with the results, both MLflow experiments, the registry entry and the private evidence stay. Keep one ApplicationSet. |
 | **External providers** | Before more paid use, confirm the applicable [provider spending controls](gitops/platform/models/external-models/README.md#limit-the-spending) and approval. Before widening access, resolve [EXT-1](#known-limitations) and qualify each model. |
 | **Shared governance enforcement** | Before opening contribution beyond the current team, decide how to prevent an unreviewed governance change reaching `main`. The local hook cannot authenticate the reviewer. |
 
@@ -62,9 +62,9 @@ Research from 2026-12-26 for OpenShift AI 3.6. These recommendations are deferre
 ### RHDP validation
 
 - **Before long sessions** — Check RHDP automatic stop and remaining runtime. Investigate the unrequested stops around 22:00 UTC on December 29 and 04:03 UTC on December 30. AWS left GPU machines stopped both times. Follow [manual recovery](deployment/README.md#return-after-a-shutdown) and verify actual machine state.
-- **Restart** — Report the recurring Model Catalog and OGX recovery issues to Red Hat. Recheck at upgrade. Confirm bootstrap, retained data and sign-ins on the next restart. Use an existing post-restart EvalHub run to confirm MLflow persistence where possible.
+- **Restart** — Report the recurring Model Catalog and OGX recovery issues to Red Hat. Recheck at upgrade. Bootstrap and all stages passed their validation after the restart of December 30. Confirm retained data and sign-ins on the next one. Use an existing post-restart EvalHub run to confirm MLflow persistence where possible.
 - **When encountered** — A normal pause was verified on December 30. Still verify that a degraded or outdated model remains a finding, that `gpu pause` handles AWS-stopped workers and that a waiting configuration step returns `PENDING`. Do not manufacture failures.
-- **Before replacing a cluster** — Confirm [private evidence](gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is) has a second copy, check [quota and expiry](deployment/environments/rhdp-aws/README.md#lifecycle) and confirm the outgoing environment has no billable GPU workers.
+- **Before replacing a cluster** — Confirm that both private copies of the evidence, of [Qwen](gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is) and of the FP8 comparison, are stored in a second place, check [quota and expiry](deployment/environments/rhdp-aws/README.md#lifecycle) and confirm the outgoing environment has no billable GPU workers.
 - **Recovery exercise** — With owner approval, demonstrate restoration of the object storage database and one PostgreSQL volume.
 
 ### Unattended deployment
@@ -92,10 +92,10 @@ Confirm the [readiness gates](gitops/platform/ARCHITECTURE.md#readiness-gates) o
 
 ### AI Ops
 
-- **With Platform** — Reconcile older administrator-only wording with Stage 3 chat access. Compare the same [direct read through Lightspeed](gitops/platform/components/openshift-mcp-servers/README.md#direct-access-for-openshift-lightspeed) as `ai-admin` and `ai-developer` where permissions differ. The [gateway write check and rollback](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) already passed.
+- **With Platform** — Compare the same [direct read through Lightspeed](gitops/platform/components/openshift-mcp-servers/README.md#direct-access-for-openshift-lightspeed) as `ai-admin` and `ai-developer` where permissions differ. The [gateway write check and rollback](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) already passed.
 - **Next fresh cluster** — Confirm a cluster ordered without Lightspeed arrives without it. Verify the deployment refuses to take over a supplied installation when one is encountered.
 - **Before broader access** — Keep Qwen limited to the approved demonstration for the two personas. Require [all five scenarios](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations) and owner approval for general use. Measure [concurrent usage](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#measured-tokens) before revising the provisional 200,000 tokens per minute.
-- **During demos** — Review each chart query and proposed correction. Approval applies in chat only. Revisit the [14,336-token limit](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations) if a long answer hits five minutes. [Autonomous agents](gitops/solutions/ai-ops/README.md#design-for-autonomous-agents) remain deferred pending architecture review.
+- **During demos** — Review each chart query and proposed correction. Approval applies in chat only. Red Hat’s release notes for Lightspeed 2.0 say that the inspection of tool results can reject a large harmless one as malicious. Their workaround turns it off. Ours stays on: ask a narrower question. Revisit the [14,336-token limit](gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations) if a long answer hits five minutes. [Autonomous agents](gitops/solutions/ai-ops/README.md#design-for-autonomous-agents) remain deferred pending architecture review.
 
 ### Demonstration evidence
 

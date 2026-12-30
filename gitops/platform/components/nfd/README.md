@@ -53,8 +53,7 @@ The Operator and the discovery instance serve different purposes. Both are neede
 | --- | --- | --- | --- | --- |
 | Operator | [NFD installation](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/configure-psap_installing_node_feature_discovery_operator) | Review `openshift-nfd`, the monitoring label, OperatorGroup and Subscription. | Live, 2026-12-25. The pinned build runs, and validation passes. | Aligned |
 | Operand | [Discovery instance](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/configure-create_nodefeaturediscovery_custom_resource_con) | Create one `NodeFeatureDiscovery` instance to start worker discovery. | Live, 2026-12-25. It labeled the first GPU machine, and the NVIDIA GPU Operator used the label. | Aligned |
-| 4.13 and later | [CLI operand image](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/configure-creating_nfd_cr_cli) | When specifying `spec.operand.image`, check the release-matched `-rhel9` image. | Verify the running worker image and label refresh after upgrade. | Pending |
 
 ## Limitations
 
-- Nothing beyond the open checks above.
+- An upgrade was not tested yet.

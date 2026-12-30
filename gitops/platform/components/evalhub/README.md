@@ -31,6 +31,14 @@ Argo CD owns the project `evalhub` with the EvalHub instance and its PostgreSQL 
 
 The last two are [references](../../models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28), not criteria for a promotion, and `qualify` runs them only by name. They take the temperature 1.0, `top_p` 0.95 and seed 1234 from Red Hat’s [model card](https://huggingface.co/RedHatAI/Qwen3.8-27B-NVFP4). LightEval does not pass `top_k` on, so the default of the model applies, which is the same 20. LightEval shuffles the problems with a fixed seed, so every run takes the same 100.
 
+**Which tests we use** — From the architect’s review of 2026-12-30:
+
+- **Coding** — LiveCodeBench v6, and BigCodeBench as a [direct run](#limitations), because it does not start from EvalHub.
+- **Reasoning** — AIME 2025, optional and for diagnosis.
+- **Not routine** — MATH-500, while its [scorer rejects correct answers](#limitations).
+
+**Three kinds of score** — Name the kind with every result: run by EvalHub, run directly with the same tool, or rescored by us. A rescored result never replaces the original one.
+
 The definitions match the published API of EvalHub 3.6. In the dashboard, choose **Customize** on **Coding v1** to set 50 samples.
 
 **What each run records** — EvalHub reports the throughput. Request latency at P95 and failed requests are only in the full GuideLLM report, which the [adapter for 3.6](https://github.com/red-hat-data-services/eval-hub-contrib/blob/rhoai-3.6/adapters/guidellm/main.py) attaches to the same MLflow run. GPU utilization and memory come from the [GPU dashboard](../../cluster-configs/monitoring/README.md) for the same minutes.
@@ -119,7 +127,7 @@ An interrupted deployment continues with the same command. Without its database 
   - **End** — When a release fixes them and a run shows it. The [backlog](../../../../BACKLOG.md#known-limitations) keeps the condition.
 - **LiveCodeBench rejects correct programs, checked on 2026-12-29** — LightEval 0.13.0 replaces the standard input with an object that has no `sys.stdin.buffer`. Every program that reads its input that way crashes at the first test, although it is a common way in contests. A [fix for LightEval](https://github.com/huggingface/lighteval/pull/1257) is proposed.
   - **Effect** — In a direct run, Qwen3.8 27B scored 30 of 50. The checker had rejected 14 programs. 12 of them pass every hidden test as normal Python programs. With only the missing `buffer` added, LightEval’s own checker counts 41 of 50, and no accepted program changes. For the FP8 candidate the score rises from 30 to 42.
-  - **Earlier scores are too low as well** — The runs through EvalHub used the same checker, but they kept no answers, so we cannot correct them. This includes the 46% of the [promotion](../../models/qwen3-8-27b/README.md#qualification). The real value is the same or higher, so the decision still holds.
+  - **Earlier scores may be affected** — The runs through EvalHub used the same checker, but they kept no answers. So nobody can tell whether it rejected correct programs there. This includes the 46% of the [promotion](../../models/qwen3-8-27b/README.md#qualification), which stays as measured.
   - **What we do** — Keep the original score and show the repaired one beside it, labelled as our own.
   - **End** — When a release of LightEval in OpenShift AI supports `sys.stdin.buffer`.
 - **Do not compare LiveCodeBench with published “v6” scores** — The task `lcb:codegeneration_v6` holds only the 175 newest problems, from January to April 2025, and 46% of them are hard. The full release 6 has 1,055 problems, of which 33% are hard. Our fixed 50 are 14 easy, 12 medium and 24 hard ones. [Qwen’s model card](https://huggingface.co/Qwen/Qwen3.8-27B) reports 90.3% for the original model, without the set, the reasoning effort or the token limit. Checked on 2026-12-29.

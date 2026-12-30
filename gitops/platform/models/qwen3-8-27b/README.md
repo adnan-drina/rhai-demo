@@ -88,7 +88,7 @@ The numbers of cut answers come from the counters of vLLM. The cut problems are 
 
 ### Later comparison with the FP8 version, 2026-12-30
 
-This model was compared with an [FP8 candidate](../qwen3-8-27b-fp8/README.md#results-2026-12-30). Under equal conditions it was 15% faster with eight users, and quality was a tie. The coding score of its promotion was too low, because the [checker rejects correct programs](../../components/evalhub/README.md#limitations): with a higher limit for each answer, the model solved 30 of 50 as shipped and 41 with the repaired checker. Guessing tokens ahead with MTP made the candidate much faster. It was not tested with this model yet. Nothing in this deployment changed.
+This model was compared with an [FP8 candidate](../qwen3-8-27b-fp8/README.md#results-2026-12-30). Under equal conditions it was 15% faster with eight users, and no meaningful quality difference has been demonstrated. In a direct run with a higher limit for each answer, it solved 30 of 50 coding problems by the original score. Rescored by us it was 41, because the [checker rejects some correct programs](../../components/evalhub/README.md#limitations). The score of the promotion stays as measured. Guessing tokens ahead with MTP made the candidate much faster, but Red Hat [advises against it where tools are needed](../qwen3-8-27b-fp8/README.md#limitations). It was not tested with this model. Nothing in this deployment changed.
 
 ### Baseline at the highest reasoning effort, 2026-12-26
 

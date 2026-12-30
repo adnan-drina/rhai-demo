@@ -522,7 +522,7 @@ Loki recorded all four requests and the refusal for `ai-developer`. In the same 
 
 **As `ai-admin`** — Checked on 2026-12-28 at `d3514ad`. In the dashboard, **Usage** over six hours showed 11K tokens, 20 requests and 13 refusals of both accounts. Filtered for `ai-developer`, it showed 7.2K tokens, four successful requests and one refusal. The Portal offered only Qwen with the subscription **Evaluators**, and **My Usage** was empty, because this account had sent nothing.
 
-**Usage dashboard** — All panels failed when the data source [lost its login](../../gitops/platform/components/openshift-ai/README.md#login-of-the-page-usage). A manual repair restored the panels on 2026-12-28. The automatic repair in stage 09 still needs verification on a fresh deployment.
+**Usage dashboard** — All panels failed when the data source [lost its login](../../gitops/platform/components/openshift-ai/README.md#login-of-the-page-usage). A manual repair restored the panels on 2026-12-28. On 2026-12-30 stage 09 repaired the login by itself on a new cluster. Open the page there to confirm that it shows data.
 
 **Accepted limitations** — Cleanup of old API keys failed and `maas-api` produced no metrics of its own. Neither affected access, limits or accounting. See [MAAS-2 and MAAS-3](../../gitops/platform/components/models-as-a-service/README.md#limitations).
 

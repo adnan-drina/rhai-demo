@@ -72,7 +72,7 @@ Order the [RHDP environment](environments/rhdp-aws/README.md), log in, fill in `
 | Before the bootstrap | Compares the pinned Operator builds with the catalogs. OLM never offers a build that a catalog has dropped. A missing build of a solution is only reported. |
 | At each stage with Operators | Approves their InstallPlans together, so they install at the same time. Each must contain exactly the pinned build and what Git lists with it. |
 | Stage 01 | Takes over the default ingress controller, if Git describes [the load balancer that exists](../gitops/platform/components/redhat-connectivity-link/README.md#operations) |
-| Stage 01, last | With `--gpu`, starts the GPU machine and waits for its node, about 8 minutes |
+| Stage 01, last | With `--gpu`, starts the GPU machine and waits for its node, between 2 and 8 minutes |
 | Stage 02 | Takes over the two resources that OpenShift AI creates, and [restarts the OpenTelemetry Operator](../gitops/platform/components/observability-operators/README.md#operations) once if it missed cert-manager at its start |
 | Stage 04 | [Restarts Gen AI Studio](../gitops/platform/components/openshift-ai/README.md#operations) once if it left tracing off |
 | Stage 05 | Shows with a [temporary route](../gitops/platform/components/redhat-connectivity-link/README.md#operations) that the gateway enforces authentication |
@@ -86,7 +86,19 @@ Order the [RHDP environment](environments/rhdp-aws/README.md), log in, fill in `
 
 **What stays with people** — `.env`, the start, and at the end the walkthroughs and the acceptance of [both](../demos/enterprise-ai-platform/README.md#foundation-acceptance) [profiles](../demos/models-as-a-service/README.md). Tests with service accounts are no evidence for real users.
 
-> **Not proven yet** — The parts worked one by one, by hand, on the fresh environment of 2026-12-28. The unattended run still has to show itself on the next one. So do two changes of 2026-12-30: approving the Operators of a stage together, and recognizing at once that AWS has no GPU. See the [backlog](../docs/BACKLOG.md#unattended-deployment).
+**Measured on 2026-12-30** — Everything ran on a new environment at `57f6836`, at the first attempt and without a manual step. AWS had a GPU at once.
+
+| Part | Duration |
+| --- | --- |
+| Bootstrap with its preflight | 2 minutes |
+| Both profiles with their tests | 66 minutes |
+| — Stage 01, of which object storage takes 13 minutes | 18 minutes |
+| — GPU machine, from the request until its node is ready | 2 minutes, and 5 more until Kubernetes offers the GPU |
+| — Qwen, from its deployment until it is ready | 19 minutes |
+| Order service and Lightspeed | 10 minutes |
+| AI Development, then Coolstore with its first pipeline | 24 and 9 minutes |
+
+The final validation passed 146 checks, with 31 Applications synced and healthy. One case has not occurred live: that AWS has no GPU and the command stops at once.
 
 ### Continue with the solutions
 

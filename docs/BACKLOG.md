@@ -4,9 +4,9 @@ Open work, owner decisions and limitations. Keep completed evidence in the relev
 
 ## Current priorities
 
-The owner accepted [Foundation](../demos/enterprise-ai-platform/README.md#fresh-environment), [MaaS](../demos/models-as-a-service/README.md#fresh-environment), [AI Development](../gitops/solutions/ai-appdev/README.md) and [AI Ops](../demos/ai-ops/README.md) on the environment of December 28, 2026. It was destroyed on December 30, so those results are historical. They still support the design and the model approval. The replacement needs its own checks and acceptance.
+The owner accepted [Foundation](../demos/enterprise-ai-platform/README.md#fresh-environment), [MaaS](../demos/models-as-a-service/README.md#fresh-environment), [AI Development](../gitops/solutions/ai-appdev/README.md) and [AI Ops](../demos/ai-ops/README.md) on the environment of December 28, 2026. It was destroyed on December 30, so those results are historical. They still support the design and the model approval. The replacement passed its [deployment and all checks](../deployment/README.md#what-happens-on-the-way) on December 30. It still needs its own acceptance.
 
-1. **Replacement environment** — Finish the [fresh run](#unattended-deployment), then the walkthroughs and the acceptance by the owner.
+1. **Replacement environment** — Complete the walkthroughs and the acceptance by the owner. Open the page **Usage**.
 2. **First session with Qwen** — Compare two people over the [direct reads of Lightspeed](#ai-ops) and show the [Playground scenes](#component-deployment). Neither repeats the model comparison.
 3. **Without a cluster** — Follow up on [OBS-1](#known-limitations) before **2027-01-24**. Prepare the [MaaS support questions](#models-as-a-service) from existing evidence. Make the [second copy of the evidence](#rhdp-validation).
 
@@ -54,7 +54,7 @@ The [architecture](../gitops/platform/ARCHITECTURE.md#product-capabilities) list
 
 ### RHDP validation
 
-- **Before the fresh run and long sessions** — Check in RHDP when the environment stops and when it is destroyed. The previous one stopped unrequested around 22:00 UTC on December 29 and 04:03 UTC on December 30, and nobody has found out why. AWS left GPU machines stopped both times. Follow [manual recovery](../deployment/README.md#return-after-a-shutdown) and verify actual machine state.
+- **Before long sessions** — Check in RHDP when the environment stops and when it is destroyed. The previous one stopped unrequested around 22:00 UTC on December 29 and 04:03 UTC on December 30, and nobody has found out why. AWS left GPU machines stopped both times. Follow [manual recovery](../deployment/README.md#return-after-a-shutdown) and verify actual machine state.
 - **Restart** — Report the recurring Model Catalog and OGX recovery issues to Red Hat. Recheck at upgrade. After the next restart, confirm retained data and sign-ins. Use an existing post-restart EvalHub run to confirm MLflow persistence where possible.
 - **When encountered** — Verify that a degraded or outdated model remains a finding. Verify that `gpu pause` handles AWS-stopped workers. Verify that a waiting configuration step returns `PENDING`. Do not manufacture failures.
 - **Evidence** — The originals in MLflow went with the cluster. Store the two private copies, of [Qwen](../gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is) and of the FP8 comparison, in a second place. The owner’s workstation holds the only confirmed ones.
@@ -63,12 +63,12 @@ The [architecture](../gitops/platform/ARCHITECTURE.md#product-capabilities) list
 
 ### Unattended deployment
 
-**DEPLOY-1** — Its first complete [unattended run](../deployment/README.md#start-on-a-new-cluster) is the fresh run on the replacement environment, followed by the [solutions](../deployment/README.md#continue-with-the-solutions). Stage 11 for external models stays out of it. Take start, end and every manual step from the output of the commands, and record them in the guides that they concern.
+**DEPLOY-1** — The first complete [unattended run](../deployment/README.md#what-happens-on-the-way) passed on December 30, 2026, without a manual step. Still open:
 
-- Confirm that the Operators of stage 01 install at the same time, and compare its duration with about 28 minutes, put together from the run of December 28 and the start of a GPU node.
-- Validate [bootstrap](../deployment/bootstrap/README.md) and [ordering](#platform-ordering). Confirm Core starts with project tools, Access with its buckets and usage logs before model publication.
-- Confirm the two installation restarts and the temporary route occur only as needed. Verify the [Usage login repair](../gitops/platform/components/openshift-ai/README.md#login-of-the-page-usage) without manual intervention. No status covers it, so open the page **Usage** after stage 09.
-- Check that the Foundation tests gate MaaS, only affected tests repeat in the same run and a full rerun covers all. Finish both profiles without an intermediate manual step, then verify both user experiences for owner acceptance.
+- **Usage** — Open the page as `ai-admin` and confirm that it shows data after the [automatic repair of its login](../gitops/platform/components/openshift-ai/README.md#login-of-the-page-usage).
+- **Later run with `--test`** — Confirm that it repeats every test. Within the first run, only the affected ones ran twice, as intended.
+- **AWS without a GPU** — Confirm that the command stops at once when this happens. Do not provoke it.
+- **Acceptance** — Verify both user experiences for the acceptance by the owner.
 
 ### Platform ordering
 
@@ -81,14 +81,13 @@ Confirm the [readiness gates](../gitops/platform/ARCHITECTURE.md#readiness-gates
 
 ### AI Development
 
-- **With the fresh run** — Deploy `ai-appdev` and `enterprise-development` with one command each for the first time. GitLab starts empty and gets the current [files from Git](../demos/enterprise-development/repositories/). Check the labels that the validation of [Coolstore](../demos/enterprise-development/gitops/coolstore/README.md#verify) reads.
-- **First Coolstore session** — Run the walkthrough with Kilo Code in a new workspace. It needs Qwen. Then try the [reset by revert](../demos/enterprise-development/gitops/coolstore/README.md#start-again-for-the-next-session) with the button in GitLab.
+- **First Coolstore session** — Run the walkthrough with Kilo Code in a new workspace. It needs Qwen. Confirm that the workspace shows Kilo Code 7.4.8 and an empty list of recommended extensions. Then try the [reset by revert](../demos/enterprise-development/gitops/coolstore/README.md#start-again-for-the-next-session) with the button in GitLab.
 - **Deferred** — Centralize the [assistant extension](../gitops/solutions/ai-appdev/components/kilo-code/README.md#if-more-projects-need-the-assistant) when a second project needs it. Revisit SonarQube sign-in if a scene needs developer access to the UI or a supported setup interface becomes available.
 
 ### AI Ops
 
 - **With Platform** — Compare the same [direct read through Lightspeed](../gitops/platform/components/openshift-mcp-servers/README.md#direct-access-for-openshift-lightspeed) as `ai-admin` and `ai-developer` where permissions differ.
-- **Next fresh cluster** — Confirm a cluster ordered without Lightspeed arrives without it. Verify the deployment refuses to take over a supplied installation when one is encountered.
+- **When encountered** — Verify the deployment refuses to take over a supplied installation when one is encountered.
 - **Before broader access** — Keep Qwen limited to the approved demonstration for the two personas. Require [all five scenarios](../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations) and owner approval for general use. Measure [concurrent usage](../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#measured-tokens) before revising the provisional 200,000 tokens per minute.
 - **During demos** — Review each chart query and proposed correction. Approval applies in chat only. Red Hat’s release notes for Lightspeed 2.0 say that the inspection of tool results can reject a large harmless one as malicious. Their workaround turns it off. Ours stays on: ask a narrower question. Revisit the [14,336-token limit](../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations) if a long answer hits five minutes. [Autonomous agents](../gitops/solutions/ai-ops/README.md#design-for-autonomous-agents) remain deferred pending architecture review.
 

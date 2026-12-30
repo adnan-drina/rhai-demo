@@ -44,7 +44,7 @@ Each component has a guide for its configuration, operation, Red Hat alignment a
 
 ## Acceptance and known limitations
 
-The owner accepted the Platform on an environment that no longer exists. That supports the design and the model approval. A new environment needs its own checks and [acceptance](ARCHITECTURE.md#acceptance), and the [backlog](../../docs/BACKLOG.md#current-priorities) says how far they are. Every date in a component guide is evidence from the environment of that day.
+The owner accepted the Platform on an environment that no longer exists. That supports the design and the model approval. A new environment needs its own checks and [acceptance](ARCHITECTURE.md#acceptance). The one of 2026-12-30 [passed all checks and tests](../../deployment/README.md#what-happens-on-the-way). The [backlog](../../docs/BACKLOG.md#current-priorities) says what is still open. Every date in a component guide is evidence from the environment of that day.
 
 | Part | Accepted by the owner |
 | --- | --- |

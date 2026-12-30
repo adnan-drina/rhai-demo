@@ -2,7 +2,7 @@
 
 Bootstrap installs OpenShift GitOps on a new cluster and prepares its default Argo CD instance for this project. Every later component is then reconciled from Git. Bootstrap has [its own lifecycle](../../docs/decisions/0012-modular-component-and-deployment-contract.md) and depends on none of the Platform components.
 
-> **Status, 2026-12-30** — Installed on two clusters, last on the fresh one of 2026-12-28. The first run took under two minutes, and a rerun changed nothing. The functional test passed on `main` and with a pinned commit SHA. `validate bootstrap` passed on 2026-12-30 after an unplanned stop and restart. An upgrade still needs live evidence.
+> **Status, 2026-12-30** — Installed on three clusters, last on the new one of 2026-12-30 at `57f6836`. That run took under two minutes, and the functional test passed. Earlier, a rerun changed nothing, and the test also passed with a pinned commit SHA. `validate bootstrap` passed on 2026-12-30 after an unplanned stop and restart. An upgrade still needs live evidence.
 
 ## Architecture
 

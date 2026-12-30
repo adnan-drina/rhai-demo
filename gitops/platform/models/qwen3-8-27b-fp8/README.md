@@ -2,7 +2,7 @@
 
 The same model as our [promoted one](../qwen3-8-27b/README.md), quantized to FP8 instead of NVFP4. It exists only to be compared with it.
 
-> **Status, 2026-12-30** — Compared, stopped and without a GPU. Only evaluators could call it. The comparison ran on 2026-12-29 and 2026-12-30, and the [results](#results-2026-12-30) name what was not measured. We recommend keeping the promoted model. Nothing was promoted, and the owner has not decided yet.
+> **Status, 2026-12-30** — Compared, stopped and without a GPU. Only evaluators could call it. The comparison ran on 2026-12-29 and 2026-12-30, and the [results](#results-2026-12-30) name what was not measured. The owner [decided](#decision-2026-12-30) on 2026-12-30 to keep the promoted model and not to promote this one.
 
 ## Architecture
 
@@ -22,7 +22,7 @@ Argo CD owns the model and its access in [instance/](instance/).
 
 The owner set this method on 2026-12-29. The settings of the promoted model are the baseline, never the ceiling. First both models ran under equal conditions. Then settings changed one at a time, on the candidate only. NVFP4 was not optimized, because the owner [skipped that test](#what-was-not-measured).
 
-### Decision
+### Rules for the decision
 
 **Minimum** — The [promotion criteria](../qwen3-8-27b/README.md#promotion-criteria) of the promoted model, with the same thresholds and the same run. In addition: reliable starts and restarts, no exhausted GPU memory or crash, working streaming and tool calls, a documented way back and the approval of a person.
 
@@ -58,7 +58,7 @@ vLLM decides the rest by default: prefix caching and chunked prefill are on, a b
 
 Measured on 2026-12-29 and 2026-12-30, all through Models-as-a-Service. MLflow keeps the runs in `qwen3-8-27b-qualification` and `qwen3-8-27b-fp8-qualification`.
 
-**The short answer** — Keep NVFP4 as it is, and do not promote FP8. Under equal conditions NVFP4 was 15% faster with eight users, and no meaningful quality difference has been demonstrated. MTP made FP8 much faster than NVFP4 without it. But Red Hat advises against MTP [where tools are needed](#limitations), and NVFP4 has not run with it. So the results do not show which quantization is better at its best.
+**The short answer** — NVFP4 stays as it is, and FP8 is not promoted. Under equal conditions NVFP4 was 15% faster with eight users, and no meaningful quality difference has been demonstrated. MTP made FP8 much faster than NVFP4 without it. But Red Hat advises against MTP [where tools are needed](#limitations), and NVFP4 has not run with it. So the results do not show which quantization is better at its best.
 
 **Four configurations** — Every result belongs to one of them only. A gap is not filled from another.
 
@@ -177,7 +177,7 @@ MTP does not help here, because reading the prompt takes nearly all the time. Th
 
 #### Against the criteria
 
-FP8 with MTP and eight users, against the [minimum](#decision). The criteria are unchanged.
+FP8 with MTP and eight users, against the [minimum](#rules-for-the-decision). The criteria are unchanged.
 
 | Criterion | Threshold | Result |
 | --- | --- | --- |
@@ -191,7 +191,7 @@ FP8 with MTP and eight users, against the [minimum](#decision). The criteria are
 
 **A consideration for later, not in force** — With speculative decoding, the time per token and the pause between two outputs are different things and could get a limit each. The steps of vLLM end at 25 and 50 ms, so it cannot show a limit of 30 ms exactly. A limit for the pause has to come from people who read the stream, not from this result.
 
-FP8 with MTP against the [meaningful improvements](#decision), compared with NVFP4 as it runs today:
+FP8 with MTP against the [meaningful improvements](#rules-for-the-decision), compared with NVFP4 as it runs today:
 
 | Dimension | Result | Met |
 | --- | --- | --- |
@@ -205,11 +205,16 @@ FP8 with MTP against the [meaningful improvements](#decision), compared with NVF
 
 These gains come from MTP and a longer context, not from FP8. Under equal conditions FP8 was the slower one.
 
-#### Recommendation
+#### Decision, 2026-12-30
+
+Confirmed by the project owner, as the architect’s review recommended. It completes Task 008.
 
 - **Quantization** — NVFP4, with its [FlashInfer workaround](../qwen3-8-27b/README.md#limitations). It was faster under equal conditions, needs 6 GiB less for its weights and holds twice the tokens in its cache.
 - **Configuration** — As promoted: `medium`, 65,536 tokens, no MTP. Offer `low` or no reasoning for each request where speed matters more. A longer context is a separate decision, because [Kilo Code, Lightspeed and the budgets](#limitations) would need changes by their owners.
-- **Promotion** — None. FP8 with MTP fails one criterion, lacks LiveCodeBench and depends on a function that Red Hat advises against for tools.
+- **Promotion** — None, and the comparison is over. FP8 with MTP fails one criterion, lacks LiveCodeBench and depends on a function that Red Hat advises against for tools.
+- **NVFP4 with MTP** — Closed for now. Look again when Red Hat supports MTP with tools.
+- **Tests** — GuideLLM, LiveCodeBench v6 and BigCodeBench, with AIME 2025 as an [option](../../components/evalhub/README.md#architecture).
+- **Criteria** — The [promotion criteria](../qwen3-8-27b/README.md#promotion-criteria) stay unchanged.
 - **Way back** — Nothing changes for the promoted model, so none is needed.
 
 #### What was not measured
@@ -323,7 +328,7 @@ Before the first benchmark, also check in the log of vLLM:
 
 ## Recovery and removal
 
-The candidate stores nothing, and nothing depends on it. Pausing its GPU stops it, and the promoted model keeps running. After the decision, remove the Application, the model and its three resources of Models-as-a-Service. Keep the registry entry and the MLflow runs as a record. Removal needs owner approval.
+The candidate stores nothing, and nothing depends on it. Pausing its GPU stops it, and the promoted model keeps running. The comparison is over, so it can go once the owner approves that separately. Then remove the Application, the model and its three resources of Models-as-a-Service. Keep the registry entry and the MLflow runs as a record.
 
 ## Product alignment
 
@@ -343,11 +348,11 @@ The candidate stores nothing, and nothing depends on it. Pausing its GPU stops i
 - **QWEN-2, approved by the owner on 2026-12-29 in Task 008** — One RTX PRO 6000 is not on Red Hat’s list for this artifact.
   - **Why** — It is the GPU of our platform, and only the same GPU makes a fair comparison. An earlier project ran an FP8 version of this model on it, with 28 GiB of weights.
   - **Affects** — Only the stage `model-candidate`. Speed and quality may differ from published figures, and support may ask for a listed configuration.
-  - **Way back and end** — Pause the worker and remove the candidate. It ends with the comparison. A promotion would need a new decision.
+  - **Way back and end** — Pause the worker and remove the candidate. The comparison ended on 2026-12-30, so this ends with the removal.
 - **MTP is an experiment, checked on 2026-12-30** — It ran only on this candidate.
   - **Support** — For OpenShift AI 3.6, Red Hat says that speculative decoding and MTP [have not been validated with tool calling](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-troubleshooting_tool_calling_for_llmd) and should be off where tools are needed. It names damaged tool calls in streamed answers. Red Hat AI Inference 3.6 documents only [EAGLE-3](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/optimize-about_speculators), as a Technology Preview.
   - **What we saw** — 20 streamed requests with 30 tool calls, half of them with two calls in one answer, all matched the requested text exactly on 2026-12-30. NVFP4 without MTP matched [19 of 20](#results-2026-12-30). That shows no fault of MTP, and it is no validation.
-  - **What follows** — Kilo Code, OpenShift Lightspeed and agents need tools. So MTP stays out of the promoted model unless the owner decides otherwise.
+  - **What follows** — Kilo Code, OpenShift Lightspeed and agents need tools. So the owner decided on 2026-12-30 to keep MTP out of the promoted model.
   - **Look again** — When Red Hat documents MTP as supported with tools.
 - **Names of the route rules** — Two models with a scheduler on one gateway must not share the name of a rule.
   - **Why** — Istio 1.30.5, which OpenShift 5.0.6 installs, [keeps the scheduler per rule name](https://github.com/istio/istio/blob/1.30.5/pilot/pkg/config/kube/gateway/route_collections.go), and the last model wins. Both of ours used the same names. From 15:18:37 to about 15:34:50 UTC on 2026-12-29 the scheduler of FP8 got the requests for the promoted model, held them for 60 seconds and dropped them.

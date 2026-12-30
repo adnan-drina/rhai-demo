@@ -31,7 +31,7 @@ Argo CD owns the project `evalhub` with the EvalHub instance and its PostgreSQL 
 
 The last two are [references](../../models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28), not criteria for a promotion, and `qualify` runs them only by name. They take the temperature 1.0, `top_p` 0.95 and seed 1234 from Red Hat’s [model card](https://huggingface.co/RedHatAI/Qwen3.8-27B-NVFP4). LightEval does not pass `top_k` on, so the default of the model applies, which is the same 20. LightEval shuffles the problems with a fixed seed, so every run takes the same 100.
 
-**Which tests we use** — From the architect’s review of 2026-12-30:
+**Which tests we use** — Confirmed by the owner on 2026-12-30:
 
 - **Speed** — GuideLLM.
 - **Coding** — LiveCodeBench v6, and BigCodeBench as a [direct run](#limitations), because it does not start from EvalHub.

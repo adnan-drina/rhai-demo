@@ -2,7 +2,7 @@
 
 **Audience** — AI platform owners, platform engineers and the teams that choose a model.
 
-**Status** — Draft for review, 2026-12-30. Every step has measured results and a visual. The owner ended the comparison on 2026-12-30, and the [candidate](../../gitops/platform/models/qwen3-8-27b-fp8/README.md) no longer runs. The decision on the recommendation in step 8 is still open.
+**Status** — Complete, 2026-12-30. Every step has measured results and a visual, and step 8 shows the decision that the owner made. The [candidate](../../gitops/platform/models/qwen3-8-27b-fp8/README.md) no longer runs.
 
 ## Why this matters
 
@@ -189,7 +189,7 @@ Each run differs from the one before by one setting. The first change is the con
 
 ## Step 8 — Select the model
 
-1. Open the [rules for the decision](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#decision). They were set before the first run.
+1. Open the [rules for the decision](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#rules-for-the-decision). They were set before the first run.
 2. Compare speed, quality, cost and context with these rules in the [scorecard](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#results-2026-12-30). Name what was not measured.
 3. Open **AI hub → Models → Registry**, then the version `2026-10-08` of `qwen3-8-27b`. It names the exact artifact that a person approved.
 
@@ -200,9 +200,9 @@ Each run differs from the one before by one setting. The first change is the con
 | Faster with the best settings we tried? | Yes, but with a setting that Red Hat advises against for tools |
 | All minimum criteria met with these settings? | No. The pause between outputs failed, and LiveCodeBench was not run |
 
-**Our recommendation** — Keep Qwen3.8 27B as it is, and do not promote the candidate. **The project owner decides.**
+**The decision** — On 2026-12-30 the project owner kept Qwen3.8 27B with its settings: medium reasoning, a context of 65,536 tokens and no MTP. The candidate is [not promoted](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#decision-2026-12-30), and the comparison is over.
 
-**What you should see** — The approved version with its description and its location in the registry of Red Hat. If the decision is to keep it, nothing changes here, and no way back is needed.
+**What you should see** — The approved version with its description and its location in the registry of Red Hat. The decision keeps it, so nothing changes here and no way back is needed.
 
 ![demo-registry shows version 2026-10-08 of qwen3-8-27b, quantized to NVFP4, with the address of its artifact.](media/approved-version.jpg)
 

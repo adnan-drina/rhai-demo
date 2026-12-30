@@ -2,7 +2,7 @@
 
 **Audience** — AI platform owners, platform engineers and the teams that choose a model.
 
-**Status** — Draft, 2026-12-29. The evaluation is still running. Steps 1–4 use measured results and have their visuals. The results of steps 5–8 are marked as open. The [candidate](../../gitops/platform/models/qwen3-8-27b-fp8/README.md) runs only during the comparison, so its visuals were captured first.
+**Status** — Draft, 2026-12-30. All steps use measured results. Steps 5–8 still need their visuals, and one comparison is open. The [candidate](../../gitops/platform/models/qwen3-8-27b-fp8/README.md) runs only during the comparison, so its visuals were captured first.
 
 ## Why this matters
 
@@ -144,23 +144,30 @@ LiveCodeBench asks for a program and runs it against hidden tests. The first sco
 
 ## Step 7 — Compare the best configurations
 
-> **Open** — Both models are still being tuned.
+> **Open** — The visual, and the same settings for Qwen3.8 27B.
 
-So far both models ran with nearly the same settings, which shows the effect of the quantization. Next, each gets the settings that suit it best. Change one at a time and keep it only if it helps.
+So far both models ran with nearly the same settings, which shows the effect of the quantization. Next, give each the settings that suit it best. Change one at a time and keep it only if it helps. The candidate went first:
 
-| Setting | What it can bring | What it can cost |
-| --- | --- | --- |
-| Context length | Longer documents and sessions | Fewer long requests at once |
-| Guessing tokens ahead | Faster answers for single users | Less benefit under load, to be measured |
-| Reasoning effort | Better answers to hard questions | Time and tokens |
+| Eight users | Qwen3.8 27B, as approved | Candidate, same settings | Longer context | Longer context and guessing ahead |
+| --- | --- | --- | --- | --- |
+| Tokens per second for all users | 308 | 268 | 268 | **430** |
+| Nearly every answer done within (P95) | 6.8 s | 7.7 s | 7.7 s | **5.4 s** |
+
+1. **Longer context** — From 65,536 to 262,144 tokens. It cost no speed.
+2. **Guessing ahead** — The model proposes up to three tokens and then checks them. This is called multi-token prediction, or MTP. The candidate got 60% faster, and its score in BigCodeBench stayed at 68 of 100.
+3. **Reasoning effort** — A setting for each request. In everyday coding, `xhigh` used six times the tokens of `medium` and solved no more problems.
+
+**What you should see** — One setting changed the result more than the choice of the model. Be fair before you name a winner: Qwen3.8 27B has not run with MTP yet.
 
 ## Step 8 — Select the model
 
-> **Open** — The scorecard follows when all runs are complete. The project owner decides.
+> **Open** — The project owner decides.
 
 1. Open the [rules for the decision](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#decision). They were set before the first run.
-2. Compare speed, quality, cost and context with these rules. Mark what is inconclusive.
+2. Compare speed, quality, cost and context with these rules in the [scorecard](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#results-2026-12-30). Mark what is inconclusive.
 3. Name the person who decides, the exact version and the way back.
+
+**Our recommendation today** — Keep the approved model. Test it with MTP before any change, because the gain came from that setting and not from the candidate.
 
 **Say this too** — The approved model wins a tie. A change costs work and risk, so the candidate has to be clearly better at something that matters here.
 

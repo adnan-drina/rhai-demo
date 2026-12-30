@@ -27,8 +27,8 @@ A Technology Preview is not a supported capability. Depending on one needs expli
 
 ## Consequences
 
-- [Kustomize-first delivery](0008-kustomize-first-gitops.md), [Red Hat alignment](0011-red-hat-product-alignment-and-lifecycle-management.md) and [pragmatic engineering](0018-pragmatic-engineering-and-lightweight-governance.md) remain in force. This decision settles the order of preference between them.
+- [Kustomize-first delivery](0008-kustomize-first-gitops.md), [Red Hat alignment](0015-product-version-management-and-controlled-upgrades.md) and [pragmatic engineering](0018-pragmatic-engineering-and-lightweight-governance.md) remain in force. This decision settles the order of preference between them.
 - Safeguards for the cluster, for access, for costs and for data stay, even where they need an extension. Their justification is the risk that they prevent.
 - Keep evidence that depends on a release in the guides, so this record stays independent of versions.
 
-[Current decisions and approval process](../../PROJECT.md)
+[Current decisions and approval process](../README.md)

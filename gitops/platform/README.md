@@ -4,18 +4,7 @@ The Platform lets a team offer governed AI models on its own infrastructure. It 
 
 ## What the Platform delivers
 
-Two profiles share the same components. Deploy the first one alone, or continue with the second.
-
-| Profile | You get | See it |
-| --- | --- | --- |
-| `openshift-ai-foundation` | GPU infrastructure, storage, monitoring and OpenShift AI with a private model. Only administrators and automated checks can call it. | [Enterprise AI Platform](../../demos/enterprise-ai-platform/README.md) |
-| `models-as-a-service` | The same model through Models-as-a-Service (MaaS): restricted evaluation, human approval, subscriptions, token budgets and usage, and shared tools for assistants | [Models-as-a-Service](../../demos/models-as-a-service/README.md) |
-
-An optional stage adds [models of external providers](models/external-models/README.md) for evaluators. No profile depends on it.
-
-### The Foundation in detail
-
-`apply openshift-ai-foundation` has to reproduce this scope, which the owner confirmed on 2026-12-25, [without a person on the way](../../deployment/README.md#start-on-a-new-cluster).
+The owner confirmed this scope of the Foundation on 2026-12-25. `apply openshift-ai-foundation` has to reproduce it [without a person on the way](../../deployment/README.md#start-on-a-new-cluster).
 
 | Area | Result |
 | --- | --- |
@@ -26,7 +15,36 @@ An optional stage adds [models of external providers](models/external-models/REA
 | Shared services | MLflow, EvalHub, object storage, and GPU quotas with hardware profiles |
 | Observability | Metrics, alerts and traces for `ai-admin`, and the [GPU dashboard](components/gpu-operator-certified/README.md#architecture) and storage pages in the OpenShift console |
 
-## Review status
+Models-as-a-Service (MaaS) then opens the same model to approved users: restricted evaluation, human approval, subscriptions, token budgets and usage, and shared tools for assistants.
+
+## Deployment profiles
+
+Two profiles share the same components. Deploy the first one alone, or continue with the second.
+
+| Profile | You get |
+| --- | --- |
+| `openshift-ai-foundation` | A private model that only administrators and automated checks can call |
+| `models-as-a-service` | Governed access to the same model for developers, applications and agents |
+
+An optional stage adds [models of external providers](models/external-models/README.md) for evaluators. No profile depends on it. The architecture lists the [stages](ARCHITECTURE.md#deployment-stages).
+
+## Deployment and operations
+
+The [deployment guide](../../deployment/README.md#start-on-a-new-cluster) leads through both profiles, including the environment, the bootstrap, approvals, GPU cost and recovery. The targets are `openshift-ai-foundation`, `models-as-a-service` and, for every stage, `platform`. `./deployment/deploy.sh status` shows what a cluster has.
+
+Each component has a guide for its configuration, operation, Red Hat alignment and evidence. The [component inventory](ARCHITECTURE.md#component-inventory-and-ownership) links to all of them. [components/](components/) holds products, [cluster-configs/](cluster-configs/) settings of the cluster, and [models/](models/README.md) the models with their way from candidate to approved service.
+
+## Demonstrations
+
+| Demonstration | Shows |
+| --- | --- |
+| [Enterprise AI Platform](../../demos/enterprise-ai-platform/README.md) | The Foundation |
+| [Models-as-a-Service](../../demos/models-as-a-service/README.md) | Governed access |
+| [Model Evaluation](../../demos/model-evaluation/README.md) | How we choose a model |
+
+## Acceptance and known limitations
+
+The owner accepted the Platform on an environment that no longer exists. That supports the design and the model approval. A new environment needs its own checks and [acceptance](ARCHITECTURE.md#acceptance), and the [backlog](../../docs/BACKLOG.md#current-priorities) says how far they are. Every date in a component guide is evidence from the environment of that day.
 
 | Part | Accepted by the owner |
 | --- | --- |
@@ -34,49 +52,23 @@ An optional stage adds [models of external providers](models/external-models/REA
 | Models-as-a-Service | 2026-12-28, [with the checks of both users](../../demos/models-as-a-service/README.md#fresh-environment) |
 | [External models](models/external-models/README.md) | Optional and for evaluators only, with [accounting gaps](models/external-models/README.md#limitations) |
 
-The README of each component holds its state, evidence and limitations, and the [backlog](../../BACKLOG.md) what is still open. `./deployment/deploy.sh status` shows what a cluster has.
+The guides explain the approved exceptions and the known limitations. The [backlog](../../docs/BACKLOG.md#known-limitations) says when the open ones close.
 
-## Deploy and validate
+| Area | Exceptions and limitations |
+| --- | --- |
+| OpenShift AI | [OGX-1](components/openshift-ai/README.md#limitations), [MAAS-4](components/openshift-ai/README.md#login-of-the-page-usage) |
+| GPU | [GPU-1](cluster-configs/gpu-workers/README.md#limitations), [GPU-2](components/gpu-operator-certified/README.md#limitations) |
+| Storage | [ODF-1](components/openshift-data-foundation/README.md#approval-of-dependencies) |
+| Observability | [OBS-1](components/observability-operators/README.md#support) |
+| Private model | [QWEN-1, MAAS-1](models/qwen3-8-27b/README.md#limitations) |
+| Governed access | [MAAS-2, MAAS-3](components/models-as-a-service/README.md#limitations) |
+| Tools for assistants | [MCP-1, MCP-2, MCP-4](components/openshift-mcp-servers/README.md#limitations) |
+| External models | [EXT-1](models/external-models/README.md#limitations) |
 
-Check the [environment](../../deployment/environments/rhdp-aws/README.md#preflight) and run the [bootstrap](../../deployment/bootstrap/README.md) first. The [deployment guide](../../deployment/README.md#start-on-a-new-cluster) then leads through both profiles, including approvals, GPU cost and recovery.
+## Architecture and further reading
 
-```bash
-./deployment/deploy.sh plan openshift-ai-foundation
-```
-
-```bash
-./deployment/deploy.sh apply openshift-ai-foundation
-```
-
-```bash
-./deployment/deploy.sh validate openshift-ai-foundation
-```
-
-`validate` only reads. `test` runs the [functional tests](../../deployment/README.md#test) that an [acceptance](ARCHITECTURE.md#acceptance) needs.
-
-## Components
-
-[components/](components/) holds products, [cluster-configs/](cluster-configs/) settings of the cluster, and [models/](models/README.md) the models with their way from candidate to approved service. Each guide explains configuration, operation, Red Hat alignment and evidence.
-
-| Area | Component guide | Exceptions and limitations |
-| --- | --- | --- |
-| OpenShift AI | [OpenShift AI](components/openshift-ai/README.md), `platform-rhoai-operator` and `platform-rhoai-core` | [OGX-1](components/openshift-ai/README.md#limitations), [MAAS-4](components/openshift-ai/README.md#login-of-the-page-usage) |
-| GPU and scheduling | [GPU workers](cluster-configs/gpu-workers/README.md) | [GPU-1](cluster-configs/gpu-workers/README.md#limitations) |
-| | [NVIDIA GPU Operator](components/gpu-operator-certified/README.md) | [GPU-2](components/gpu-operator-certified/README.md#limitations) |
-| | [Node Feature Discovery](components/nfd/README.md), [Kueue](components/redhat-build-of-kueue/README.md), [GPU quotas](cluster-configs/gpu-quotas/README.md) and [hardware profiles](cluster-configs/hardware-profiles/README.md) | |
-| Storage | [OpenShift Data Foundation](components/openshift-data-foundation/README.md) | [ODF-1](components/openshift-data-foundation/README.md#approval-of-dependencies) |
-| Access | [Users and projects](cluster-configs/users-and-projects/README.md) | |
-| Observability | [Observability Operators](components/observability-operators/README.md) | [OBS-1](components/observability-operators/README.md#support) |
-| | [Monitoring](cluster-configs/monitoring/README.md) | |
-| Models and evidence | [Model registry](components/model-registry/README.md), [MLflow](components/mlflow/README.md) and [EvalHub](components/evalhub/README.md) | |
-| Private model | [Qwen3.8 27B](models/qwen3-8-27b/README.md) | [QWEN-1, MAAS-1](models/qwen3-8-27b/README.md#limitations) |
-| Governed access | [Connectivity Link](components/redhat-connectivity-link/README.md) with the gateways, [Models-as-a-Service](components/models-as-a-service/README.md) and [model publication](models/model-publication/README.md) | [MAAS-2, MAAS-3](components/models-as-a-service/README.md#limitations) |
-| Tools for assistants | [MCP servers and MCP Gateway](components/openshift-mcp-servers/README.md) | [MCP-1, MCP-2, MCP-4](components/openshift-mcp-servers/README.md#limitations) |
-| Optional | [External models](models/external-models/README.md) | [EXT-1](models/external-models/README.md#limitations) |
-
-## Learn more
-
-- [Architecture](ARCHITECTURE.md) — stages, owners, dependencies, readiness, and which [product capabilities](ARCHITECTURE.md#product-capabilities) we adopt
+- [Architecture](ARCHITECTURE.md) — components, owners, dependencies, readiness, and which [product capabilities](ARCHITECTURE.md#product-capabilities) we adopt
+- [Model lifecycle](models/README.md#model-lifecycle) — from candidate to approved service
 - [Lifecycle review](../../CONTRIBUTING.md#platform-lifecycle) for upgrades
 - [GitOps guide](../README.md#place-a-component) — add or change a component
-- [Backlog](../../BACKLOG.md) — open work, decisions and known limitations
+- [Backlog](../../docs/BACKLOG.md) — open work and decisions

@@ -12,7 +12,7 @@ Each model has its own component here. It names the exact artifact, its runtime 
 
 ## Model lifecycle
 
-Enterprise AI Platform owns the process for private models and external providers under [ADR 0021](../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md). The `openshift-ai-foundation` profile covers onboarding and a restricted deployment. `models-as-a-service` adds qualification and publication. The [readiness gates](../ARCHITECTURE.md#readiness-gates) say when the Platform can serve a model. They qualify none. [ADR 0021](../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) makes qualification proportional to the intended use and leaves advanced security evaluation to later solution work.
+This is the procedure for private models and external providers. [ADR 0003](../../../docs/decisions/0003-governed-model-access.md#qualification-and-promotion) decides what an approval covers, what blocks a promotion and how to read a cut answer. The `openshift-ai-foundation` profile covers onboarding and a restricted deployment. `models-as-a-service` adds qualification and publication. The [readiness gates](../ARCHITECTURE.md#readiness-gates) say when the Platform can serve a model. They qualify none.
 
 **Model Catalog → Model Registry → private deployment → restricted MaaS access → qualification → evidence in MLflow → human approval → governed publication**
 

@@ -38,7 +38,7 @@ No manifest in Git describes these MachineSets, so a [step of its own](../../../
 
 ## Operations
 
-Starting a GPU needs approval of its cost, about $3.36 an hour in us-east-2 in December 2026, plus its disk. The command [gpu](../../../../deployment/README.md#pause-and-resume-the-gpu) shows, pauses and resumes it.
+Starting a GPU needs an [authorization of its cost](../../../../docs/decisions/0016-demo-environment-ownership-and-lifecycle.md#operating-window), about $3.36 an hour in us-east-2 in December 2026, plus its disk. The command [gpu](../../../../deployment/README.md#pause-and-resume-the-gpu) shows, pauses and resumes it.
 
 ```bash
 ./deployment/deploy.sh gpu status
@@ -68,7 +68,7 @@ For removal, pause first, then delete the MachineSets that carry the label `app.
 
 **OpenShift 5.0** · Documentation reviewed 2026-12-23
 
-GPU capacity is mandatory. AWS is the initial example. Platform manages model hardware profiles under [inference services](../hardware-profiles/README.md). [platform-gpu-workers ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0002](../../../../docs/decisions/0002-mandatory-gpu-infrastructure.md)
+GPU capacity is mandatory. AWS is the initial example. Platform manages model hardware profiles under [inference services](../hardware-profiles/README.md). [platform-gpu-workers ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#gpu-infrastructure-and-private-inference)
 
 | Setting | Red Hat section | Design or version constraint | Verification needed | Status |
 | --- | --- | --- | --- | --- |
@@ -78,6 +78,6 @@ GPU capacity is mandatory. AWS is the initial example. Platform manages model ha
 
 ## Limitations
 
-- **GPU-1, approved by the owner on 2026-12-24 in Task 005** — The combination of `g7e.2xlarge`, RTX PRO 6000 and OpenShift on AWS is not listed by NVIDIA. It affects the Foundation profile. Support for problems specific to this combination may be limited. Review it when NVIDIA’s list changes, or replace the instance type if the driver or the model fails.
+- **GPU-1, approved by the owner on 2026-12-24** — The combination of `g7e.2xlarge`, RTX PRO 6000 and OpenShift on AWS is not listed by NVIDIA. It affects the Foundation profile. Support for problems specific to this combination may be limited. Review it when NVIDIA’s list changes, or replace the instance type if the driver or the model fails.
 - One GPU is a single point of failure. A model is unavailable during an update of the node.
-- The price is a public list price. Check the current one before each approval.
+- The price is a public list price. Check the current one before agreeing on a limit.

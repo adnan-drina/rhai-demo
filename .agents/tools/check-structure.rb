@@ -14,7 +14,7 @@ abort "Run this check inside the Git checkout" if files.empty?
 
 # ---- Layout, ADR 0020. A new root entry needs the project owner’s approval. ----
 ROOT_ENTRIES = %w[gitops deployment demos docs .agents .claude .codex .cursor
-                  .gitignore .mcp.json AGENTS.md BACKLOG.md CONTRIBUTING.md PROJECT.md README.md env.example].freeze
+                  .gitignore .mcp.json AGENTS.md CONTRIBUTING.md README.md env.example].freeze
 (files.map { |p| p[%r{\A[^/]+}] }.uniq - ROOT_ENTRIES).each do |entry|
   check(false, "#{entry} is not an approved root entry. Place it under gitops/, deployment/, demos/ or docs/")
 end
@@ -29,10 +29,10 @@ WIRING = %w[AGENTS.md .claude/settings.json .claude/skills .codex/hooks.json .cu
   check(false, "#{path} would add agent instructions or tool settings. Use the root AGENTS.md, a README or a skill. Another file needs owner approval under ADR 0010")
 end
 
-# ---- Decision records, ADR 0007. PROJECT.md is the only index. People keep their form and numbering. ----
-project = File.read("PROJECT.md")
+# ---- Decision records, ADR 0007. docs/README.md is the only index, with links relative to docs/. People keep their form and numbering. ----
+index = File.read("docs/README.md")
 records = files.grep(%r{\Adocs/decisions/.+\.md\z})
-records.each { |path| check(project.include?("(#{path})"), "PROJECT.md does not list #{path}") }
+records.each { |path| check(index.include?("(#{path.delete_prefix("docs/")})"), "docs/README.md does not list #{path}") }
 
 # ---- Skills ----
 rules = File.read("AGENTS.md")

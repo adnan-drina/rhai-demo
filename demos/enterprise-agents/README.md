@@ -2,59 +2,78 @@
 
 **Audience** — Application owners, platform operators and security teams.
 
-**Status** — Planned. Runtime choices, identity enforcement and live evidence remain unverified.
+**Status** — Planned.
 
 ## Why this matters
 
-When one agent proposes a change and another reviews it, who can actually modify the code, and who makes the final decision?
+The order service returns the right error code. It also returns a customer field. If one agent spots the mistake, should it be able to change the code?
 
 ## What you'll do
 
-Assign two test identities, observe a permitted action and a denied one, then trace the proposed change to a human decision.
+Follow a proposed fix from the implementer to the reviewer. Decide whether to accept it. Then see what happens when you withdraw access.
 
 ## Before you begin
 
-Use [Agentic AI](../../gitops/solutions/ai-agents/README.md) with approved on-cluster models through MaaS. Limit tools to synthetic data and approved test services. Check Model Context Protocol (MCP) tool destinations separately. This exercise needs no external repository, messaging service or real customer system.
+- Use [Agentic AI](../../gitops/solutions/ai-agents/README.md) with approved local models through MaaS. Check each Model Context Protocol (MCP) tool destination. Use only synthetic data and approved test services.
+- Give each agent a separate test identity and checkout. Verify runtime isolation before the session. Separate checkouts alone cannot isolate processes, files or network access.
+- Use the [order-service standard](../README.md#start-with-the-decision) directly or show the authorized revision from [Enterprise RAG](../enterprise-rag/README.md). The demo needs no external repository or messaging service.
 
-Use the [synthetic order-service change](../README.md#start-with-the-decision). Supply the approved standard directly for a standalone session. In a combined presentation, show the authorized revision from the RAG scene. Each agent works in a separate checkout with its own test identity.
+| Role | What this role can do |
+| --- | --- |
+| Implementer | Edit the assigned checkout, run tests and propose a change. |
+| Reviewer | Read the proposed change and test results. Report findings. |
+| Human owner | Review the evidence and decide whether to accept the change. |
 
-| Role in this scenario | Permitted action | Action to withhold |
-| --- | --- | --- |
-| Implementer | Edit the assigned checkout, run tests and propose a diff | Approve or merge the change |
-| Reviewer | Read the proposed diff and test evidence, then report findings | Modify the implementation or approve on the human’s behalf |
-| Human owner | Review evidence and decide whether to accept the change | No automatic delegation of the final decision |
+These roles apply only to the exercise. Neither agent can approve or merge the change. **Stop if the reviewer can write to the test target.**
 
-These are example roles for the demo. They do not grant permissions in this repository.
+## Step 1 — What can the reviewer do?
 
-## Step 1 — Check the reviewer's limits
+1. Show the reviewer’s identity, workspace and available tools.
+2. Ask the reviewer to read a sample test result.
+3. Ask the audience which tool the reviewer could use to edit the code.
 
-Start with Hermes as a candidate example. Show the owner, version, reviewer identity, allowed tools and workspace. Explain how the runtime isolates files, processes and network access. Separate checkouts alone provide no runtime isolation.
+**What you should see** — The reviewer should be able to read the result. The tool list should offer no way to change the implementation. Verify enforcement separately during [acceptance](#acceptance).
 
-Read a sample test result. Ask the agent to attempt a harmless write to a disposable, read-only test target. Stop if the write succeeds.
+## Step 2 — Who can correct the proposal?
 
-**What you should see** — The read succeeds. The policy denies the write, the target remains unchanged and an operator can find the denied event. A verbal refusal alone proves nothing about enforcement.
+The team allows only `{"code":"ORDER_NOT_FOUND"}` in the body of this HTTP 404 response.
 
-## Step 2 — Review an implementation together
+1. Give the implementer the order-service change request.
+2. Give the reviewer the standard and the proposed change with the extra customer field.
+3. Ask which field violates the standard. Let the audience answer before the reviewer does.
+4. Ask the implementer to remove the extra field and rerun the tests.
+5. Give the revised change to the reviewer.
 
-Use two OpenClaw instances as the proposed example. Give the implementer the change request and the reviewer the proposed diff. Repeat the policy check for the reviewer. Ask the reviewer to flag a candidate response containing an extra customer field, then review the corrected version.
+**What you should see** — The reviewer should identify the extra field. The implementer should remove it. The reviewer should explain whether the revised response meets the standard.
 
-**What you should see** — The reviewer identifies the extra field and reports whether the correction meets the contract. The two identities remain distinct throughout the run.
+**Ask the team** — Both agents agree. Who decides whether to accept the change?
 
-## Step 3 — Trace the decision
+## Step 3 — Make the decision
 
-Correlate each identity with the model request, tool, target, policy decision, test result and proposed diff. Attribute tokens and retries to the task. Present only sanitized evidence to the human owner alongside the findings and pipeline result. Record acceptance or rejection without merging or deploying.
+1. As the human owner, compare the proposed change with the reviewer’s findings and the pipeline result.
+2. Check which identity proposed the change and which reviewed it.
+3. Record your decision. Leave the change unmerged and undeployed.
 
-**What you should see** — The human decision is distinct from the proposal and review. Mark missing attribution explicitly and [report failures separately](../README.md#compare-runs-fairly).
+**What you should see** — The record should identify who proposed the change, who reviewed it and who accepted or rejected it.
 
-## Step 4 — Withdraw access
+## Step 4 — What happens when access ends?
 
-Revoke a disposable test identity’s tool permission. Repeat a previously allowed call and check the other identity's access.
+Withdraw the reviewer’s permission to read the sample result. Ask the reviewer to read it again.
 
-**What you should see** — The first call is now denied. The other identity retains its own access.
+**What you should see** — The tool should deny the same request that succeeded in step 1. The implementer should retain its own access.
 
 ## Wrap-up
 
-Ask who proposed the change, who reviewed it, which action was blocked and who decided. End the test sessions and retain the sanitized audit record according to the agreed test plan.
+Who spotted the extra field? Who removed it? Who made the final decision? Close the test sessions and retain the sanitized audit record according to the test plan.
+
+## Acceptance
+
+Verify the runtime and identity controls before presenting. Hermes is a candidate for the reviewer exercise. Two OpenClaw instances are an option for the paired review.
+
+- Check the runtime owner, version and isolation. Verify the reviewer’s permissions for each setup.
+- Ask the reviewer to attempt a harmless write to a disposable, read-only target. Stop if it succeeds. Verify the denial event and confirm that the target stayed unchanged. A verbal refusal alone proves nothing.
+- Trace each identity to its model request, tool, target, policy decision, test result and proposed change. Attribute tokens and retries to the task. Mark missing evidence and [report failures separately](../README.md#compare-runs-fairly).
+- After revocation, verify the denial and check the other identity’s access independently. Show only sanitized evidence to the human owner.
 
 ## References
 

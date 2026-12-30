@@ -1,12 +1,12 @@
 # Enterprise AI Platform
 
-This is the protected architecture of the Platform: what it consists of, which product capabilities it adopts, who owns what, in which order it is deployed and when it is ready. It is the only source for these subjects under [ADR 0013](../../docs/decisions/0013-protected-platform-architecture.md) and [ADR 0011](../../docs/decisions/0011-red-hat-product-alignment-and-lifecycle-management.md). Every change needs explicit [owner approval](../../PROJECT.md#who-decides). It names no product versions. Those are in the manifests of each component, and its README holds the configuration and evidence.
+This is the protected architecture of the Platform: what it consists of, which product capabilities it adopts, who owns what, in which order it is deployed and when it is ready. It is the only source for these subjects under [ADR 0013](../../docs/decisions/0013-protected-platform-architecture.md). Every change needs explicit [owner approval](../../docs/README.md#who-decides). It names no product versions. Those are in the manifests of each component, and its README holds the configuration and evidence.
 
 ## Architecture overview
 
 > The Enterprise AI Platform delivers governed model inference out of the box and provides a shared foundation for independently deployable enterprise AI solutions.
 
-The Platform is the mandatory layer: its two [profiles](#deployment-profiles-and-stages) come before every solution. Owning a component does not make it mandatory. The external models of stage 11 belong to the Platform, and each environment chooses them. [ADR 0021](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) sets its scope, and the [solutions](../README.md#solutions) build on the complete Platform. Nothing here may depend on a solution or a demo. [Bootstrap](../../deployment/bootstrap/README.md) comes before both and is no component of the Platform.
+[ADR 0021](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) sets the scope of the Platform. Its two [profiles](#deployment-profiles-and-stages) are mandatory and come before every [solution](../README.md#solutions). The external models of stage 11 belong to it too, and each environment chooses them. Nothing here may depend on a solution or a demo. [Bootstrap](../../deployment/bootstrap/README.md) comes first and is no component of the Platform.
 
 - **One model deployment, two profiles.** The Foundation runs a private model that only administrators and automated checks can call. Models-as-a-Service (MaaS) then opens the same model to approved users.
 - **One route for consumers.** All consumers use MaaS, for private and external models alike.
@@ -24,7 +24,7 @@ The first gateway is never a consumer route. The change between the two is contr
 - **Transition** — The new gateway reference and restricted access for evaluators and the check account arrive together, so the model never becomes unverifiable.
 - **Validation follows the active route** — The functional test of a model uses the gateway that its `LLMInferenceService` names. After the change it must also show that the first gateway answers nobody for this model, not even the account that it admitted before. Both profiles stay verifiable before, during and after the change, and after a return.
 - **Rollback** — Restoring the earlier reference brings back the Foundation access. This is tested before any consumer gets access.
-- **Metering** — Consumers reach an inference endpoint only once its tokens are proven to count, within the [exceptions of ADR 0021](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage). Private models therefore offer `/v1/chat/completions` only.
+- **Metering** — Consumers reach an inference endpoint only once its tokens are proven to count, within the [exceptions of ADR 0003](../../docs/decisions/0003-governed-model-access.md#exceptions-for-uncounted-usage). Private models therefore offer `/v1/chat/completions` only.
 
 ## Environment and infrastructure
 
@@ -43,14 +43,14 @@ The first gateway is never a consumer route. The change between the two is contr
 
 ## Deployment profiles and stages
 
-[ADR 0021](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) defines two profiles, which share one inventory. Together they are the complete Platform.
+Two profiles share one inventory. Together they are the complete Platform.
 
 | Profile | Prerequisites | Scope and handoff |
 | --- | --- | --- |
 | `openshift-ai-foundation`, stages 01–06 | Environment preflight and GitOps bootstrap | 17 components from GPU infrastructure to the first private model, including storage, identity, scheduling, MLflow, observability, the model registry, evaluation and Gen AI Studio. Administrators find the model as an AI asset endpoint and can create a Playground for it. Only they and automated checks can call it. |
 | `models-as-a-service`, stages 07–10 | `openshift-ai-foundation`, with its functional tests passed on a running GPU | MaaS including its database, the publication of private models, usage dashboards, the MaaS Portal as the main entry for consumers, and shared MCP services for assistants. It extends Core and reuses the OGX Operator and the model deployment of the Foundation. Developers use the Playground with a subscription. [Qualification for the intended use](models/README.md#model-lifecycle) and human approval come before any consumer gets access. |
 
-Stage 11 extends the Platform with models of external providers. It is optional, belongs to no profile, needs no GPU, and the acceptance of a profile never waits for it. It does not depend on the shared MCP services, nor they on it. The Platform owns the shared MCP services and the external providers. The walkthrough of Models-as-a-Service shows the tools with a Playground configuration, the OpenShift Ops Assistant. A deployed assistant that uses them belongs to a solution, such as OpenShift Lightspeed to [AI Ops](../solutions/ai-ops/README.md).
+Stage 11 extends the Platform with models of external providers. It is optional, belongs to no profile, needs no GPU, and the acceptance of a profile never waits for it. It does not depend on the shared MCP services, nor they on it. An assistant that uses those [belongs to a solution](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#shared-tools-and-human-approval).
 
 ### Deployment stages
 
@@ -69,7 +69,7 @@ Until 2026-12-28 there were 15 stages. Commits of that time use their numbers, a
 | [07-maas-infrastructure](argocd/overlays/07-maas-infrastructure/applications.yaml) | MaaS gateway with its public Route and TLS. PostgreSQL, its credentials, and the infrastructure namespace with the database Secret. Loki Operator, and the bucket for usage logs with its credentials. | `platform-maas-operators` for the gateway, Route and TLS, `platform-observability-operators` for Loki and its bucket, `platform-maas` for the rest |
 | [08-maas-enablement](argocd/overlays/08-maas-enablement/applications.yaml) | Activation of MaaS and its dashboard pages. OpenShift AI then creates the shared policies of the gateway. | `platform-rhoai-core` alone |
 | [09-maas-services](argocd/overlays/09-maas-services/applications.yaml) | Usage records of each request, the usage dashboards and the MaaS Portal. Shared MCP servers for OpenShift and the MCP Gateway for assistants. | `platform-rhoai-core` for usage logs in `DSCInitialization`, the telemetry of the tenant and the Portal in `DataScienceCluster`, `platform-mcp-servers` |
-| [10-models-as-a-service](argocd/overlays/10-models-as-a-service/applications.yaml) | Publication of the model for the audiences that Git holds. Completes the profile. For a new candidate these are evaluators and checks only, and approved consumer access follows its qualification as a separate change. | `platform-model-publication`, `platform-model-qwen3-8-27b` for its own gateway reference, and `platform-access` for the label that lets private models use the MaaS gateway |
+| [10-models-as-a-service](argocd/overlays/10-models-as-a-service/applications.yaml) | [Publication](#publication-of-a-model) of the model for the audiences that Git holds. Completes the profile. | `platform-model-publication`, `platform-model-qwen3-8-27b` for its own gateway reference, and `platform-access` for the label that lets private models use the MaaS gateway |
 | [11-external-models](argocd/overlays/11-external-models/applications.yaml) | Approved models of external providers. Optional. | `platform-external-models` |
 
 - **A stage can change a component without adding one.** The component stays the owner and selects another overlay. In stage 07 `platform-observability-operators` adds Loki, which nothing needs before MaaS.
@@ -77,38 +77,48 @@ Until 2026-12-28 there were 15 stages. Commits of that time use their numbers, a
 - **Activation comes first.** Core brings the MaaS controllers and their APIs in stage 08. Whatever depends on them comes after that.
 - **The database Secret comes before activation.** MaaS does not become ready without it. `platform-maas` creates it in stage 07 in `redhat-ai-gateway-infra`, so `maas-api` needs no restart. PostgreSQL has a separate namespace, because uninstalling OpenShift AI deletes this one.
 - **The publication comes last.** Usage logs, limits and the Portal are ready before the first consumer can call a model.
-- **Consumer access follows the approval.** For a new model it is a separate change after stage 10, once enforcement is proven and a person has approved the promotion. A revision that was qualified and approved before may be deployed again together with its approved consumer access, for example on a fresh environment. A new revision or a material change of the configuration needs [qualification and approval](models/README.md#model-lifecycle) again.
+
+#### Publication of a model
+
+Stage 10 gives access to the audiences that Git holds at the deployed revision. Two cases differ in what Git may hold:
+
+| Case | Audience in Git | What comes first |
+| --- | --- | --- |
+| **A new candidate**, a new revision or a material change of the configuration | Evaluators and automated checks only | Proven enforcement and restricted qualification, then human approval. Consumer access follows as a separate change after stage 10. |
+| **An approved model deployed again**, for example on a fresh environment | The approved audience, together with the approved revision and configuration | The [readiness gates](#readiness-gates) of the environment. The approval stays valid, so no new qualification is needed. |
+
+[ADR 0003](../../docs/decisions/0003-governed-model-access.md#qualification-and-promotion) says what an approval covers. The present Git state is the second case: Qwen, with its [approved audience](models/model-publication/README.md#architecture).
 
 ## Component inventory and ownership
 
-A complete deployment includes every component of the selected profile. The key identifies a node of the [graph](#dependency-graph). The component ID is also the name of the Argo CD Application. Paths are relative to `gitops/platform/` and name the component’s place, which its stages may replace with one of its overlays. See [ADR 0020](../../docs/decisions/0020-repository-layout-and-component-ownership.md).
+A complete deployment includes every component of the selected profile. The key identifies a node of the [graph](#dependency-graph). The component ID is also the name of the Argo CD Application. Paths are relative to `gitops/platform/` and lead to the guide of the component. A stage may replace a path with one of the component’s overlays. See [ADR 0020](../../docs/decisions/0020-repository-layout-and-component-ownership.md).
 
 | Key | Component ID | Path | Responsibility |
 | --- | --- | --- | --- |
 | | **Foundation** | | |
-| RHOAI | `platform-rhoai-operator` | `components/openshift-ai/operator` | OpenShift AI Operator and APIs |
-| OBSOP | `platform-observability-operators` | `components/observability-operators/operator` | Monitoring Operators, including Cluster Observability Operator, and from stage 07 on the Loki Operator with the bucket for usage logs |
-| MAASOPS | `platform-maas-operators` | `components/redhat-connectivity-link/aggregate` | Connectivity Link, Kuadrant, Authorino TLS and the gateways for models |
-| KUEUE | `platform-kueue` | `components/redhat-build-of-kueue/operator` | Red Hat build of Kueue Operator and admission service checks |
-| WORKERS | `platform-gpu-workers` | `cluster-configs/gpu-workers/instance` | Additional GPU workers, separate from the base workers |
-| NFD | `platform-node-feature-discovery` | `components/nfd/aggregate` | Node Feature Discovery and hardware labels |
-| STORE | `platform-object-storage` | `components/openshift-data-foundation/aggregate` | OpenShift Data Foundation with a standalone Multicloud Object Gateway for S3 buckets |
-| NVIDIA | `platform-nvidia-gpu-operator` | `components/gpu-operator-certified/aggregate` | GPU drivers, device plugin and telemetry |
-| CORE | `platform-rhoai-core` | `components/openshift-ai/instance` | Shared OpenShift AI resources, Kueue integration, serving controllers, Gen AI Studio, and the OGX and MCP Lifecycle Operators |
-| ACCESS | `platform-access` | `cluster-configs/users-and-projects/instance` | Demo users, groups, projects and persona permissions, and the buckets and storage connections of `demo-sandbox` |
-| OBS | `platform-observability` | `cluster-configs/monitoring/instance` | Platform, user workload and GPU monitoring |
-| QUOTAS | `platform-gpu-quotas` | `cluster-configs/gpu-quotas/instance` | GPU resource flavors, queues and quotas |
-| ML | `platform-mlflow` | `components/mlflow/instance` | MLflow instances, tracking configuration and artifact connections |
-| REG | `platform-model-registry` | `components/model-registry/instance` | Central model registry with its database, access and registered models |
-| EVAL | `platform-evaluation` | `components/evalhub/instance` | EvalHub with its database, evaluation project, tools and collections |
-| INFER | `platform-inference-services` | `cluster-configs/hardware-profiles/instance` | Hardware profiles, runtime settings and checks that the inference gateway enforces authentication |
-| QWEN | `platform-model-qwen3-8-27b` | `models/qwen3-8-27b/instance` | First private model, deployed with llm-d |
+| RHOAI | `platform-rhoai-operator` | [`components/openshift-ai/operator`](components/openshift-ai/README.md) | OpenShift AI Operator and APIs |
+| OBSOP | `platform-observability-operators` | [`components/observability-operators/operator`](components/observability-operators/README.md) | Monitoring Operators, including Cluster Observability Operator, and from stage 07 on the Loki Operator with the bucket for usage logs |
+| MAASOPS | `platform-maas-operators` | [`components/redhat-connectivity-link/aggregate`](components/redhat-connectivity-link/README.md) | Connectivity Link, Kuadrant, Authorino TLS and the gateways for models |
+| KUEUE | `platform-kueue` | [`components/redhat-build-of-kueue/operator`](components/redhat-build-of-kueue/README.md) | Red Hat build of Kueue Operator and admission service checks |
+| WORKERS | `platform-gpu-workers` | [`cluster-configs/gpu-workers/instance`](cluster-configs/gpu-workers/README.md) | Additional GPU workers, separate from the base workers |
+| NFD | `platform-node-feature-discovery` | [`components/nfd/aggregate`](components/nfd/README.md) | Node Feature Discovery and hardware labels |
+| STORE | `platform-object-storage` | [`components/openshift-data-foundation/aggregate`](components/openshift-data-foundation/README.md) | OpenShift Data Foundation with a standalone Multicloud Object Gateway for S3 buckets |
+| NVIDIA | `platform-nvidia-gpu-operator` | [`components/gpu-operator-certified/aggregate`](components/gpu-operator-certified/README.md) | GPU drivers, device plugin and telemetry |
+| CORE | `platform-rhoai-core` | [`components/openshift-ai/instance`](components/openshift-ai/README.md) | Shared OpenShift AI resources, Kueue integration, serving controllers, Gen AI Studio, and the OGX and MCP Lifecycle Operators |
+| ACCESS | `platform-access` | [`cluster-configs/users-and-projects/instance`](cluster-configs/users-and-projects/README.md) | Demo users, groups, projects and persona permissions, and the buckets and storage connections of `demo-sandbox` |
+| OBS | `platform-observability` | [`cluster-configs/monitoring/instance`](cluster-configs/monitoring/README.md) | Platform, user workload and GPU monitoring |
+| QUOTAS | `platform-gpu-quotas` | [`cluster-configs/gpu-quotas/instance`](cluster-configs/gpu-quotas/README.md) | GPU resource flavors, queues and quotas |
+| ML | `platform-mlflow` | [`components/mlflow/instance`](components/mlflow/README.md) | MLflow instances, tracking configuration and artifact connections |
+| REG | `platform-model-registry` | [`components/model-registry/instance`](components/model-registry/README.md) | Central model registry with its database, access and registered models |
+| EVAL | `platform-evaluation` | [`components/evalhub/instance`](components/evalhub/README.md) | EvalHub with its database, evaluation project, tools and collections |
+| INFER | `platform-inference-services` | [`cluster-configs/hardware-profiles/instance`](cluster-configs/hardware-profiles/README.md) | Hardware profiles, runtime settings and checks that the inference gateway enforces authentication |
+| QWEN | `platform-model-qwen3-8-27b` | [`models/qwen3-8-27b/instance`](models/qwen3-8-27b/README.md) | First private model, deployed with llm-d |
 | | **Models-as-a-Service** | | |
-| MAAS | `platform-maas` | `components/models-as-a-service` | PostgreSQL for MaaS with its credentials and retained data, and the database Secret. Its functional test proves the shared access rules, limits and usage counters. |
-| PUB | `platform-model-publication` | `models/model-publication` | Publication of approved private models to their audience through MaaS |
-| MCP | `platform-mcp-servers` | `components/openshift-mcp-servers/instance` | Shared MCP servers for OpenShift, their permissions and their entries in the MCP registry, and the MCP Gateway for assistants |
+| MAAS | `platform-maas` | [`components/models-as-a-service`](components/models-as-a-service/README.md) | PostgreSQL for MaaS with its credentials and retained data, and the database Secret. Its functional test proves the shared access rules, limits and usage counters. |
+| PUB | `platform-model-publication` | [`models/model-publication`](models/model-publication/README.md) | Publication of approved private models to their audience through MaaS |
+| MCP | `platform-mcp-servers` | [`components/openshift-mcp-servers/instance`](components/openshift-mcp-servers/README.md) | Shared MCP servers for OpenShift, their permissions and their entries in the MCP registry, and the MCP Gateway for assistants |
 | | **Optional** | | |
-| EXT | `platform-external-models` | `models/external-models/instance` | Approved external providers and models, their credentials and their publication through MaaS |
+| EXT | `platform-external-models` | [`models/external-models/instance`](models/external-models/README.md) | Approved external providers and models, their credentials and their publication through MaaS |
 
 ### Shared resource ownership
 
@@ -142,7 +152,7 @@ Every significant product capability is consciously adopted, deferred or exclude
 
 Only the owner changes a decision. A product default, a running feature or a new support status decides nothing, so a capability under **Review** can already be visible. The owner approves each Technology Preview for this demonstration by name. A Developer Preview stays off until the owner approves it separately.
 
-**Approved is not the same as enabled.** These tables say only what is approved. The guides linked in each group say how it is configured, how mature it is, whether it is enabled and what was verified. For OpenShift AI, [one table](components/openshift-ai/README.md#capability-maturity-and-defaults) shows that at a glance. The [backlog](../../BACKLOG.md#component-deployment) lists what is adopted but not implemented.
+**Approved is not the same as enabled.** These tables say only what is approved. The guides linked in each group say how it is configured, how mature it is, whether it is enabled and what was verified. For OpenShift AI, [one table](components/openshift-ai/README.md#capability-maturity-and-defaults) shows that at a glance. The [backlog](../../docs/BACKLOG.md#component-deployment) lists what is adopted but not implemented.
 
 ### AI Hub and registries
 
@@ -166,14 +176,13 @@ Only the owner changes a decision. A product default, a running feature or a new
 | Serving across several nodes, including Leader Worker Set | Defer | The first model needs one GPU |
 | Embedding and reranking models | Defer | Needed by Enterprise Data, through MaaS |
 | YAML preview and llm-d topology in the deployment wizard | Adopt | Show what a deployment consists of. Our models still come from Git. |
-| Runtime library | Review | [Investigated](../../BACKLOG.md#investigated-capabilities) |
-| Autoscaling with the load, and to zero | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). One replica is enough so far. |
-| Shared model cache | Review | [Investigated](../../BACKLOG.md#investigated-capabilities) |
-| Batch inference | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). No use case agreed. |
-| Confidential serving | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). No use case agreed. |
+| Runtime library | Review | [Investigated](../../docs/BACKLOG.md#investigated-capabilities) |
+| Autoscaling with the load, and to zero | Review | [Investigated](../../docs/BACKLOG.md#investigated-capabilities). One replica is enough so far. |
+| Shared model cache | Review | [Investigated](../../docs/BACKLOG.md#investigated-capabilities) |
+| Batch inference, and confidential serving | Review | [Investigated](../../docs/BACKLOG.md#investigated-capabilities). No use case agreed. |
 | NVIDIA NIM and its dashboard options | Exclude | Another serving stack with its own license |
 | Multimodal inference, such as image and speech models | Review | No use case agreed |
-| Predictive models with their bias and drift monitoring | Exclude | [Generative AI focus](../../docs/decisions/0006-generative-ai-scope.md) |
+| Predictive models with their bias and drift monitoring | Exclude | [Generative AI focus](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#project-scope) |
 
 ### Models-as-a-Service
 
@@ -191,7 +200,7 @@ Only the owner changes a decision. A product default, a running feature or a new
 | MaaS Portal | Adopt | The main place where consumers find models, subscriptions, keys and their own usage. A Technology Preview, approved by the owner on 2026-12-26. |
 | Dashboard page for own subscriptions | Defer | The Portal has one of its own |
 | Managing external providers in the dashboard | Exclude | The page serves to look at them. Git owns their configuration. |
-| Models without llm-d behind MaaS | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). Our model uses llm-d. |
+| Models without llm-d behind MaaS | Review | [Investigated](../../docs/BACKLOG.md#investigated-capabilities). Our model uses llm-d. |
 | Several tenants | Review | One tenant is enough so far |
 | External identity providers | Review | OpenShift accounts are enough so far |
 | Access across clusters | Review | Belongs to the hybrid comparison |
@@ -225,9 +234,8 @@ Only the owner changes a decision. A product default, a running feature or a new
 | Shared MCP servers for OpenShift | Adopt | Inspection with separate permissions |
 | Changes to the cluster through MCP | Adopt | One tool creates or updates a resource, for corrections in OpenShift Lightspeed under the limits of [MCP-2](components/openshift-mcp-servers/README.md#further-limitations). Every other write tool stays off. |
 | MCP Gateway | Adopt | The governed entry for shared and federated tools. Assistants read with the permissions of the person who asks. Its integration into OpenShift AI is a Technology Preview, approved by the owner on 2026-12-28. OpenShift Lightspeed calls one server directly under the exception [MCP-4](components/openshift-mcp-servers/README.md#limitations-of-the-mcp-gateway), until the gateway keeps the metadata of charts. |
-| Console plugin of the MCP Gateway | Exclude | A Developer Preview. Reopen the decision when that changes. |
+| Console plugin of the MCP Gateway, and saved agents with their deployment | Exclude | A Developer Preview. Reopen the decision when that changes. |
 | Metrics as a tool of the shared servers | Adopt | Three reading tools for charts in OpenShift Lightspeed, with the permissions of the person who asks. Their support status in the selected OpenShift release is unclear, so they count as a preview, approved by the owner on 2026-12-29. |
-| Saved agents and their deployment | Exclude | A Developer Preview. Reopen the decision when that changes. |
 | Agent runtimes, sandboxes, agent catalog and AgentOps | Defer | Belongs to Agentic AI |
 
 ### Develop and train
@@ -239,13 +247,11 @@ Only the owner changes a decision. A product default, a running feature or a new
 | Workbenches | Adopt | Development inside a governed project |
 | AI Pipelines | Adopt | Repeatable workflows in a project |
 | Experiment tracking with MLflow | Adopt | Shared evidence for models and prompts |
-| Training and fine-tuning | Defer | [Investigated](../../BACKLOG.md#investigated-capabilities). Customization belongs to Enterprise Data and needs JobSet. |
+| Training and fine-tuning | Defer | Customization belongs to Enterprise Data. Kubeflow Trainer v2 also needs the JobSet Operator, shared storage and GPU time. |
 | AutoRAG | Defer | Planned for Enterprise Data |
-| AutoML | Exclude | [Generative AI focus](../../docs/decisions/0006-generative-ai-scope.md) |
-| Ray | Review | No use case agreed |
-| Spark | Review | No use case agreed |
-| Next generation of Workbenches | Exclude | A Developer Preview. Reopen the decision when that changes. |
-| Project-scoped dashboard resources | Exclude | A Developer Preview. Reopen the decision when that changes. |
+| AutoML | Exclude | [Generative AI focus](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#project-scope) |
+| Ray, and Spark | Review | No use case agreed |
+| Next generation of Workbenches, and project-scoped dashboard resources | Exclude | A Developer Preview. Reopen the decision when that changes. |
 
 ### Evaluation and AI safety
 
@@ -255,9 +261,8 @@ Only the owner changes a decision. A product default, a running feature or a new
 | --- | --- | --- |
 | EvalHub with curated benchmark collections | Adopt | Evidence for the promotion of a model |
 | Performance and coding benchmarks | Adopt | [Qualification for the intended use](models/README.md#model-lifecycle) |
-| Telemetry of EvalHub | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). Could show the steps of an evaluation. |
-| Evaluation with own datasets, judge models and for RAG | Defer | Belongs to Enterprise Data |
-| Security evaluation and red teaming | Defer | Belongs to Enterprise Data |
+| Telemetry of EvalHub | Review | [Investigated](../../docs/BACKLOG.md#investigated-capabilities). Could show the steps of an evaluation. |
+| Evaluation with own datasets, judge models and for RAG, and security evaluation with red teaming | Defer | Belongs to Enterprise Data |
 | Guardrails | Defer | Belongs to Enterprise Data. Tool calls need their own approval. |
 
 ### Data management
@@ -270,8 +275,8 @@ Only the owner changes a decision. A product default, a running feature or a new
 | Document processing and retrieval | Defer | Belongs to Enterprise Data |
 | Data Registry | Adopt | Find and describe data assets in one place |
 | Data Connect Hub | Review | Needs documented setup and support first |
-| Built-in database service of OpenShift AI | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). Could replace PostgreSQL instances that we run ourselves. |
-| Feature Store | Exclude | [Generative AI focus](../../docs/decisions/0006-generative-ai-scope.md) |
+| Built-in database service of OpenShift AI | Review | [Investigated](../../docs/BACKLOG.md#investigated-capabilities). Could replace PostgreSQL instances that we run ourselves. |
+| Feature Store | Exclude | [Generative AI focus](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#project-scope) |
 
 ### Observability and monitoring
 
@@ -284,7 +289,7 @@ Only the owner changes a decision. A product default, a running feature or a new
 | Agent and Playground traces in MLflow | Adopt | Follow a request through its steps |
 | Shared data source for charts in the console | Adopt | Lets charts in the console read the metrics of the cluster, with the permissions of the user |
 | OpenShift AI alerting | Defer | Operators use the alerts of the cluster until then |
-| Audit log of inference requests | Review | [Investigated](../../BACKLOG.md#investigated-capabilities). Would record who called which model, without the content. |
+| Audit log of inference requests | Review | [Investigated](../../docs/BACKLOG.md#investigated-capabilities). Would record who called which model, without the content. |
 | Export to external monitoring tools | Review | Sends data off the cluster |
 | Red Hat usage data collection | Adopt | Helps Red Hat improve the product |
 
@@ -294,7 +299,7 @@ Only the owner changes a decision. A product default, a running feature or a new
 
 | Capability | Decision | Rationale |
 | --- | --- | --- |
-| Node Feature Discovery and NVIDIA GPU Operator | Adopt | [GPU infrastructure is mandatory](../../docs/decisions/0002-mandatory-gpu-infrastructure.md) |
+| Node Feature Discovery and NVIDIA GPU Operator | Adopt | [GPU infrastructure is mandatory](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#gpu-infrastructure-and-private-inference) |
 | Quotas and queues with Kueue | Adopt | Controlled use of scarce GPUs |
 | Hardware profiles | Adopt | A clear choice of resources |
 | Kueue integration of the dashboard | Exclude | Models and queues come from Git |
@@ -442,17 +447,26 @@ Missing evidence keeps a gate closed. A missing or unenforced policy blocks the 
 
 **What a gate does not decide** — Whether a model is fit for its use, and for whom, follows the [model lifecycle](models/README.md#model-lifecycle) with its qualification and human approval. The walkthroughs show the pages and the experience of the users. The owner accepts a profile. None of these replaces another.
 
-**Paused GPU** — Every stage can be **deployed** without paying for a GPU, because the check between stages accepts paused capacity. It counts as paused only while nobody requests a GPU worker. A requested worker that is missing or offers no GPU is a failure of the infrastructure. A stopped model, its MaaS reference and the subscriptions that offer nothing else may then wait. The policies of the gateway may not. The profile is neither **ready** nor **validated**.
+**Paused GPU** — What it excuses depends on the step:
 
-**Late dependencies** — An Operator can keep reporting a dependency as missing after it was supplied. Detect that and follow Red Hat’s recovery procedure under the [approval rules](../../PROJECT.md#who-decides). Never restart anything from a read-only check. Repeat the readiness and enforcement tests after a clean installation and after an upgrade.
+| Step | With paused capacity |
+| --- | --- |
+| Stages 01–06 | Can be **deployed**. The model stays stopped. |
+| From the Foundation to stage 07, for the first time | **Stops.** The functional tests of the Foundation must have passed, and they need a running GPU. |
+| A later deployment, when stage 07 has started before | Can be deployed. The stopped model, its MaaS reference and the subscriptions that offer nothing else may wait. The policies of the gateway may not. |
+| A solution or a demo, for the first time | Needs [validated profiles](../../docs/decisions/0012-modular-component-and-deployment-contract.md#dependencies-and-readiness), so their tests must have passed on a running GPU |
 
-**Steps during an installation** — Two fresh environments needed the same three steps, so the [deployment does them](../../deployment/README.md#what-happens-on-the-way) under [ADR 0012](../../docs/decisions/0012-modular-component-and-deployment-contract.md#deployment-and-lifecycle): one restart of the OpenTelemetry Operator, one of Gen AI Studio, each only if its symptom is there, and a temporary route that shows gateway authentication before the first model. Kueue keeps its limit of 30 minutes for work to become ready. Add no permanent route without a service, weaken no authentication and never move the enforcement check behind the first model.
+A profile with paused capacity is neither **ready** nor **validated**. Capacity counts as paused only while nobody requests a GPU worker. A requested worker that is missing or offers no GPU is a failure of the infrastructure.
+
+**Late dependencies** — An Operator can keep reporting a dependency as missing after it was supplied. Detect that and follow Red Hat’s recovery procedure under the [approval rules](../../docs/README.md#who-decides). Never restart anything from a read-only check. Repeat the readiness and enforcement tests after a clean installation and after an upgrade.
+
+**Steps during an installation** — [ADR 0012](../../docs/decisions/0012-modular-component-and-deployment-contract.md#deployment-and-lifecycle) approves three, and the [deployment does them](../../deployment/README.md#what-happens-on-the-way). Kueue keeps its limit of 30 minutes for work to become ready. Add no permanent route without a service, weaken no authentication and never move the enforcement check behind the first model.
 
 If a selected build cannot satisfy this order, stop and review the evidence with the owner. Never bypass health checks, disable authentication or add another writer to resolve a cycle.
 
 ### Acceptance
 
-A profile is validated only when each of its mandatory functional tests ran and showed its result. The command reports the results. Accepting a profile stays a decision of a person. The MaaS profile starts after the tests of the Foundation have passed, and a solution or demo only after both profiles are validated. Neither a missing or skipped test nor paused capacity can validate a profile.
+A profile is [validated](../../docs/decisions/0012-modular-component-and-deployment-contract.md#validation) only when each of its mandatory functional tests ran and showed its result. The command reports the results. Accepting a profile stays a decision of a person.
 
 A deployment of both profiles in one run does not repeat a test that nothing has affected since it passed. At the end it repeats the test of Qwen, which then uses the MaaS gateway, and the one of observability, because usage logs change the telemetry. The command `test` always runs all of them.
 
@@ -470,4 +484,4 @@ These tests must show:
 | `platform-external-models` | When enabled: governed external inference and the access controls of the provider. Not needed for the acceptance of a profile. |
 | `platform-mcp-servers` | The permitted reading tools work, also through the MCP Gateway. Only the approved tool can change something, and the test makes no permitted change. A caller without a token is refused, and Secrets, other projects and accounts without permission stay closed. |
 
-Passing them approves no model. [Qualification and human approval](models/README.md#model-lifecycle) stay separate. [Qualification is proportional](../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) to the intended use. These access controls are mandatory for every model.
+Passing them approves no model. [Qualification and human approval](../../docs/decisions/0003-governed-model-access.md#qualification-and-promotion) stay separate. These access controls are mandatory for every model.

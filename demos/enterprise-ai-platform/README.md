@@ -2,15 +2,15 @@
 
 **Audience** — Platform engineers, AI administrators and developers.
 
-**Status** — Walkthrough for the profile [`openshift-ai-foundation`](../../gitops/platform/ARCHITECTURE.md#deployment-stages). All steps are deployed, and the five mandatory tests pass. The owner [accepted the Foundation](#foundation-acceptance) on the reference cluster on 2026-12-25 and waived three checks. On the [fresh environment](#fresh-environment) the owner accepted it on 2026-12-28 without waivers. Steps 4–7 need a running GPU. See [what is verified](#foundation-acceptance).
+**Status** — Demonstrated. The owner [accepted the Foundation without waivers](#fresh-environment) on the second deployment.
 
 ## Why this matters
 
-Our order service leaks customer details in an error message. Before offering a coding model to the team, can we prove which model is running and who can call it?
+Our order service leaks customer details in an error message. The team wants a coding assistant. Which model would they use, and who can try it before we share it?
 
 ## What you'll do
 
-As the platform administrator, show how a team works in one project while its model runs in another. Follow Qwen from the catalog to a private GPU deployment and choose a coding benchmark. Then try the model in a Playground, before anyone publishes it.
+Follow Qwen from the catalog to a private GPU deployment. As the platform administrator, choose a coding benchmark and try Qwen in a Playground.
 
 ## Before you begin
 
@@ -19,7 +19,7 @@ As the platform administrator, show how a team works in one project while its mo
 | Visit | Starting state | Steps |
 | --- | --- | --- |
 | **Optional first look** | Stage 03, with Workbenches and AI Pipelines ready | Steps 1–3. Show projects, connections and forms. Qwen arrives in stage 06. |
-| **Foundation acceptance** | Stage 06 passes its [readiness checks](../../gitops/platform/ARCHITECTURE.md#readiness-gates) at one revision, with a running GPU | 1–7 |
+| **Foundation acceptance** | Stage 06 of the [Foundation profile](../../gitops/platform/ARCHITECTURE.md#deployment-stages) passes its [readiness checks](../../gitops/platform/ARCHITECTURE.md#readiness-gates) at one revision. Steps 4–7 need a running GPU. | 1–7 |
 
 - **Identities** — Use [separate private sessions](../README.md#visuals-and-live-evidence) for `ai-admin` and `ai-developer`. Select dark mode where available.
 - **First visit** — Inspect forms and cancel without saving. Do not start a GPU, create a workspace or change access during the tour.
@@ -31,33 +31,49 @@ As the platform administrator, show how a team works in one project while its mo
 
 To show the private access live, deploy only `openshift-ai-foundation` and finish the [acceptance session](#acceptance-session) before stage 07. A [deployment of both profiles in one run](../../deployment/README.md#start-on-a-new-cluster) does not stop there. Its functional tests prove the private access, and the owner accepts both profiles [at the end](../../docs/decisions/0012-modular-component-and-deployment-contract.md#dependencies-and-readiness).
 
-Present as `ai-admin`. Use the separate developer session for acceptance. The original workbench and Playground are user-created. Confirm storage approval before creating either. The original waivers apply only to that cluster.
+Present as `ai-admin`. Use the separate developer session for acceptance. The waivers for the first cluster do not apply here.
+
+**Prepare the Playground for step 7.** Git creates neither the workbench nor the Playground. Get storage approval before you create either. Everyone with edit access to **Private models** shares its [Gen AI Studio](../../gitops/platform/components/openshift-ai/README.md#gen-ai-studio) Playground. Its database and tracing are Technology Previews.
+
+<details>
+<summary>Set up the private Playground before the audience arrives</summary>
+
+1. In **Private models**, find the endpoint in [step 6](#step-6--find-the-private-endpoint).
+2. If the project has a Playground, reuse it. Check whether tracing is on before you show a trace.
+3. If the project needs one and you have storage approval, choose **Add to playground**.
+4. Keep Qwen as an **Inference** model. Select **Enable tracing**.
+5. Choose **Create**. Wait for the chat to load.
+
+</details>
 
 ## Step 1 — Find the team’s projects
 
-1. Sign in as `ai-admin` and start at **Home**. Point out the signed-in user and the sidebar.
-2. Open **Projects** and locate **Demo sandbox**, **Private models** and **Model evaluation**.
-3. Explain where the team experiments, where the model runs and where the team evaluates it.
+Where would you work on the order service? Where would you run a model that several teams could use?
 
-**What you should see** — The administrator can open all three projects and **Settings**. The team can share a workspace without sharing administration of its model.
+1. Sign in as `ai-admin`. On **Home**, point out the signed-in user and the sidebar.
+2. Open **Projects**. Find **Demo sandbox**, **Private models** and **Model evaluation**.
+
+**What you should see** — The administrator can open all three projects and **Settings**. The team experiments in **Demo sandbox**. The platform team runs Qwen in **Private models** and tests it in **Model evaluation**.
 
 ![Home for ai-admin shows Demo sandbox, Model evaluation and Private models, with Settings in the sidebar.](media/admin-home.jpg)
 
 ## Step 2 — Explore Demo sandbox
 
-Stay signed in as `ai-admin`. Select **Projects → Demo sandbox → Overview**. At the early visit, skip the connection checks and show only resources that already exist.
+As `ai-admin`, open **Projects → Demo sandbox → Overview**. Where would you save a notebook? Where would a pipeline save its results?
+
+On the first visit, skip the connection checks. Open forms only to inspect them. Cancel without saving.
 
 | Tab | What to show |
 | --- | --- |
-| Workbenches | Open **Create workbench**. Inspect the notebook images, the default CPU profile and the storage choices, then cancel. |
-| Pipelines | Open **Configure pipeline server** and identify the required artifact storage. Use **Demo sandbox pipelines** for artifacts. Cancel. A wrong bucket name cannot be corrected later, only by creating the server again. |
+| Workbenches | Open **Create workbench**. Show the notebook images, default CPU profile and storage choices. Cancel. |
+| Pipelines | Open **Configure pipeline server**. Point out **Demo sandbox pipelines** for artifacts. Cancel. A wrong bucket name requires a new server. |
 | Deployments | The sandbox starts without models. Shared inference runs in `private-models`. |
-| Cluster storage | Locate the workbench volume if one exists. On the reference cluster, `test-wb-storage` uses `gp3-csi`. |
-| Connections | Compare **Demo sandbox storage** for workbench files, **Demo sandbox models** for model files and **Demo sandbox pipelines** for pipeline artifacts. Each points to its own bucket on the [Multicloud Object Gateway](../../gitops/platform/components/openshift-data-foundation/README.md#architecture). Leave credentials hidden.
+| Cluster storage | Find the workbench volume if one exists. On the reference cluster, `test-wb-storage` used `gp3-csi`. |
+| Connections | Compare **Demo sandbox storage** for workbench files, **Demo sandbox models** for model files and **Demo sandbox pipelines** for artifacts. Each uses its own bucket on the [Multicloud Object Gateway](../../gitops/platform/components/openshift-data-foundation/README.md#architecture). Keep credentials hidden. |
 | Permissions | Locate `ai-developers` with **Contributor** access. |
 | Settings | Look at the option for model bias monitoring. Leave it off, because it installs a service in the project. |
 
-**What you should see** — The team can start a workbench or configure a pipeline server. **Connections** lists three buckets. The recording also shows `test-wb` and its disk. A fresh project starts without either.
+**What you should see** — The recording shows the disk for `test-wb` and a separate connection to object storage. A fresh project has no workbench or disk yet. At stage 06, **Connections** lists three storage connections, each with its own bucket.
 
 <details>
 <summary>Explore Demo sandbox and distinguish the workbench volume from object storage · 12 seconds</summary>
@@ -68,10 +84,12 @@ Stay signed in as `ai-admin`. Select **Projects → Demo sandbox → Overview**.
 
 ## Step 3 — Check the project boundary
 
-1. As the administrator, open **Private models** (`private-models`) and check **Deployments**.
-2. Show the model name, serving status and hardware profile. Explain that the platform team operates this deployment for other teams.
+We found no model in the sandbox. Where does the platform team run Qwen?
 
-**What you should see** — Expect an empty deployment list before stage 06. At stage 06 the administrator sees **Qwen3.8 27B** marked **Ready**. Stop on any unexpected access and report it.
+1. As `ai-admin`, open **Private models** (`private-models`).
+2. Open **Deployments**. At stage 06, show the model name, serving status and hardware profile.
+
+**What you should see** — Before stage 06, the list is empty. At stage 06, **Qwen3.8 27B** shows **Ready**. Stop and report any unexpected access.
 
 ![Private models as ai-admin shows Qwen3.8 27B Ready on NVIDIA RTX PRO 6000, with a Kueue warning above the deployment.](media/private-models.jpg)
 
@@ -81,13 +99,14 @@ Stay signed in as `ai-admin`. Select **Projects → Demo sandbox → Overview**.
 
 ## Step 4 — Follow one model through AI hub
 
-As `ai-admin`, open **AI hub → Models**. Follow one artifact without registering or deploying a second copy.
+How do we know which version is running? As `ai-admin`, open **AI hub → Models**.
 
-1. **Catalog** — Find the Red Hat Qwen3.8 27B NVFP4 entry. Check the model card, source and license. Open [**Safety and security insights**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-assess_model_safety_and_deployment_readiness) and show the scores that Red Hat measured in advance. They certify nothing, and Red Hat has not scanned every model. Skip the tab if it is empty for Qwen. Then point at [**Register model**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-register_and_deploy_catalog_models), the way from here into a registry. Do not submit it, because Git [registers our models](../../gitops/platform/components/model-registry/README.md) in the same way on every cluster.
-2. **Registry** — Open `demo-registry` and locate `qwen3-8-27b`. Compare its version with the [registered artifact](../../gitops/platform/components/model-registry/instance/registered-models.yaml). The captured version is `2026-10-08`.
-3. **Deployments** — Follow the [deployment](../../gitops/platform/models/qwen3-8-27b/README.md#architecture) in `private-models` back to its registry version. Use the deployment evidence for identifiers that the page omits.
+1. In **Catalog**, find the Red Hat Qwen3.8 27B NVFP4 entry. Check the model card, source and license.
+2. Point out [**Register model**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-register_and_deploy_catalog_models). Leave it untouched. Git already [registers our models](../../gitops/platform/components/model-registry/README.md).
+3. In **Registry**, open `demo-registry`. Compare the version of `qwen3-8-27b` with the [registered artifact](../../gitops/platform/components/model-registry/instance/registered-models.yaml).
+4. In **Deployments**, trace the [deployment](../../gitops/platform/models/qwen3-8-27b/README.md#architecture) in `private-models` back to that version.
 
-**What you should see** — The NVFP4 catalog entry, registered version and ready deployment identify the same model. The registry list showed a dash under **Deployments** during this visit. Use the [registry link check](../../gitops/platform/models/qwen3-8-27b/README.md#verify) and compare the artifact digest before claiming an exact match. Stop if the version cannot be traced.
+**What you should see** — The three views identify the same model. The recorded version is `2026-10-08`. The registry showed a dash under **Deployments**. Confirm the artifact digest with the [registry link check](../../gitops/platform/models/qwen3-8-27b/README.md#verify) before claiming an exact match. Stop if you cannot trace the version.
 
 <details>
 <summary>Follow Qwen from Catalog to Registry to Deployments · 12 seconds</summary>
@@ -96,15 +115,17 @@ As `ai-admin`, open **AI hub → Models**. Follow one artifact without registeri
 
 </details>
 
+**Optional catalog view** — If [**Safety and security insights**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-assess_model_safety_and_deployment_readiness) has scores for Qwen, show them. Red Hat has scanned only some models. The scores do not certify a model.
+
 ## Step 5 — Choose a coding benchmark for Qwen
 
-We know which model is running. Before we ask Qwen to fix the order service, how could we check whether the code it writes actually works?
+We know which model is running. How could we check whether its code works?
 
 1. As `ai-admin`, open **Develop & train → Evaluations** (Technology Preview). Select `model-evaluation` and open **Gallery**.
 2. Find **Coding v1** among the [curated collections](../../gitops/platform/components/evalhub/README.md#architecture). Click its title. Leave **Run** and **Customize** untouched. **Software v1** is experimental, so skip it here.
 3. Under **Benchmarks**, expand **LiveCodeBench v6 — code generation**. Read how it runs generated code against hidden test cases. Find **Primary scorer metric** and **Benchmark threshold**.
 
-**What you should see** — The metric ends in `pass@1`. It asks how often a single generated solution passes the tests. The configured threshold is `0.3`. That is the Gallery default. Here we choose the test. In MaaS we compare Qwen’s measured result with our own promotion criterion.
+**What you should see** — The metric ends in `pass@1`. It measures how often the first solution passes the tests. The Gallery sets a default threshold of `0.3`. We’ll use our own criterion when we decide whether to share Qwen.
 
 <details>
 <summary>Follow Coding v1 from the Gallery to the LiveCodeBench scoring rule · 12 seconds</summary>
@@ -117,7 +138,9 @@ We know which model is running. Before we ask Qwen to fix the order service, how
 
 ## Step 6 — Find the private endpoint
 
-As `ai-admin`, open **Gen AI studio → AI asset endpoints**. Select **Private models** and stay on **Models**. Find the Qwen deployment you followed from the catalog. Point out **Try in playground**.
+1. As `ai-admin`, open **Gen AI studio → AI asset endpoints**.
+2. Select **Private models**. Stay on **Models**.
+3. Find the Qwen deployment from step 4. Point out **Try in playground**.
 
 **What you should see** — **Qwen3.8 27B** is **Ready**. The administrator can try it here without deploying another copy or copying credentials into an application.
 
@@ -125,22 +148,18 @@ As `ai-admin`, open **Gen AI studio → AI asset endpoints**. Select **Private m
 
 ## Step 7 — Try the model in a Playground
 
-Use Qwen as the team that provides it. A Playground is a chat page of [Gen AI Studio](../../gitops/platform/components/openshift-ai/README.md#gen-ai-studio) with its own server and database. Git delivers none. Check for an existing Playground before creating one.
+Can we trust Qwen’s answer? Let’s ask a question without giving it a source.
 
-1. **Start from the endpoint** — Stay signed in as `ai-admin` and use the Qwen row from step 6.
-2. **Open the Playground** — Choose **Try in playground** if offered. If a Playground already exists, use it. If you need to create one and have storage approval, choose **Add to playground**, keep Qwen as an **Inference** model and turn on **Enable tracing**. Click **Create** and wait for the chat to load. Explain that everyone who may edit this project shares it.
-3. **Ask** — Select Qwen, start a new chat and send this question:
+1. As `ai-admin`, choose **Try in playground** on the Qwen row in **Private models**.
+2. Select **Qwen3.8 27B**. Start a new chat.
+3. Send this question.
 
    > Who is Adnan Drina?
 
-   **This is a hallucination example.** Qwen invented a football career and gave no sources. The GIF preserves the full reply from this run. Ask which claims the audience could verify. [Ground the answer in a document](#ground-the-answer-in-a-document) asks the same question again with trusted information.
+4. Give the audience a moment to read the reply. Ask, “Which claim would you check first?”
+5. Open **Response metrics**. Point out how long Qwen took to reply.
 
-4. **Change one thing** — For a repeatable comparison, start a new chat with the fictional example below. Then repeat it in a fresh chat with the system instruction “Answer with the JSON body only.” Compare the responses.
-
-   > Our orders API returns a stack trace with customer details when an order is missing. Suggest a safe HTTP response and explain it in three sentences.
-5. **Follow one request** — Under an answer, open **Response metrics** and read the response time, the tokens and the time to the first token. Choose **View trace**. A panel shows the request, the answer and the duration of each step, as MLflow stored them. Find the same trace under **Observe & monitor → Agent traces**. Then find the GPU use under **Observe & monitor** and compare it with the idle model.
-
-**What you should see** — The administrator gets a reply from the same deployment shown in step 4 and can inspect the response metrics. The Playground uses the signed-in user’s token through the [private gateway](../../gitops/platform/ARCHITECTURE.md#private-model-serving). The exact answer can vary.
+**What you should see** — Qwen replies and the dashboard shows the response time. In the recording, Qwen invented a football career and gave no sources. A live answer can differ.
 
 <details>
 <summary>See Qwen’s ungrounded answer and inspect Response metrics · 22 seconds</summary>
@@ -149,45 +168,68 @@ Use Qwen as the team that provides it. A Playground is a chat page of [Gen AI St
 
 </details>
 
-**Say this too** — A completed request demonstrates inference. Check factual claims independently. Qualification and approval follow in [Models-as-a-Service](../models-as-a-service/README.md#step-4--review-the-decision-to-approve-and-publish-qwen). The Playground database and tracing are Technology Previews.
+**Ask the team** — We can measure how quickly Qwen answered. What would help us check whether it was right?
 
-**Clean up** — Leave an existing Playground in place. If you created one for this session, get owner approval before choosing **Delete playground**. This removes its server, database and volume for everyone in the project.
+The Playground uses the signed-in user’s token through the [private gateway](../../gitops/platform/ARCHITECTURE.md#private-model-serving). A reply shows that this user can reach the model. Check factual claims independently. [Try the same question with a trusted document](#ground-the-answer-in-a-document) in the optional scene below.
+
+<details>
+<summary>Optional · Try the order-service prompt and trace one request</summary>
+
+1. Start a new chat. Send the fictional request.
+
+   > Our orders API returns a stack trace with customer details when an order is missing. Suggest a safe HTTP response and explain it in three sentences.
+
+2. In another new chat, set the system instruction “Answer with the JSON body only.”
+3. Repeat the request. Compare the two answers.
+4. Under **Response metrics**, compare the token count, response time and time to first token.
+5. If tracing is on, choose **View trace**. Inspect the request, reply and duration of each step privately.
+6. Find the same trace in **Observe & monitor → Agent traces**. Keep raw traces off screen.
+7. In **Observe & monitor**, compare GPU use during inference with the idle model.
+
+</details>
+
+For the short tour, [wrap up here](#wrap-up). To check a reply against a source, continue with the optional exercise.
 
 ### Ground the answer in a document
 
-Same model, same question, one trusted file. [Inline RAG](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configure_playground_rag) comes with every Playground and needs no setup. The file, its search index and the model stay on the cluster. This scene needs a running Qwen and has not been shown yet.
+**Optional, awaiting live verification.** What changes if we give Qwen one trusted file? [Inline RAG](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configure_playground_rag) uses the Playground. The file, search index and model stay on the cluster. Run this scene only with Qwen available.
 
-1. Open the [prepared PDF](data/about-adnan-drina.pdf), a CV of one page that the audience can read first. Its owner provided it for this demonstration. Use no document about a person without their approval.
-2. In the Playground of step 7, start a new chat. In the settings open **RAG**, which the guide of Red Hat calls **Knowledge**. Choose **Upload files** and upload the PDF with the suggested settings. Wait for **Source uploaded**.
-3. On the tab **Prompt**, set this instruction:
+1. Show the [prepared PDF](data/about-adnan-drina.pdf). Its owner supplied this one-page CV for the demo. Use personal documents only with the person’s approval.
+2. Start a new chat. Open **RAG** in the settings. Red Hat’s guide calls it **Knowledge**.
+3. Choose **Upload files**. Upload the PDF with the suggested settings. Wait for **Source uploaded**.
+4. On **Prompt**, set this instruction.
 
    > Always search the uploaded documents before you answer. Use only what they say. If they do not answer the question, say so.
 
-4. Ask again:
+5. Ask the same question again.
 
    > Who is Adnan Drina?
 
-5. Ask for a single fact, and then for something that the CV leaves out:
+6. Ask for one fact in the CV and one detail it omits.
 
    > Where did Adnan Drina study?
 
    > When did Adnan Drina join Red Hat?
 
-6. Under each answer, open the search results and compare them with the PDF.
+7. Open the search results under each answer. Compare the passages with the PDF.
 
-**What you should see** — The football career is gone. The first answer names the role at Red Hat, the second the University of Sarajevo, and each statement is in the file. For the last question Qwen says that the documents do not tell. If it invents a date, or answers without a search, say so: retrieval supplies evidence and does not force a model to use it.
-
-| | Without the document | With the document |
-| --- | --- | --- |
-| Source | What the model remembers | A file that somebody approved |
-| Who is Adnan Drina? | An invented career | The role at Red Hat and the fields of work |
-| A question without an answer | Often another invention | “The documents do not say” |
+**What to check** — Does Qwen cite the role at Red Hat and the University of Sarajevo? Does it say the file omits the joining date? Call out any invented detail or answer without a search. Retrieval gives the model evidence. The model can still ignore it.
 
 **Where this ends** — One file in one Playground, for everyone who may edit the project. Who may see which document, changing sources, citations and measured quality are the subject of [Enterprise RAG](../enterprise-rag/README.md).
 
 **Clean up** — Remove the file under **Uploaded files** and clear the instruction, so that the next session starts without them.
 
-**Still to capture** — One GIF with both answers, after the first live run.
+**Presenter note** — Capture both answers in one GIF when you verify this scene.
+
+## Wrap-up
+
+**Ask the team** — Which version of Qwen answered? What showed that the administrator could use it? What would you still need to check before offering it to developers?
+
+After the first visit, discuss only steps 1–3. For the full walkthrough, show the artifact digest and the private request. Leave the routing unchanged. Close both sessions.
+
+Leave an existing Playground in place. If you created one for this session, get owner approval before choosing **Delete playground**. Deletion removes the server, database and volume for everyone in the project.
+
+**Presenter notes** — Record the revision, roles and observed results outside Git. Mark missing prerequisites as pending and unexpected behavior as failed. Distinguish what the dashboard showed from what you verified with a request.
 
 ## Foundation acceptance
 
@@ -222,7 +264,7 @@ The mandatory tests are `platform-object-storage`, `platform-nvidia-gpu-operator
 
 Point 4 of step 7 belongs to the demonstration, not to the acceptance. On a new environment the Foundation can be accepted when all 17 components pass at one revision with a running GPU and every step in this table is verified. Evaluation needs a ready EvalHub and a visit to the Evaluation Gallery, but no benchmark.
 
-These limits are known and do not stand in the way: [no confirmed Red Hat support for two Operators](../../gitops/platform/components/observability-operators/README.md#support), and a [GPU that Red Hat has not validated for this model](../../gitops/platform/models/qwen3-8-27b/README.md#limitations). The dependencies of the storage Operator also have an [approved exception](../../gitops/platform/components/openshift-data-foundation/README.md#approval-of-dependencies). [Database restores and a pipeline with the sandbox bucket](../../BACKLOG.md#component-deployment) follow later.
+These limits are known and do not stand in the way: [no confirmed Red Hat support for two Operators](../../gitops/platform/components/observability-operators/README.md#support), and a [GPU that Red Hat has not validated for this model](../../gitops/platform/models/qwen3-8-27b/README.md#limitations). The dependencies of the storage Operator also have an [approved exception](../../gitops/platform/components/openshift-data-foundation/README.md#approval-of-dependencies). [Database restores and a pipeline with the sandbox bucket](../../docs/BACKLOG.md#component-deployment) follow later.
 
 ### Fresh environment
 
@@ -230,7 +272,7 @@ A new cluster with OpenShift 5.0.6 was deployed from Git on 2026-12-28. **The ow
 
 **Automated** — All five mandatory tests passed at `0772e99`, with 108 passed checks and none failed or pending. Up to `f80bb57` only guides and media changed. The Qwen test passed again at that commit.
 
-**Independent** — The architect checked the running environment at `f80bb57` on the same day, signed in as both users:
+**Independent** — A separate review checked the running environment at `f80bb57` on the same day, signed in as both users:
 
 | Step | Check | Result |
 | --- | --- | --- |
@@ -249,7 +291,7 @@ A new cluster with OpenShift 5.0.6 was deployed from Git on 2026-12-28. **The ow
 
 So all three checks that were waived on the reference cluster are now verified here.
 
-**NVIDIA dashboard** — The page needs the right to read metrics in all namespaces, and `ai-admin` had it only in one. The owner approved OpenShift’s role `cluster-monitoring-view`. At `c0b9a9e` all eight panels showed data for `ai-admin`. The Platform agent saw that first, in a session that the owner signed in. The architect then verified all eight independently under **All Projects**. The [cause](../../gitops/platform/components/gpu-operator-certified/README.md#operations) is documented with the component.
+**NVIDIA dashboard** — The page needs the right to read metrics in all namespaces, and `ai-admin` had it only in one. The owner approved OpenShift’s role `cluster-monitoring-view`. At `c0b9a9e` all eight panels showed data for `ai-admin`. A second, independent check under **All Projects** confirmed all eight. The [cause](../../gitops/platform/components/gpu-operator-certified/README.md#operations) is documented with the component.
 
 **Unplanned restart** — The environment stopped and started again on the same day, with a running GPU. The Model Catalog and OGX needed their two [documented steps](../../deployment/README.md#return-after-a-shutdown). Qwen was ready 8.5 minutes after its new pod was created, and its functional test passed again. The validation passed with Models-as-a-Service turned on, once Qwen was ready.
 
@@ -331,7 +373,7 @@ These scenes are optional and no part of the acceptance. Show one only when its 
 
 - **Saved prompt** — In the Playground of step 7, save the system instruction on the **Prompt** tab, change it and save a second version. Find both under **Gen AI studio → Prompts**. MLflow keeps them after the Playground is deleted. This is a Technology Preview.
 - **Ask about a file** — Attach a document to a message and ask for a summary. The Playground [reads its text](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes) and sends all of it with the question, while **RAG** sends only the passages that match. The [text version](data/about-adnan-drina.txt) of the same document shows the difference. This is a Technology Preview.
-- **Images** — Not possible with Qwen yet. The Playground offers them only for a model with the tag **Vision**, and nobody has [tested images with ours](../../gitops/platform/components/openshift-ai/README.md#gen-ai-studio).
+- **Images** — The Playground requires the **Vision** tag. Skip this scene for Qwen. Its [image input is untested](../../gitops/platform/components/openshift-ai/README.md#gen-ai-studio), so it has no such tag.
 - **Choose by capability** — In **AI hub → Models → Catalog**, filter by capability and open the entry of Qwen to see its tool calling settings. Compare them with the arguments of [our deployment](../../gitops/platform/models/qwen3-8-27b/instance/model.yaml). Under **Deployments**, Qwen carries the tag **Tool calling**. These are Technology Previews.
 - **Look into the deployment wizard** — As `ai-admin`, start **Deploy model** in **Demo sandbox**. Show the topology choices for llm-d and the YAML that the wizard would create, then cancel. Our models come from Git. These are Technology Previews.
 - **MCP servers** — Open **AI hub → MCP servers** for Red Hat’s catalog. With the [MCP servers](../../gitops/platform/components/openshift-mcp-servers/README.md) of Models-as-a-Service, the **MCP** tab of **AI asset endpoints** lists the servers of the selected project. Both users find one in **Demo sandbox**. `ai-admin` also finds it in **MCP servers**, the inventory for administrators. The catalog, the registry and this discovery are Technology Previews. [Models-as-a-Service](../models-as-a-service/README.md#step-11--give-qwen-access-to-openshift) uses the tools.
@@ -342,12 +384,6 @@ These scenes are optional and no part of the acceptance. Show one only when its 
 - **Agent traces** — Under **Observe & monitor**, select a project with a GenAI experiment in MLflow. Follow a synthetic request through its spans, timing and feedback. Infrastructure traces in Tempo alone do not appear there.
 - **Administrator settings** — Compare workbench images, connection types and storage classes with the developer session. Explain what a hardware profile with dynamic resource allocation (DRA) would require. Its dashboard flag provisions no devices. Check the [preview limits](../../gitops/platform/components/openshift-ai/README.md#dashboard-features) first.
 
-## Wrap-up
-
-Return to the question. Ask the audience to identify the model digest, the workload and the evidence that protects it. After the first visit, report only steps 1–3.
-
-Record the revision, roles and observed results outside Git. Keep gaps in the evidence apart from dashboard observations. Mark an unavailable prerequisite as pending and unexpected behavior as failed. Leave the shared Playground in place and close both sessions. Leave the model private.
-
 ## References
 
 - [Platform stages and required tests](../../gitops/platform/ARCHITECTURE.md#acceptance) and the [Qwen deployment](../../gitops/platform/models/qwen3-8-27b/README.md)
@@ -357,4 +393,4 @@ Record the revision, roles and observed results outside Git. Keep gaps in the ev
 
 ## Next demo
 
-You acted as the provider of a private model. [Models-as-a-Service](../models-as-a-service/README.md) takes the same deployment through qualification and approval, until `ai-developer` uses it in a Playground with a token budget.
+Can the developer use Qwen without access to **Private models**? In [Models-as-a-Service](../models-as-a-service/README.md), follow the [approval decision](../models-as-a-service/README.md#step-4--review-the-decision-to-approve-and-publish-qwen). Then try the same deployment as `ai-developer` with a token budget.

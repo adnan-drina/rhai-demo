@@ -210,7 +210,7 @@ These gains come from MTP and a longer context, not from FP8. Under equal condit
 
 #### Decision, 2026-12-30
 
-Confirmed by the project owner, as the architect’s review recommended. It completes Task 008.
+Confirmed by the project owner after an independent review. It completes the comparison.
 
 - **Quantization** — NVFP4, with its [FlashInfer workaround](../qwen3-8-27b/README.md#limitations). It was faster under equal conditions, needs 6 GiB less for its weights and holds twice the tokens in its cache.
 - **Configuration** — As promoted: `medium`, 65,536 tokens, no MTP. Offer `low` or no reasoning for each request where speed matters more. A longer context is a separate decision, because [Kilo Code, Lightspeed and the budgets](#limitations) would need changes by their owners.
@@ -224,7 +224,7 @@ Confirmed by the project owner, as the architect’s review recommended. It comp
 
 - **NVFP4 with MTP or more than 65,536 tokens** — The owner skipped it on 2026-12-30. We had recommended that, because Red Hat [advises against MTP with tools](#limitations).
 - **FP8 with MTP** — LiveCodeBench, MATH-500 and a finished AIME run.
-- **A coding task in Coolstore, judged by a person** — Deferred to [AI Development](../../../../BACKLOG.md#ai-development).
+- **A coding task in Coolstore, judged by a person** — Deferred to [AI Development](../../../../docs/BACKLOG.md#ai-development).
 - **FP8 with a KV cache in FP8**, the draft model [DSpark](https://huggingface.co/RedHatAI/Qwen3.8-27B-speculator.dspark) and more than 262,144 tokens with YaRN. The first was not needed, and the owner did not approve the other two.
 
 #### Where the evidence is
@@ -299,7 +299,7 @@ From the logs of both vLLM processes, both `0.31.0+rhaiv.9.cuda` on one RTX PRO 
 - **Warm up both models the same way** — GuideLLM sends the same prompts in every run, because EvalHub sets no other seed. So a repeated run with long prompts reads them from the cache and says nothing about a new prompt. Compare runs only with a similar share of cache hits in the counters of vLLM. Do not restart the promoted model for this.
 - **Visible and finished answers** — Thinking alone is no answer. GuideLLM counts only visible text, so its first token is the first visible one. But it makes every answer use its whole budget, so no answer there ever finishes. It cannot show the time to a finished task.
 - **Small runs** — A run with one user has about 10 long requests. Its P95 is close to its slowest one.
-- **Cut answers** — They follow [ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion): inconclusive for the capability, valid for the performance within our limits. Never calculate a score from finished answers alone. Through EvalHub most coding answers were cut, so we compared both models with [direct runs](../../components/evalhub/README.md#limitations).
+- **Cut answers** — They follow [ADR 0003](../../../../docs/decisions/0003-governed-model-access.md#cut-answers-and-invalid-runs): inconclusive for the capability, valid for the performance within our limits. Never calculate a score from finished answers alone. Through EvalHub most coding answers were cut, so we compared both models with [direct runs](../../components/evalhub/README.md#limitations).
 - **Five minutes for each answer** — EvalHub [ends an answer](../../components/evalhub/README.md#limitations) after 300 seconds, and we found no supported way to change that.
 - **Limits on long prompts** — The evaluators may use 1,000,000 tokens a minute. Send prompts of 250,000 tokens one after the other, and discard a run with answers of 429.
 - **Failures outside the model** — They make the run invalid. Keep the original results.
@@ -312,7 +312,7 @@ What left Git is the way to run a second model **beside** the promoted one: a qu
 
 ## Limitations
 
-- **QWEN-2, ended** — Red Hat’s list names two or more A100, H100 or H200 for this artifact, not one RTX PRO 6000. The owner approved the exception on 2026-12-29 in Task 008, because only the same GPU makes a fair comparison. It ended with the removal. Speed and quality may differ from published figures.
+- **QWEN-2, ended** — Red Hat’s list names two or more A100, H100 or H200 for this artifact, not one RTX PRO 6000. The owner approved the exception on 2026-12-29, because only the same GPU makes a fair comparison. It ended with the removal. Speed and quality may differ from published figures.
 - **MTP is an experiment, checked on 2026-12-30** — It ran only on this candidate.
   - **Support** — For OpenShift AI 3.6, Red Hat says that speculative decoding and MTP [have not been validated with tool calling](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-troubleshooting_tool_calling_for_llmd) and should be off where tools are needed. It names damaged tool calls in streamed answers. Red Hat’s [model card for NVFP4](https://huggingface.co/RedHatAI/Qwen3.8-27B-NVFP4) shows a start command with MTP and tool calling together and does not mention this. We follow the product documentation, because it covers our deployment with llm-d. Red Hat AI Inference 3.6 documents only [EAGLE-3](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/optimize-about_speculators), as a Technology Preview.
   - **What we saw** — 20 streamed requests with 30 tool calls, half of them with two calls in one answer, all matched the requested text exactly on 2026-12-30. NVFP4 without MTP matched [19 of 20](#results-2026-12-30). That shows no fault of MTP, and it is no validation.

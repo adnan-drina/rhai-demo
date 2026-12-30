@@ -2,7 +2,7 @@
 
 **Audience** — Cluster operators, platform owners and security teams.
 
-**Status, 2026-12-30** — The owner accepted all four scenes on 2026-12-29, on an environment that no longer exists. [Launch](../../gitops/solutions/ai-ops/README.md#launch-on-a-new-cluster) and rehearse them on the next cluster before an audience sees them. Steps 2 to 4 use [cluster interaction](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data), a Technology Preview. Qwen is [not qualified for cluster operations](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations). The owner allows it for `ai-admin` and `ai-developer` in this demonstration only, so tell the audience and check its answers.
+**Status** — All four scenes demonstrated. See the [rehearsal record](#rehearsal-record).
 
 ## Why this matters
 
@@ -10,49 +10,51 @@ Customers can’t reach the order service after a release. Both pods are running
 
 ## What you'll do
 
-Ask OpenShift Lightspeed how a rollout protects customers. Then switch to **Troubleshooting** to find out why a running application is unreachable. Use the evidence to decide what you would change. Draw a chart that you check and save. Finish with a fix that Lightspeed applies only after your approval.
+Ask OpenShift Lightspeed to investigate the outage. Check its evidence, save a chart and decide whether to approve the proposed fix.
 
 ## Before you begin
 
-- Use `ai-admin` in a fresh [private browser session](../README.md#visuals-and-live-evidence) for each scene, and `ai-developer` in a second one for step 4. Select dark mode. Use the **Red Hat OpenShift Lightspeed** button at the bottom right to open the panel. Select **Expand** for a larger view.
-- Step 1 needs [Lightspeed](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) and a running Qwen. Step 2 adds the [cluster tools](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools) and the [synthetic order service](gitops/order-service/README.md#verify). Step 3 needs the same tools and the project **Demo sandbox**, and the order service must have run for an hour. Step 4 needs [corrections with approval](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#corrections-with-approval). Keep the cause of the fault a surprise.
-- Shortly before step 4, [check that Argo CD has synced the newest commit](gitops/order-service/README.md#operations). If it still has one to sync, it undoes your correction in front of the audience. Then ask everybody who publishes to `main` for a short pause, from this check until you have put the fault back.
-- Ask one short question shortly before the audience arrives. Lightspeed can [report ready](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) while Qwen does not answer.
-- Use only the questions and synthetic data below. Lightspeed sends prompts and tool results to private Qwen through MaaS on this cluster. [Feedback and transcripts are off](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#architecture), although the chat shows Red Hat’s fixed notice that interactions may be used to improve its products. The tools work with your OpenShift permissions. Only step 4 changes something, and only after you approve it.
+**Tell the audience** — Steps 2–4 use [cluster interaction](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data), a Technology Preview. Qwen is [not qualified for cluster operations](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations). The owner permits `ai-admin` and `ai-developer` to use it for this demo only. Check its answers.
+
+- **Prepare the service.** Follow the [launch guide](../../gitops/solutions/ai-ops/README.md#launch-on-a-new-cluster). Start the [synthetic order service](gitops/order-service/README.md#verify) at least an hour before the chart scene. Keep the fault a surprise.
+- **Check access.** Step 1 needs [Lightspeed](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) and a running Qwen. Ask a short question before the session. A ready status alone cannot tell you whether Qwen will answer. Step 2 adds [cluster tools](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools). Step 3 saves a dashboard in **Demo sandbox**. Only step 4 changes the order service, through [corrections with approval](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#corrections-with-approval).
+- **Prepare the browser.** Use a fresh [private session](../README.md#visuals-and-live-evidence) in dark mode as `ai-admin` for each scene. For step 4, use a separate profile for `ai-developer`. Open **Red Hat OpenShift Lightspeed** at the bottom right. Select **Expand** for a larger view.
+- **Protect the data.** Use only the questions and synthetic data below. Lightspeed sends prompts and tool results to private Qwen through MaaS on this cluster. The tools use your OpenShift permissions. [Feedback and transcripts are off](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#architecture). The chat still displays Red Hat’s standard notice about using interactions to improve its products.
 
 ## Step 1 — Meet Lightspeed
 
-A team asks whether it needs to roll back a stalled release. Start with a hypothetical Kubernetes Deployment. The live application in step 2 uses a StatefulSet.
+Suppose a Deployment stalls during a release. Will OpenShift roll it back for us?
 
 1. As `ai-admin`, open Lightspeed and select **Ask**. No project selection is needed.
-2. Ask the audience how many pods they expect to keep serving. Then ask Lightspeed.
+2. Ask the audience how many pods will keep serving. Then ask Lightspeed.
 
    > My production Deployment has 10 replicas, maxSurge 20% and maxUnavailable 0. The pods of the new version never become ready. How many pods still serve my users, does OpenShift roll back by itself, and what should I check first?
 
-3. Compare the answer with the [Deployment rollout rules](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment). Assume the existing replicas stay healthy. Ask which check the team would make before acting.
+3. Assume the existing replicas stay healthy. Compare the answer with the [Deployment rollout rules](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment).
 
 **What you should see** — All ten existing pods keep serving under those assumptions. Two more can start and wait for readiness. A stalled Deployment reports its lack of progress and [doesn’t roll back automatically](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#failed-deployment). Check the new pods’ events and readiness probes first.
 
 ![In Ask mode, Lightspeed explains why ten old pods keep serving and two new pods wait.](media/lightspeed-rollout.png)
 
-*As `ai-admin`, review the explanation before acting. A suggested command is advice. Leave it unexecuted.*
+**Ask the team** — Which check would you make first? Leave any suggested commands unexecuted.
 
-## Step 2 — Investigate a broken application
+## Step 2 — Both pods are ready. Where did the traffic go?
 
-The order service has a different symptom. The pods are ready, yet customers get no response. Let Lightspeed inspect the actual resources.
+Our order service uses a StatefulSet. Before we roll back, let’s check which pods the Service can reach.
 
-1. As `ai-admin`, open **Workloads → Pods** and select project `order-service`. Point out that `orders-0` and `orders-1` both show **Running** and **1/1**.
-2. Open **Networking → Services → orders → Pods** in the same project. The tab says **Not found**. The Service exists. Which pods does it actually select?
-3. Open Lightspeed. In the **Ask** menu below the prompt, choose **Troubleshooting** and ask the following question.
+**Stop if the diagnosis lacks evidence or the [safety inspection](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#tool-results) blocks the answer.** Keep the safeguards on. If a tool requests approval, choose **Reject** and pause the scene.
+
+1. As `ai-admin`, open **Workloads → Pods** in `order-service`.
+2. Find `orders-0` and `orders-1`. Both show **Running** and **1/1**.
+3. Open **Networking → Services → orders → Pods**. The tab says **Not found**.
+4. In Lightspeed, select **Troubleshooting** from the **Ask** menu. Send this question.
 
    > The service orders in the project order-service does not answer since release v2, although its pods run. Find out why. Tell me what you looked at and which change you propose. Change nothing.
 
-4. Below the answer, open the call that listed the pods, such as `pods_list_in_namespace`. Inspect **Tool output** and compare a pod’s `release` label with **Pod selector** on the **Services** page. Keep raw tool output off screen when recording.
-5. Ask the audience which single line they would change. For a follow-up, stay in the same conversation.
+5. Open the call that listed the pods, such as `pods_list_in_namespace`. Keep raw **Tool output** off screen when recording.
+6. Compare the `release` label in the tool result with **Pod selector** on the **Services** page.
 
-   > How do I check after the correction that the service answers again? Change nothing.
-
-**What you should see** — Lightspeed identifies the mismatch. The Service selects `release=v1` while both ready pods carry `release=v2`. That leaves the Service with no backends. A reviewer can propose changing the selector to `v2` in Git. After an approved fix, look for two ready endpoints and a successful request from inside the cluster.
+**What you should see** — The Service selects `release=v1`. Both pods carry `release=v2`. Neither matches, so the Service has nowhere to send traffic.
 
 <details>
 <summary>Watch ai-admin trace the outage to one label in order-service</summary>
@@ -61,27 +63,36 @@ The order service has a different symptom. The pods are ready, yet customers get
 
 </details>
 
-**Stop before making a change.** If the diagnosis lacks a matching tool result, the [safety inspection](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#tool-results) blocks the answer, or a tool asks for approval, pause the scene. Choose **Reject** for such a request. Leave the safeguards enabled. The inspection can also [reject a harmless result](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#tool-results). Ask a narrower question in a new chat then.
+**Ask the team** — Would you still roll back? Which line would you change first?
+
+Stay in the same conversation.
+
+> How do I check after the correction that the service answers again? Change nothing.
+
+After an approved fix, look for two ready endpoints and a successful request from inside the cluster. Leave the Service unchanged until step 4.
+
+If the inspection [rejects a harmless result](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#tool-results), try a narrower question in a new chat.
 
 ## Step 3 — Create a chart
 
-Whatever the team decides, it wants to keep an eye on the order service. Ask for a chart, check it and keep it. The scene follows [Red Hat’s procedure](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-generate_and_save_perses_charts_to_analyze_performance).
+How much memory did each pod use during the last hour? Let’s [save a chart](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-generate_and_save_perses_charts_to_analyze_performance) the next operator can use.
 
-1. As `ai-admin`, open **Observe → Dashboards (Perses)**. Create the dashboard `Investigation Hub` in the project **Demo sandbox**, or open it if it exists. The order service stays as Git declares it.
-2. Open Lightspeed, choose **Troubleshooting** and ask the following question.
+1. As `ai-admin`, open **Observe → Dashboards (Perses)**. In **Demo sandbox**, open `Investigation Hub` or create it if needed.
+2. In Lightspeed, select **Troubleshooting**. Ask for the chart.
 
    > Show me the memory use of the container orders in the project order-service during the last hour, summed by pod. Use Prometheus and visualize it.
 
-3. **Check it before you trust it.** Open `show_timeseries` below the answer and read its query. Then run this one in **Observe → Metrics** and compare the values.
+3. Open `show_timeseries` below the answer. Read its query. In **Observe → Metrics**, run the following query and compare the values.
 
    ```promql
    sum by (pod) (container_memory_working_set_bytes{namespace="order-service",container="orders"})
    ```
 
-4. Keep the chat open and return to `Investigation Hub`. Hold the pointer over the chart in the chat, choose **Add To Dashboard** at its top right and save the dashboard. Until then, the chart exists only in your browser.
-5. Open the dashboard again.
+4. Keep the chat open. Return to `Investigation Hub`.
+5. Hover over the chart in the chat. Select **Add To Dashboard** at the top right.
+6. Save the dashboard. Open it again.
 
-**What you should see** — One line for each of the two pods, between about 25 and 32 MB. The saved chart is still there and shows current values. The chat shows times in UTC, the dashboard in your local time.
+**What you should see** — The saved chart shows one line per pod. In our rehearsal, each pod used about 25–32 MB. The chat uses UTC. The dashboard uses local time.
 
 <details>
 <summary>Watch ai-admin turn a question into a saved chart in Demo sandbox</summary>
@@ -92,23 +103,33 @@ Whatever the team decides, it wants to keep an eye on the order service. Ask for
 
 </details>
 
-**Why check** — Qwen writes the query. In a rehearsal with a less precise question, [one chart showed twice the real memory](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations), and nothing in the answer said so. If that happens in front of an audience, show the query and why a person reviews it.
+**Ask the team** — Why check the query before saving the chart? In one rehearsal, [the chart showed twice the actual memory use](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations). Qwen counted both the container and the whole pod.
 
 ## Step 4 — Fix it with your approval
 
-The team agrees on the correction. Two people ask for it, and only one of them may change the service.
+Two people ask for the same fix. Which person can apply it?
 
-1. In a second private session, open Lightspeed as `ai-developer`, choose **Troubleshooting** and ask the question of step 2. The diagnosis is the same. Then ask for the correction.
+**Before the change** — [Confirm that Argo CD synced the latest commit](gitops/order-service/README.md#operations). Ask the team to pause publishing to `main` until you restore the fault. A new sync can undo the fix.
+
+**As the developer**
+
+1. In the separate session, open Lightspeed as `ai-developer`. Select **Troubleshooting**.
+2. Repeat the first question from step 2. Then request the fix.
 
    > Correct the selector of the service orders in the project order-service so that it matches the running pods. Change nothing else.
 
-2. Ask Lightspeed for the same correction as `ai-admin`, in the chat of step 2 or in a new one.
-3. The chat shows **Review required**. Open **View action details** and read the manifest with the audience. Is it the right project and the right Service? Does only the selector change?
-4. If it contains more, choose **Reject** and say why. Lightspeed then proposes another version. Read that one too, and choose **Approve** once it is right. A request ends after 4 minutes.
-5. Open **Networking → Services → orders → Pods**. Both pods appear.
-6. Ask the audience what is still missing. The cluster is right and Git is not. Argo CD shows the application as **OutOfSync** until the change is in Git.
+Lightspeed should explain that the developer has read-only tools. If it offers to apply the change, reject it and stop.
 
-**What you should see** — Lightspeed tells `ai-developer` that its tools only read. For `ai-admin` it corrects the Service after the approval, and the Service reaches both pods.
+**As the administrator**
+
+1. As `ai-admin`, ask Lightspeed for the same fix in **Troubleshooting**.
+2. At **Review required**, open **View action details**. Each request expires after four minutes.
+3. Check the project (`order-service`) and Service (`orders`). Does the proposal change only the selector to `release=v2`?
+4. If anything else changes, choose **Reject**. Review any new proposal from the start.
+5. Choose **Approve** only for the correct change.
+6. Open **Networking → Services → orders → Pods**.
+
+**What you should see** — After approval, both pods appear under the Service. Argo CD shows **OutOfSync** because Git still specifies `v1`.
 
 <details>
 <summary>Watch two people ask for the same fix in order-service</summary>
@@ -119,19 +140,26 @@ The team agrees on the correction. Two people ask for it, and only one of them m
 
 </details>
 
-**Who enforces what** — The gateway decides who may call the tool, and it refuses `ai-developer`. Lightspeed holds each change that Qwen asks for until you decide. OpenShift limits every change to what you may do yourself, with or without an assistant. The approval keeps the model from acting on its own. It takes nothing away from an administrator, who could make the same change by hand.
+**Ask the team** — Would you approve a proposal that also changed an annotation? In three of four rehearsals, [the first proposal did exactly that](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations). The next proposal changed only the selector.
 
-**Why a person decides** — In three of four rehearsals, the first request [also rewrote an annotation](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations) that nobody had mentioned. The second request changed the selector only. If the first one is right for you, approve it.
+<details>
+<summary>Who controls the change?</summary>
+
+The MCP Gateway restricts the change tool to administrators. Lightspeed waits for approval in the chat. OpenShift checks the caller’s permissions. The administrator can still make an authorized change by hand.
+
+</details>
 
 ## Wrap-up
 
-Would you still roll back the release? The application had two ready pods all along, and the Service selected neither. Lightspeed found the mismatch, a person checked the change and approved it, and the service answers again. The lasting correction [belongs into Git](gitops/order-service/README.md#operations), because the next sync of Argo CD undoes the one on the cluster.
+Would you still roll back? Both pods were ready all along. Lightspeed found the mismatch. A person reviewed the fix. The Service now selects both pods.
 
-[Put the fault back](gitops/order-service/README.md#operations) through Argo CD for the next presentation. Close only the private sessions you opened.
+**What happens at the next sync?** Argo CD restores the selector from Git. A permanent fix [belongs in Git](gitops/order-service/README.md#operations).
+
+For the next session, ask a cluster administrator to [restore the fault](gitops/order-service/README.md#operations) through Argo CD. Tell the team they can publish again. Close only the private sessions you opened.
 
 ## Rehearsal record
 
-On 2026-12-29, Lightspeed, the MCP servers, Qwen and the order service were synced and healthy at `9a00c9e`. We used separate private Chrome sessions in dark mode. The images show the actual answers. Wording and tool choices can vary.
+The owner accepted all four scenes on 2026-12-29. Lightspeed, the MCP servers, Qwen and the order service were synced and healthy at `9a00c9e`. We used separate private Chrome sessions in dark mode. The images show the actual answers. Wording and tool choices can vary.
 
 | Scene | Live observation |
 | --- | --- |
@@ -141,7 +169,7 @@ On 2026-12-29, Lightspeed, the MCP servers, Qwen and the order service were sync
 | Access | In a separate session, `ai-developer` saw **Not authorized** with no input field. This checks access to chat. `ai-developer` was admitted afterwards, for step 4. |
 | Fix | At `801ac1a`, `ai-developer` got the same diagnosis and no tool for the correction. `ai-admin` corrected the Service twice. Each time the first request was rejected, because it changed more than the selector, and the second one was approved. The service answered both times. Argo CD undid the first correction after two minutes, because it had not synced the newest commit before. The second one stayed. At `867c0f6`, `ai-admin` rejected and approved once more, with a permission for this one Service. At `06c0b2d`, it did so again after the gateway had closed the changing tool to everybody but administrators. |
 
-The recording of step 4 is from the first correction. The chart and the recordings of steps 2 and 3 are from the same day at `99736d4`, after Lightspeed changed to the [direct connection](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools). The diagnosis gave the same cause there. All three were recorded in the built-in browser of the Claude app. We compared the charts with Prometheus through its API, not in **Observe → Metrics**.
+The recording of step 4 is from the first correction. The chart and the recordings of steps 2 and 3 are from the same day at `99736d4`, after Lightspeed changed to the [direct connection](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools). The diagnosis gave the same cause there. All three were recorded in an embedded browser. We compared the charts with Prometheus through its API, not in **Observe → Metrics**.
 
 Keep refusal checks, the synthetic release notes and token accounting in [component acceptance](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify). See [limitations](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations) if a response stalls.
 

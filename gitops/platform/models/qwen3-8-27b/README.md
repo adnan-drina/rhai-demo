@@ -4,7 +4,7 @@ Our first private model. It runs on our own GPU, and prompts never leave the clu
 
 > **Status, 2026-12-30** — Approved and unchanged. The clusters it ran on are gone, and the next deployment brings it back from Git. On the reference cluster it ran with `medium` reasoning and flow control, linked to its registered version and admitted by Kueue. From stage 10 on it answers [through Models-as-a-Service](#access-through-models-as-a-service). The functional test passed on both gateways: the model answers, streams and calls a tool, and callers without permission are refused.
 >
-> In the Foundation, `ai-admin` got answers in a Playground through the inference gateway. `ai-developer` holds none of the permissions that the gateway accepts. That follows from the live rule and permissions, not from a request: the owner [waived](../../../../demos/enterprise-ai-platform/README.md#foundation-acceptance) direct requests of both users. On a fresh cluster on 2026-12-28 the architect made them: HTTP 200 with an answer for `ai-admin`, HTTP 403 for `ai-developer`.
+> In the Foundation, `ai-admin` got answers in a Playground through the inference gateway. `ai-developer` holds none of the permissions that the gateway accepts. That follows from the live rule and permissions, not from a request: the owner [waived](../../../../demos/enterprise-ai-platform/README.md#foundation-acceptance) direct requests of both users. On a fresh cluster on 2026-12-28 an independent check made them: HTTP 200 with an answer for `ai-admin`, HTTP 403 for `ai-developer`.
 
 ## Architecture
 
@@ -99,7 +99,7 @@ Serving revision `cdaf2d3`, before flow control.
 | Is it fast enough? | The three [performance runs](../../components/evalhub/README.md#architecture): time to first token, latency between tokens, throughput, request latency at P95, success rate, and the use of the GPU and its memory | Measured, see below |
 | Does its code work? | 50 problems of LiveCodeBench v6 from **Coding v1**, `pass@1`. The threshold of 0.30 is a first reference, not the criterion for promotion. | 0.42, a lower bound |
 | What does it cost? | Estimated GPU cost per million generated tokens | Estimated, see below |
-| Is access under control? | The [mandatory tests](../../ARCHITECTURE.md#acceptance) of Models-as-a-Service | Passed live on 2026-12-26 at `cdaf2d3`. One [gap in the token count](../../components/models-as-a-service/README.md#limitations) is [accepted](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage). |
+| Is access under control? | The [mandatory tests](../../ARCHITECTURE.md#acceptance) of Models-as-a-Service | Passed live on 2026-12-26 at `cdaf2d3`. One [gap in the token count](../../components/models-as-a-service/README.md#limitations) is [accepted](../../../../docs/decisions/0003-governed-model-access.md#exceptions-for-uncounted-usage). |
 
 | 2,000 tokens in, 256 out | 1 at a time | 8 at a time | 16 at a time |
 | --- | --- | --- | --- |
@@ -118,13 +118,13 @@ Serving revision `cdaf2d3`, before flow control.
 - **Cost** — An estimate from $3.36 an hour for the GPU machine and the measured tokens. It holds only while the GPU is busy. An idle GPU costs the same.
 
 - **Scope** — Use the benchmark for the [MaaS coding assessment](../../../../demos/models-as-a-service/README.md#step-3--evaluate-coding-capabilities). The team will review a practical code change in [Enterprise AI Development](../../../../demos/enterprise-development/README.md).
-- **Baseline** — The runs measure the deployment as it is, including the disabled [kernel tuning](#limitations). An FP8 version was [compared later](#later-comparison-with-the-fp8-version-2026-12-30). Tuning stays a possible [optimization](../../../../BACKLOG.md#inference-optimization).
+- **Baseline** — The runs measure the deployment as it is, including the disabled [kernel tuning](#limitations). An FP8 version was [compared later](#later-comparison-with-the-fp8-version-2026-12-30). Tuning stays a possible [optimization](../../../../docs/BACKLOG.md#inference-optimization).
 - **Cost** — Hourly price of the GPU machine × 1,000,000 ÷ (generated tokens per second × 3,600). The [price](../../cluster-configs/gpu-workers/README.md#operations) covers the whole machine. Input tokens, idle time, storage and the rest of the cluster are left out. The result at maximum throughput is therefore a lower bound. Calculate it for eight users as well.
 - **Decision** — [Made on 2026-12-28](#promotion-decision) for the later candidate at `medium`. It names the artifact digest, the serving commit and the intended use.
 
 ### Promotion criteria
 
-The owner approved these criteria on 2026-12-28, before the runs at `medium` started. They follow [ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) and stay unchanged while the results are reviewed. They hold for this intended use: **AI-assisted software development, including code generation, explanation, troubleshooting and review.**
+The owner approved these criteria on 2026-12-28, before the runs at `medium` started. They follow [ADR 0003](../../../../docs/decisions/0003-governed-model-access.md#qualification-and-promotion) and stay unchanged while the results are reviewed. They hold for this intended use: **AI-assisted software development, including code generation, explanation, troubleshooting and review.**
 
 | Criterion | Threshold | Source |
 | --- | --- | --- |
@@ -161,12 +161,12 @@ Missing or inconclusive evidence leaves a criterion pending.
 | Use | Chat and demonstrations of AI-assisted software development, also with approved coding assistants in an IDE |
 | Audience | The group `ai-developers`, with [6,000 tokens a minute](../model-publication/README.md#developer-access) for each person, and [200,000 for a coding assistant](../model-publication/README.md#coding-assistants) |
 
-- **Not included** — Real users or real data, where the [exception for uncounted usage](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage) ends.
+- **Not included** — Real users or real data, where the [exception for uncounted usage](../../../../docs/decisions/0003-governed-model-access.md#exceptions-for-uncounted-usage) ends.
 - **Known when deciding** — The coding score meets the threshold although an estimated 22 cut problems count as unsolved. It does not measure the full ability of the model. The owner confirmed the approval with this in mind. Also, the order under load is not shown, and the GPU is [not on the tested list](#limitations) for this model.
 - **Lightspeed, in one demo only** — On 2026-12-29 the owner allowed `ai-admin` and `ai-developer` to use OpenShift Lightspeed with this model in the [AI Ops demo](../../../../demos/ai-ops/README.md). That is no promotion for cluster operations, which stays unapproved.
 - **A new decision is needed** for another artifact, a material change of the configuration, another use or a wider audience.
 
-Advanced security evaluation is [later solution work](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion) and not part of this.
+Advanced security evaluation is [later solution work](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation) and not part of this.
 
 #### What ran at the qualification
 
@@ -266,9 +266,9 @@ Removal needs owner approval. Delete the Application and the model, then keep th
   - **What stays open** — `POST` to `/v1/chat/completions`, and `GET` for the health, which GuideLLM reads before a benchmark. The two base addresses also answer with the health. They must stay, because OpenShift AI [publishes the shortest path](https://github.com/red-hat-data-services/kserve/tree/rhoai-3.6/pkg/controller) of the route as the address of the model.
   - **On an upgrade** — A new release can change its own rules, and ours do not follow. Compare them, then run the functional tests of this component and of [model publication](../model-publication/README.md#verify).
   - **Way back and end** — Remove `route` from [gateway.yaml](overlays/maas/gateway.yaml) to return to the rules of the product, but only without consumers, because that opens the uncounted endpoints. Remove it for good once MaaS counts every endpoint or can close them itself.
-- **Priority is hard to see here** — The gateway passes [eight requests at a time for each of its pods](../../components/redhat-connectivity-link/README.md#limitations), so at most about 16 reach the model. In the benchmarks some of them waited for up to half a second, all with the same priority. Only long contexts would fill its cache. The order of requests therefore stays unproven until a [test with a lower threshold](../../../../BACKLOG.md#task-006-models-as-a-service).
+- **Priority is hard to see here** — The gateway passes [eight requests at a time for each of its pods](../../components/redhat-connectivity-link/README.md#limitations), so at most about 16 reach the model. In the benchmarks some of them waited for up to half a second, all with the same priority. Only long contexts would fill its cache. The order of requests therefore stays unproven until a [test with a lower threshold](../../../../docs/BACKLOG.md#models-as-a-service).
 - **A copy of a product default** — An inline scheduler configuration [replaces the default](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-flow_control_overview) instead of adding to it. A new release can change the default, and our copy does not follow. Compare both on every upgrade, or remove the file to return to the default.
-- **QWEN-1, approved by the owner on 2026-12-24 in Task 005** — The GPU is not on Red Hat’s validated list for this model. It affects the Foundation profile. Speed and quality may differ, and support may ask for a validated GPU. The [qualification](#qualification) measured both here. Review it when the model card adds this GPU, or if the model fails.
+- **QWEN-1, approved by the owner on 2026-12-24** — The GPU is not on Red Hat’s validated list for this model. It affects the Foundation profile. Speed and quality may differ, and support may ask for a validated GPU. The [qualification](#qualification) measured both here. Review it when the model card adds this GPU, or if the model fails.
 - The context is limited to 65,536 tokens, a cautious start. The model supports more. Prompts of 32,000 tokens were [measured](../qwen3-8-27b-fp8/README.md#speed) on 2026-12-29, longer ones were not.
 - The cache and memory settings from the earlier project were left out. Each one returns only if a measurement shows a need.
 - **No kernel tuning, approved by the owner on 2026-12-25** — By default vLLM first tunes its FP4 kernels. On this GPU that outlasted the startup probe of ten minutes, and the log reported failed GPU memory allocations. vLLM saves the result only at the end, so every restart began again. Without tuning vLLM chooses kernels by fixed rules, which its source says may be significantly slower. The [qualification](#qualification) measured the speed without it. Check again when OpenShift AI brings a newer vLLM.

@@ -1,6 +1,6 @@
 # Contributing to rhai-demo
 
-Read [PROJECT.md](PROJECT.md) first. The owner approves architectural changes, including new technologies and dependencies, before implementation. Keep changes small, reproducible and limited to the agreed outcome. Leave other repositories untouched.
+Read the [project charter](docs/README.md) first. It says [who decides](docs/README.md#who-decides). Keep changes small, reproducible and limited to the agreed outcome. Leave other repositories untouched.
 
 ## Clean Code principles
 
@@ -50,6 +50,17 @@ These principles need engineering judgment. Avoid enforcing DRY, function size o
 4. Is the responsibility in the right place?
 5. Can we remove or simplify something?
 
+### Simplified Technical English
+
+Use [ASD-STE100](https://www.asd-ste100.org/assets/files/ASD-STE100_ISSUE9.pdf) as a writing guide when you edit documentation. Clarity takes priority over word counts.
+
+- Use active voice. Use one term for each concept. Keep product names, interface labels, commands and resource names exact.
+- In procedures, put the condition first. Give one instruction per sentence. State the expected result and what to do if it differs.
+- Aim for at most 20 words per instruction and 25 per descriptive sentence.
+- Keep [walkthroughs](demos/README.md#walkthrough-style) conversational. In decision records, explain why the choice matters.
+
+> If preflight reports that the cluster Operators are still starting, wait a few minutes. Run preflight again. Continue only when preflight returns `0`.
+
 ## Platform lifecycle
 
 Git holds the approved versions, in the places that [ADR 0015](docs/decisions/0015-product-version-management-and-controlled-upgrades.md) names. Compare them with the observed versions, and follow the ADR before changing a release or channel.
@@ -82,7 +93,7 @@ For model changes, follow the [model lifecycle](gitops/platform/models/README.md
 
 ### Compare capabilities
 
-Part of every release review, under [ADR 0011](docs/decisions/0011-red-hat-product-alignment-and-lifecycle-management.md). Compare the official documentation of the proposed release with the [accepted decisions](gitops/platform/ARCHITECTURE.md#product-capabilities) and the deployed configuration. Identify:
+Part of every release review, under [ADR 0015](docs/decisions/0015-product-version-management-and-controlled-upgrades.md). Compare the official documentation of the proposed release with the [accepted decisions](gitops/platform/ARCHITECTURE.md#product-capabilities) and the deployed configuration. Identify:
 
 - new capabilities, and those whose maturity or support status changed
 - changed defaults, dependencies and prerequisites
@@ -95,7 +106,9 @@ Present the relevant differences with a recommendation for each. The owner appro
 
 ### Component documentation
 
-Every component README covers architecture, dependencies, deployment, verification, operations, recovery and removal, product alignment and limitations. **Product alignment** compares installation, configuration, operation, maintenance, upgrade, recovery and removal with the official guidance for the installed and proposed releases, with one row for each applicable recommendation.
+Use the [writing guidance](#simplified-technical-english) for each component README. Cover architecture, dependencies, deployment, verification, operations, recovery and removal, product alignment and limitations.
+
+For **product alignment**, compare each lifecycle procedure with the official guidance for the installed and proposed releases. Include installation, configuration, operation, maintenance, upgrade, recovery and removal. Use one row for each applicable recommendation.
 
 | Procedure or setting | Red Hat guidance and section link | Project choice and Git path | Evidence and review date | Alignment or deviation ID |
 | --- | --- | --- | --- | --- |
@@ -105,7 +118,7 @@ Record product and support status, Git version pin, channel and update strategy,
 
 Update a row in the same change as its configuration. Mark it aligned only when all applicable checks passed and no exception remains. An upgrade reopens the affected rows.
 
-**Document every deviation** there with an ID, the official source and recommendation, the actual difference, rationale, affected profiles, risk and support impact, mitigation, validation, recovery, owner approval with date, and the condition for its review or removal. The owner approves it before it is implemented. Link ongoing limitations from [BACKLOG.md](BACKLOG.md). Approval cannot confer vendor support.
+**Document every deviation** there with an ID, the official source and recommendation, the actual difference, rationale, affected profiles, risk and support impact, mitigation, validation, recovery, owner approval with date, and the condition for its review or removal. The owner approves it before it is implemented. Link ongoing limitations from [docs/BACKLOG.md](docs/BACKLOG.md). Approval cannot confer vendor support.
 
 ### Component check
 
@@ -124,28 +137,28 @@ People review the rest, including the order of the stages against the [Platform 
 
 1. **Start cleanly.** Check the branch, status, remote and upstream. Fetch when configured. Fast-forward a clean, behind-only `main`. Stop on divergence or overlapping edits. Develop in a [worktree](#work-in-parallel).
 2. **Choose the scope.** Commit directly on `main` only what belongs to an integration or a deployment, such as a small fix or its evidence. Use `feat/<name>`, `fix/<name>` or `upgrade/<name>` for larger changes and in every worktree. Keep each commit to one logical change with its documentation. Use a short `type(scope): description` such as `fix(platform): correct GPU readiness check`.
-3. **Review and integrate.** Stage explicit paths, inspect the staged diff and run the [light checks](#validation). Obtain owner approval to squash a temporary branch into `main`, or to fast-forward `main` to one with clean commits. An approved task that names the merge covers it. Remove only your own temporary branch after verifying integration. If Git refuses safe deletion after a squash, leave it for owner review.
-4. **Publish deliberately.** Review all outgoing commits, the destination and the affected Applications. With explicit owner approval, which an approved task gives if it names the push, name the verified GitHub remote and exactly one ref per push, for example `git push origin main` or `git push origin refs/tags/rhocp-5.0-rhoai-3.6-r1`. Confirm the remote SHA and report any remaining local changes. Use `git revert` for published mistakes and follow the [recovery procedure](#platform-lifecycle) for stateful changes.
+3. **Review and integrate.** Stage explicit paths, inspect the staged diff and run the [light checks](#validation). If you [may publish](docs/decisions/0017-git-workflow-and-demo-releases.md#who-may-publish) the change, squash a temporary branch into `main`, or fast-forward `main` to one with clean commits. Remove only your own temporary branch after verifying integration. If Git refuses safe deletion after a squash, leave it and report it.
+4. **Publish deliberately.** Review all outgoing commits, the destination and the affected Applications. Publish only if all of them meet the [four conditions](docs/decisions/0017-git-workflow-and-demo-releases.md#who-may-publish). Name the verified GitHub remote and exactly one ref per push, for example `git push origin main` or `git push origin refs/tags/rhocp-5.0-rhoai-3.6-r1`. Confirm the remote SHA and report any remaining local changes. Use `git revert` for published mistakes and follow the [recovery procedure](#platform-lifecycle) for stateful changes.
 
 ### Work in parallel
 
-Each agent develops in a Git worktree of its own. The primary checkout stays on `main` and clean.
+Develop each change in a Git worktree of its own. Keep the primary checkout on `main` and clean.
 
 ```bash
 git worktree add -b feat/<name> <directory> main
 ```
 
-Choose a directory outside the repository, or let your tool create the worktree in one that Git ignores, such as `.claude/worktrees/`.
+Choose a directory outside the repository or one that Git ignores.
 
-- **Protected files** — Every worktree uses the baseline that the owner accepted in the primary checkout. If the check reports files that you did not change, `main` has moved on. Rebase your unpublished branch. Prepare a change of protected files in the primary checkout, because only there can the owner accept it.
+- **Protected files** — Every worktree uses the baseline that the owner accepted in the primary checkout. If the check reports files that you did not change, `main` has moved on. Rebase your unpublished branch. Prepare a change of protected files in your worktree like any other. Then place it, uncommitted, in the primary checkout, because only there can the owner accept it. Choose a moment when no deployment runs from that checkout.
 - **Cluster** — A worktree has no `.env`. Never copy one. Integrate first, then deploy and verify in the primary checkout.
-- **One at a time** — The [DemoOps agent](docs/decisions/0016-demo-environment-ownership-and-lifecycle.md#who-operates-it) coordinates the primary checkout and the live environment. Agree with it on the moment before you integrate, push, deploy or test live. While it is not active, make sure yourself that no other agent is doing so. All agents share the `oc` login, so nobody changes it.
+- **One at a time** — The primary checkout and a [live environment](docs/decisions/0016-demo-environment-ownership-and-lifecycle.md#shared-environment) can have several users. Before you integrate, push, deploy or test live, make sure that nobody else is doing so. Tell the others when you start and when you finish. If the state is unclear, ask first.
+- **Login** — All terminals on one computer share the `oc` login. Do not change it while other work uses it.
 - **Publication** — A push during a deployment moves Argo CD to another commit. Hold back whatever could disrupt a running deployment or demonstration.
-- **Live work** — You may investigate and validate your own part live, as agreed with DemoOps. Agree on the GPU before you start an evaluation or stop a model.
-- **Defects** — DemoOps tells the responsible agent what operation shows, and that agent corrects it in Git.
+- **GPU** — Agree with its other users before you start an evaluation or stop a model.
 - **Clean up** — After integration, remove your own worktree with `git worktree remove <directory>`.
 
-Agreeing on a moment is no approval, and work in a worktree needs neither. In messages, three words describe the live environment. Nothing stores or tracks them.
+Agreeing on a moment replaces no [authorization](docs/README.md#who-decides), and work in a worktree needs neither. In messages, three words describe the live environment. Nothing stores or tracks them.
 
 - 🟢 **Available** — Ready for coordinated use
 - 🟡 **Maintenance** — A deployment, an upgrade, a recovery or an agreed evaluation is running
@@ -159,7 +172,7 @@ The Platform and each solution have one ApplicationSet. It names the approved Gi
 | --- | --- |
 | Development and validation | `refs/heads/main`. A push can deploy changes to Applications with [automated sync](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/). Document each Application’s sync and prune policy. |
 | Repeatable demo or rebuild | Name the approved release tag with `deploy.sh --revision`. The command resolves it to its commit and sets that on the ApplicationSet and so on every Application that it generates. |
-| Migration or recovery | A [temporary pin](docs/decisions/0017-git-workflow-and-demo-releases.md#temporary-pins) to a published commit, only with owner approval of its purpose, scope, recovery and end. Name the full SHA with `--revision`. It is never a release. |
+| Migration or recovery | A [temporary pin](docs/decisions/0017-git-workflow-and-demo-releases.md#temporary-pins) to a published commit, only with owner approval of its purpose, scope, recovery and end, which an assignment can give. Name the full SHA with `--revision`. It is never a release. |
 
 Keep temporary branches and implicit `HEAD` out of deployed Applications. A local checkout alone pins nothing. After sync, verify each Application’s `status.sync.revision` against the intended SHA, require `Synced` and `Healthy`, then run component and profile checks. `deploy.sh validate` does this for a whole stage. A push alone supplies no readiness evidence.
 
@@ -173,7 +186,7 @@ Keep temporary branches and implicit `HEAD` out of deployed Applications. A loca
 
 - Keep the manifests and the guide of a component in [its own directory](gitops/README.md#place-a-component), and follow the [GitOps guide](gitops/README.md#write-the-manifests). Everything that runs belongs under `deployment/` and follows [its conventions](deployment/README.md#change-the-automation).
 - Consult the evidence in component READMEs before researching a product again. Return to the official documentation when a change affects product behavior, versions or a lifecycle procedure.
-- A change to protected files requires the [owner review step](PROJECT.md#changing-a-decision). Include untracked and staged files in the review.
+- A change to protected files requires the [owner review step](docs/README.md#changing-a-decision). Include untracked and staged files in the review.
 
 ### Validation
 
@@ -188,7 +201,7 @@ Keep temporary branches and implicit `HEAD` out of deployed Applications. A loca
    bash .agents/tools/check-harness.sh
    ```
 
-5. Publish with approval and deploy to RHDP through [the command](deployment/README.md).
+5. [Publish](#git-workflow) and deploy to RHDP through [the command](deployment/README.md).
 6. Verify on the cluster that the product is ready and that the function works, with `validate` and `test` or by hand.
 7. Record evidence, limitations and deviations in the component README.
 
@@ -198,4 +211,4 @@ Documentation, decisions and scripts need only step 4. Try a changed command liv
 
 Reviewers build on the reported evidence, compare the configuration with the documentation and look for architectural errors. They repeat a check only when they doubt its result or its assumptions changed.
 
-Report the change, rationale, affected files, actual checks, risks, deployment path and recovery. Name what was not verified live. Disclose material AI assistance and human review status. Keep temporary reports outside Git. Record limitations and their exit criteria in [BACKLOG.md](BACKLOG.md).
+Report the change, rationale, affected files, actual checks, risks, deployment path and recovery. Name what was not verified live. Disclose material AI assistance and human review status. Keep temporary reports outside Git. Record limitations and their exit criteria in [docs/BACKLOG.md](docs/BACKLOG.md).

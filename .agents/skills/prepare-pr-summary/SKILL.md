@@ -14,7 +14,7 @@ Read [CONTRIBUTING.md](../../../CONTRIBUTING.md). Use the actual base branch. In
 
 Include these sections in order.
 
-1. **Summary and why.** State the outcome, affected profiles and relevant ADRs. Identify any approval still needed.
+1. **Summary and why.** State the outcome, affected profiles and relevant ADRs. Name any [reserved decision](../../../docs/README.md#who-decides) still open.
 2. **Changed files.** Group related changes by owner. Explain how each reaches the cluster, if applicable.
 3. **Validation.** Give the result of the [light checks](../../../CONTRIBUTING.md#validation) and the documentation that the configuration follows. Separate this from evidence of the live environment, and say which revision that covers. Detail failures. Name what still has to be verified live.
 4. **Risk.** Call out support changes, compatibility, data retention, model access, RBAC, external traffic, tool access and effects on other profiles where applicable.

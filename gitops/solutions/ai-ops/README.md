@@ -58,4 +58,4 @@ The [OpenShift Ops Assistant](../../../demos/models-as-a-service/README.md#step-
 - Feedback and transcripts [stay off](components/openshift-lightspeed/README.md#architecture), and demonstrations use synthetic data only.
 - If Lightspeed already exists on a cluster, stop and [agree a handoff with its owner](../../../deployment/environments/rhdp-aws/README.md#handoff). `plan lightspeed` finds it, not the preflight.
 
-See [open work](../../../BACKLOG.md#ai-ops).
+See [open work](../../../docs/BACKLOG.md#ai-ops).

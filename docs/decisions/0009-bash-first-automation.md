@@ -28,4 +28,4 @@ Python is appropriate for agent tooling and workloads that require a Python SDK.
 
 Keep persistent state in GitOps. Check prerequisites before writes, make deployment repeatable and report pending results separately from failures. The [deployment guide](../../deployment/README.md#change-the-automation) describes tools, libraries and placement.
 
-[Current decisions and approval process](../../PROJECT.md)
+[Current decisions and approval process](../README.md)

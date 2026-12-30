@@ -67,4 +67,4 @@ Argo CD keeps the volume of the database. An interrupted deployment continues wi
 
 - **One branch only.** Community Build does not analyze branches or merge requests separately, so each check replaces the last result of its project.
 - **Default password for a moment.** Between the start and the deployment step, SonarQube accepts the default password of `admin` inside the cluster. It holds no data at that time.
-- **No sign-in for developers.** The owner deferred the [sign-in through GitLab](https://docs.sonarsource.com/sonarqube-community-build/instance-administration/authentication/gitlab/setting-up/) on 2026-12-28. Setting it up without the web page needs an interface that the vendor marks as internal. The [backlog](../../../../../BACKLOG.md) keeps it.
+- **No sign-in for developers.** The owner deferred the [sign-in through GitLab](https://docs.sonarsource.com/sonarqube-community-build/instance-administration/authentication/gitlab/setting-up/) on 2026-12-28. Setting it up without the web page needs an interface that the vendor marks as internal. The [backlog](../../../../../docs/BACKLOG.md) keeps it.

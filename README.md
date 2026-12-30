@@ -6,20 +6,17 @@ A developer asks for a code change. An agent reads the project standards, edits 
 
 **rhai-demo** explores how an enterprise can answer those questions on Red Hat OpenShift AI. A platform team can serve private models on shared infrastructure and offer governed access to other teams. Developers get a common way to use models, connect authorized knowledge and delegate work while retaining human control.
 
-> **Project status** — See the [Platform review](gitops/platform/README.md#review-status). The owner accepted both Platform profiles on 2026-12-28, and developers of the demonstration use the private model through Models-as-a-Service. [AI Development and AI Ops](gitops/README.md#solutions) are deployed. Enterprise Data and Agentic AI are planned.
+> **Project status** — In December 2026 the owner accepted both Platform profiles, AI Development and AI Ops, on an environment that no longer exists. Every new environment needs its own deployment and acceptance. The [Platform review](gitops/platform/README.md#acceptance-and-known-limitations) and the [backlog](docs/BACKLOG.md#current-priorities) say where we stand. Enterprise Data and Agentic AI are planned.
 
 ## Demo walkthroughs
 
-Start with [Enterprise AI Platform](demos/enterprise-ai-platform/README.md) and continue with [Models-as-a-Service](demos/models-as-a-service/README.md). Each one shows and confirms a profile of the Platform. [Model evaluation](demos/model-evaluation/README.md) compares two versions of that model. Then choose an independent walkthrough. Development changes the sample application Coolstore, and AI Ops with OCP5 stands alone. RAG and Agents are planned.
+> Which model is running, who can call it, what does it cost, and who approves what an agent does?
 
-| Demonstration | Customer question | Evidence to show |
-| --- | --- | --- |
-| [Enterprise AI Platform](demos/enterprise-ai-platform/README.md) | Which model is running, and who can call it? | Compare two dashboard roles, then follow a registered model to an answer from our own GPU and a refused request. |
-| [Models-as-a-Service](demos/models-as-a-service/README.md) | Can developers use the approved model within a budget while we keep control? | Trace the same model through restricted evaluation, a human decision, a developer’s request, its limit and the recorded usage. |
-| [Enterprise AI Development](demos/enterprise-development/README.md) | Can an assistant change our code without lowering our standard? | Follow one change from a private model through a refused check, a correction and a human decision to the running service, and see the tokens it used. |
-| [Enterprise RAG](demos/enterprise-rag/README.md) | Which standard informed the change, and who can read it? | Trace an answer to a document revision, change the standard and repeat with a restricted identity. |
-| [Enterprise Agents](demos/enterprise-agents/README.md) | What can an agent do on our behalf? | Trace a proposed change, a denied action, an independent review, a human decision and access revocation. |
-| [AI Ops with OCP5](demos/ai-ops/README.md) | Can AI help us run the cluster without losing control of it? | Trace an investigation, a refused write and a fix that a person approves. |
+- **The Platform, in this order** — [Enterprise AI Platform](demos/enterprise-ai-platform/README.md) brings up a private model. [Models-as-a-Service](demos/models-as-a-service/README.md) offers it to developers within a budget. [Model evaluation and selection](demos/model-evaluation/README.md) shows how to choose between two versions of it.
+- **The solutions, each by itself** — [Enterprise AI Development](demos/enterprise-development/README.md) follows a code change through its checks to a human decision. [AI Ops with OCP5](demos/ai-ops/README.md) lets an assistant investigate a fault, and a person approves the fix.
+- **Planned** — [Enterprise RAG](demos/enterprise-rag/README.md) and [Enterprise Agents](demos/enterprise-agents/README.md).
+
+The [walkthrough catalog](demos/README.md#walkthrough-catalog) says what each one asks and shows, and what it needs.
 
 ## Architecture
 
@@ -72,11 +69,11 @@ flowchart BT
 
 | Part | Responsibility in this project | Outcome to demonstrate |
 | --- | --- | --- |
-| **Enterprise AI Platform**, with integrated model inference | Provision GPUs and shared services, serve models and evaluate them before publication through Models-as-a-Service (MaaS). | Show why a model was approved, who can call it and what capacity they used. |
-| **AI Development Platform** | Provide workspaces, coding assistants and delivery workflows. | Follow a tested code change to the person who accepts it. |
-| **Enterprise Data** | Ingest, tag and retrieve authorized content. Track its origin, evaluate answers and apply application guardrails. | Connect enterprise data to models and agents while preserving access rules and source history. |
-| **Agentic AI** | Isolate execution, assign identities, govern tool access and trace actions across the agent lifecycle. | Scale agentic workflows with clear limits and accountable human decisions. |
-| **AI Ops** | Install and operate OpenShift Lightspeed, with governed cluster tools and corrections that a person approves. | Shorten an investigation while a person decides what changes. |
+| **[Enterprise AI Platform](gitops/platform/README.md)**, with integrated model inference | Provision GPUs and shared services, serve models and evaluate them before publication through Models-as-a-Service (MaaS). | Show why a model was approved, who can call it and what capacity they used. |
+| **[AI Development Platform](gitops/solutions/ai-appdev/README.md)** | Provide workspaces, coding assistants and delivery workflows. | Follow a tested code change to the person who accepts it. |
+| **[Enterprise Data](gitops/solutions/ai-data/README.md)** | Ingest, tag and retrieve authorized content. Track its origin, evaluate answers and apply application guardrails. | Connect enterprise data to models and agents while preserving access rules and source history. |
+| **[Agentic AI](gitops/solutions/ai-agents/README.md)** | Isolate execution, assign identities, govern tool access and trace actions across the agent lifecycle. | Scale agentic workflows with clear limits and accountable human decisions. |
+| **[AI Ops](gitops/solutions/ai-ops/README.md)** | Install and operate OpenShift Lightspeed, with governed cluster tools and corrections that a person approves. | Shorten an investigation while a person decides what changes. |
 
 ### Where the data goes
 
@@ -95,7 +92,7 @@ One command deploys and operates the demonstration. Its [guide](deployment/READM
 3. **Add `models-as-a-service`.** Restrict candidates to evaluators through MaaS. Follow the [model lifecycle](gitops/platform/models/README.md#model-lifecycle) to verify access controls, performance, capability and cost for the intended use before human approval and publication. The Platform is then complete and delivers governed inference.
 4. **Add the solutions that you need.** Each one deploys without the others and reuses the approved models and shared services. A [demo](demos/README.md) then shows one or more of them. Enterprise RAG, for example, needs neither the developer portal nor the agent runtime.
 
-The mandatory baseline, generative AI scope, MaaS-only model access and single-owner GitOps profiles are [project decisions](PROJECT.md). See the [deploy, resume and rebuild checks](deployment/environments/rhdp-aws/README.md#lifecycle) for the reference environment. Portability across sites and savings from self-hosting remain to be measured. See the [Platform guide](gitops/platform/README.md) for an introduction and its components.
+The mandatory baseline, generative AI scope, MaaS-only model access and single-owner GitOps profiles are [project decisions](docs/README.md). See the [deploy, resume and rebuild checks](deployment/environments/rhdp-aws/README.md#lifecycle) for the reference environment. Portability across sites and savings from self-hosting remain to be measured.
 
 ## Repository map
 
@@ -105,17 +102,13 @@ The mandatory baseline, generative AI scope, MaaS-only model access and single-o
 | [gitops/solutions/](gitops/README.md#solutions) | The solutions that build on it, one directory each |
 | [demos/](demos/README.md) | Scenarios that show the solutions, one directory each |
 | [deployment/](deployment/README.md) | The command `deploy.sh`, the [bootstrap](deployment/bootstrap/README.md), the environments, automation and tests |
-| [docs/](docs/) | [Architectural decisions](docs/decisions/) and supporting guidance |
+| [docs/](docs/README.md) | The project charter with the architectural decisions, and the [backlog](docs/BACKLOG.md) |
 
-Choose the solutions you need on top of [Enterprise AI Platform](gitops/platform/README.md). The options are [AI Development Platform](gitops/solutions/ai-appdev/README.md), [Enterprise Data](gitops/solutions/ai-data/README.md), [Agentic AI](gitops/solutions/ai-agents/README.md) and [AI Ops](gitops/solutions/ai-ops/README.md).
-
-Each GitOps component is declarative and keeps everything it needs in one directory: its guide, the installation of its Operator and the configuration of the product. No scripts are mixed with the manifests. An Argo CD ApplicationSet creates the Applications, and Kustomize overlays select the components of each deployment stage. The stages express the order that the components need.
-
-See the [project charter](PROJECT.md) for decision authority and [agent instructions](AGENTS.md) for working in this repository.
+See the [project charter](docs/README.md) for decision authority and [agent instructions](AGENTS.md) for working in this repository.
 
 ## Contributing
 
-Start with the [engineering and lifecycle guide](CONTRIBUTING.md), including the validation steps and Red Hat support references. See [the agent harness](.agents/README.md) for tool setup and [the backlog](BACKLOG.md) for known gaps.
+Start with the [engineering and lifecycle guide](CONTRIBUTING.md), including the validation steps and Red Hat support references. See [the agent harness](.agents/README.md) for tool setup and [the backlog](docs/BACKLOG.md) for known gaps.
 
 ## Red Hat perspectives
 

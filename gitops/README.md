@@ -1,33 +1,28 @@
 # OpenShift GitOps
 
-> The Enterprise AI Platform delivers governed model inference out of the box and provides a shared foundation for independently deployable enterprise AI solutions.
+This directory declares the desired state of the Platform and the solutions, and nothing else. This guide says where a component goes, how to write it and who owns it. [ADR 0021](../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md) explains the two layers.
 
 | Directory | Holds |
 | --- | --- |
-| [platform/](platform/README.md) | **Enterprise AI Platform**, the mandatory foundation with integrated model inference |
+| [platform/](platform/README.md) | **Enterprise AI Platform**, the mandatory foundation with integrated model inference. Its [architecture](platform/ARCHITECTURE.md) names the stages, owners and dependencies. |
 | [solutions/](#solutions) | Enterprise AI capabilities that build on the Platform. Select each one by itself. |
 
-These directories only declare the desired state. [One command](../deployment/README.md) deploys, checks and operates it, after the [bootstrap](../deployment/bootstrap/README.md) of OpenShift GitOps.
+[One command](../deployment/README.md) deploys, checks and operates all of it, after the [bootstrap](../deployment/bootstrap/README.md) of OpenShift GitOps.
 
-The Platform and every solution are laid out alike. `argocd/` holds an ApplicationSet with the deployment stages. The components are grouped into products, cluster settings and models. Start with the README of a component: it says why the component exists and how to deploy, check, operate and remove it. [Connectivity Link](platform/components/redhat-connectivity-link/README.md) is a complete example. To add or change one, start with [Place a component](#place-a-component).
-
-## Platform
-
-The Platform delivers the first solution itself: an approved model that authorized users call through Models-as-a-Service (MaaS). The [stages](platform/ARCHITECTURE.md#deployment-stages) of its two profiles lead there, and its [dependency graph](platform/ARCHITECTURE.md#dependency-graph) explains their order. The [review status](platform/README.md#review-status) shows what exists today. The matching walkthroughs are [Enterprise AI Platform](../demos/enterprise-ai-platform/README.md) and [Models-as-a-Service](../demos/models-as-a-service/README.md).
+The Platform and every solution are laid out alike. `argocd/` holds an ApplicationSet with the deployment stages. The components are grouped into products, cluster settings and models. Start with the README of a component: it says why the component exists and how to deploy, check, operate and remove it. [Connectivity Link](platform/components/redhat-connectivity-link/README.md) is a complete example.
 
 ## Solutions
 
-AI Development Platform and AI Ops are deployed, and the owner accepted them for the demonstration. Enterprise Data and Agentic AI are planned, with nothing to deploy yet.
+[ADR 0021](../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#solutions) says what each solution owns and what proves its success.
 
-| Solution | What it adds | Ready when | Demonstration |
-| --- | --- | --- | --- |
-| [AI Development Platform](solutions/ai-appdev/README.md) | Developer portal, workspaces, coding assistants, software delivery and modernization | A developer can make, test and submit a change | [Enterprise AI-assisted development](../demos/enterprise-development/README.md) |
-| [Enterprise Data](solutions/ai-data/README.md) | Private data processing, enterprise knowledge, RAG, customization and advanced evaluation | An answer cites permitted evidence | [Enterprise RAG](../demos/enterprise-rag/README.md) |
-| [Agentic AI](solutions/ai-agents/README.md) | Isolated agent execution, tool access, collaboration and AgentOps | Agent actions are traceable and unauthorized ones are denied | [Collaborative enterprise agents](../demos/enterprise-agents/README.md) |
-| [AI Ops](solutions/ai-ops/README.md) | AI-assisted cluster operations, including OpenShift Lightspeed | An authorized operator gets an answer, MaaS attributes the request, and a user without access is denied | [AI Ops with OCP5](../demos/ai-ops/README.md) |
+| Solution | Demonstration | In Git |
+| --- | --- | --- |
+| [AI Development Platform](solutions/ai-appdev/README.md) | [Enterprise AI Development](../demos/enterprise-development/README.md) | Implemented, accepted by the owner on 2026-12-29 |
+| [AI Ops](solutions/ai-ops/README.md) | [AI Ops with OCP5](../demos/ai-ops/README.md) | Implemented, accepted by the owner on 2026-12-29 |
+| [Enterprise Data](solutions/ai-data/README.md) | [Enterprise RAG](../demos/enterprise-rag/README.md) | Planned, nothing to deploy yet |
+| [Agentic AI](solutions/ai-agents/README.md) | [Enterprise Agents](../demos/enterprise-agents/README.md) | Planned, nothing to deploy yet |
 
 - **Every solution needs the complete and validated Platform**, because it reaches approved models through MaaS. [Run its functional tests](../deployment/README.md#commands) before you start one. It reuses an approved publication when the intended use and permissions match.
-- **No solution needs another one.** The directory `solutions/` only groups them. It adds no order and no shared ApplicationSet. [ADR 0021](../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#solutions) says who owns what.
 - **Each solution gets its own ApplicationSet with its first component** and is then a target of the deployment command.
 - **Selecting a solution approves nothing**, and leaving one out never uninstalls it.
 
@@ -63,7 +58,7 @@ The Platform and each solution have the same groups. Create one only with its fi
 
 Create only what the component needs, and at least one source. Add no placeholder. A setting or optional feature belongs to the source that owns the resource. If the Operator and its product need separate gates, each source is a component of its own with its own ID and Application. OpenShift AI is the only such case. A script does not belong here.
 
-Register the component with one entry in a stage. This is the only registration. Never write an Application yourself, not even as an App of Apps.
+Register the component with one entry in a stage. This is the only registration. Never write an Application yourself, not even as an App of Apps. The owner approved [one exception](../docs/decisions/0012-modular-component-and-deployment-contract.md#composition-and-profiles): the [Application of Coolstore](../demos/enterprise-development/gitops/coolstore/README.md) follows the repository of its own team in GitLab.
 
 ```yaml
 - op: add

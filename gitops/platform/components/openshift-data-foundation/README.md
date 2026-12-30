@@ -2,7 +2,7 @@
 
 S3-compatible storage for MLflow artifacts, evaluation results and other shared data. It uses the Multicloud Object Gateway of OpenShift Data Foundation on its own, without Ceph.
 
-> **Status, 2026-12-25** — Deployed on the reference cluster. Validation and the functional test pass. The same on a fresh cluster on 2026-12-28, where the architect also opened the console page.
+> **Status, 2026-12-25** — Deployed on the reference cluster. Validation and the functional test pass. The same on a fresh cluster on 2026-12-28, where the console page also opened.
 
 ## Architecture
 
@@ -81,7 +81,7 @@ Deleting an ObjectBucketClaim deletes the bucket and its objects. Argo CD never 
 
 **OpenShift Data Foundation 5.0 on AWS** · Documentation reviewed 2026-12-24
 
-The owner selected the standalone gateway in Task 005. [platform-object-storage ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0012](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md)
+The owner selected the standalone gateway. [platform-object-storage ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0012](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md)
 
 **Target** — The project selects 5.0 on `stable-5.0`. On 2026-12-24 the reference cluster’s catalog offered 5.0.4. Red Hat’s [life cycle data](https://access.redhat.com/product-life-cycles) lists OpenShift 5.0, full support until 2027-11-30 and maintenance until 2028-12-31. Git pins `odf-operator.v5.0.4-rhodf`, with manual approval of each build.
 

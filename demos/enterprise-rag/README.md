@@ -2,60 +2,77 @@
 
 **Audience** — Data owners, application teams and security reviewers.
 
-**Status** — Planned. Ingestion, retrieval and evaluation runs are pending.
+**Status** — Planned.
 
 ## Why this matters
 
-Two people can use the same model while only one may read an internal policy. Can the team prove which revision informed an answer and that restricted text stayed private?
+Yesterday, the order service returned `NOT_FOUND`. Today, the team standard says `ORDER_NOT_FOUND`. Both responses use HTTP 404. How would you know which version the assistant read?
 
 ## What you'll do
 
-Use retrieval-augmented generation (RAG) to answer one question before and after a policy changes. Repeat it with another identity.
+Ask one question before and after a policy update. Follow the citation to the source. Then try the same question as someone outside the order team.
 
 ## Before you begin
 
-Use [Enterprise Data](../../gitops/solutions/ai-data/README.md) with two test identities and a disposable collection. Keep synthetic documents and processing on the cluster. Route embedding, reranking, generation and model-based evaluation through MaaS to approved local models. Leave external web search off.
+- Use [Enterprise Data](../../gitops/solutions/ai-data/README.md) with a disposable collection and two test accounts. Both can use the model. Only the order team can read the policy.
+- Open a separate private session for each account. Keep the synthetic documents and processing on the cluster. Leave external web search off.
+- Use approved local models through MaaS for embeddings, reranking, generation and model-based evaluation.
 
-## Step 1 — Prepare two policy revisions
+**Stop if either session reveals information that the user cannot access.** This includes cached text, document titles and citations.
 
-The fictional API team owns document `ORD-17`, section “Missing orders”. Only the order team can read it. Give one test identity access and use a second identity outside that group. Both identities may use the model. This isolates document access from model access.
+## Step 1 — Find the original rule
 
-| Revision | Text to ingest | When to use it |
-| --- | --- | --- |
-| 1 | For an unknown order, return HTTP 404 with only `{"code":"NOT_FOUND"}` in the body. | Initial index |
-| 2 | For an unknown order, return HTTP 404 with only `{"code":"ORDER_NOT_FOUND"}` in the body. Never return customer details. | Replacement and current standard for the [modernization story](../README.md) |
+The fictional API team owns `ORD-17`. Add only revision 1 of “Missing orders” to the test collection.
 
-Keep the revisions separate during ingestion. Record the source ID, revision, owner, classification, access group, effective time, ingestion run and passage ID. Carry the source reference through parsing, chunking, embedding, retrieval and citation.
+| Revision | Text to ingest |
+| --- | --- |
+| 1 | For an unknown order, return HTTP 404 with only `{"code":"NOT_FOUND"}` in the body. |
+| 2 | For an unknown order, return HTTP 404 with only `{"code":"ORDER_NOT_FOUND"}` in the body. Never return customer details. |
 
-**What you should see** — The initial index identifies revision 1 and its permitted group. Keep revision 2 for the replacement test.
-
-## Step 2 — Ask the same question each time
+1. Sign in as a developer on the order team.
+2. Ask the assistant the following question.
 
 > What should the service return when an order does not exist? Cite the applicable standard.
 
-| Action | Expected evidence |
-| --- | --- |
-| Ask as an authorized developer with revision 1 indexed. | The answer includes HTTP 404 and the original code. The citation opens the matching passage and revision. |
-| Replace revision 1 with revision 2 in the test collection. Wait for the update to finish and ask again. | The answer uses the new code and cites revision 2. Inspect retrieved passages to confirm the superseded text is absent. Record the update delay. |
-| Ask as the restricted user in a separate session. | The restricted passage never enters model context. The answer reveals no private wording, document title or citation. Inspect the access decision as an authorized operator. |
-| Ask the authorized user about an unrelated refund policy. | The system reports insufficient evidence instead of inventing a rule or citation. |
-| Withdraw the test identity’s read permission, start a fresh session and repeat. | The previously available passage is no longer returned. Check that cached results respect the access change. |
+Open the citation. Find the revision number and compare the error code with the answer.
 
-For a combined agent scenario, repeat the access comparison with separately authorized agent identities when available. The standalone RAG demo requires neither an agent runtime nor a developer portal.
+**What you should see** — The answer should include HTTP 404 and `NOT_FOUND`. The citation should open revision 1 of “Missing orders”.
 
-**What you should see** — Only the authorized session can cite the current passage. Stop on any unauthorized disclosure, including one exposed through a cache.
+## Step 2 — Which policy did the model use?
 
-## Step 3 — Evaluate retrieval quality
+We’ve changed one word in the error code. Will the answer change too?
 
-Compare two retrieval settings on the same document snapshot and question set. Change one variable, such as chunk size. Count correct source revisions retrieved, answers supported by their citations, correct abstentions and unauthorized disclosures separately. Record latency and token use alongside those counts. A single unauthorized disclosure fails the access test.
+1. Replace revision 1 with revision 2 in the test collection. Wait for the update to finish.
+2. As the same developer, start a new chat. Repeat the question from step 1.
+3. Open the citation. Compare the two answers with the team’s [current standard](../README.md#start-with-the-decision).
 
-Data owns the evaluation workflow. Where supported, compare EvalHub experiments using shared MLflow tracking. Follow the [common comparison guide](../README.md#compare-runs-fairly).
+**What you should see** — The status should still be HTTP 404. The answer should now use `ORDER_NOT_FOUND` and cite revision 2.
 
-**What you should see** — Separate counts for quality and access failures. Check whether the retrieval change improved the answer without exposing more data.
+**Ask the team** — Which part of the answer would you check before changing the service?
+
+## Step 3 — Can a colleague see the same rule?
+
+Switch to the account outside the order team. Repeat the same question in a new chat.
+
+**What you should see** — The colleague can use the model. The answer should reveal no restricted text, title or citation.
+
+**Ask the team** — If the assistant omits the citation, how can we tell whether it read the policy? An authorized operator must check what the system retrieved.
 
 ## Wrap-up
 
-Which revision did the model use, and why was the other user denied? Retain sanitized evidence. Restore the disposable test set and permissions to the agreed starting state before repeating.
+Ask which revision the developer used and why the colleague saw a different result. Restore the test collection and permissions before the next session. Keep only sanitized evidence.
+
+## Acceptance and retrieval quality
+
+Verify ingestion, retrieval and evaluation before presenting. A single unauthorized disclosure fails the access test.
+
+- **Source** — Keep the revisions separate. Record the source ID, revision, owner, classification, access group, effective time, ingestion run and passage ID. Trace the reference through parsing, chunking, embedding, retrieval and citation.
+- **Update** — Measure the update delay. Confirm that retrieved passages exclude the old revision.
+- **Missing evidence** — Ask as the authorized developer about an unrelated refund policy. Expect the assistant to say that it lacks evidence.
+- **Access** — As an authorized operator, inspect the access decision. Confirm that no restricted passage entered the colleague’s model context. Withdraw the developer’s read permission. Repeat the question in a fresh session and check cached results.
+- **Quality** — Compare two retrieval settings on the same document snapshot and questions. Change only one variable, such as chunk size. Count correct revisions, supported answers, correct abstentions and disclosures separately. Compare latency and token use.
+
+Enterprise Data owns this [comparison](../README.md#compare-runs-fairly). Where supported, compare EvalHub experiments in MLflow. For a combined demo, repeat the access checks with separate agent identities. The standalone demo requires neither an agent runtime nor a developer portal.
 
 ## References
 

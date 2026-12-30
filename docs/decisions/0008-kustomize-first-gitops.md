@@ -24,4 +24,4 @@ When an upstream chart is necessary, justify the choice, pin its source and rend
 
 Add no layer without a use. Check the rendered result for ownership and drift. If a product requires a different supported procedure, pause and present the trade-off to the owner. Never describe a custom render as a supported installation without supporting documentation.
 
-[Current decisions and approval process](../../PROJECT.md)
+[Current decisions and approval process](../README.md)

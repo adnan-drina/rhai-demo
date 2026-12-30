@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-30. The owner approved a Demo Operations agent that coordinates and operates the live environment. On 2026-12-28 the owner approved recording the expected OpenShift release in the environment definition. On 2026-12-24 the owner approved removing provider installation of Lightspeed from the RHDP prerequisites.
+**Last amended** — 2026-12-30. The owner approved operating windows, and rules for sharing the live environment that need no dedicated coordinator. Git holds the earlier amendments.
 
 ## Context
 
@@ -16,33 +16,43 @@ Use [rhdp-aws](../../deployment/environments/rhdp-aws/README.md) as the primary 
 - **Provision** additional GPU capacity and the demo identities, groups and permissions through Platform. Preserve existing administrative access.
 - **Leave OpenShift Lightspeed unchecked** when requesting RHDP. Its absence is expected and never delays GitOps bootstrap or Platform readiness. [AI Ops](0021-enterprise-ai-platform-and-capability-modules.md) owns its lifecycle. If an installation already exists, verify its owner before any AI Ops writes. For an external or ambiguous owner, pause the affected work until ownership is clear and any [handoff and rollback](0012-modular-component-and-deployment-contract.md#ownership) have owner approval.
 
-### Who operates it
+### Shared environment
 
-The Demo Operations agent (DemoOps) is the primary coordinator and operator of the live environment. Whoever builds a part stays responsible for it.
+Several people can work on the same live environment. Whoever runs an operation on it is the environment operator for that time.
 
-| Agent | Responsibility |
-| --- | --- |
-| Architect | Architecture, technical direction and independent review |
-| Platform | Platform implementation, shared infrastructure and deployment automation |
-| AI Development | Development solution, its implementation and validation |
-| AI Ops | Lightspeed, MCP integration and operational AI capabilities |
-| Model Optimization | Evaluation, qualification and optimization of models |
-| DemoOps | Environment lifecycle, execution of deployments and upgrades, operational readiness |
+- **Coordinate.** Deployments, restarts, evaluations and demonstrations can disturb each other. Before an operation starts, check that none of them is running. Agree on the moment with everyone it affects, as described for [parallel work](../../CONTRIBUTING.md#work-in-parallel).
+- **Watch cost and dates.** GPU workers cost money while they run, and RHDP ends an environment on a fixed date.
+- **Keep the evidence.** Preserve the important operational evidence before an environment is retired.
+- **Correct defects in Git.** If operation shows a defect, the module that owns the component corrects it permanently in Git.
 
-DemoOps takes care of:
+These rules add no approval. [Decision rights](../README.md#who-decides) and security controls apply to everyone.
 
-- **Environment** — Start, stop, expiry and replacement of the RHDP environment. Before an environment is retired, it preserves the important operational evidence.
-- **Capacity** — GPU capacity, the availability of the models and what both cost.
-- **Changes** — Running approved deployments and upgrades.
-- **Condition** — Operational readiness, validation, troubleshooting and recovery.
-- **Coordination** — Deployment windows, maintenance and when the environment is available, as described for [parallel work](../../CONTRIBUTING.md#work-in-parallel).
+### Operating window
 
-**What stays the same** — Implementation agents answer for their code, the configuration of their components, their documentation and their defects. DemoOps points out what operation shows, and the owner of the component corrects it permanently in Git. The role adds no approval and replaces none. The human owner [decides as before](../../PROJECT.md#who-decides), also about spending, and the security controls apply to every agent.
+The owner can authorize the operation of the environment once for a period of time. The owner’s message is the authorization. It names:
+
+1. **Time** — when the window begins and ends
+2. **Capacity** — how many GPU workers may run
+3. **Spending** — the most that it may cost
+4. **Purpose** — what the environment is needed for
+
+Within these limits the environment operator decides alone, as often as needed:
+
+- start and stop the environment
+- activate and remove GPU workers, and choose the zone
+- start and stop models
+- run authorized deployments and their corrections
+- carry out routine recovery, which follows a documented procedure and keeps the data
+- validate the operation and coordinate it with others
+
+**The limits end it.** Before the time or the spending runs out, the environment operator stops what costs money. If the work needs longer, ask the owner first. More capacity, more spending and destructive recovery also need the owner. An assignment can include GPU use within its own limits, coordinated in the same way.
+
+Watch the limits with what RHDP, AWS and the [existing commands](../../deployment/README.md#pause-and-resume-the-gpu) show. The project adds no schedule, spending control or record of authorizations.
 
 ## Consequences
 
 Deploy from reviewed Git state. Resume by checking the same environment in dependency order and recovering only failed services. Rebuild by verifying a new target, supplying fresh credentials and replaying the selected profiles and fixtures. Keep secrets outside Git. Agree retention before teardown and verify the provider’s handling of added GPU instances.
 
-The [lifecycle checks](../../deployment/environments/rhdp-aws/README.md#lifecycle) define the evidence for each path. This decision authorizes no live provisioning, ownership transfer or teardown.
+The [lifecycle checks](../../deployment/environments/rhdp-aws/README.md#lifecycle) define the evidence for each path. This decision authorizes no GPU, spending, ownership transfer or teardown by itself.
 
-[Current decisions and approval process](../../PROJECT.md)
+[Current decisions and approval process](../README.md)

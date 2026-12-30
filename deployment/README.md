@@ -1,6 +1,6 @@
 # Deployment
 
-One command deploys, checks and operates the demonstration. Nobody needs to know the directories behind it.
+One command deploys, checks and operates the demonstration. Nobody needs to know the directories behind it. If you [share the environment](../docs/decisions/0016-demo-environment-ownership-and-lifecycle.md#shared-environment), coordinate an operation before you start it.
 
 ```bash
 ./deployment/deploy.sh help
@@ -63,7 +63,7 @@ Order the [RHDP environment](environments/rhdp-aws/README.md), log in, fill in `
 
 `bootstrap` starts with the preflight, which names the zones. The second command deploys both profiles and tests them. **Nobody needs to stay with it.** `apply openshift-ai-foundation` instead ends with the first profile.
 
-**Starting an approved revision approves what it names** ([ADR 0012](../docs/decisions/0012-modular-component-and-deployment-contract.md#deployment-and-lifecycle)): the pinned Operator builds, the three [takeovers](../gitops/platform/ARCHITECTURE.md#shared-resource-ownership), and with `--gpu` the cost of one GPU machine, which AWS bills until `gpu pause`. Publish nothing on `main` during the run, or name a [release](../CONTRIBUTING.md#demo-releases) with `--revision`.
+**An assignment or an [operating window](../docs/decisions/0016-demo-environment-ownership-and-lifecycle.md#operating-window) authorizes the deployment once**, with its repetitions. It covers [what the revision names](../docs/decisions/0012-modular-component-and-deployment-contract.md#deployment-and-lifecycle): the pinned Operator builds and the three [takeovers](../gitops/platform/ARCHITECTURE.md#shared-resource-ownership). With `--gpu` it also needs to cover the cost of one GPU machine, which AWS bills until `gpu pause`. Publish nothing on `main` during the run, or name a [release](../CONTRIBUTING.md#demo-releases) with `--revision`.
 
 ### What happens on the way
 
@@ -82,11 +82,18 @@ Order the [RHDP environment](environments/rhdp-aws/README.md), log in, fill in `
 
 **It stops** at a build, takeover or owner that Git does not name, a failed check or test, missing GPU capacity at AWS, and an unknown stage of the cluster. Without `--gpu` it stops after stage 06, because the tests need the model. The message names the next action. Rerun the same command, and it continues. A GPU machine that was started keeps running and costs money until `gpu pause`.
 
-**If AWS has no GPU in the zone**, the command fails at once, but OpenShift keeps asking. Run `gpu pause`, then rerun with a zone that the owner approves. The command never tries a second zone by itself.
+**If AWS has no GPU in the zone**, the command fails at once, but OpenShift keeps asking. Run `gpu pause`. Then rerun the command with another zone. Within the agreed limits, this needs no new approval. The command never tries a second zone by itself.
 
 **What stays with people** — `.env`, the start, and at the end the walkthroughs and the acceptance of [both](../demos/enterprise-ai-platform/README.md#foundation-acceptance) [profiles](../demos/models-as-a-service/README.md). Tests with service accounts are no evidence for real users.
 
-> **Not proven yet** — The parts worked one by one, by hand, on the fresh environment of 2026-12-28. The unattended run still has to show itself on the next one. So do two changes of 2026-12-30: approving the Operators of a stage together, and recognizing at once that AWS has no GPU. See the [backlog](../BACKLOG.md#unattended-deployment).
+> **Not proven yet** — The parts worked one by one, by hand, on the fresh environment of 2026-12-28. The unattended run still has to show itself on the next one. So do two changes of 2026-12-30: approving the Operators of a stage together, and recognizing at once that AWS has no GPU. See the [backlog](../docs/BACKLOG.md#unattended-deployment).
+
+### Continue with the solutions
+
+The solutions need the validated Platform and are independent of each other. Deploy the ones that you need, for example in this order:
+
+1. **AI Ops first, while Qwen runs.** Lightspeed needs an answer from the model for its first start. Deploy `demos/ai-ops`, then `solutions/ai-ops`. The walkthrough shows the last hour of the order service, so that service goes first. The guide names [what to check before and after](../gitops/solutions/ai-ops/README.md#launch-on-a-new-cluster), starting with a plan right after the bootstrap.
+2. **AI Development needs no GPU to deploy.** Deploy `solutions/ai-appdev`, then `demos/enterprise-development`. Its [guide](../gitops/solutions/ai-appdev/README.md#deploy) describes both.
 
 ### Continue with Models-as-a-Service
 
@@ -164,7 +171,7 @@ On 2026-12-28 the status was correct seconds later, and OpenShift AI was ready. 
 oc delete machines.machine.openshift.io <name from gpu status> -n openshift-machine-api
 ```
 
-This deletes the old machine with its disk, and AWS bills the new one, so it needs approval. It is no way to save cost, because the MachineSet requests a new machine at once. On 2026-12-29 each new machine ran after about a minute, and FP8 and Qwen were ready after 25 and 35 minutes. The models started by themselves.
+This deletes the old machine with its disk, and AWS bills the new one, so the agreed limits must cover it. It is no way to save cost, because the MachineSet requests a new machine at once. On 2026-12-29 each new machine ran after about a minute, and FP8 and Qwen were ready after 25 and 35 minutes. The models started by themselves.
 
 Otherwise [resume the GPU](#pause-and-resume-the-gpu). Then validate without `--deployed`. Follow the [environment lifecycle](environments/rhdp-aws/README.md#lifecycle) for a rebuild.
 
@@ -188,7 +195,7 @@ It then applies the ApplicationSet of the stage. Argo CD starts all its componen
 
 `plan` writes nothing and also works for changes that are not published. It lists new Applications, the resources that would change, Operator builds and the settings that a step would make. Something that needs an API of an earlier stage can only be compared after that stage.
 
-**Approvals.** Starting a deployment approves [what its revision names](#start-on-a-new-cluster) and nothing else.
+**Approvals.** A deployment covers [what its revision names](#start-on-a-new-cluster) and nothing else.
 
 - **Operator builds** — Only the InstallPlan that the component’s own Subscription names counts, and only if it contains exactly the pinned build and any builds that Git lists with it in `rhai-demo/installs-with`. Subscriptions stay on manual approval, so no later upgrade installs itself.
 - **Takeovers** — Only `default-dsci` and `odh-dashboard-config`, which OpenShift AI creates with its [defaults](../gitops/platform/ARCHITECTURE.md#shared-resource-ownership), and `default`, the ingress controller of OpenShift, and only while nothing else owns them. `plan` names them.
@@ -263,7 +270,7 @@ It measures and records. The approved Qwen [needs no new run](#who-gets-access-a
 ./deployment/deploy.sh gpu status
 ```
 
-`gpu pause` stops the models and removes the GPU machine. Run it before every shutdown of the environment. `gpu resume` starts billing, so it needs approval, a zone and `--accept-cost`. `apply --gpu <zone>` does the same as part of a deployment. No other command starts a GPU. See [GPU workers](../gitops/platform/cluster-configs/gpu-workers/README.md#operations).
+`gpu pause` stops the models and removes the GPU machine. Run it before every shutdown of the environment. `gpu resume` starts billing, so it needs a zone, `--accept-cost` and an authorization of the cost, such as an [operating window](../docs/decisions/0016-demo-environment-ownership-and-lifecycle.md#operating-window). `apply --gpu <zone>` does the same as part of a deployment. No other command starts a GPU. See [GPU workers](../gitops/platform/cluster-configs/gpu-workers/README.md#operations).
 
 ## What is where
 
@@ -275,7 +282,7 @@ It measures and records. The approved Qwen [needs no new run](#who-gets-access-a
 | [commands/](commands/) | One file for each command, and the [component check](commands/check-components.sh) of the files in Git |
 | [lib/](lib/) | Shared functions: the cluster [guard](lib/guard.sh), [reporting and cluster reads](lib/common.sh), [stages and components](lib/gitops.sh) and the [bootstrap](lib/bootstrap.sh) |
 | [lib/platform/](lib/platform/) | The few steps that single Platform components need beside their manifests, grouped by topic |
-| `lib/<solution>/` | The same for a solution, such as `lib/ai-ops/`. Its [agent](../docs/decisions/0020-repository-layout-and-component-ownership.md#decision) owns it and creates it with the first step. |
+| `lib/<solution>/` | The same for a solution, such as `lib/ai-ops/`. The solution [owns it](../docs/decisions/0020-repository-layout-and-component-ownership.md#decision) and creates it with the first step. |
 | [tests/functional/](tests/functional/) | One file for each component with a functional test, named after its ID |
 
 ## What the scripts add

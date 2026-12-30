@@ -20,6 +20,6 @@ We regularly rebuild [short-lived RHDP environments](0016-demo-environment-owner
 
 When [kubeconfig](https://kubernetes.io/docs/reference/config-api/kubeconfig.v1/) disables verification, an impersonator could intercept credentials. The owner accepts this risk for the demo API. Matching the URL and username cannot authenticate the server. Use a trusted API CA to test certificate trust. A one-off unverified diagnostic on another demo endpoint cannot establish readiness, security or release evidence. Repeat that check with verification enabled.
 
-This is a demo policy. [Red Hat product requirements](0011-red-hat-product-alignment-and-lifecycle-management.md) still apply. Document any product deviation in the component README and obtain [owner approval](0007-architectural-authority.md) before implementing it.
+This is a demo policy. [Red Hat product requirements](0015-product-version-management-and-controlled-upgrades.md) still apply. Document any product deviation in the component README and obtain [owner approval](0007-architectural-authority.md) before implementing it.
 
-[Current decisions and approval process](../../PROJECT.md)
+[Current decisions and approval process](../README.md)

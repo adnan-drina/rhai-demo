@@ -14,4 +14,4 @@ The owner consolidated this decision into [ADR 0013](../0013-protected-platform-
 
 This number remains reserved. Git retains the original decision and its rationale.
 
-[Current decisions and approval process](../../../PROJECT.md)
+[Current decisions and approval process](../../README.md)

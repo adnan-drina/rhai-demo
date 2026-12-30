@@ -59,7 +59,7 @@ An interrupted deployment continues with the same command. If the driver fails, 
 
 **OpenShift AI 3.6** · Documentation reviewed 2026-12-23
 
-Platform provides allocatable GPUs. Platform manages model-specific placement under [inference services](../../cluster-configs/hardware-profiles/README.md). [platform-nvidia-gpu-operator ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0002](../../../../docs/decisions/0002-mandatory-gpu-infrastructure.md)
+Platform provides allocatable GPUs. Platform manages model-specific placement under [inference services](../../cluster-configs/hardware-profiles/README.md). [platform-nvidia-gpu-operator ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#gpu-infrastructure-and-private-inference)
 
 **Target** — The project selects 26.7 on `v26.7`. Git pins `gpu-operator-certified.v26.7.3`, with manual approval of each build.
 
@@ -71,5 +71,5 @@ Platform provides allocatable GPUs. Platform manages model-specific placement un
 ## Limitations
 
 - **GPU metrics** — This Operator [renamed the metrics](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/release-notes.html) of its exporter, but OpenShift AI 3.6 still collects nine of them under their older names. [gpu-metrics.yaml](instance/gpu-metrics.yaml) publishes those as well. Compare the list with the exporter’s default at each upgrade, and take the dashboard of the same release. Once OpenShift AI collects the new names, remove the list and use NVIDIA’s dashboard unchanged.
-- **GPU-2, approved by the owner on 2026-12-24 in Task 005** — The driver differs from the Operator’s default because of the known issue above. It affects the Foundation profile. The risk is a combination that NVIDIA tests less. Return to the default once NVIDIA fixes it for kernel 6.12.
+- **GPU-2, approved by the owner on 2026-12-24** — The driver differs from the Operator’s default because of the known issue above. It affects the Foundation profile. The risk is a combination that NVIDIA tests less. Return to the default once NVIDIA fixes it for kernel 6.12.
 - See also [GPU-1](../../cluster-configs/gpu-workers/README.md#limitations) about the instance type.

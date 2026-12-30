@@ -46,7 +46,7 @@ The owner approved this design and then the [promotion](../qwen3-8-27b/README.md
 
 - **No limit on simultaneous requests** — MaaS offers none for each developer. The owner accepts this for the small audience of the demonstration. See the [limitation](#limitations).
 - **Lifetime of keys** — The person who creates a key chooses it, and the product accepts [up to 90 days](#limitations). The [walkthrough](../../../../demos/models-as-a-service/README.md#step-7--discover-and-consume-ai-as-a-service) uses the shortest.
-- **Uncounted output** — The [exception of ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage) stays. Endpoints that count nothing stay [closed](../qwen3-8-27b/README.md#limitations).
+- **Uncounted output** — The [exception of ADR 0003](../../../../docs/decisions/0003-governed-model-access.md#exceptions-for-uncounted-usage) stays. Endpoints that count nothing stay [closed](../qwen3-8-27b/README.md#limitations).
 
 ### Coding assistants
 
@@ -63,7 +63,7 @@ The owner approved this subscription and the [use in an IDE](../qwen3-8-27b/READ
 | Subscription priority | 3, below **Developers**, so that a key without a named subscription keeps the small budget |
 
 - **Choose it when creating the key** — A developer has two budgets now. The key of the assistant belongs to **Coding assistants**, everything else to **Developers**.
-- **Streaming that counts** — The assistant must not send `continuous_usage_stats`, because its output would then [not be counted](../../components/models-as-a-service/README.md#limitations). That is a condition of the [exception](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#exceptions-for-uncounted-usage). Compare the counted tokens once with an answer of the assistant.
+- **Streaming that counts** — The assistant must not send `continuous_usage_stats`, because its output would then [not be counted](../../components/models-as-a-service/README.md#limitations). That is a condition of the [exception](../../../../docs/decisions/0003-governed-model-access.md#exceptions-for-uncounted-usage). Compare the counted tokens once with an answer of the assistant.
 - **One GPU for everyone** — The budget [reserves nothing](#limitations). Several assistants at once can fill the model, and requests then wait or are refused. The higher limit makes this more likely.
 
 #### Measured use

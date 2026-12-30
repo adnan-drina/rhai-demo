@@ -1,57 +1,66 @@
 # Demo walkthroughs
 
-Start with the Platform. Each of its two [profiles](../gitops/platform/ARCHITECTURE.md#deployment-stages) has its own walkthrough, which shows what users can do with the deployed profile. Each solution walkthrough can stand alone. Those of AI Development and AI Ops run today, and Enterprise RAG and Enterprise Agents are planned.
+This is the catalog of all walkthroughs and the guide for presenting and writing them. A walkthrough shows how someone completes a task in the product. The [validation and the functional tests](../deployment/README.md#validate) cover system health, enforcement, failure and recovery. Keep those results and any required manual checks in the acceptance section, outside the presentation.
 
-1. [Enterprise AI Platform](enterprise-ai-platform/README.md) shows `openshift-ai-foundation` from the side of the team that provides a model. An early dashboard visit is optional. Present the full walkthrough at stage 06, before the move to MaaS.
-2. [Models-as-a-Service](models-as-a-service/README.md) shows `models-as-a-service` with the same Qwen model, from the decision to share it to the developer who finds it in the MaaS Portal and uses it within a budget. Present it once the profile is complete and the approved model is available to developers. Only step 10 needs the optional stage 11.
-3. [Model evaluation and selection](model-evaluation/README.md) compares two versions of that Qwen model and shows how to reach a decision that others can follow. It uses finished runs and starts none.
+## Walkthrough catalog
 
-Show how someone completes a task in the product. The [validation scripts and functional tests](../deployment/README.md#validate) cover system health, enforcement, failure and recovery. Keep those results and any required manual checks in the acceptance section, outside the presentation. The owner accepted both profiles on a [fresh environment](models-as-a-service/README.md#fresh-environment).
+| Walkthrough | Question for the audience | What it shows | Builds on | State |
+| --- | --- | --- | --- | --- |
+| [Enterprise AI Platform](enterprise-ai-platform/README.md) | Which model is running, and who can call it? | Two dashboard roles, then a registered model that answers from our own GPU, and a refused request | [Platform](../gitops/platform/README.md), profile `openshift-ai-foundation` | Demonstrated |
+| [Models-as-a-Service](models-as-a-service/README.md) | Is this model good enough for our developers, and can they use it within a budget? | The same model through restricted evaluation, a human decision, a developer’s request, its limit and the recorded usage | [Platform](../gitops/platform/README.md), profile `models-as-a-service` | Demonstrated. Step 10 shows discovery only. |
+| [Model evaluation and selection](model-evaluation/README.md) | Which of two model versions should we run, and how sure are we? | Speed, reasoning and coding results of two versions, and a decision that others can follow | [Platform](../gitops/platform/README.md), profile `openshift-ai-foundation` | Recorded comparison. No run required. |
+| [Enterprise AI Development](enterprise-development/README.md) | Can an assistant change our code without lowering our standard? | One change through a refused check, a correction and a human decision to the running service, with the tokens it used | [AI Development Platform](../gitops/solutions/ai-appdev/README.md) | Demonstrated |
+| [AI Ops with OCP5](ai-ops/README.md) | Who authorizes a change to the cluster? | An investigation, a chart and a fix that a person approves | [AI Ops](../gitops/solutions/ai-ops/README.md) | Demonstrated |
+| [Enterprise RAG](enterprise-rag/README.md) | Which policy informed the answer, and who could read it? | An answer traced to a document revision, a changed standard and a restricted identity | [Enterprise Data](../gitops/solutions/ai-data/README.md) | Planned |
+| [Enterprise Agents](enterprise-agents/README.md) | Who can propose, review and accept a change? | A proposed change, a denied action, an independent review, a human decision and revoked access | [Agentic AI](../gitops/solutions/ai-agents/README.md) | Planned |
 
-## Which solution each demonstration shows
+**Demonstrated** means the team completed the walkthrough on an earlier cluster. Rehearse on the target cluster before presenting. Each walkthrough identifies the recorded results and any unverified scenes.
 
-| Walkthrough | What the audience will decide | Capability |
-| --- | --- | --- |
-| [Enterprise AI Platform](enterprise-ai-platform/README.md) | Which model is running, and who can call it? | [Platform](../gitops/platform/README.md), profile `openshift-ai-foundation` |
-| [Models-as-a-Service](models-as-a-service/README.md) | Is this model good enough for our developers, and can they use it within a budget? | [Platform](../gitops/platform/README.md), profile `models-as-a-service` |
-| [Model evaluation and selection](model-evaluation/README.md) | Which of two model versions should we run, and how sure are we? | [Platform](../gitops/platform/README.md), profile `models-as-a-service` |
-| [Enterprise AI Development](enterprise-development/README.md) | Can an assistant change our code without lowering our standard? | [AI Development Platform](../gitops/solutions/ai-appdev/README.md) |
-| [Enterprise RAG](enterprise-rag/README.md) | Which policy informed the answer and who could read it? | [Enterprise Data](../gitops/solutions/ai-data/README.md) |
-| [Enterprise Agents](enterprise-agents/README.md) | Who can propose, review and accept a change? | [Agentic AI](../gitops/solutions/ai-agents/README.md) |
-| [AI Ops with OCP5](ai-ops/README.md) | Who authorizes a change to the cluster? | [AI Ops](../gitops/solutions/ai-ops/README.md) |
+**Order** — Start with the Platform. Present Enterprise AI Platform in full at stage 06, before the move to MaaS. Models-as-a-Service needs the complete profile, and only its step 10 needs the optional stage 11. Every solution walkthrough can stand alone.
 
 ## Walkthrough style
 
-Write each walkthrough in `demos/<scenario>/README.md`. Use [Enterprise AI Platform](enterprise-ai-platform/README.md) as the example. Follow the happy path. Give each scene one user, one product feature and one visible outcome. Write directly to the presenter in plain language. Keep the sequence usable from the text alone.
+Write each walkthrough in `demos/<scenario>/README.md`. Follow [Enterprise AI Platform](enterprise-ai-platform/README.md) for structure and [AI Ops](ai-ops/README.md) for storytelling.
+
+**Write the story for the audience.** Start with a problem they recognize. “Both pods are running. Would you roll back?” Give people time to predict the result. Show what happened before you explain why. Use the next question to lead into the next scene.
+
+**Write the instructions for the presenter.** Apply [Simplified Technical English](../CONTRIBUTING.md#simplified-technical-english) to the actions. Keep the conversation natural. Follow the happy path with one user, one feature and one visible outcome per scene. Make the text usable without the visuals.
+
+Keep approvals, data boundaries and stop conditions visible before the relevant action. Put optional detail in presenter notes or a collapsed section. Keep test commands, failure checks and rehearsal history in the acceptance or rehearsal record.
 
 | Section | What to include |
 | --- | --- |
-| Title, audience and status | Name the demo, who it serves and what has been demonstrated. Distinguish planned steps, previews and verified results. |
+| Title, audience and status | Name the demo and its audience. In one line, say what was demonstrated, recorded or planned. Flag any unverified scene where it appears. Keep dates and revisions in the evidence. |
 | Why this matters | Open with the decision the audience faces and a concrete example. |
 | What you'll do | Describe the outcome in one or two sentences. |
 | Before you begin | Name the starting state, roles, synthetic inputs, permissions and prerequisites. Explain what data leaves the platform. Link setup and recovery to the owning guide. |
-| Step 1 — Action | Give each numbered step a short verb-led heading. Use **bold** for UI labels, `code` for resource names and blockquotes for reusable prompts. Name the signed-in role and project. Begin a separate scene when the role changes. End with **What you should see** and an observable result. Identify stop conditions and any action that needs approval. |
+| Step 1 — Action or question | Choose a short action or a question worth answering. Name the role and project. Signal each change of user. Use **bold** for interface labels, `code` for resource names and blockquotes for the exact prompts. |
+| What you should see | Point to the result on screen. Show the visual. If the result is surprising, ask the audience what might explain it. Distinguish the recorded result from what can vary in a live session. |
 | Wrap-up | Return to the opening question. Describe the evidence, what remains unproven and how to leave the demo ready for another session. |
 | References | Link the owning component and release-specific Red Hat guidance for product behavior. Label illustrative upstream examples. |
 | Next demo | Offer a related walkthrough or return to this index. Presentation order creates no deployment dependency. |
 
 ### Visuals and live evidence
 
-Use [Enterprise AI Platform](enterprise-ai-platform/README.md) as the reference. Each numbered walkthrough step gets **one visual**, either a screenshot or a captioned GIF. This applies to the walkthrough itself, separate from setup, acceptance checklists and optional scenes.
+Give each demonstrated step **one visual**, either a screenshot or a captioned GIF. For a planned step, describe the expected result and wait for a live run before adding a visual.
 
-Start each scenario in a fresh **Incognito** or **Private** session in an available browser. Confirm the environment, signed-in user and project before rehearsing or recording. For a second identity, use another browser’s private session or a separate Guest profile. Two private windows in one browser can share a login. **An editor in OpenShift Dev Spaces needs a regular window** in a browser profile of its own. In a private window [its panels do not load](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/troubleshoot-con_troubleshooting_webview_loading_error), in Chrome unless all cookies are allowed and in Firefox never. Close only the demo sessions you opened. Leave other sessions intact.
+**Prepare the session**
 
-**Sign in without waiting for the owner.** Use the demo account for the scene from the project’s local `.env`. For `ai-admin` read `RHOAI_ADMIN_PASSWORD`. For `ai-developer` read `RHOAI_DEVELOPER_PASSWORD`. Verify the intended cluster and sign-in page first. Read only the required fields, pass the password privately to the sign-in form and confirm the signed-in identity before capture. Keep credentials out of chat, logs, screenshots and Git. If the target or account is uncertain, credentials are missing or sign-in fails, pause that scene and report the blocker. Never substitute a more privileged account.
+1. Start each scenario in a fresh **Incognito** or **Private** session. For a second user, use another browser or a separate Guest profile. Two private windows in one browser can share a login.
+2. For the **OpenShift Dev Spaces editor**, use a regular window in a dedicated browser profile. Private browsing can [prevent editor panels from loading](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/troubleshoot-con_troubleshooting_webview_loading_error).
+3. Verify the cluster and sign-in page. Use the local `.env` to sign in without waiting for the owner. Read only the password for the scene’s account. Use `RHOAI_ADMIN_PASSWORD` for `ai-admin` or `RHOAI_DEVELOPER_PASSWORD` for `ai-developer`. Enter it privately. Keep credentials out of chat, logs, screenshots and Git.
+4. Confirm the user and project before rehearsal or capture. If anything is uncertain, credentials are missing or sign-in fails, pause the scene and report the problem. Never substitute a more privileged account.
+5. Select **dark mode** where available. Otherwise, keep the product’s native appearance. Keep the viewport, zoom and theme consistent.
 
-Select **dark mode** in each dashboard that offers it. Keep the viewport, zoom and theme consistent across steps. If the product has no theme control, keep its native appearance. Use the exact product labels on screen and explain what the user accomplished in the caption.
-
-Work one step at a time. Identify what the audience should learn, perform the step live, then capture, process and review its visual before moving on. Keep an existing capture if it still shows the right result. If evidence is missing, say what remains to capture. Never simulate a result.
+**Capture one step at a time.** Decide what the visual should show. Perform the step live. Capture, process and review the result before moving on. Keep an existing capture if it still shows the right result. Record any missing evidence. Never simulate a result.
 
 - Use a **screenshot** for a visible state, such as [Qwen ready in Private models](enterprise-ai-platform/README.md#step-3--check-the-project-boundary). Name the role and project so readers know whose view they are seeing.
 - Use a **short, captioned GIF** for a sequence, such as [finding a model in AI hub](enterprise-ai-platform/README.md#step-4--follow-one-model-through-ai-hub). Use real frames in order and give each caption time to read. Put the animation in a collapsed `<details>` block with a descriptive summary so readers can choose when to view it.
 - Capture only the relevant view. Frame the active tab around the feature and its outcome. Keep login, key creation, diagnostics, negative tests and validation output off screen. Preserve real responses, including model mistakes, and explain their limits. Keep addresses, tokens, credentials, private data, chat history and raw traces out of every frame. Show only prompts explicitly approved for the demo. Treat generated claims as unverified.
-- Place the visual directly after **What you should see**. Use descriptive alt text and a relative link into the walkthrough’s own `media/` directory. Keep the steps complete without images. Refresh a visual when the relevant screen or behavior changes.
+- Place the visual directly after **What you should see**. Use descriptive alt text and a relative link into the walkthrough’s own `media/` directory. Use exact product labels in the caption. Explain what the user accomplished.
 - Record the date, deployed revision and observed result in the walkthrough. A visible deployment can confirm its displayed status. Only a request tests whether a particular user can call it. Record untested roles and actions separately and keep owner acceptance explicit.
+
+When you finish, close only the sessions you opened for the demo.
 
 ## Deployable examples
 
@@ -61,7 +70,7 @@ Services that a second scenario can use belong in the Platform or a [solution](.
 
 ## Modernize an order service
 
-A planned story for RAG and Agents, once both exist. Development shows [Coolstore](enterprise-development/README.md) today. For a standalone session, supply the example directly.
+A planned story for RAG and Agents, once both exist. Enterprise AI Development shows [Coolstore](enterprise-development/README.md) instead. For a standalone session, supply the example directly.
 
 ## Start with the decision
 
@@ -111,4 +120,4 @@ Use the shared MLflow service to compare runs. Enterprise AI Platform evaluates 
 
 Use only synthetic code, documents and test identities. Route all model calls through MaaS to on-cluster models for this scenario. Check tool destinations separately. If a call would send content to an unapproved destination, stop that scene. Follow the [capture guidelines](#visuals-and-live-evidence).
 
-Once Enterprise Data exists, verify that Enterprise RAG works without the developer portal or agent runtime. Then add a second solution and confirm the same shared Applications and model publication still serve the first one. These checks are pending. See [open work](../BACKLOG.md).
+The [backlog](../docs/BACKLOG.md#demonstration-evidence) names what the planned walkthroughs still have to prove.

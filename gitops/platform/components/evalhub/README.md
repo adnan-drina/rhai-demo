@@ -2,7 +2,7 @@
 
 EvalHub runs benchmarks and standard evaluations as jobs and records the results in MLflow.
 
-> **Status, 2026-12-29** — EvalHub is ready on the fresh cluster with four providers, including Inspect AI, and eight collections, including the experimental Software v1. The architect [found all three curated collections](../../../../demos/enterprise-ai-platform/README.md#fresh-environment) in the gallery on 2026-12-28. On the reference cluster, the [Qwen benchmarks](../../models/qwen3-8-27b/README.md#qualification) ran on 2026-12-26 and, at `medium` reasoning, on 2026-12-28. Their results and reports reached MLflow.
+> **Status, 2026-12-29** — EvalHub is ready on the fresh cluster with four providers, including Inspect AI, and eight collections, including the experimental Software v1. The gallery [showed all three curated collections](../../../../demos/enterprise-ai-platform/README.md#fresh-environment) on 2026-12-28. On the reference cluster, the [Qwen benchmarks](../../models/qwen3-8-27b/README.md#qualification) ran on 2026-12-26 and, at `medium` reasoning, on 2026-12-28. Their results and reports reached MLflow.
 
 ## Architecture
 
@@ -127,7 +127,7 @@ An interrupted deployment continues with the same command. Without its database 
   - **CRUXEval-O** counts for half of the score. Its scorer in the image of LM Evaluation Harness (`sha256:6dc0a45f…`) accepts 427 of the 800 official answers, because it removes the quotation marks of text answers. Its adapter calls `/v1/completions`, which our Models-as-a-Service [keeps closed](../../models/qwen3-8-27b/README.md#limitations). That stays closed.
   - **LiveCodeBench v6** runs, with the five minutes for each answer described below.
   - **BigCodeBench can run directly** — On 2026-12-29 and 2026-12-30 we ran it as a job with the shipped image, its own prompt and scorer, and without the `docker` step. We drew a fixed sample of 100 from the 522 problems. Each run took 10 to 13 minutes, and no answer was cut. It does not start from EvalHub or the dashboard, and its scores do not compare with published ones.
-  - **End** — When a release fixes them and a run shows it. The [backlog](../../../../BACKLOG.md#known-limitations) keeps the condition.
+  - **End** — When a release fixes them and a run shows it. The [backlog](../../../../docs/BACKLOG.md#known-limitations) keeps the condition.
 - **LiveCodeBench rejects correct programs, checked on 2026-12-29** — LightEval 0.13.0 replaces the standard input with an object that has no `sys.stdin.buffer`. Every program that reads its input that way crashes at the first test, although it is a common way in contests. A [fix for LightEval](https://github.com/huggingface/lighteval/pull/1257) is proposed.
   - **Effect** — In a direct run, Qwen3.8 27B scored 30 of 50. The checker had rejected 14 programs. 12 of them pass every hidden test as normal Python programs. With only the missing `buffer` added, LightEval’s own checker counts 41 of 50, and no accepted program changes. For the FP8 candidate the score rises from 30 to 42.
   - **Earlier scores may be affected** — The runs through EvalHub used the same checker, but they kept no answers. So nobody can tell whether it rejected correct programs there. This includes the 46% of the [promotion](../../models/qwen3-8-27b/README.md#qualification), which stays as measured.

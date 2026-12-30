@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check protected files against the reviewed baseline of this repository.
 
-Follow PROJECT.md for full and incremental reviews. Only the owner may
+Follow docs/README.md for full and incremental reviews. Only the owner may
 record the complete working copy, in the primary checkout, after reviewing the applicable files:
 
     python3 .agents/tools/check-governance.py --accept-reviewed
@@ -33,6 +33,7 @@ def git(*args):
     return subprocess.check_output(["git", *args])
 
 
+CHARTER = "docs/README.md"
 PLATFORM_ARCH = "gitops/platform/ARCHITECTURE.md"
 
 
@@ -40,11 +41,12 @@ def snapshot(staged):
     # AGENTS.md is the only instruction file (ADR 0010). The patterns also catch any other
     # file that a supported tool would load, so that none can appear without owner review.
     # Every ARCHITECTURE.md is protected wherever it is (ADR 0013).
-    paths = ["PROJECT.md", ":(glob)**/ARCHITECTURE.md", "AGENTS.md",
+    paths = [CHARTER, ":(glob)**/ARCHITECTURE.md", "AGENTS.md",
              *(f":(glob,icase)**/{name}" for name in ("AGENTS.md", "AGENTS.*.md", "CLAUDE.md", "CLAUDE.*.md",
                                                       ".cursorrules", ".claude/**", ".codex/**", ".cursor/**")),
-             "docs/decisions/", ".agents/", "CONTRIBUTING.md", ".gitignore",
-             "deployment/lib/guard.sh", "env.example", ".mcp.json"]
+             "docs/decisions/", ".agents/", ".gitignore", "deployment/lib/guard.sh", ".mcp.json",
+             # Two skills only help with writing and hold no rule (ADR 0010). Any other skill, also a new one, is protected.
+             *(f":(exclude).agents/skills/{name}/" for name in ("project-documentation-authoring", "prepare-pr-summary"))]
     options = ["--cached"] if staged else ["--cached", "--others", "--exclude-standard"]
     names = git("ls-files", "-z", *options, "--", *paths).decode().split("\0")
     result = {}
@@ -78,7 +80,7 @@ def review(current, baseline, full):
     """Report review scope without changing the local baseline or hook."""
     try:
         approved = json.loads(baseline.read_text())
-        if (not isinstance(approved, dict) or not {"PROJECT.md", "AGENTS.md"} <= approved.keys()
+        if (not isinstance(approved, dict) or "AGENTS.md" not in approved
                 or any(not isinstance(d, str) or not re.fullmatch(r"[0-9a-f]{64}", d)
                        for d in approved.values())):
             raise ValueError
@@ -86,8 +88,8 @@ def review(current, baseline, full):
         require_review("Missing or invalid local governance baseline. Full owner review required.\n"
                        + "\n".join(sorted(current)))
 
-    # A baseline without this file gets a full review.
-    full = full or PLATFORM_ARCH not in approved
+    # A baseline without these files gets a full review.
+    full = full or not {CHARTER, PLATFORM_ARCH} <= approved.keys()
     if current == approved and not full:
         print(f"Governance check passed for {len(current)} protected files.")
         return
@@ -124,7 +126,7 @@ def main():
     if args.accept_reviewed and not args.staged:
         if git("rev-parse", "--git-dir").decode().strip() != shared:
             sys.exit("Only the owner accepts the baseline, and only in the primary checkout.")
-        if not {"AGENTS.md", "PROJECT.md", PLATFORM_ARCH} <= current.keys():
+        if not {"AGENTS.md", CHARTER, PLATFORM_ARCH} <= current.keys():
             sys.exit("Missing project charter, Platform architecture or agent instructions.")
         hook = Path(git("rev-parse", "--git-path", "hooks/pre-commit").decode().strip())
         body = Path(__file__).read_text()

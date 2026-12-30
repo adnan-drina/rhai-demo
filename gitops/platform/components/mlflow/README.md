@@ -2,7 +2,7 @@
 
 Records experiments and evaluation results: parameters, metrics and files. Every project gets its own workspace in one shared service.
 
-> **Status, 2026-12-25** — Deployed on the reference cluster. The functional test stored and read back a metric and an artifact, and access from outside the project was refused. On a fresh cluster on 2026-12-28 the test passed again, and the architect [found the trace](../../../../demos/enterprise-ai-platform/README.md#fresh-environment) of a Playground request. Restoring the database is untested.
+> **Status, 2026-12-25** — Deployed on the reference cluster. The functional test stored and read back a metric and an artifact, and access from outside the project was refused. On a fresh cluster on 2026-12-28 the test passed again, and MLflow [showed the trace](../../../../demos/enterprise-ai-platform/README.md#fresh-environment) of a Playground request. Restoring the database is untested.
 
 ## Architecture
 

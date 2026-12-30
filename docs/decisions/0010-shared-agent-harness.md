@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-25. The owner approved a single `AGENTS.md` for the repository, and reducing the checks to light ones without test suites.
+**Last amended** — 2026-12-30. The owner approved protecting only what holds decisions, rules, security controls or their enforcement. The same day the owner approved the project charter at `docs/README.md` as the one protected README. On 2026-12-25 the owner approved a single `AGENTS.md` for the repository, and reducing the checks to light ones without test suites.
 
 ## Context
 
@@ -19,12 +19,12 @@ Each kind of guidance has one place:
 | Guidance | Place |
 | --- | --- |
 | What every agent must do or never do, and which guide to read for a task | Root [AGENTS.md](../../AGENTS.md) |
-| Decision rights and architecture | [PROJECT.md](../../PROJECT.md), the decision records and the [Platform architecture](../../gitops/platform/ARCHITECTURE.md) |
+| Decision rights and architecture | The [project charter](../README.md), the decision records and the [Platform architecture](../../gitops/platform/ARCHITECTURE.md) |
 | How to build, deploy and demonstrate | The README of the directory and [CONTRIBUTING.md](../../CONTRIBUTING.md) |
 | Repeatable specialist procedures | Skills in `.agents/skills/` |
 | Objective rules | Checks in `.agents/tools/` and hooks |
 
-A README explains how to carry out a rule. It never holds the only copy of a mandatory one, because READMEs are not protected and routine updates to them stay easy. The root file names the guides explicitly, since tools do not load a README by themselves.
+A README explains how to carry out a rule. It never holds the only copy of a mandatory one, because an ordinary README is not protected and routine updates to it stay easy. **One README is the exception:** `docs/README.md` is the project charter. It holds decision rights, so the governance check protects it. For the same reason `CONTRIBUTING.md`, `env.example` and the skills for [documentation](../../.agents/skills/project-documentation-authoring/SKILL.md) and [pull request summaries](../../.agents/skills/prepare-pr-summary/SKILL.md) are not protected. They help with the work and hold no rule of their own. The root file names the guides explicitly, since tools do not load a README by themselves.
 
 Another instruction file for agents in this project needs explicit owner approval and a justification, whatever its name or tool. The checks reject any that nobody approved.
 
@@ -36,4 +36,4 @@ One command runs the light checks of the files in Git: structure, links, syntax,
 
 New rules, skills, hooks and tool wiring require the project owner’s approval under [0007](0007-architectural-authority.md). Try a changed hook or check once with an accepted and a refused example. A tool without hook support still follows the same review and cluster safety procedures.
 
-[Current decisions and approval process](../../PROJECT.md)
+[Current decisions and approval process](../README.md)

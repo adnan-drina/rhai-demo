@@ -43,7 +43,7 @@ The [Models-as-a-Service walkthrough](../models-as-a-service/README.md#step-2--m
 
 A model can be fast and wrong, or right and too slow. Choose tests for both.
 
-1. Open **Develop & train → Evaluations** and select `model-evaluation`. The **Gallery** shows three collections that Red Hat curated.
+1. Open **Develop & train → Evaluations** and select `model-evaluation`. The **Gallery** shows the collections that Red Hat curated, and **Software v1**, which we added as an [experiment](../../gitops/platform/components/evalhub/README.md#limitations). The recording is older and does not show it yet.
 2. Open **Benchmark collections** and choose **Explore** beside **Browse all benchmarks**.
 3. Search for `aime25`. Read the description and the metric.
 
@@ -51,7 +51,7 @@ A model can be fast and wrong, or right and too slow. Choose tests for both.
 | --- | --- | --- |
 | How fast is it, alone and with a team? | Fixed number of simultaneous requests | GuideLLM |
 | Can it reason? | MATH-500 and AIME 2025 | LightEval |
-| Can it write code that works? | LiveCodeBench v6 | LightEval |
+| Can it write code that works? | LiveCodeBench v6 for contest problems, BigCodeBench for everyday Python | LightEval, Inspect AI |
 
 **What you should see** — Our cluster offers 202 benchmarks. Each card names its tool and its metric. `pass@1` means that the first answer counts.
 
@@ -103,7 +103,7 @@ Our [definitions](../../gitops/platform/components/evalhub/README.md#architectur
 
 ## Step 5 — Test the reasoning
 
-> **Open** — AIME 2025 is running. The visual follows with its result.
+> **Open** — The visual.
 
 MATH-500 has competition problems in mathematics, and AIME 2025 has harder ones. We ran 100 of MATH-500 and all 30 of AIME.
 
@@ -113,23 +113,34 @@ MATH-500 has competition problems in mathematics, and AIME 2025 has harder ones.
 | --- | --- | --- |
 | MATH-500, 100 problems, as LightEval scored it | 86 | 86 |
 | The same answers after we corrected their format | 98 | 98 |
-| AIME 2025, 30 problems, run directly | Open | Open |
+| AIME 2025, 30 problems, `medium` effort, two runs | 26 and 25 | 28 and 28 |
+| AIME 2025, 30 problems, `xhigh` effort, one run | 29 | 28 |
 
 **What you should see** — In MATH-500 both miss the same 14 problems, and no answer was cut. Now read those answers. Twelve of them are correct. LightEval expected `$` signs around a formula or a word, and the models had left them out. With the signs added, the same scorer counts 98 for both.
 
 **Ask the team** — Would you have opened the single answers, or trusted the 86? The [guide of EvalHub](../../gitops/platform/components/evalhub/README.md#limitations) explains the error. Both numbers stay on record, and the second one is our own.
 
+**Read AIME with care** — At `medium` effort the candidate leads by 5 of 60. At `xhigh` it does not lead. A gap this small can be chance.
+
 ## Step 6 — Test the coding, and question the score
 
-> **Open** — LiveCodeBench is running again with a higher limit. The visual follows with its result.
+> **Open** — The visual.
 
-LiveCodeBench asks for a program and runs it against hidden tests.
+LiveCodeBench asks for a program and runs it against hidden tests. The first score was low. Find out why, in three rounds.
 
-1. Show the first runs, where each answer could use 11,000 tokens. Qwen3.8 27B solved 23 of 50 and the candidate 21.
-2. Reveal the catch. 55 of 83 answers of the first and 52 of 77 of the second were cut at the limit.
-3. Ask what the scores prove. They show how the models perform within this limit. They do not show which one codes better.
+| 50 problems | Qwen3.8 27B | Candidate |
+| --- | --- | --- |
+| First run through EvalHub, at most 11,000 tokens for an answer | 23 | 21 |
+| Run directly, at most 60,000 tokens | 30 | 30 |
+| The same answers after we repaired the checker | **41** | **42** |
 
-**What we changed** — The new runs allow 60,000 tokens for each answer. In a trial, one answer of the candidate still reached the limit. It had an approach early and then kept checking it. More room does not always bring an answer, so reasoning effort is a setting to measure too.
+1. **Round one** — Most answers were cut at the limit: 55 of 83 for Qwen3.8 27B and 52 of 77 for the candidate. The scores show how the models perform within this limit, not which one codes better.
+2. **Round two** — With more room, only 4 and 5 answers were cut. The scores rose, but correct programs still failed.
+3. **Round three** — The checker rejects every program that reads its input in one [common way](../../gitops/platform/components/evalhub/README.md#limitations). With only that repaired, both models solve more than 80%. This score is our own, and the original stays beside it.
+
+**A second opinion** — BigCodeBench tests everyday Python with well-known libraries. In two runs of 100 problems, Qwen3.8 27B solved 138 of 200 and the candidate 134. No answer was cut. These runs were direct too, on a [sample of the problems that work in the shipped image](../../gitops/platform/components/evalhub/README.md#limitations), so do not compare them with published scores.
+
+**What you should see** — Two different tests give the same answer: both models code equally well, as far as 50 and 100 problems can show.
 
 ## Step 7 — Compare the best configurations
 

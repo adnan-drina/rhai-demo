@@ -14,12 +14,23 @@ Retrieval-augmented generation (RAG) lets a model use passages from your organiz
 
 Compare the answers to one question before and after a policy update. Decide which response to implement. Then consider what a colleague outside the order team should be able to learn.
 
+## How it works
+
+In this [Enterprise Data example](../../gitops/solutions/ai-data/README.md#planned-checks-for-enterprise-rag), two people could ask the same question. Their document permissions would determine which passages reach the model.
+
+| Component | Role in the proposed design |
+| --- | --- |
+| Embedding model | Represents your question and each policy passage as a list of numbers called a vector. |
+| Vector store | Compares the vectors to find relevant passages, even when you use different words. |
+| Retrieval service | Checks which passages you may read and sends only those passages with your question. |
+| [Models-as-a-Service](../../gitops/platform/components/models-as-a-service/README.md) (MaaS) | Gives the application access to the private model that answers your question using the selected passages. |
+
 ## Before you begin
 
 Without a cluster, compare the two revisions in step 1 and predict the answer for each user. The steps describe the expected behavior once [Enterprise Data](../../gitops/solutions/ai-data/README.md) is available.
 
 - Use a disposable collection and two test accounts in separate browser profiles. Both accounts can use the model. Only the order team can read the policy.
-- Keep the synthetic documents and processing on the cluster. Leave external web search off. Use approved local models through Models-as-a-Service (MaaS) for embeddings, reranking, generation and model-based evaluation.
+- Keep the synthetic documents and processing on the cluster. Leave external web search off. Use approved local models through MaaS for embeddings, reranking, generation and model-based evaluation.
 - **Stop if either account sees information that the user has no permission to read.** This includes cached text, document titles and citations.
 
 ## Step 1 — Find the original rule

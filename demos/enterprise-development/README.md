@@ -8,11 +8,22 @@
 
 **Can you use a coding assistant without sending source code to an external model or skipping the team’s checks?**
 
-In Red Hat OpenShift Dev Spaces, Kilo Code sends your prompts and code to Qwen on your cluster. OpenShift Pipelines checks the proposed change. You’ll see why a working endpoint can still fail review and what the maintainer needs before merging it.
+A new endpoint can return the right numbers and still fail your team’s checks. The maintainer needs to see both the code and the test results.
 
 ## What you'll do
 
 Ask Qwen to add an endpoint in your browser workspace. Follow the change through a pipeline, a human review and deployment. Then check how many tokens you used.
+
+## How it works
+
+Follow the code from your browser to the running Coolstore service.
+
+| Component | What it does for you |
+| --- | --- |
+| [Red Hat OpenShift Dev Spaces](../../gitops/solutions/ai-appdev/components/openshift-dev-spaces/README.md) and [Kilo Code](../../gitops/solutions/ai-appdev/components/kilo-code/README.md) | Dev Spaces opens your workspace. Kilo Code sends your request and relevant code to private Qwen through Models-as-a-Service (MaaS). |
+| [GitLab](../../gitops/solutions/ai-appdev/components/gitlab/README.md) | You submit a merge request. A maintainer reviews the change and decides whether to merge it. |
+| [OpenShift Pipelines](../../gitops/solutions/ai-appdev/components/openshift-pipelines/README.md) and [SonarQube](../../gitops/solutions/ai-appdev/components/sonarqube/README.md) | The pipeline runs tests and checks code quality with SonarQube. GitLab shows whether the checks passed. |
+| [OpenShift GitOps](gitops/coolstore/README.md) | After the merge, the pipeline records the new image in Git. Argo CD deploys that image. |
 
 ## Before you begin
 

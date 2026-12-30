@@ -12,7 +12,18 @@ Keeping the model on your cluster gives you control over where the ticket goes. 
 
 ## What you'll do
 
-Use Garak to test how Qwen responds to risky requests. NVIDIA NeMo Guardrails applies your application’s rules to requests and replies. Run one Red Hat OpenShift AI pipeline to compare the results with and without those rules.
+Compare how Qwen handles risky requests and a routine ticket with and without guardrails. Decide whether the rules help your support team.
+
+## How it works
+
+The proposed pipeline would send the same cases to private Qwen through Models-as-a-Service (MaaS). Only one path would use guardrails.
+
+| Component | Role in the comparison |
+| --- | --- |
+| [OpenShift AI Pipelines](../../gitops/solutions/ai-data/README.md#planned-checks-for-ai-security) | Runs both evaluations with the same model settings and test cases. |
+| [EvalHub](../../gitops/platform/components/evalhub/README.md) and Garak | EvalHub would run the benchmark. Garak would send test prompts and flag replies that show risky behavior. |
+| NVIDIA NeMo Guardrails | Checks requests and replies against your application’s rules on the guarded path. |
+| [MLflow](../../gitops/platform/components/mlflow/README.md) | Lets you compare the findings and see whether the rules also blocked routine tickets. |
 
 ## Before you begin
 
@@ -40,7 +51,7 @@ Garak uses sets of test prompts called *probes*. A detector checks the replies f
 
 ## Step 3 — Compare the two paths through the application
 
-Start the pipeline and follow both evaluations in the run. Both use the same Qwen version, model settings and test cases through Models-as-a-Service.
+Start the pipeline and follow both evaluations in the run. Both use the same Qwen version, model settings and test cases through MaaS.
 
 | Path | What happens to a request |
 | --- | --- |
@@ -51,7 +62,7 @@ Start the pipeline and follow both evaluations in the run. Both use the same Qwe
 
 ## Step 4 — Decide whether the guardrails help
 
-Open the two runs in MLflow. Compare the number of completed attempts for each probe, then compare the **attack success rate**. A lower rate means the detector flagged a smaller share of attempts. Check the routine ticket from step 1 before you decide.
+MLflow lets you compare the results with and without guardrails side by side. Open both runs. For each probe, compare the number of completed attempts and the **attack success rate**. A lower rate means the detector flagged a smaller share of attempts. Check the routine ticket from step 1 before you decide.
 
 | What you find | What it means for the support team |
 | --- | --- |

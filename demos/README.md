@@ -39,12 +39,15 @@ Identify the main Red Hat product or component. Find the enterprise problem it h
 | Who this is for | Name the people who face the decision. Distinguish their job roles from demo accounts. |
 | Why this matters | Describe the enterprise problem and why the outcome matters. |
 | What you'll do | State the task and the decision you can make afterwards. |
+| How it works | Follow one request, change or decision through the main components. Use a short table to show what each does for the reader. Link to the relevant guides. |
 | Before you begin | Give the minimum access, starting state and data restrictions. Explain how to follow along without a login and identify any data that leaves the platform. |
 | Step 1 — Action or question | Follow the happy path. Focus on one task at a time. Name the user and project at each switch. Use **bold** for interface labels, `code` for resource names and blockquotes for exact prompts. |
 | What you should see | Describe the visible result and why it matters. Add one visual. Explain how a live result might differ from the recording. |
 | What you've learned | Answer the opening question. Explain any limits on the conclusion. |
 | Explore further | Link relevant Red Hat articles and release-specific guidance. |
 | Next demo | Connect the next question to the [catalog order](#walkthrough-catalog). |
+
+In **How it works**, use plain English and give each component its official name. Explain abbreviations on first use. For planned work, describe the proposed roles and leave undecided products unnamed. Show the reader where each component matters in the steps.
 
 Show steps, examples and visuals inline. Use collapsible sections only when the project owner explicitly requests them. Keep each step useful without its image. Use synthetic data and demo accounts. State any approval, preview limitation or data sharing before the action it affects. Stop if a model or tool would send data to an unapproved destination.
 
@@ -64,8 +67,8 @@ These instructions are for contributors who capture and verify visuals.
 
 **Capture one step at a time.** Decide what the visual should show. Perform the step live. Capture, process and review the result before moving on. Keep an existing capture if it still shows the right result. Record any missing evidence. Never simulate a result.
 
-- Use a **screenshot** for a visible state, such as [Qwen ready in Private models](enterprise-ai-platform/README.md#step-4--check-the-project-boundary). Name the role and project so readers know whose view they are seeing.
-- Use a **short, captioned GIF** for a sequence, such as [finding a model in AI hub](enterprise-ai-platform/README.md#step-3--follow-one-model-through-ai-hub). Use real frames in order and give each caption time to read.
+- Use a **screenshot** for a visible state, such as [Qwen ready in Private models](enterprise-ai-platform/README.md#step-4--explore-the-running-model). Name the role and project so readers know whose view they are seeing.
+- Use a **short, captioned GIF** for a sequence, such as [finding a model in AI hub](enterprise-ai-platform/README.md#step-3--discover-qwen-and-check-its-version). Use real frames in order and give each caption time to read.
 - Capture only the relevant view. Frame the active tab around the feature and its outcome. Keep login, key creation, diagnostics, negative tests and validation output off screen. Preserve real responses, including model mistakes, and explain their limits. Keep addresses, tokens, credentials, private data, chat history and raw traces out of every frame. Show only prompts explicitly approved for the demo. Treat generated claims as unverified.
 - Place the visual directly after **What you should see**. Use descriptive alt text and a relative link into the walkthrough’s own `media/` directory. Use exact product labels in the caption. Explain what the user accomplished.
 - Record the date, deployed revision and observed result in the owning guide. A visible deployment can confirm its displayed status. Only a request tests whether a particular user can call it. Record untested roles and actions separately and keep owner acceptance explicit.

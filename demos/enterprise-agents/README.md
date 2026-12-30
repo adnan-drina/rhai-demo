@@ -14,6 +14,17 @@ Red Hat’s “Bring Your Own Agent” approach puts the platform in charge of e
 
 Follow one change from the agent that writes it to the agent that reviews it. Decide whether to accept the change. Then consider what happens when you withdraw the reviewer’s access.
 
+## How it works
+
+In this [Agentic AI example](../../gitops/solutions/ai-agents/README.md), both agents could use the same private model. Each would have its own identity and tools.
+
+| Component | Role in the proposed design |
+| --- | --- |
+| Agent runtime | Isolates each agent’s workspace and limits which files it can change. |
+| [Models-as-a-Service](../../gitops/platform/components/models-as-a-service/README.md) (MaaS) | Gives both agents access to an approved model. |
+| [Model Context Protocol (MCP) servers](../../gitops/platform/components/openshift-mcp-servers/README.md) | Provide tools to read test results. Only the implementer would have a tool to edit code. |
+| Activity records | Let you check which agent changed the code and which one reviewed it before you decide. |
+
 ## Before you begin
 
 Without a cluster, use the table to predict who should be able to complete each action. The steps describe the expected behavior once [Agentic AI](../../gitops/solutions/ai-agents/README.md) is available.
@@ -26,7 +37,7 @@ Without a cluster, use the table to predict who should be able to complete each 
 
 Neither agent may approve or merge the change. **Stop if the reviewer can write to the test target.**
 
-For a live exercise, use synthetic data, approved test services and local models through Models-as-a-Service (MaaS). Check where each Model Context Protocol (MCP) tool sends data. No external repository or messaging service is needed.
+For a live exercise, use synthetic data, approved test services and local models through MaaS. Check where each MCP tool sends data. No external repository or messaging service is needed.
 
 Give each agent its own test identity and checkout. Confirm that the runtime isolates processes, files and network access. Separate checkouts alone cannot provide that isolation.
 

@@ -16,6 +16,17 @@ Red Hat describes this shift as moving from [token consumer to token provider](h
 
 Review the decision to share Qwen. As a developer, try it in the Playground and get a key from the MaaS Portal. Call Qwen from an application and check how many tokens you used.
 
+## How it works
+
+Your application uses a key to call Qwen. If you also let Qwen use tools, the platform checks tool access separately.
+
+| Component | What it does for you |
+| --- | --- |
+| [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal) | You can see which models your subscription covers, create a key and check your usage. |
+| [Red Hat Connectivity Link](../../gitops/platform/components/redhat-connectivity-link/README.md) | The model gateway checks your key and enforces your subscription’s limits before it forwards a request to Qwen. |
+| [Gen AI Studio](../../gitops/platform/components/openshift-ai/README.md#gen-ai-studio) | You can try Qwen in the Playground and inspect the tools it calls. |
+| [Model Context Protocol (MCP) servers and gateway](../../gitops/platform/components/openshift-mcp-servers/README.md#mcp-gateway-for-assistants) | Servers provide tools to query OpenShift. The MCP Gateway controls access to the tools it exposes. |
+
 ## Before you begin
 
 - **Reading along?** Every step includes a screenshot or recording. You can compare the results without a cluster. If you’re building an application, go straight to [step 6](#step-6--explore-the-approved-model) and follow the developer workflow through step 9.
@@ -43,7 +54,7 @@ What would convince you that Qwen was ready for developers?
 
 How much longer will you wait for an answer when seven colleagues join you?
 
-Compare the recorded [GuideLLM runs](../../gitops/platform/components/evalhub/README.md#architecture). Each request used 2,000 input tokens and targeted 256 output tokens.
+[MLflow](../../gitops/platform/components/mlflow/README.md) lets you compare response times and tokens per second across the two recorded [GuideLLM runs](../../gitops/platform/components/evalhub/README.md#architecture). Each request used 2,000 input tokens and targeted 256 output tokens.
 
 | Load | How long did an answer take? | Output tokens per second across all users |
 | --- | --- | --- |
@@ -272,7 +283,7 @@ If your environment includes the [optional external models](../../gitops/platfor
 
 ## Step 11 — Give Qwen access to OpenShift
 
-How could Qwen know which models are running right now? A Model Context Protocol (MCP) server gives the assistant tools to query OpenShift.
+How could Qwen know which models are running right now? An MCP server gives the assistant tools to query OpenShift.
 
 **Keep it private.** A person must review every proposed fix. Follow the [conditions of MCP-1](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1). Use only private Qwen. An external provider would receive the cluster details in the tool results. The Playground, MCP catalog, registry and discovery are Technology Previews. Keep internal names, tool results and addresses private.
 

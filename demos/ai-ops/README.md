@@ -14,11 +14,22 @@ OpenShift Lightspeed can help you investigate from the OpenShift console. Compar
 
 Ask OpenShift Lightspeed to investigate the outage. Check its evidence, save a chart and decide whether to approve the proposed fix.
 
+## How it works
+
+Lightspeed can inspect the cluster to answer your question. Applying a fix requires a separate decision.
+
+| Component | What it does for you |
+| --- | --- |
+| [OpenShift Lightspeed](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md) | You ask a question in the console. Lightspeed sends it and the tool results to private Qwen through Models-as-a-Service (MaaS). |
+| [OpenShift Model Context Protocol (MCP) server](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools) | Lightspeed reads cluster data directly from this server using your OpenShift permissions. |
+| Prometheus | You can compare its memory readings with the chart that Lightspeed draws. |
+| [MCP Gateway](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#corrections-with-approval) | Only administrators can use the tool that changes resources. Lightspeed asks for approval, and OpenShift checks the administrator’s permissions. |
+
 ## Before you begin
 
 - **Reading along?** Follow the screenshot and recordings. Compare each answer with the data in the console. Lightspeed’s wording and choice of tools can vary.
 - **Trying it yourself?** Use the [AI Ops environment](../../gitops/solutions/ai-ops/README.md#launch-on-a-new-cluster) with Lightspeed and Qwen running. For the chart, the [sample order service](gitops/order-service/README.md#verify) needs an hour of metrics. Sign in to the OpenShift console as `ai-admin`. You’ll use `ai-developer` in a separate browser profile in step 4.
-- **Keep the data private.** Use only the questions and synthetic data below. Lightspeed sends prompts and tool results to private Qwen through Models-as-a-Service (MaaS) on this cluster. [Feedback and transcripts are off](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#architecture). The chat still displays Red Hat’s standard notice about using interactions to improve its products.
+- **Keep the data private.** Use only the questions and synthetic data below. [Feedback and transcripts are off](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#architecture). The chat still displays Red Hat’s standard notice about using interactions to improve its products.
 
 Steps 2–4 use [cluster interaction](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data), a Technology Preview. Qwen is [not qualified for general cluster operations](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations). Only the two demo accounts may use it for this exercise. Check each answer against the evidence.
 
@@ -128,7 +139,7 @@ Would you accept an extra annotation? [The first proposal added one in three of 
 
 **Who controls the change?**
 
-The [Model Context Protocol (MCP) Gateway](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#corrections-with-approval) limits the change tool to administrators. Lightspeed asks you to approve the proposed change. OpenShift checks your permissions when the tool applies it.
+The [MCP Gateway](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#corrections-with-approval) limits the change tool to administrators. Lightspeed asks you to approve the proposed change. OpenShift checks your permissions when the tool applies it.
 
 ## What you've learned
 

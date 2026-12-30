@@ -2,7 +2,7 @@
 name: project-documentation-authoring
 metadata:
   author: rhai-demo
-  version: 1.2.0
+  version: 1.3.0
   skill-group: Project
 description: >
   Use when changing the project README, a component guide, lifecycle evidence, a demo walkthrough or the backlog.
@@ -27,5 +27,6 @@ Use the [four questions and structure](../../../demos/README.md#walkthrough-styl
 2. In `rh-brain`, start with the wiki index. Search by component, related features and customer concerns. Follow the source notes to the original Red Hat articles. If the wiki is unavailable, search Red Hat Developer and the Red Hat Blog directly.
 3. Read the most relevant articles and their caveats. Identify the customer problem, how Red Hat positions the component and the outcome a reader can observe. Adapt the example to the demo. Link to the public articles. Keep private notes and local paths out of the walkthrough.
 4. Match the catalog question, opening and conclusion to the same decision. Check each claim against the implementation and recorded evidence. Use the Red Hat documentation MCP for release-specific behavior. Local inference alone cannot establish regulatory compliance.
-5. Write the task in the second person. At each change of role, make clear what the reader can do, who receives their data and why the result matters. Replace presenter cues with actions or questions the reader can answer. Follow the [walkthrough style](../../../demos/README.md#walkthrough-style) for inline examples and visuals.
-6. Read the walkthrough once without a cluster. Can you follow the decision using the text and visuals? Then check that someone with access can follow the same steps. Distinguish recorded results from live actions. Keep preparation, rehearsal and test records out of the story.
+5. For **How it works**, trace one example through the component guides. Check who handles the data and who enforces permissions. Include only the parts that help the reader understand the steps. Distinguish the recorded setup from a planned design.
+6. Write the task in the second person. At each change of role, make clear what the reader can do, who receives their data and why the result matters. Replace presenter cues with actions or questions the reader can answer. Follow the [walkthrough style](../../../demos/README.md#walkthrough-style) for inline examples and visuals.
+7. Read the walkthrough once without a cluster. Can you follow the decision using the text and visuals? Then check that someone with access can follow the same steps. Distinguish recorded results from live actions. Keep preparation, rehearsal and test records out of the story.

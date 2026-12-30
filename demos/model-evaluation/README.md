@@ -8,11 +8,21 @@ Your developers need correct code and fast replies when the whole team is workin
 
 **What improvement would justify switching to FP8?**
 
-A convincing answer to one prompt tells you little about the next hundred. Use the same workload to compare response times, then inspect the answers behind the coding scores. In this example, the team ran speed tests with EvalHub in Red Hat OpenShift AI. It ran the coding tests separately and recorded results in MLflow.
+A convincing answer to one prompt tells you little about the next hundred. Your team needs evidence that the model can handle both the workload and the coding tasks.
 
 ## What you'll do
 
-Compare two versions of Qwen on the same GPU type. Compare response times under a load of eight simultaneous requests. Investigate a coding score that changed without a single new answer. Then decide which version you’d keep.
+Compare how fast two versions of Qwen respond to eight simultaneous requests on the same GPU type. Investigate a coding score that changed without a single new answer. Then decide which version you’d keep.
+
+## How it works
+
+The team ran two kinds of tests. Follow each result back to the tool that produced it.
+
+| Component | What it did in this comparison |
+| --- | --- |
+| [EvalHub](../../gitops/platform/components/evalhub/README.md) and GuideLLM | EvalHub ran the speed tests. GuideLLM sent simultaneous requests and measured response times. |
+| LightEval and Inspect AI | The team ran coding tests outside EvalHub. LightEval ran LiveCodeBench. The [Inspect AI image](../../gitops/platform/components/evalhub/README.md#limitations) ran a sample of BigCodeBench tasks. |
+| [MLflow](../../gitops/platform/components/mlflow/README.md) | MLflow recorded the results so you can compare runs and check how the team scored the answers. |
 
 ## Before you begin
 
@@ -77,7 +87,7 @@ What would you keep constant to isolate the effect of quantization?
 
 1. In the benchmark list, select **Framework → GuideLLM**.
 2. On **Fixed concurrency stress test**, choose **Select benchmark**.
-3. Locate the MLflow experiment and model fields. Open **Benchmark parameters**.
+3. Find the MLflow experiment and model fields. An experiment groups related runs so you can compare their settings and scores. Open **Benchmark parameters**.
 4. Leave the model field empty. Choose **Cancel**.
 
 **What you should see** — The form accepts the workload as JSON. With no model selected, **Start evaluation run** stays disabled.

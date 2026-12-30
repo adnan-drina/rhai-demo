@@ -40,7 +40,8 @@ read_state() {
             | "\(.metadata.namespace) \(.metadata.name) \(.metadata.annotations[$stop] // "false")"') || return 1
     fi
     pods=$(read_list Pod) || return 1
-    holders=$(jq -r --arg machines "$machines" '($machines | split("\n") | map(split(" ")[3])) as $nodes | .items[] | select((.spec.nodeName // "none" | IN($nodes[])) and (.status.phase | IN("Succeeded", "Failed") | not))
+    # On a machine that AWS stopped nothing runs, and its pods cannot end. So they hold no GPU, and a pause does not wait for them.
+    holders=$(jq -r --arg machines "$machines" '($machines | split("\n") | map(split(" ") | select(.[2] != "Stopped") | .[3])) as $nodes | .items[] | select((.spec.nodeName // "none" | IN($nodes[])) and (.status.phase | IN("Succeeded", "Failed") | not))
         | select(any(.spec.containers[]; .resources.limits["nvidia.com/gpu"] != null)) | "\(.metadata.namespace)/\(.metadata.name)"' <<<"$pods")
 }
 read_state || stop FAIL "GPU capacity could not be read" "Resolve access, then rerun."
@@ -82,8 +83,6 @@ case "$action" in
         report INFO "Pods that hold a GPU: $(if [[ -n $holders ]]; then paste -sd ' ' - <<<"$holders"; else echo none; fi)"
         ;;
     pause)
-        # The pods on a stopped machine never end, so the wait for them would not either.
-        ! grep -q ' Stopped ' <<<"$machines" || stop FAIL "A GPU machine is stopped at AWS" "Nothing was changed. Follow Return after a shutdown in deployment/README.md, then rerun."
         mark_models "$STOP=true"
         # Only our models are stopped. Someone else’s work must not end without notice.
         wait_for released || stop PENDING "These pods still hold a GPU: $(paste -sd ' ' - <<<"$holders")" "Agree with their owner, stop them, then rerun. The machines keep running and are billed."

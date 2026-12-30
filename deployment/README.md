@@ -183,7 +183,7 @@ oc annotate ogxs.components.platform.opendatahub.io default-ogx rhai-demo/refres
 
 On 2026-12-28 the status was correct seconds later, and OpenShift AI was ready. This follows from the source of the module. Red Hat does not document it.
 
-**If the environment stopped without `gpu pause`** — AWS can leave the GPU machines stopped, as on 2026-12-29. `gpu status` then says so, and `gpu pause` refuses to run, because the pods of the models cannot end there. Start the machines again at AWS. If that is not possible, have OpenShift replace them, one after the other:
+**If the environment stopped without `gpu pause`** — AWS can leave the GPU machines stopped, as on 2026-12-29 and 2026-12-30. `gpu status` then says so. If nobody needs the models now, run `gpu pause`. It stops them and removes the machines, without waiting for pods on a stopped machine. This has not run live yet. If the models are needed, start the machines again at AWS. If that is not possible, have OpenShift replace them, one after the other:
 
 ```bash
 oc delete machines.machine.openshift.io <name from gpu status> -n openshift-machine-api

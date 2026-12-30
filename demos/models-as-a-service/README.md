@@ -2,13 +2,11 @@
 
 **Audience** — Application developers, AI administrators and platform engineers.
 
-**Status** — [Developer journey demonstrated](#fresh-environment). In [step 10](#step-10--compare-private-and-external-models), only model discovery has been shown in the browser.
-
 ## Why this matters
 
 A developer wants Qwen’s help with an API. The operations team wants to use the same model to investigate incidents.
 
-In [Enterprise AI Platform](../enterprise-ai-platform/README.md#step-7--try-the-model-in-a-playground), only the administrator could try Qwen. If every team deploys its own copy, who keeps track of the GPUs and decides who can use each model?
+Before publication, only the administrator could [try Qwen in the private Playground](../enterprise-ai-platform/README.md#step-6--try-the-model-in-a-playground). If every team deploys its own copy, who keeps track of the GPUs and decides who can use each model?
 
 **Can we give teams self-service access to one private model and a separate token budget for each workload?**
 
@@ -37,25 +35,9 @@ Review the decision to share Qwen. As a developer, try it in the Playground and 
 
 ## Before you begin
 
-<details>
-<summary>Prepare a fresh cluster before the presentation</summary>
+Use the [deployed MaaS profile](../../deployment/README.md#continue-with-models-as-a-service) with Qwen available to developers.
 
-### Reproducing this walkthrough on a fresh environment
-
-Follow the [deployment guide](../../deployment/README.md#start-on-a-new-cluster), which deploys both profiles with one command. Keep these checks separate from the presentation.
-
-- **Stage 08** — Verify enforcement and confirm that `ai-developer` sees no MaaS model in OpenShift AI. The Portal comes later.
-- **Stage 09** — Check usage reporting, the Portal, the MCP servers and the MCP Gateway. If needed, prepare a shared Playground in **Demo sandbox** with storage approval.
-- **Stage 10** — Git [grants developer access](../../deployment/README.md#who-gets-access-at-stage-10) to the approved model. Wait for the mandatory MaaS tests to pass before announcing the service. Use an approved synthetic request to populate **My Usage**. Revoke the temporary key after the session.
-- **Stage 11** — Optional, for step 10. Set the [limits at each provider](../../gitops/platform/models/external-models/README.md#limit-the-spending) first.
-
-A new MLflow instance has no reference runs. For steps 2–4, use the [recorded results and decision](../../gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is) for the approved candidate. Do not repeat benchmarks to populate a demo. For a new candidate, stop before granting developer access and follow the [model lifecycle](../../gitops/platform/models/README.md#model-lifecycle).
-
-</details>
-
-### Presenter preparation
-
-- **Choose the scenes.** Run Qwen for steps 1, 5–8, 10 and 11. [When Qwen is paused](../../gitops/platform/models/model-publication/README.md#limitations), subscriptions can appear as failed. Use the recorded results for steps 2–4 on a new cluster. Step 9 needs recent traffic. Step 12 uses Git.
+- **Choose the scenes.** Run Qwen for steps 1, 5–8, 10 and 11. [When Qwen is paused](../../gitops/platform/models/model-publication/README.md#limitations), subscriptions can appear as failed. Use the [recorded results](../../gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is) for steps 2–4 on a new cluster. Do not repeat benchmarks to populate a demo. Step 9 needs recent traffic. Reuse an approved request from this session and revoke any temporary key after use. Step 12 uses Git.
 - **Prepare the sessions.** Use [separate private sessions](../README.md#visuals-and-live-evidence) in dark mode. Use `ai-admin` for the provider and evaluator views. Only administrators can [start evaluations](../../gitops/platform/components/evalhub/README.md#architecture) in `model-evaluation`. Use `ai-developer` with **Developers** for the application.
 - **Prepare the evidence.** Follow the [model lifecycle](../../gitops/platform/models/README.md#model-lifecycle). Match the model and serving revision across the recorded runs, decision and quota test. Agree on any evaluation budget in advance. Leave the gateway and access policies unchanged. Run no load tests during the demo.
 - **Protect the data.** Send live requests only with approval. Use approved synthetic prompts and public benchmark problems. Qwen processes them on the cluster. In step 10, your prompt goes to an external provider. MLflow traces can retain prompts and answers. Keep keys, addresses, raw traces and private data off screen. Check recordings for internal names and addresses, especially in steps 11 and 12.

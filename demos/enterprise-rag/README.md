@@ -2,8 +2,6 @@
 
 **Audience** — Data owners, application teams and security reviewers.
 
-**Status** — Planned.
-
 ## Why this matters
 
 A developer needs the current rule for a missing order. Yesterday, the team standard said `NOT_FOUND`. Today, it says `ORDER_NOT_FOUND`. Both revisions specify HTTP 404.

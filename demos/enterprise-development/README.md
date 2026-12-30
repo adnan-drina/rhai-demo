@@ -2,8 +2,6 @@
 
 **Audience** — Developers, platform engineers and the people who approve their tools.
 
-**Status** — All eight steps demonstrated.
-
 ## Why this matters
 
 “Add statistics to the inventory service. We need them today.” How many items does each Coolstore location have? How many items are out of stock across all locations?

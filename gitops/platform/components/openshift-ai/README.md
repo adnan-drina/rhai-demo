@@ -132,7 +132,7 @@ The [architecture](../../ARCHITECTURE.md#product-capabilities) says which capabi
 
 ### Gen AI Studio
 
-Stage 04 turns on the OGX Operator and Gen AI Studio, so an administrator can create a Playground for the private model. Git delivers no Playground. A person creates it during the demonstration. The [walkthrough](../../../../demos/enterprise-ai-platform/README.md#step-7--try-the-model-in-a-playground) shows how.
+Stage 04 turns on the OGX Operator and Gen AI Studio, so an administrator can create a Playground for the private model. Git delivers no Playground. A person creates it during the demonstration. The [walkthrough](../../../../demos/enterprise-ai-platform/README.md#step-6--try-the-model-in-a-playground) shows how.
 
 | Prerequisite in the [component requirements](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/install-component_requirements_for_openshift_ai_self_managed) and the [Playground guide](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-set_up_a_playground) | State on 2026-12-25 |
 | --- | --- |

@@ -2,8 +2,6 @@
 
 **Audience** — AI platform owners, platform engineers and the teams that choose a model.
 
-**Status** — Recorded comparison. [Steps 2, 3 and 8](#what-is-live-on-a-new-cluster) can also use live pages.
-
 ## Why this matters
 
 Our developers already share a coding model. They want code that passes their tests and quick replies when the whole team is working.

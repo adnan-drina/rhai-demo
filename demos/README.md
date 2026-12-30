@@ -8,17 +8,17 @@ Choose a question that matters to your audience. Each walkthrough shows how a te
 
 Use the suggested order for a full presentation. You can also present any walkthrough on its own.
 
-| Suggested order | Walkthrough | Question for the audience | What it shows | Builds on | State |
+| Suggested order | Walkthrough | Question for the audience | What it shows | Builds on | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | [Enterprise AI Platform](enterprise-ai-platform/README.md) | Which model is running, and who can call it? | Two dashboard roles, then a registered model that answers from our own GPU, and a refused request | [Platform](../gitops/platform/README.md), profile `openshift-ai-foundation` | Demonstrated |
-| 2 | [Model evaluation and selection](model-evaluation/README.md) | Which of two model versions should we run, and how sure are we? | Speed, reasoning and coding results of two versions, and a decision that others can follow | [Platform](../gitops/platform/README.md), profile `openshift-ai-foundation` | Recorded comparison. No run required. |
-| 3 | [Models-as-a-Service](models-as-a-service/README.md) | Is this model good enough for our developers, and can they use it within a budget? | The same model through restricted evaluation, a human decision, a developer’s request, its limit and the recorded usage | [Platform](../gitops/platform/README.md), profile `models-as-a-service` | Demonstrated. Step 10 shows discovery only. |
+| 1 | [Enterprise AI Platform](enterprise-ai-platform/README.md) | How can teams share a private model and keep control of their data? | Project access, then Qwen from the catalog through the registry to a private deployment and the Playground | [Platform](../gitops/platform/README.md), profile `openshift-ai-foundation` | Demonstrated. [Document grounding](enterprise-ai-platform/README.md#ground-the-answer-in-a-document) awaits a live check. |
+| 2 | [Model evaluation and selection](model-evaluation/README.md) | Which of two model versions should we run, and how sure are we? | Speed, reasoning and coding results of two versions, and a decision that others can follow | [Platform](../gitops/platform/README.md), profile `openshift-ai-foundation` | Recorded comparison. [Steps 2, 3 and 8](model-evaluation/README.md#what-is-live-on-a-new-cluster) can also use live pages. |
+| 3 | [Models-as-a-Service](models-as-a-service/README.md) | Is this model good enough for our developers, and can they use it within a budget? | The same model through restricted evaluation, a human decision, a developer’s request, its limit and the recorded usage | [Platform](../gitops/platform/README.md), profile `models-as-a-service` | [Demonstrated](models-as-a-service/README.md#fresh-environment). [Step 10](models-as-a-service/README.md#step-10--compare-private-and-external-models) shows discovery only. |
 | 4 | [Enterprise AI Development](enterprise-development/README.md) | Can an assistant change our code without lowering our standard? | One change through a refused check, a correction and a human decision to the running service, with the tokens it used | [AI Development Platform](../gitops/solutions/ai-appdev/README.md) | Demonstrated |
-| 5 | [AI Ops with OCP5](ai-ops/README.md) | Who authorizes a change to the cluster? | An investigation, a chart and a fix that a person approves | [AI Ops](../gitops/solutions/ai-ops/README.md) | Demonstrated |
+| 5 | [AI Ops with OCP5](ai-ops/README.md) | Who authorizes a change to the cluster? | An investigation, a chart and a fix that a person approves | [AI Ops](../gitops/solutions/ai-ops/README.md) | [Demonstrated](ai-ops/README.md#rehearsal-record) |
 | — | [Enterprise RAG](enterprise-rag/README.md) | Which policy informed the answer, and who could read it? | An answer traced to a document revision, a changed standard and a restricted identity | [Enterprise Data](../gitops/solutions/ai-data/README.md) | Planned |
 | — | [Enterprise Agents](enterprise-agents/README.md) | Who can propose, review and accept a change? | A proposed change, a denied action, an independent review, a human decision and revoked access | [Agentic AI](../gitops/solutions/ai-agents/README.md) | Planned |
 
-**Demonstrated** means the team completed the walkthrough on an earlier cluster. Rehearse on the target cluster before presenting. Each walkthrough identifies the recorded results and any unverified scenes.
+**Demonstrated** means the team completed the walkthrough on an earlier cluster. Rehearse on the target cluster before presenting. Update the status in this table only. In each walkthrough, distinguish live actions from recorded examples.
 
 ## Walkthrough style
 
@@ -43,7 +43,7 @@ Keep [validation and functional tests](../deployment/README.md#validate) separat
 
 | Section | What to include |
 | --- | --- |
-| Title, audience and status | Name the demo and its audience. In one line, say what was demonstrated, recorded or planned. Flag any unverified scene where it appears. Keep dates and revisions in the evidence. |
+| Title and audience | Name the demo and its audience. Keep dates and revisions in the evidence. |
 | Why this matters | Open with the decision the audience faces and a concrete example. |
 | What you'll do | Describe the outcome in one or two sentences. |
 | Before you begin | Name the starting state, roles, synthetic inputs, permissions and prerequisites. Explain what data leaves the platform. Link setup and recovery to the owning guide. |
@@ -67,8 +67,8 @@ Give each demonstrated step **one visual**, either a screenshot or a captioned G
 
 **Capture one step at a time.** Decide what the visual should show. Perform the step live. Capture, process and review the result before moving on. Keep an existing capture if it still shows the right result. Record any missing evidence. Never simulate a result.
 
-- Use a **screenshot** for a visible state, such as [Qwen ready in Private models](enterprise-ai-platform/README.md#step-3--check-the-project-boundary). Name the role and project so readers know whose view they are seeing.
-- Use a **short, captioned GIF** for a sequence, such as [finding a model in AI hub](enterprise-ai-platform/README.md#step-4--follow-one-model-through-ai-hub). Use real frames in order and give each caption time to read. Put the animation in a collapsed `<details>` block with a descriptive summary so readers can choose when to view it.
+- Use a **screenshot** for a visible state, such as [Qwen ready in Private models](enterprise-ai-platform/README.md#step-4--check-the-project-boundary). Name the role and project so readers know whose view they are seeing.
+- Use a **short, captioned GIF** for a sequence, such as [finding a model in AI hub](enterprise-ai-platform/README.md#step-3--follow-one-model-through-ai-hub). Use real frames in order and give each caption time to read. Put the animation in a collapsed `<details>` block with a descriptive summary so readers can choose when to view it.
 - Capture only the relevant view. Frame the active tab around the feature and its outcome. Keep login, key creation, diagnostics, negative tests and validation output off screen. Preserve real responses, including model mistakes, and explain their limits. Keep addresses, tokens, credentials, private data, chat history and raw traces out of every frame. Show only prompts explicitly approved for the demo. Treat generated claims as unverified.
 - Place the visual directly after **What you should see**. Use descriptive alt text and a relative link into the walkthrough’s own `media/` directory. Use exact product labels in the caption. Explain what the user accomplished.
 - Record the date, deployed revision and observed result in the walkthrough. A visible deployment can confirm its displayed status. Only a request tests whether a particular user can call it. Record untested roles and actions separately and keep owner acceptance explicit.

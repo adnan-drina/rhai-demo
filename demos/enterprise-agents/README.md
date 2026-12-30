@@ -2,8 +2,6 @@
 
 **Audience** — Application owners, platform operators and security teams.
 
-**Status** — Planned.
-
 ## Why this matters
 
 The order service returns the right error code. It also returns a customer field. The service owner wants to fix the leak and keep the review independent.

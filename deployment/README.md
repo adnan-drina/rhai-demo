@@ -84,6 +84,8 @@ Order the [RHDP environment](environments/rhdp-aws/README.md), log in, fill in `
 
 **If AWS has no GPU in the zone**, the command fails at once, but OpenShift keeps asking. Run `gpu pause`. Then rerun the command with another zone. Within the agreed limits, this needs no new approval. The command never tries a second zone by itself.
 
+**For a live private inference walkthrough**, deploy only `openshift-ai-foundation` with a GPU. Stage 03 provides the projects and storage connections. Stage 06 adds Qwen. Complete the [private access checks](../demos/enterprise-ai-platform/README.md#acceptance-session) before you [continue with MaaS](#continue-with-models-as-a-service). A combined deployment continues automatically. At stage 10, Qwen moves to the MaaS gateway and stops answering on the private gateway.
+
 **What stays with people** — `.env`, the start, and at the end the walkthroughs and the acceptance of [both](../demos/enterprise-ai-platform/README.md#foundation-acceptance) [profiles](../demos/models-as-a-service/README.md). Tests with service accounts are no evidence for real users.
 
 **Measured on 2026-12-30** — Everything ran on a new environment at `57f6836`, at the first attempt and without a manual step. AWS had a GPU at once.
@@ -110,6 +112,8 @@ The solutions need the validated Platform and are independent of each other. Dep
 ### Continue with Models-as-a-Service
 
 `apply models-as-a-service` continues a cluster that has only the Foundation. To go one stage at a time, name them in order: `maas-infrastructure`, `maas-enablement`, `maas-services` and `models-as-a-service`. Each guide has checks for a closer look, such as [Red Hat’s verification of MaaS](../gitops/platform/components/openshift-ai/README.md#after-stage-08) and the [refusals of the MCP servers](../gitops/platform/components/openshift-mcp-servers/README.md#verify-the-refusals-by-hand). Before stage 10 the command itself requires that the gateway enforces authentication and token limits.
+
+If you deploy one stage at a time, confirm that `ai-developer` sees no MaaS model after stage 08. After stage 09, check the [Portal and usage reporting](../gitops/platform/components/openshift-ai/README.md#after-stage-09) and the [MCP servers and gateway](../gitops/platform/components/openshift-mcp-servers/README.md#verify).
 
 After the Foundation has passed its tests once, a paused GPU no longer stops a deployment. The model and its subscriptions then wait, and the target is not ready.
 

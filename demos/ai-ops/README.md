@@ -2,8 +2,6 @@
 
 **Audience** — Cluster operators, platform owners and security teams.
 
-**Status** — All four scenes demonstrated. See the [rehearsal record](#rehearsal-record).
-
 ## Why this matters
 
 You’re on call. Customers can’t reach the order service after a release. Both pods are running. **Would you roll back?**

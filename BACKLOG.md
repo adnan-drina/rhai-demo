@@ -9,7 +9,7 @@ The owner accepted [Foundation](demos/enterprise-ai-platform/README.md#fresh-env
 **While the models are stopped**
 
 1. **Platform** — Check the [RHDP shutdown schedule and recovery notes](#rhdp-validation). Follow up on [OBS-1](#known-limitations) before **2027-01-24**. Prepare the outstanding [MaaS support questions](#task-006-models-as-a-service) from existing evidence.
-2. **AI Development** — Compare the existing Coolstore project with the published [key cleanup](#ai-development). Align the project overview with the delivered walkthrough.
+2. **AI Development** — Merge the [open correction](#ai-development) of the existing GitLab project.
 3. **AI Ops and Platform** — Compare two people over the [direct reads of Lightspeed](#ai-ops). The write restriction of the gateway is verified.
 
 **Next approved model session** — Prioritize the two-user Lightspeed check and the [Playground scenes](#component-deployment). Reserve [DEPLOY-1](#unattended-deployment) for a fresh environment. Neither requires repeating Task 008.
@@ -87,7 +87,7 @@ Confirm the [readiness gates](gitops/platform/ARCHITECTURE.md#readiness-gates) o
 ### AI Development
 
 - **Existing GitLab project** — Two files differ from [Git](demos/enterprise-development/repositories/): `devfile.yaml` lacks the [key lookup and revocation](gitops/solutions/ai-appdev/components/kilo-code/README.md#operations), and `.tekton/test.yaml` has an outdated comment and an option without effect. Merge request 3 in GitLab corrects both and waits for `ai-admin`.
-- **Next Coolstore session** — Confirm that the quality gate still refuses a change without tests after the [reset by revert](demos/enterprise-development/gitops/coolstore/README.md#start-again-for-the-next-session), and open the log of a new pipeline run in the console. Neither needs Qwen. A restart of the cluster removes the logs of earlier runs.
+- **Second Coolstore session** — Run the walkthrough once more with Kilo Code after the [reset by revert](demos/enterprise-development/gitops/coolstore/README.md#start-again-for-the-next-session). It needs Qwen. The quality gate already refused the untested change again on December 30.
 - **Deferred** — Centralize the [assistant extension](gitops/solutions/ai-appdev/components/kilo-code/README.md#if-more-projects-need-the-assistant) when a second project needs it. Revisit SonarQube sign-in if a scene needs developer access to the UI or a supported setup interface becomes available.
 
 ### AI Ops

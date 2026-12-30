@@ -56,7 +56,7 @@ vLLM decides the rest by default: prefix caching and chunked prefill are on, a b
 
 ### Results, 2026-12-30
 
-Measured on 2026-12-29 and 2026-12-30, all through Models-as-a-Service. MLflow keeps the runs in `qwen3-8-27b-qualification` and `qwen3-8-27b-fp8-qualification`.
+Measured on 2026-12-29 and 2026-12-30, all through Models-as-a-Service. MLflow keeps the runs in `qwen3-8-27b-qualification` and `qwen3-8-27b-fp8-qualification`, but [not every answer](#where-the-evidence-is).
 
 **The short answer** — NVFP4 stays as it is, and FP8 is not promoted. Under equal conditions NVFP4 was 15% faster with eight users, and no meaningful quality difference has been demonstrated. MTP made FP8 much faster than NVFP4 without it. But Red Hat advises against MTP [where tools are needed](#limitations), and NVFP4 has not run with it. So the results do not show which quantization is better at its best.
 
@@ -137,21 +137,25 @@ GuideLLM through EvalHub. Every answer [uses its whole budget](../../components/
 
 #### Quality
 
-At `medium` unless named, and with at most 60,000 tokens for an answer. These are [direct runs](../../components/evalhub/README.md#limitations) with LightEval and Inspect AI, not through EvalHub. A score counts problems, not requests.
+At `medium` unless named. Compare only scores of the [same kind](../../components/evalhub/README.md#architecture). An answer may have 11,000 tokens through EvalHub and 60,000 in a direct run with LightEval or Inspect AI. A score counts problems, not requests.
 
-| Test | NVFP4, 65,536 | FP8, 262,144 | FP8 with MTP |
-| --- | --- | --- | --- |
-| LiveCodeBench v6, 50 problems, original score | 30 | 30 | Not measured |
-| The same answers, [rescored by us](../../components/evalhub/README.md#limitations) | 41 | 42 | Not measured |
-| BigCodeBench, sample of 100, two seeds | 68 and 70 | 68 and 66 | 68 and 72 |
-| MATH-500, 100 problems, original score | 86 | 86 | Not measured |
-| The same answers, [rescored by us](../../components/evalhub/README.md#limitations) | 98 | 98 | Not measured |
-| AIME 2025, 30 problems, two seeds | 26 and 25 | 28 and 28 | Not completed |
-| AIME 2025 at `xhigh`, one run | 29 | 28 | Not measured |
+| Test | Kind | NVFP4, 65,536 | FP8, 262,144 | FP8 with MTP |
+| --- | --- | --- | --- | --- |
+| LiveCodeBench v6, 50 problems | EvalHub | [23](../qwen3-8-27b/README.md#results-at-medium-reasoning-2026-12-28) | 21 | Not measured |
+| LiveCodeBench v6, 50 problems | Direct | 30 | 30 | Not measured |
+| The same answers | [Rescored by us](../../components/evalhub/README.md#limitations) | 41 | 42 | Not measured |
+| BigCodeBench, sample of 100, two seeds | Direct | 68 and 70 | 68 and 66 | 68 and 72 |
+| MATH-500, 100 problems | EvalHub | [88](../qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28) | 86 | Not measured |
+| MATH-500, 100 problems | Direct | 86 | 86 | Not measured |
+| The same answers | [Rescored by us](../../components/evalhub/README.md#limitations) | 98 | 98 | Not measured |
+| AIME 2025, 30 problems, two seeds | Direct | 26 and 25 | 28 and 28 | Not completed |
+| AIME 2025 at `xhigh`, one run | Direct | 29 | 28 | Not measured |
 
 - **Reading** — No meaningful quality difference has been demonstrated. FP8 leads AIME at `medium` by 5 of 60 and does not lead at `xhigh`, which can be chance. That does not prove that both are equal. These samples show only large differences.
 - **AIME with MTP** — Tried twice. The cluster stopped during the first run, and we ended the second after 2 of 30 problems, because the GPU was removed. Neither gives a score.
-- **Cut answers** — LiveCodeBench cut 4 answers of NVFP4 and 5 of FP8. They count as unsolved. NVFP4 also gave two empty answers without reaching the limit. Asked again, it solved both, and the scores above do not include that.
+- **Through EvalHub** — Most coding answers were cut at 11,000 tokens, so these scores are lower bounds. NVFP4 ran there on the earlier cluster on 2026-12-28.
+- **Repeated requests** — In each BigCodeBench run of NVFP4, three requests failed at the gateway before the model answered. We asked only these again, and each time two of the three were right. Without them the runs show 66 and 68 of 97.
+- **Cut answers** — In the direct runs, LiveCodeBench cut 4 answers of NVFP4 and 5 of FP8. They count as unsolved. NVFP4 also gave two empty answers without reaching the limit. Asked again, it solved both, and the scores above do not include that.
 
 #### Reasoning effort
 
@@ -181,7 +185,7 @@ FP8 with MTP and eight users, against the [minimum](#rules-for-the-decision). Th
 
 | Criterion | Threshold | Result |
 | --- | --- | --- |
-| LiveCodeBench v6 | At least 40% | **Not measured.** FP8 without MTP reached 60%. |
+| LiveCodeBench v6 | At least 40% | **Not measured.** FP8 without MTP reached 42% through EvalHub, as the criterion asks, and 60% in the direct run. |
 | Successful requests | At least 99% | 99.3% and 100% of the finished ones |
 | Generated tokens per second | At least 250 | 430 and 424 |
 | Request latency at P95 | At most 8 s | 5.4 s |
@@ -223,6 +227,18 @@ Confirmed by the project owner, as the architect’s review recommended. It comp
 - **FP8 with MTP** — LiveCodeBench, MATH-500 and a finished AIME run.
 - **A coding task in Coolstore, judged by a person** — Deferred to [AI Development](../../../../BACKLOG.md#ai-development).
 - **FP8 with a KV cache in FP8**, the draft model [DSpark](https://huggingface.co/RedHatAI/Qwen3.8-27B-speculator.dspark) and more than 262,144 tokens with YaRN. The first was not needed, and the owner did not approve the other two.
+
+#### Where the evidence is
+
+| Evidence | MLflow | Private copy |
+| --- | --- | --- |
+| Speed runs: scores, tags and full reports | Yes | Yes, without the HTML pages |
+| Direct runs: scores and tags | Yes | Yes |
+| Direct runs: **questions, answers and logs** | **No** | **Only there** |
+| Raw counters of vLLM and the GPU | No. Prometheus deletes them after seven days. | Only there |
+| Settings of the skipped NVFP4 test with MTP | No | Yes, as patches |
+
+The owner’s workstation holds the private copy of 2026-12-30 outside Git, with checksums, beside the [one of the promotion](../qwen3-8-27b/README.md#where-the-evidence-is). It needs a second place before this cluster or the workstation goes. EvalHub leaves a second entry for each of its runs that stays **Running**. These are no lost runs.
 
 ### Start, 2026-12-29
 
@@ -350,7 +366,7 @@ The candidate stores nothing, and nothing depends on it. Pausing its GPU stops i
   - **Affects** — Only the stage `model-candidate`. Speed and quality may differ from published figures, and support may ask for a listed configuration.
   - **Way back and end** — Pause the worker and remove the candidate. The comparison ended on 2026-12-30, so this ends with the removal.
 - **MTP is an experiment, checked on 2026-12-30** — It ran only on this candidate.
-  - **Support** — For OpenShift AI 3.6, Red Hat says that speculative decoding and MTP [have not been validated with tool calling](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-troubleshooting_tool_calling_for_llmd) and should be off where tools are needed. It names damaged tool calls in streamed answers. Red Hat AI Inference 3.6 documents only [EAGLE-3](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/optimize-about_speculators), as a Technology Preview.
+  - **Support** — For OpenShift AI 3.6, Red Hat says that speculative decoding and MTP [have not been validated with tool calling](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-troubleshooting_tool_calling_for_llmd) and should be off where tools are needed. It names damaged tool calls in streamed answers. Red Hat’s [model card for NVFP4](https://huggingface.co/RedHatAI/Qwen3.8-27B-NVFP4) shows a start command with MTP and tool calling together and does not mention this. We follow the product documentation, because it covers our deployment with llm-d. Red Hat AI Inference 3.6 documents only [EAGLE-3](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/optimize-about_speculators), as a Technology Preview.
   - **What we saw** — 20 streamed requests with 30 tool calls, half of them with two calls in one answer, all matched the requested text exactly on 2026-12-30. NVFP4 without MTP matched [19 of 20](#results-2026-12-30). That shows no fault of MTP, and it is no validation.
   - **What follows** — Kilo Code, OpenShift Lightspeed and agents need tools. So the owner decided on 2026-12-30 to keep MTP out of the promoted model.
   - **Look again** — When Red Hat documents MTP as supported with tools.
@@ -360,4 +376,4 @@ The candidate stores nothing, and nothing depends on it. Pausing its GPU stops i
   - **End** — [Istio 1.30.6](https://github.com/istio/istio/blob/1.30.6/pilot/pkg/config/kube/gateway/route_collections.go) keeps them apart. The names may stay.
 - **MAAS-1** — The candidate uses the same [own route rules](../qwen3-8-27b/README.md#limitations) as the promoted model, so that uncounted endpoints stay closed. They end together.
 - **Other settings that would have to follow** — If a longer context wins, its consumers need changes by their owners: the context of [Kilo Code](../../../solutions/ai-appdev/components/kilo-code/README.md) and [OpenShift Lightspeed](../../../solutions/ai-ops/components/openshift-lightspeed/README.md), both 65,536 today, and the [budgets](../model-publication/README.md) of 200,000 tokens a minute, which a single full request would exceed. Speculation or another reasoning effort needs a new test of tool calls by both.
-- Red Hat’s model card for FP8 names no evaluation scores, so there is no published reference for its quality.
+- Red Hat’s [model card for FP8](https://huggingface.co/RedHatAI/Qwen3.8-27B-FP8) names no scores for this version. It calls its results nearly identical to the original and repeats Qwen’s scores of that. So there is no published reference for its quality.

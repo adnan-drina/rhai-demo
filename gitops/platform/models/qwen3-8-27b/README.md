@@ -193,6 +193,7 @@ The runs are in MLflow on the reference cluster, experiment `qwen3-8-27b-qualifi
 | MATH-500 | `0c35e1c2e942420ea1b94a54a9ad651b` | No, a reference only |
 
 - **Private copy** — The owner’s workstation holds an export of 2026-12-28 outside Git: the original reports, all runs with their tags, the settings of the evaluation jobs and the raw counters. Prometheus deletes the counters after seven days.
+- **Later comparison** — Its answers, reports and counters are in a [second private copy](../qwen3-8-27b-fp8/README.md#where-the-evidence-is) of 2026-12-30.
 - **Tags are no signature** — Anyone with write access to the experiment can change them. The decision above, with its history in Git, is authoritative.
 - **Missing** — No report names single problems or holds the answers of the capability tests.
 - **Runs that never end** — EvalHub also creates one run for each job, which stays **Running** in MLflow. It holds no result. Use the runs in the table.

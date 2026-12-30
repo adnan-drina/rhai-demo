@@ -20,7 +20,7 @@ The [Models-as-a-Service walkthrough](../models-as-a-service/README.md#step-2--m
 - **Identity** — `ai-admin` in a [private session](../README.md#visuals-and-live-evidence) with dark mode. Only administrators can [run evaluations](../../gitops/platform/components/evalhub/README.md#architecture) in `model-evaluation`.
 - **Starting state** — The profile `models-as-a-service` with finished runs in `model-evaluation`. Step 1 shows both models as they ran during the comparison. The candidate has no GPU since 2026-12-30, so use the screenshot. A fresh cluster has no runs, so use the visuals there.
 - **Preview** — The pages under **Evaluations** are a Technology Preview. The service behind them, EvalHub, is generally available.
-- **Data** — The speed tests send synthetic text. The other tests use public problems, which the job downloads from the internet. The questions and answers stay on the cluster.
+- **Data** — The speed tests send synthetic text. The other tests use public problems, which the job downloads from the internet. The models run on our cluster, so no answer goes to an outside service.
 - **Runs** — Measured from 2026-12-28 to 2026-12-30. The [scorecard](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#results-2026-12-30) names the deployed revision of each configuration.
 - **Visuals** — Captured as `ai-admin` with `main` at `ccd096e` on 2026-12-29 for steps 1 to 4, and at `06b51d7` on 2026-12-30 for steps 5 to 8.
 - **Start nothing** — Open forms and cancel them. A new run would use the GPU that developers share.
@@ -113,7 +113,7 @@ AIME 2025 has 30 hard competition problems in mathematics. Each answer is a whol
 2. Open the run `s1234-qwen3-8-27b-aime25`. Read `solved` and `problems`.
 3. Read the tag `evaluation_path` and the note beside it.
 
-**Two ways to run a test** — EvalHub ends each answer after five minutes, and a reasoning model can need longer. So we ran these tests directly with LightEval, as Red Hat’s [model card](https://huggingface.co/RedHatAI/Qwen3.8-27B-NVFP4) describes. They used the same models through the same gateway. We recorded them in MLflow ourselves, so they appear under **Experiments** and not under **Evaluations**.
+**Two ways to run a test** — EvalHub ends each answer after five minutes, and a reasoning model can need longer. So we ran these tests directly with LightEval, the tool that Red Hat’s [model card](https://huggingface.co/RedHatAI/Qwen3.8-27B-NVFP4) names. We allowed 60,000 tokens for an answer instead of 65,536, and made two runs instead of eight. They used the same models through the same gateway. We recorded them in MLflow ourselves, so they appear under **Experiments** and not under **Evaluations**.
 
 | Problems solved | Qwen3.8 27B | Candidate |
 | --- | --- | --- |
@@ -155,7 +155,7 @@ LiveCodeBench asks for a program and runs it against hidden tests. The first sco
 
 ![The run s1234-qwen3-8-27b-lcb shows 30 problems solved as shipped, 41 with the repaired checker, and 50 problems.](media/coding-run.jpg)
 
-**A second opinion** — BigCodeBench tests everyday Python with well-known libraries. In two direct runs of 100 problems, Qwen3.8 27B solved 138 of 200 and the candidate 134, and no answer was cut. We used a [sample of the problems that work in the shipped image](../../gitops/platform/components/evalhub/README.md#limitations), so do not compare it with published scores.
+**A second opinion** — BigCodeBench tests everyday Python with well-known libraries. In two direct runs of 100 problems, Qwen3.8 27B solved 138 of 200 and the candidate 134, and no answer was cut. Six requests to Qwen3.8 27B failed at the gateway, and we asked them again. We used a [sample of the problems that work in the shipped image](../../gitops/platform/components/evalhub/README.md#limitations), so do not compare it with published scores.
 
 **Say it carefully** — No meaningful difference in quality has been demonstrated. That does not prove that both are equal.
 
@@ -185,7 +185,7 @@ Each run differs from the one before by one setting. The first change is the con
 
 ![Compare Runs shows 429.6 output tokens per second with MTP and a longer context on the left and 268.1 without on the right.](media/compare-tuning.jpg)
 
-**Read the documentation before you celebrate** — For OpenShift AI 3.6, Red Hat says that MTP [has not been validated with tool calling](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-troubleshooting_tool_calling_for_llmd) and should be off where tools are needed. Our coding assistants and agents need tools. In our short test the candidate with MTP copied the text exactly in all 20 requests. Qwen3.8 27B without MTP did so in 19, and its other answer was readable but different. So few requests do not rank the models, and they are no support statement.
+**Read the documentation before you celebrate** — For OpenShift AI 3.6, Red Hat says that MTP [has not been validated with tool calling](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-troubleshooting_tool_calling_for_llmd) and should be off where tools are needed. The model card shows both together without a warning. When two sources differ, follow the product documentation of your release. Our coding assistants and agents need tools. In our short test the candidate with MTP copied the text exactly in all 20 requests. Qwen3.8 27B without MTP did so in 19, and its other answer was readable but different. So few requests do not rank the models, and they are no support statement.
 
 ## Step 8 — Select the model
 

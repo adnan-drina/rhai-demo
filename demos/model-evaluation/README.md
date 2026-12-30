@@ -62,7 +62,9 @@ Both versions have 27 billion parameters. Quantization reduces the precision of 
 
 ## Step 2 — Choose what to evaluate
 
-How quickly does the model reply? How often does its first solution pass the tests? You need different benchmarks to answer those questions.
+How quickly does the model reply? How often does its first solution pass the tests? Each question needs a different benchmark.
+
+[EvalHub](https://developers.redhat.com/articles/2026/05/19/evalhub-because-looks-good-me-isnt-benchmark) brings tests from several tools into OpenShift AI. The Gallery groups related tests into collections. Open an individual benchmark to see what it measures.
 
 1. As `ai-admin`, open **Develop & train → Evaluations**. Select `model-evaluation`.
 2. In **Gallery**, find the collections curated by Red Hat. You may also see the [experimental **Software v1** collection](../../gitops/platform/components/evalhub/README.md#limitations), added after the recording.
@@ -83,7 +85,7 @@ How quickly does the model reply? How often does its first solution pass the tes
 
 ## Step 3 — Set up a fair speed test
 
-What would you keep constant to isolate the effect of quantization?
+[GuideLLM](https://developers.redhat.com/articles/2025/06/20/guidellm-evaluate-llm-deployments-real-world-inference) sends requests to a model and measures how quickly it replies. To compare the two versions fairly, keep the prompt length, answer length and number of simultaneous requests the same.
 
 1. In the benchmark list, select **Framework → GuideLLM**.
 2. On **Fixed concurrency stress test**, choose **Select benchmark**.
@@ -123,7 +125,7 @@ A green **Pass** reflects the benchmark’s default threshold. Compare the [metr
 
 ## Step 5 — Test the reasoning
 
-AIME 2025 has 30 competition math problems. Each answer is a whole number. How much would you trust the score?
+AIME 2025 has 30 competition math problems. LightEval checks each model answer against the expected whole number. What happens if the model gives the right answer in a format the checker misses?
 
 1. In the screenshot from **Develop & train → Experiments**, locate run `s1234-qwen3-8-27b-aime25` in `qwen3-8-27b-qualification`.
 2. Compare `solved` with `problems`.
@@ -172,7 +174,7 @@ LiveCodeBench v6 runs generated programs against hidden tests. Check how two sco
 
 - **11,000 tokens** — Inconclusive. Including retries, 55 of 83 NVFP4 requests and 52 of 77 FP8 requests hit the limit. The team kept no individual answers to distinguish scoring errors from incomplete programs.
 - **60,000 tokens** — Four NVFP4 answers and five FP8 answers hit the limit and counted as unsolved. The quality tests used different total contexts, 65,536 tokens for NVFP4 and 262,144 for FP8.
-- **BigCodeBench** — On 100 Python problems with two seeds, NVFP4 solved 138 of 200 and FP8 solved 134. No answer hit the limit. The team retried six NVFP4 requests after gateway failures. The [sample](../../gitops/platform/components/evalhub/README.md#limitations) included only problems that ran in the supplied image. Avoid comparisons with published scores.
+- **BigCodeBench** — The team used the Inspect AI image to run Python tasks against tests. On 100 problems with two seeds, NVFP4 solved 138 of 200 and FP8 solved 134. No answer hit the limit. The team retried six NVFP4 requests after gateway failures. The [sample](../../gitops/platform/components/evalhub/README.md#limitations) included only problems that ran in the supplied image. Avoid comparisons with published scores.
 
 Would one extra solution in a sample of 50 convince you to switch?
 

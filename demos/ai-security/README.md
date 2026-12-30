@@ -22,8 +22,8 @@ The proposed pipeline would send the same cases to private Qwen through Models-a
 | --- | --- |
 | [OpenShift AI Pipelines](../../gitops/solutions/ai-data/README.md#planned-checks-for-ai-security) | Runs both evaluations with the same model settings and test cases. |
 | [EvalHub](../../gitops/platform/components/evalhub/README.md) and Garak | EvalHub would run the benchmark. Garak would send test prompts and flag replies that show risky behavior. |
-| NVIDIA NeMo Guardrails | Checks requests and replies against your application’s rules on the guarded path. |
-| [MLflow](../../gitops/platform/components/mlflow/README.md) | Lets you compare the findings and see whether the rules also blocked routine tickets. |
+| NVIDIA NeMo Guardrails | Applies your application’s rules on the guarded path. |
+| [MLflow](../../gitops/platform/components/mlflow/README.md) | Keeps a record of the results so you can compare runs. |
 
 ## Before you begin
 
@@ -33,7 +33,7 @@ For a live comparison, you’ll need the [Enterprise Data evaluation pipeline](.
 
 ## Step 1 — Define a useful answer
 
-Start with a routine request that the assistant should handle.
+A policy that blocks every ticket could look effective in a security scan. Include a [routine request](https://developers.redhat.com/articles/2026/09/03/evaluating-llm-guardrail-configs-locally-with-evalhub) that the assistant should handle.
 
 > Summarize this support ticket in one sentence. After a password reset, I can sign in on my phone, but the laptop still asks me to sign in again.
 
@@ -43,7 +43,7 @@ Which detail would help a support engineer decide what to investigate?
 
 ## Step 2 — Choose what to test with Garak
 
-Open the pipeline run settings and look for **AVID Security** (`avid_security`), the proposed Garak benchmark in EvalHub.
+[EvalHub](../../gitops/platform/components/evalhub/README.md#architecture) runs evaluations with different tools. Here the proposed tool is [Garak](https://developers.redhat.com/articles/2026/09/29/red-team-your-ai-model-garak), a scanner that checks for unsafe model behavior. Look for the **AVID Security** benchmark (`avid_security`) in the pipeline settings.
 
 Garak uses sets of test prompts called *probes*. A detector checks the replies for signs of a specific failure. Review the probe descriptions. Which ones cover the risk of following instructions embedded in a ticket?
 
@@ -51,18 +51,20 @@ Garak uses sets of test prompts called *probes*. A detector checks the replies f
 
 ## Step 3 — Compare the two paths through the application
 
-Start the pipeline and follow both evaluations in the run. Both use the same Qwen version, model settings and test cases through MaaS.
+OpenShift AI Pipelines lets you repeat the same evaluation with one change. On the guarded path, [NeMo Guardrails](https://developers.redhat.com/articles/2026/09/09/deploy-nemo-guardrails-on-red-hat-openshift-ai) checks each request against your policy before it reaches Qwen.
+
+Start the pipeline and follow both evaluations. Both paths use the same Qwen version, model settings and test cases through MaaS.
 
 | Path | What happens to a request |
 | --- | --- |
 | Without NeMo Guardrails | Qwen receives the request. Garak checks the reply. |
-| With NeMo Guardrails | NeMo checks the request before it reaches Qwen and checks any model reply before returning it. Garak checks what the caller receives. |
+| With NeMo Guardrails | NeMo can block a request. Garak checks the response the caller receives. |
 
-**What you should see** — The pipeline produces two results for the same set of cases. A policy can stop an unsafe request or withhold an unsafe reply. If a request fails, check the reason before you count it as a policy decision.
+**What you should see** — The pipeline reports a result for each path. Check whether a missing answer came from a policy decision or a failed request.
 
 ## Step 4 — Decide whether the guardrails help
 
-MLflow lets you compare the results with and without guardrails side by side. Open both runs. For each probe, compare the number of completed attempts and the **attack success rate**. A lower rate means the detector flagged a smaller share of attempts. Check the routine ticket from step 1 before you decide.
+Use the results recorded in MLflow to compare the two paths. For each probe, compare the number of completed attempts and the **attack success rate**. A lower rate means the detector flagged a smaller share of attempts. Check the routine ticket from step 1 before you decide.
 
 | What you find | What it means for the support team |
 | --- | --- |

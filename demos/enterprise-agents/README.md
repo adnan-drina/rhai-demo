@@ -43,6 +43,8 @@ Give each agent its own test identity and checkout. Confirm that the runtime iso
 
 ## Step 1 — What can the reviewer do?
 
+In this design, the agent runtime gives each agent a separate workspace. The [reviewer’s identity](https://www.redhat.com/en/blog/operationalizing-bring-your-own-agent-red-hat-ai-openclaw-edition) determines which tools it can use.
+
 1. Inspect the reviewer’s identity, workspace and available tools.
 2. Ask the reviewer to read a sample test result.
 3. Look at the tool list. Can you find a way to edit the code?
@@ -50,6 +52,8 @@ Give each agent its own test identity and checkout. Confirm that the runtime iso
 **What you should see** — The reviewer should be able to read the result. Its tools should offer no way to change the code. A tool list alone cannot prove that the platform would block a write.
 
 ## Step 2 — Who can correct the proposal?
+
+Both agents can ask the same model for advice through MaaS. Only the implementer should have a tool that can change the code.
 
 For a missing order, the team standard allows only `{"code":"ORDER_NOT_FOUND"}` in the HTTP 404 response body.
 
@@ -65,6 +69,8 @@ For a missing order, the team standard allows only `{"code":"ORDER_NOT_FOUND"}` 
 
 Both agents agree. What evidence do you need before you accept the change?
 
+Use the activity record to follow each action back to an identity. The pipeline result tells you which checks the proposed change passed.
+
 1. As the service owner, compare the revised change with the reviewer’s findings and the pipeline result.
 2. Check which identity proposed the change and which reviewed it.
 3. Record your decision. Leave the change unmerged and undeployed.
@@ -72,6 +78,8 @@ Both agents agree. What evidence do you need before you accept the change?
 **What you should see** — The record should identify who proposed the fix, who reviewed it and who accepted or rejected it.
 
 ## Step 4 — What happens when access ends?
+
+The reviewer uses an MCP tool to read the test result. The service behind the tool should check the reviewer’s access each time.
 
 1. Withdraw the reviewer’s permission to read the sample result from step 1.
 2. Ask the reviewer to read that same result again.

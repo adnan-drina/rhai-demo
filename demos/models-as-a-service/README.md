@@ -38,7 +38,7 @@ Steps 2–4 use [recorded results](../../gitops/platform/models/qwen3-8-27b/READ
 
 ## Step 1 — Follow Qwen from private inference to MaaS
 
-As `ai-admin`, follow one running model from the team that hosts it to the developers who can use it.
+The MaaS gateway gives applications a common address for model requests. [Red Hat Connectivity Link](../../gitops/platform/components/redhat-connectivity-link/README.md#architecture) checks access at that gateway. As `ai-admin`, follow Qwen from the project that runs it to the team that uses it.
 
 1. In **AI hub → Models → Deployments**, select **Private models**. Find the single running **Qwen3.8 27B** deployment.
 2. In **Settings → MaaS governance → Overview**, expand Qwen. Compare **Qwen3.8 27B, restricted** with the developer policy. Find **Evaluators**, **Platform checks** and **Developers**. [Step 5](#step-5--govern-access-and-consumption) explains the budgets.
@@ -54,7 +54,7 @@ What would convince you that Qwen was ready for developers?
 
 How much longer will you wait for an answer when seven colleagues join you?
 
-[MLflow](../../gitops/platform/components/mlflow/README.md) lets you compare response times and tokens per second across the two recorded [GuideLLM runs](../../gitops/platform/components/evalhub/README.md#architecture). Each request used 2,000 input tokens and targeted 256 output tokens.
+[GuideLLM](https://developers.redhat.com/articles/2025/06/20/guidellm-evaluate-llm-deployments-real-world-inference) measured how fast Qwen replied as the number of simultaneous requests increased. Each request used 2,000 input tokens and targeted 256 output tokens. Compare the two runs in [MLflow](../../gitops/platform/components/mlflow/README.md).
 
 | Load | How long did an answer take? | Output tokens per second across all users |
 | --- | --- | --- |
@@ -80,6 +80,8 @@ The [baseline](../../gitops/platform/models/qwen3-8-27b/README.md#qualification)
 ## Step 3 — Evaluate coding capabilities
 
 Would you trust a passing score if the model hit the token limit before it finished?
+
+[EvalHub](../../gitops/platform/components/evalhub/README.md#architecture) groups benchmarks into collections such as **Coding v1**. In this collection, LiveCodeBench checks generated code against tests. The `pass@1` score tells you how often the first solution passed.
 
 1. As `ai-admin`, open **Evaluations → Gallery** in `model-evaluation`. Choose **Coding v1**.
 2. Select **Customize**, then **Next** twice. Find **LiveCodeBench v6**, `pass@1` and the 0.30 threshold. Choose **Cancel**.
@@ -126,11 +128,13 @@ The lowest cost per million tokens came with 10 refusals. Which measure would ma
 
 Developers want quick answers while evaluators run hundreds of requests against the same model. Should a benchmark use up the team’s chat budget?
 
+Look for two controls in [MaaS governance](https://www.redhat.com/en/blog/models-service-maas-governance-managing-ai-access-and-token-quotas). An **authorization policy** determines who can use a model. A **subscription** sets a token budget for a period of time.
+
 1. As `ai-admin`, open **Settings → MaaS governance → Authorization policies**. Under **Qwen3.8 27B, restricted**, find `rhods-admins` and Qwen. Find `ai-developers` in the developer policy.
 2. In **Overview**, expand Qwen. Under **Subscriptions**, choose **Expand all**. Compare the **Token limits**.
 3. Find the [same budget in Git](../../gitops/platform/models/model-publication/instance/evaluators-subscription.yaml). Leave the page unchanged. Argo CD restores the settings from Git.
 
-**What you should see** — The policy decides who can use Qwen. The subscription sets the budget. Each developer gets 6,000 tokens per minute. Evaluators get 1,000,000 for benchmarks. Platform checks have a separate 3,000.
+**What you should see** — Each developer gets 6,000 tokens per minute. Evaluators get 1,000,000 for benchmarks. Platform checks have a separate 3,000.
 
 ![Ready Qwen with Developers at 6,000 tokens per minute, Evaluators at 1,000,000 and separate authorization policies.](media/qwen-developer-budget.jpg)
 
@@ -143,6 +147,8 @@ The screenshot predates the separate **Coding assistants** and **OpenShift Light
 [Subscription priority](../../gitops/platform/models/model-publication/README.md#two-kinds-of-priority) helps select a budget when you create a key without choosing a subscription. Inference priority applies to queued requests.
 
 ## Step 6 — Explore the approved model
+
+The Playground lets you try Qwen before you write a client. It uses your OpenShift sign-in, so you can test your subscription without creating a key.
 
 Sign in as `ai-developer`. Open **Projects**. If you see **Private models**, stop and report the unexpected access.
 
@@ -161,7 +167,7 @@ Open **Response metrics**. How many tokens did this reply use?
 
 ## Step 7 — Discover and consume AI as a service
 
-The Playground handled access for you. Can you connect an application without asking the platform team to set up another endpoint?
+Your application needs a credential of its own. You can create an API key in the MaaS Portal and link it to your subscription.
 
 Stay signed in as `ai-developer`. Open the [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal) at `/maas-portal/` on the dashboard host.
 
@@ -225,7 +231,9 @@ The recorded answer includes a message as well as an error code. How would you c
 
 Finance asks, “Several teams share Qwen. Can we tell how much each team uses?”
 
-Start with your own application. In step 8, the recorded request used 39 input tokens and 513 output tokens, or 552 in total. Can you find your own request in the Portal?
+[Loki](../../gitops/platform/components/openshift-ai/README.md#usage-dashboards) stores usage records. The Portal uses them to show your requests and token counts by model and key.
+
+In step 8, the recorded request used 39 input tokens and 513 output tokens, or 552 in total. Can you find your own request in the Portal?
 
 1. As `ai-developer`, open **Observability → [My Usage](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-review_your_maas_usage)** in the MaaS Portal.
 2. Select a short period that includes your call. Expand **Overview**.
@@ -283,7 +291,7 @@ If your environment includes the [optional external models](../../gitops/platfor
 
 ## Step 11 — Give Qwen access to OpenShift
 
-How could Qwen know which models are running right now? An MCP server gives the assistant tools to query OpenShift.
+How could Qwen know which models are running right now? The OpenShift MCP server offers tools that read current cluster data. Look for the tool calls behind Qwen’s answer.
 
 **Keep it private.** A person must review every proposed fix. Follow the [conditions of MCP-1](../../gitops/platform/components/openshift-mcp-servers/README.md#review-of-mcp-1). Use only private Qwen. An external provider would receive the cluster details in the tool results. The Playground, MCP catalog, registry and discovery are Technology Previews. Keep internal names, tool results and addresses private.
 
@@ -323,7 +331,7 @@ OpenShift-MCP used its own service account. The platform limits what that accoun
 
 The Playground server in step 11 can only read. What if an assistant needs to correct a fault?
 
-An MCP Gateway can offer different sets of tools through virtual servers. You can inspect the configuration in Git without a cluster or a running model.
+The [MCP Gateway](https://developers.redhat.com/articles/2025/12/12/advanced-authentication-authorization-mcp-gateway) can offer different groups of tools through one address. Each *virtual server* defines a group. Compare two groups in Git without a cluster or a running model.
 
 1. Open the [MCP Gateway configuration](../../gitops/platform/components/openshift-mcp-servers/instance/gateway-extension.yaml).
 2. Find the virtual server `lightspeed`. Identify the tools for listing pods and reading logs.

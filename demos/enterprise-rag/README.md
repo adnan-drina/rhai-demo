@@ -42,6 +42,8 @@ The fictional API team owns the standard `ORD-17`, “Missing orders”. Which p
 | 1 | For an unknown order, return HTTP 404 with only `{"code":"NOT_FOUND"}` in the body. |
 | 2 | For an unknown order, return HTTP 404 with only `{"code":"ORDER_NOT_FOUND"}` in the body. Never return customer details. |
 
+When you add a policy, the [retrieval system](https://developers.redhat.com/articles/2026/01/29/deploy-enterprise-rag-chatbot-red-hat-openshift-ai) indexes its passages for search. The vector store can match your question about a missing order to a passage about an “unknown order”.
+
 1. Have the data owner add only revision 1 to the test collection.
 2. As a developer on the order team, start a chat. Ask the assistant this question.
 
@@ -53,6 +55,8 @@ Open the citation. Compare the revision number and error code with the table.
 
 ## Step 2 — Which policy did the model use?
 
+The search index determines which revision the assistant can find. You can update the policy without retraining the model.
+
 1. Have the data owner replace revision 1 with revision 2. Wait for the update to finish.
 2. As the same developer, start a new chat. Repeat the [question from step 1](#step-1--find-the-original-rule).
 3. Open the citation. Which revision does it identify? Compare the response body with the cited passage.
@@ -60,6 +64,8 @@ Open the citation. Compare the revision number and error code with the table.
 **What you should see** — The answer should still specify HTTP 404. It should now use `ORDER_NOT_FOUND`, omit customer details and cite revision 2. Checking the status code alone would miss the change.
 
 ## Step 3 — Can a colleague see the same rule?
+
+The retrieval service should check your colleague’s permissions before it sends any passage to the model. What can the assistant answer without the order team’s policy?
 
 Switch to the account outside the order team. Start a new chat and ask the same question.
 

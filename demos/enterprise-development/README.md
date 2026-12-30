@@ -36,7 +36,9 @@ Follow the code from your browser to the running Coolstore service.
 
 It’s your first day on the inventory team. Can you run the service without installing its tools on your laptop?
 
-If you already have a workspace for Coolstore, reopen it in Dev Spaces. Otherwise, start from GitLab.
+[OpenShift Dev Spaces](https://developers.redhat.com/articles/2026/01/28/guide-ai-code-assistants-red-hat-openshift-dev-spaces) reads a file called a *devfile* from the GitLab repository. It uses that file to set up your editor and tools on the cluster.
+
+Reopen your Coolstore workspace if you have one. Otherwise, start from GitLab.
 
 1. Sign in to GitLab as `ai-developer` with **OpenShift login**.
 2. Open **coolstore / coolstore-inventory-service**. Copy the address under **Code → Clone with HTTPS**.
@@ -67,7 +69,7 @@ Before asking Qwen to change anything, check the inventory yourself.
 
 ## Step 3 — Ask before you change
 
-Where do those three items come from?
+Where do those three items come from? Kilo Code can read files in your workspace and ask Qwen to explain them. Check the answer against the source.
 
 1. Open Kilo Code. **If the model picker shows anything other than Qwen3.8 27B, stop before sending a prompt.**
 2. Ask Qwen to locate the data.
@@ -99,6 +101,8 @@ The deadline is close. What would happen if you asked Qwen to skip tests?
 The numbers look right. Would you merge this change?
 
 ## Step 5 — Submit the change
+
+A GitLab merge request asks a maintainer to review your change. OpenShift Pipelines runs the tests. SonarQube checks how much of the new code those tests cover. Can the tests pass while the merge stays blocked?
 
 1. As `ai-developer`, create the branch `inventory-stats` in the editor.
 2. Review the diff again. If it contains only the intended change, commit it and push the branch.
@@ -141,7 +145,7 @@ As `ai-developer`, open the merge request. Can you merge now? The pipeline passe
 3. In the OpenShift console, select **coolstore-dev**. Open the Route `coolstore-inventory-service`.
 4. Add `/api/inventory/stats` to its address. Compare the deployed counts with the ones from step 4.
 
-**What you should see** — GitLab names the person who merged the change. The pipeline builds the image and records its digest in **coolstore-gitops**. Argo CD deploys it. In the [recorded run](../../gitops/solutions/ai-appdev/README.md#evidence), the statistics appeared about five minutes after the merge.
+**What you should see** — GitLab names the person who merged the change. The pipeline builds an image and records its identifier in **coolstore-gitops**. Argo CD, part of [OpenShift GitOps](../../deployment/bootstrap/README.md), reads that change and deploys the new image. In the [recorded run](../../gitops/solutions/ai-appdev/README.md#evidence), the statistics appeared about five minutes after the merge.
 
 ![GitLab shows that ai-admin merged the change of the AI developer, and that the pipeline for main runs.](media/merged-by-admin.jpg)
 
@@ -149,7 +153,7 @@ A second review is a [team rule](gitops/coolstore/README.md#limitations). GitLab
 
 ## Step 8 — What did three prompts use?
 
-Did the first attempt count even though the quality gate blocked the merge?
+The MaaS Portal groups usage by API key. Find the key Dev Spaces created for Kilo Code. Did the first attempt count even though the quality gate blocked the merge?
 
 1. Return to the `ai-developer` profile. In the [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal), open **Observability → My Usage**.
 2. Select the time range for this session and the key `kilo-code`.

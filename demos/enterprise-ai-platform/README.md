@@ -109,7 +109,7 @@ The warning in the screenshot refers to the [Kueue dashboard option](../../gitop
 
 ## Step 5 — Find the model endpoint
 
-Before you type a prompt, check its destination. An endpoint is the address the Playground uses to send your prompt to a model.
+In Gen AI Studio, the **AI asset endpoints** page lists the models available to your project. The Playground sends your prompt to the address of the model you select. Which project hosts that model?
 
 Choose the account and project that match your environment.
 
@@ -162,13 +162,15 @@ If tracing was on when you asked “Who is Adnan Drina?”, you can follow that 
 1. Next to Qwen’s reply, select **View trace**. In the side panel, compare the recorded prompt and reply with your chat. How long did each step take?
 2. Open **Observe & monitor → Agent traces** in **Private models**. Find the same request in the `Gen AI studio Playground` experiment. Use the time and prompt to identify it.
 
-**How does the trace get there?** The Playground records each step of the request. Its [OpenTelemetry Collector](../../gitops/platform/components/openshift-ai/README.md#gen-ai-studio) sends those records to [MLflow](../../gitops/platform/components/mlflow/README.md). MLflow groups them into a trace you can review later.
+**How does the trace get there?** [OpenTelemetry](https://developers.redhat.com/articles/2026/04/06/distributed-tracing-agentic-workflows-opentelemetry) records the steps in your request. The [Playground’s collector](../../gitops/platform/components/openshift-ai/README.md#gen-ai-studio) sends those records to [MLflow](../../gitops/platform/components/mlflow/README.md), where you can review the exchange later.
 
 **What you should see** — The trace includes your question, Qwen’s reply and the time each step took. Keep it private. Anyone who can read the trace can also read the exchange.
 
 ### Ground the answer in a document
 
-Can you get a more reliable answer by giving Qwen one trusted file? [Inline RAG](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configure_playground_rag) uses the Playground. The file, search index and model stay on the cluster. Everyone who can edit the project shares the file.
+Can you get a more reliable answer by giving Qwen one trusted file? With [retrieval-augmented generation (RAG)](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configure_playground_rag), the Playground finds relevant passages in the file and sends them to Qwen with your question.
+
+The file, search index and model stay on the cluster. Everyone who can edit the project shares the file.
 
 1. Read the [prepared PDF](data/about-adnan-drina.pdf). Its owner supplied this one-page CV for the demo. Use personal documents only with the person’s approval.
 2. Start a new chat. Open **RAG** in the settings. Red Hat’s guide calls it **Knowledge**.

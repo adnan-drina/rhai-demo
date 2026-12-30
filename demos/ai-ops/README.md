@@ -35,7 +35,7 @@ Steps 2–4 use [cluster interaction](https://docs.redhat.com/en/documentation/r
 
 ## Step 1 — Meet Lightspeed
 
-Start with a rollout question. If the new pods never become ready, how many of the original ten can still serve traffic?
+In **Ask** mode, OpenShift Lightspeed can use product documentation to explain how OpenShift works. Start with a rollout question. If the new pods never become ready, how many of the original ten can still serve traffic?
 
 1. As `ai-admin`, open **Red Hat OpenShift Lightspeed** at the bottom right of the console. Choose **Expand**.
 2. Select **Ask**. You don’t need to select a project. Send this question.
@@ -52,9 +52,9 @@ Keep this example hypothetical. Don’t run suggested commands.
 
 ## Step 2 — Both pods are ready. Where did the traffic go?
 
-The example in step 1 used a Deployment. Your order service uses a StatefulSet. Check whether traffic can reach its pods before deciding to roll back.
+An OpenShift Service uses labels to find the pods that should receive traffic. The order service runs in a StatefulSet. Do its pods have the labels the Service expects?
 
-This investigation uses [read-only cluster tools](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools). If a tool asks for approval, choose **Reject** and stop. If the answer lacks evidence or the [safety inspection](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#tool-results) blocks it, stop and leave the safeguards enabled.
+In **Troubleshooting** mode, Lightspeed can ask the [read-only MCP server](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools) for the actual pod labels. Your OpenShift permissions apply. If a tool asks for approval, choose **Reject** and stop. If the answer lacks evidence or the [safety inspection](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#tool-results) blocks it, stop and leave the safeguards enabled.
 
 1. As `ai-admin`, open **Workloads → Pods** in `order-service`.
 2. Find `orders-0` and `orders-1`. Both show **Running** and **1/1**.
@@ -82,6 +82,8 @@ If the safety inspection [rejects a harmless result](../../gitops/solutions/ai-o
 
 The next shift wants to know how much memory each pod used during the last hour. Can you [save a chart](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-generate_and_save_perses_charts_to_analyze_performance) they can trust?
 
+Prometheus records memory use over time. Lightspeed can draw a chart from those measurements. Perses lets you save the chart on a dashboard for the next shift.
+
 1. As `ai-admin`, open **Observe → Dashboards (Perses)**. In **Demo sandbox**, open `Investigation Hub` or create it if needed.
 2. In Lightspeed, select **Troubleshooting**. Ask for the chart.
 
@@ -107,7 +109,7 @@ Why compare the query with Prometheus? In one run, [the chart showed twice the a
 
 ## Step 4 — Fix it with your approval
 
-A developer and an administrator ask for the same fix. Whose request can change the Service?
+A developer and an administrator ask for the same fix. The [MCP Gateway](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#corrections-with-approval) controls who can call the tool that edits the Service. Which user gets a chance to approve the change?
 
 **Before changing the sample service**, [confirm that Argo CD synced the latest commit](gitops/order-service/README.md#operations). Coordinate a pause in publishing to `main` until the sample fault is restored. A new sync can undo the fix. If you can’t arrange a pause, use the recording instead.
 
@@ -137,9 +139,7 @@ Lightspeed should explain that the developer has read-only tools. If it offers t
 
 Would you accept an extra annotation? [The first proposal added one in three of four runs](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#limitations).
 
-**Who controls the change?**
-
-The [MCP Gateway](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#corrections-with-approval) limits the change tool to administrators. Lightspeed asks you to approve the proposed change. OpenShift checks your permissions when the tool applies it.
+**Who controls the change?** Only administrators can call this tool. Even after you approve the proposal in Lightspeed, OpenShift checks your permission to edit the Service.
 
 ## What you've learned
 

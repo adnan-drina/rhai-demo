@@ -47,7 +47,9 @@ Identify the main Red Hat product or component. Find the enterprise problem it h
 | Explore further | Link relevant Red Hat articles and release-specific guidance. |
 | Next demo | Connect the next question to the [catalog order](#walkthrough-catalog). |
 
-In **How it works**, use plain English and give each component its official name. Explain abbreviations on first use. For planned work, describe the proposed roles and leave undecided products unnamed. Show the reader where each component matters in the steps.
+In **How it works**, use plain English and give each component its official name. Explain abbreviations on first use. For planned work, describe the proposed roles and leave undecided products unnamed.
+
+**Introduce each component where the reader uses it.** In one or two sentences, explain what it does for this task and what the reader can check. For example, introduce MLflow through the chat trace in one walkthrough and the comparison of benchmark runs in another. Let each walkthrough stand alone. Skip definitions that repeat the overview.
 
 Show steps, examples and visuals inline. Use collapsible sections only when the project owner explicitly requests them. Keep each step useful without its image. Use synthetic data and demo accounts. State any approval, preview limitation or data sharing before the action it affects. Stop if a model or tool would send data to an unapproved destination.
 

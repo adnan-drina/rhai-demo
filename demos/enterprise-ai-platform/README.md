@@ -6,7 +6,7 @@
 
 ## Why this matters
 
-When an order is missing, our service [leaks customer details](../README.md#start-with-the-decision) in the error message. The developers want help fixing it without sending our code or customer data to an outside AI service.
+Developers want help with their code. Their company needs to keep source code and customer data inside its own environment.
 
 **Can the platform team try a coding model on our own GPU and control who can use it?**
 
@@ -28,7 +28,7 @@ Follow Qwen from the catalog to a private GPU deployment. As the platform admini
 - **Identities** — Use [separate private sessions](../README.md#visuals-and-live-evidence) for `ai-admin` and `ai-developer`. Select dark mode where available.
 - **First visit** — Inspect forms and cancel without saving. Do not start a GPU, create a workspace or change access during the tour.
 - **Acceptance** — Review the approved checks privately before the demonstration. Follow the [deployment guide](../../deployment/README.md) if anything needs recovery.
-- **Data** — Use the [fictional order example](../README.md#start-with-the-decision) and the approved question in step 7. The private model handles requests on the cluster. A traced Playground stores prompts and replies in MLflow. Keep credentials, private URLs and raw traces off screen.
+- **Data** — Use the approved prompts in step 7. The private model handles requests on the cluster. A traced Playground stores prompts and replies in MLflow. Keep credentials, private URLs and raw traces off screen.
 - **Visuals** — The dashboard captures show `ai-admin` in Chrome on 2026-12-25, with stage 06 deployed at `ed28a3b`. Check the developer’s view in a separate session. The [acceptance table](#foundation-acceptance) distinguishes service accounts from people.
 
 ### Reproducing this walkthrough on a fresh environment
@@ -52,7 +52,7 @@ Present as `ai-admin`. Use the separate developer session for acceptance. The wa
 
 ## Step 1 — Find the team’s projects
 
-Where would you work on the order service? Where would you run a model that several teams could use?
+Where would you try a new idea? Where would you run a model that several teams could use?
 
 1. Sign in as `ai-admin`. On **Home**, point out the signed-in user and the sidebar.
 2. Open **Projects**. Find **Demo sandbox**, **Private models** and **Model evaluation**.
@@ -103,7 +103,7 @@ We found no model in the sandbox. Where does the platform team run Qwen?
 
 ## Step 4 — Follow one model through AI hub
 
-If the order service failed, you’d want to know exactly which build was running. Can we do the same for Qwen?
+If Qwen gives an unexpected answer, how can you tell which version is running?
 
 As `ai-admin`, open **AI hub → Models**.
 
@@ -140,7 +140,7 @@ We know which model is running. How could we check whether its code works?
 
 </details>
 
-**Ask the team** — Would passing these programming problems prove that our service keeps customer details out of error messages? We still need a test for that specific behavior. We’ll review the evidence for [model promotion](../models-as-a-service/README.md#step-3--evaluate-coding-capabilities) in Models-as-a-Service.
+**Ask the team** — What would these programming problems tell you about Qwen? What would you still need to test on your own code? We’ll review the evidence for [model promotion](../models-as-a-service/README.md#step-3--evaluate-coding-capabilities) in Models-as-a-Service.
 
 ## Step 6 — Find the private endpoint
 
@@ -405,4 +405,4 @@ These scenes are optional and no part of the acceptance. Show one only when its 
 
 ## Next demo
 
-Can the developer use Qwen without access to **Private models**? In [Models-as-a-Service](../models-as-a-service/README.md), follow the [approval decision](../models-as-a-service/README.md#step-4--review-the-decision-to-approve-and-publish-qwen). Then try the same deployment as `ai-developer` with a token budget.
+Qwen answers a prompt. Which version would you choose for a team of developers? In [Model evaluation and selection](../model-evaluation/README.md), compare response speed and coding results.

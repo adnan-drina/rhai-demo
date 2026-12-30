@@ -172,4 +172,4 @@ To start from [Red Hat Developer Hub](../../gitops/solutions/ai-appdev/component
 
 ## Next demo
 
-Return to [Models-as-a-Service](../models-as-a-service/README.md) to see how the model and its budgets are approved, or choose another [walkthrough](../README.md).
+What if customers can’t reach a service after a release? In [AI Ops with OCP5](../ai-ops/README.md), investigate an outage with OpenShift Lightspeed and decide whether to approve the fix.

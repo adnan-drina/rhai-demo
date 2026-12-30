@@ -20,7 +20,7 @@ Follow a proposed fix from the implementer to the reviewer. Decide whether to ac
 
 - Use [Agentic AI](../../gitops/solutions/ai-agents/README.md) with approved local models through MaaS. Check each Model Context Protocol (MCP) tool destination. Use only synthetic data and approved test services.
 - Give each agent a separate test identity and checkout. Verify runtime isolation before the session. Separate checkouts alone cannot isolate processes, files or network access.
-- Use the [order-service standard](../README.md#start-with-the-decision) directly or show the authorized revision from [Enterprise RAG](../enterprise-rag/README.md). The demo needs no external repository or messaging service.
+- Use the sample rule in [step 2](#step-2--who-can-correct-the-proposal). The demo needs no external repository or messaging service.
 
 | Role | What this role can do |
 | --- | --- |
@@ -80,7 +80,7 @@ Verify the runtime and identity controls before presenting. Hermes is a candidat
 
 - Check the runtime owner, version and isolation. Verify the reviewer’s permissions for each setup.
 - Ask the reviewer to attempt a harmless write to a disposable, read-only target. Stop if it succeeds. Verify the denial event and confirm that the target stayed unchanged. A verbal refusal alone proves nothing.
-- Trace each identity to its model request, tool, target, policy decision, test result and proposed change. Attribute tokens and retries to the task. Mark missing evidence and [report failures separately](../README.md#compare-runs-fairly).
+- Trace each identity to its model request, tool, target, policy decision, test result and proposed change. Attribute tokens and retries to the task. Mark missing evidence and report failures separately.
 - After revocation, verify the denial and check the other identity’s access independently. Show only sanitized evidence to the human owner.
 
 ## References
@@ -92,4 +92,4 @@ Hermes and the two-agent workflow are project examples. Agent Sandbox and OpenSh
 
 ## Next demo
 
-Switch to the standalone [AI Ops with OCP5](../ai-ops/README.md) investigation or return to [all walkthroughs](../README.md).
+Return to the [walkthrough catalog](../README.md#walkthrough-catalog) to choose a demo.

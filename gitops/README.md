@@ -26,8 +26,6 @@ The Platform and every solution are laid out alike. `argocd/` holds an Applicati
 - **Each solution gets its own ApplicationSet with its first component** and is then a target of the deployment command.
 - **Selecting a solution approves nothing**, and leaving one out never uninstalls it.
 
-A component that serves one scenario belongs [with its demo](../demos/README.md#deployable-examples).
-
 ## Place a component
 
 The [component contract](../docs/decisions/0012-modular-component-and-deployment-contract.md) says what a component must fulfil. The rest of this guide shows how. A light [component check](../CONTRIBUTING.md#component-check) enforces part of it.

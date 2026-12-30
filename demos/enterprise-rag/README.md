@@ -6,7 +6,7 @@
 
 ## Why this matters
 
-A developer needs to [stop the order service from exposing customer details](../README.md#start-with-the-decision). Yesterday, the service returned `NOT_FOUND`. Today, the team standard says `ORDER_NOT_FOUND`. Both responses use HTTP 404.
+A developer needs the current rule for a missing order. Yesterday, the team standard said `NOT_FOUND`. Today, it says `ORDER_NOT_FOUND`. Both revisions specify HTTP 404.
 
 **The assistant cites the team standard. Would you change the code before checking which revision it used?**
 
@@ -48,7 +48,7 @@ We’ve changed one word in the error code. Will the answer change too?
 
 1. Replace revision 1 with revision 2 in the test collection. Wait for the update to finish.
 2. As the same developer, start a new chat. Repeat the question from step 1.
-3. Open the citation. Compare the two answers with the team’s [current standard](../README.md#start-with-the-decision).
+3. Open the citation. Compare the two answers with [revision 2](#step-1--find-the-original-rule).
 
 **What you should see** — The status should still be HTTP 404. The answer should now use `ORDER_NOT_FOUND` and cite revision 2.
 
@@ -78,7 +78,7 @@ Verify ingestion, retrieval and evaluation before presenting. A single unauthori
 - **Access** — As an authorized operator, inspect the access decision. Confirm that no restricted passage entered the colleague’s model context. Withdraw the developer’s read permission. Repeat the question in a fresh session and check cached results.
 - **Quality** — Compare two retrieval settings on the same document snapshot and questions. Change only one variable, such as chunk size. Count correct revisions, supported answers, correct abstentions and disclosures separately. Compare latency and token use.
 
-Enterprise Data owns this [comparison](../README.md#compare-runs-fairly). Where supported, compare EvalHub experiments in MLflow. For a combined demo, repeat the access checks with separate agent identities. The standalone demo requires neither an agent runtime nor a developer portal.
+Where supported, compare EvalHub experiments in MLflow. Report access failures separately from retrieval scores. For a combined demo, repeat the access checks with separate agent identities. The standalone demo requires neither an agent runtime nor a developer portal.
 
 ## References
 
@@ -88,4 +88,4 @@ Enterprise Data owns this [comparison](../README.md#compare-runs-fairly). Where 
 
 ## Next demo
 
-Follow the authorized revision into [Enterprise Agents](../enterprise-agents/README.md).
+Who can act on the policy you found? Explore the planned [Enterprise Agents](../enterprise-agents/README.md) walkthrough.

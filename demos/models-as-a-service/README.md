@@ -6,7 +6,7 @@
 
 ## Why this matters
 
-Our order service [exposes customer details](../README.md#start-with-the-decision) when an order is missing. A developer wants Qwen’s help. The operations team also wants to use Qwen to investigate incidents.
+A developer wants Qwen’s help with an API. The operations team wants to use the same model to investigate incidents.
 
 In [Enterprise AI Platform](../enterprise-ai-platform/README.md#step-7--try-the-model-in-a-playground), only the administrator could try Qwen. If every team deploys its own copy, who keeps track of the GPUs and decides who can use each model?
 
@@ -25,7 +25,7 @@ Review the decision to share Qwen. As a developer, try it in the Playground and 
 | Minutes | Scene | What to ask or show | Where |
 | --- | --- | --- | --- |
 | 2 | **The decision** | Who approved Qwen for developer chat and coding demonstrations? What changed in Git? | [Step 4](#step-4--review-the-decision-to-approve-and-publish-qwen) |
-| 2 | **Try Qwen** | Ask about the order service in the shared Playground. | [Step 6](#step-6--explore-the-approved-model) |
+| 2 | **Try Qwen** | Ask Qwen about an API error in the shared Playground. | [Step 6](#step-6--explore-the-approved-model) |
 | 2 | **Find the model** | The developer sees a service. The platform team manages the deployment and GPU. | [Step 7](#step-7--discover-and-consume-ai-as-a-service), Discover |
 | 1 | **Know the budget** | The policy grants access. The subscription sets the budget. | Step 7, Know the budget |
 | 2 | **Get a key** | Create a short-lived application key off screen. | Step 7, Get a key |
@@ -200,7 +200,7 @@ Switch to `ai-developer`. Open **Projects**. If you see **Private models**, stop
 1. In **Demo sandbox**, open **Gen AI studio → AI asset endpoints**. Select **Try in playground** for Qwen.
 2. If the button is disabled, check for a shared Playground. Create one only with storage approval. Choose **Create playground**, select only Qwen and choose **Create**.
 3. In **Settings → Model**, select **Qwen3.8 27B** and **Developers**. Leave **Coding assistants** for the IDE.
-4. Send the order-service prompt from Foundation. You need no API key here.
+4. Send this prompt about a fictional API. You need no API key here.
 
 > Our orders API returns a stack trace with customer details when an order is missing. Suggest a safe HTTP response and explain it in three sentences.
 
@@ -278,7 +278,7 @@ Can our application get the same advice? Stay signed in as `ai-developer`. Use t
 
 ![Formatted excerpt of the live developer response. Qwen suggests ORDER_NOT_FOUND and a generic message. The request used 39 input and 513 output tokens.](media/developer-reply.png)
 
-The recorded answer adds a message our [team standard](../README.md#start-with-the-decision) omits. How would a developer know which fields the team allows?
+The recorded answer includes a message as well as an error code. How would you check which fields your API allows?
 
 ## Step 9 — Understand usage and cost
 
@@ -406,8 +406,6 @@ How many new model deployments did the developer need? **None.**
 The platform team made one private Qwen deployment available as a service. The access policy determined who could use Qwen. The **Developers** subscription gave each developer a budget of 6,000 tokens per minute.
 
 The developer got a key, called Qwen and checked personal usage without access to **Private models**. The platform team could compare token use across subscriptions.
-
-Qwen suggested a safer error response. The development team still has to check it against the [order service standard](../README.md#start-with-the-decision).
 
 Confirm that you revoked all temporary keys. Close both sessions. Keep private evidence outside Git. Leave shared Playgrounds in place. Get owner approval before deleting even a Playground you created for this session. [Deletion removes shared resources](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_and_troubleshoot_a_playground), including the pgvector volume.
 
@@ -555,4 +553,4 @@ Loki recorded all four requests and the refusal for `ai-developer`. In the same 
 
 ## Next demo
 
-Let the approved model work on a real change in [Enterprise AI Development](../enterprise-development/README.md). On the next fresh environment, return to [Enterprise AI Platform](../enterprise-ai-platform/README.md) and compare the deployments.
+What can a developer build with that token budget? In [Enterprise AI Development](../enterprise-development/README.md), use Qwen to add an endpoint to the Coolstore inventory service.

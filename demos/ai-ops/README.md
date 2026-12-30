@@ -195,4 +195,4 @@ This scene is outside the current live walkthrough. Keep its [prerequisites and 
 
 ## Next demo
 
-Return to [Enterprise AI Platform](../enterprise-ai-platform/README.md) to review model access or choose another [walkthrough](../README.md).
+This concludes the suggested sequence. Return to the [walkthrough catalog](../README.md#walkthrough-catalog) to choose another demo.

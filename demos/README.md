@@ -4,36 +4,38 @@ This is the catalog of all walkthroughs and the guide for presenting and writing
 
 ## Walkthrough catalog
 
-| Walkthrough | Question for the audience | What it shows | Builds on | State |
-| --- | --- | --- | --- | --- |
-| [Enterprise AI Platform](enterprise-ai-platform/README.md) | Which model is running, and who can call it? | Two dashboard roles, then a registered model that answers from our own GPU, and a refused request | [Platform](../gitops/platform/README.md), profile `openshift-ai-foundation` | Demonstrated |
-| [Models-as-a-Service](models-as-a-service/README.md) | Is this model good enough for our developers, and can they use it within a budget? | The same model through restricted evaluation, a human decision, a developer’s request, its limit and the recorded usage | [Platform](../gitops/platform/README.md), profile `models-as-a-service` | Demonstrated. Step 10 shows discovery only. |
-| [Model evaluation and selection](model-evaluation/README.md) | Which of two model versions should we run, and how sure are we? | Speed, reasoning and coding results of two versions, and a decision that others can follow | [Platform](../gitops/platform/README.md), profile `openshift-ai-foundation` | Recorded comparison. No run required. |
-| [Enterprise AI Development](enterprise-development/README.md) | Can an assistant change our code without lowering our standard? | One change through a refused check, a correction and a human decision to the running service, with the tokens it used | [AI Development Platform](../gitops/solutions/ai-appdev/README.md) | Demonstrated |
-| [AI Ops with OCP5](ai-ops/README.md) | Who authorizes a change to the cluster? | An investigation, a chart and a fix that a person approves | [AI Ops](../gitops/solutions/ai-ops/README.md) | Demonstrated |
-| [Enterprise RAG](enterprise-rag/README.md) | Which policy informed the answer, and who could read it? | An answer traced to a document revision, a changed standard and a restricted identity | [Enterprise Data](../gitops/solutions/ai-data/README.md) | Planned |
-| [Enterprise Agents](enterprise-agents/README.md) | Who can propose, review and accept a change? | A proposed change, a denied action, an independent review, a human decision and revoked access | [Agentic AI](../gitops/solutions/ai-agents/README.md) | Planned |
+Use the suggested order for a full presentation. You can also present any walkthrough on its own.
+
+| Suggested order | Walkthrough | Question for the audience | What it shows | Builds on | State |
+| --- | --- | --- | --- | --- | --- |
+| 1 | [Enterprise AI Platform](enterprise-ai-platform/README.md) | Which model is running, and who can call it? | Two dashboard roles, then a registered model that answers from our own GPU, and a refused request | [Platform](../gitops/platform/README.md), profile `openshift-ai-foundation` | Demonstrated |
+| 2 | [Model evaluation and selection](model-evaluation/README.md) | Which of two model versions should we run, and how sure are we? | Speed, reasoning and coding results of two versions, and a decision that others can follow | [Platform](../gitops/platform/README.md), profile `openshift-ai-foundation` | Recorded comparison. No run required. |
+| 3 | [Models-as-a-Service](models-as-a-service/README.md) | Is this model good enough for our developers, and can they use it within a budget? | The same model through restricted evaluation, a human decision, a developer’s request, its limit and the recorded usage | [Platform](../gitops/platform/README.md), profile `models-as-a-service` | Demonstrated. Step 10 shows discovery only. |
+| 4 | [Enterprise AI Development](enterprise-development/README.md) | Can an assistant change our code without lowering our standard? | One change through a refused check, a correction and a human decision to the running service, with the tokens it used | [AI Development Platform](../gitops/solutions/ai-appdev/README.md) | Demonstrated |
+| 5 | [AI Ops with OCP5](ai-ops/README.md) | Who authorizes a change to the cluster? | An investigation, a chart and a fix that a person approves | [AI Ops](../gitops/solutions/ai-ops/README.md) | Demonstrated |
+| — | [Enterprise RAG](enterprise-rag/README.md) | Which policy informed the answer, and who could read it? | An answer traced to a document revision, a changed standard and a restricted identity | [Enterprise Data](../gitops/solutions/ai-data/README.md) | Planned |
+| — | [Enterprise Agents](enterprise-agents/README.md) | Who can propose, review and accept a change? | A proposed change, a denied action, an independent review, a human decision and revoked access | [Agentic AI](../gitops/solutions/ai-agents/README.md) | Planned |
 
 **Demonstrated** means the team completed the walkthrough on an earlier cluster. Rehearse on the target cluster before presenting. Each walkthrough identifies the recorded results and any unverified scenes.
 
-**Order** — Start with the Platform. Present Enterprise AI Platform in full at stage 06, before the move to MaaS. Models-as-a-Service needs the complete profile, and only its step 10 needs the optional stage 11. Every solution walkthrough can stand alone.
-
 ## Walkthrough style
 
-Write each walkthrough in `demos/<scenario>/README.md`. Follow [Enterprise AI Platform](enterprise-ai-platform/README.md) for structure, [AI Ops](ai-ops/README.md) for storytelling and [Models-as-a-Service](models-as-a-service/README.md#why-this-matters) for enterprise value.
+Write each walkthrough in `demos/<scenario>/README.md`. Use the same structure and storytelling principles for every walkthrough. Show how Red Hat products work together to solve a business problem.
 
 **Write the story for the audience.** Use four questions to shape the story. Weave the answers into the existing sections.
 
-- **Enterprise concern.** Who faces a problem, and what is at stake? “Customers can’t reach the order service. Both pods are running. Would you roll back?”
-- **Business objective.** What would success look like for that person? A developer can use an approved model without waiting for a new deployment.
-- **Value of integration.** What can people do once the capabilities work together? Show how a developer gets a key with a token budget while the platform team keeps control of the GPU.
-- **Red Hat positioning.** Which Red Hat message does the audience see in action? In MaaS, the platform team becomes a provider of AI services. See [how to find and use Red Hat articles](../.agents/skills/project-documentation-authoring/SKILL.md#research-a-walkthrough).
+- **Enterprise concern.** Who faces the problem, and what is at stake?
+- **Business objective.** What outcome does the organization need, and how will it measure success?
+- **Value of integration.** What can the team do more easily when the products work together?
+- **Red Hat positioning.** Which Red Hat message can the audience verify from what they see in the demo?
+
+See [how to find and use Red Hat articles](../.agents/skills/project-documentation-authoring/SKILL.md#research-a-walkthrough).
 
 Give people time to predict the result. Show what happened before you explain why. Use the next question to lead into the next scene.
 
 **Write the instructions for the presenter.** Apply [Simplified Technical English](../CONTRIBUTING.md#simplified-technical-english) to the actions. Keep the conversation natural. Follow the happy path with one user, one feature and one visible outcome per scene. Make the text usable without the visuals.
 
-Keep approvals, data boundaries and stop conditions visible before the relevant action. Put optional detail in presenter notes or a collapsed section. Keep test commands, failure checks and rehearsal history in the acceptance or rehearsal record.
+Use synthetic data and test accounts. Keep approvals, data boundaries and stop conditions visible before the relevant action. Stop if a model or tool would send data to an unapproved destination. Put optional detail in presenter notes or a collapsed section. Keep test commands, failure checks and rehearsal history in the acceptance or rehearsal record.
 
 | Section | What to include |
 | --- | --- |
@@ -68,63 +70,3 @@ Give each demonstrated step **one visual**, either a screenshot or a captioned G
 - Record the date, deployed revision and observed result in the walkthrough. A visible deployment can confirm its displayed status. Only a request tests whether a particular user can call it. Record untested roles and actions separately and keep owner acceptance explicit.
 
 When you finish, close only the sessions you opened for the demo.
-
-## Deployable examples
-
-An example application that exists only for one scenario belongs in `demos/<scenario>/gitops/<component>/`. It follows the same [component layout](../gitops/README.md#place-a-component) as every other component. A future demo interface for Enterprise RAG could use `demos/enterprise-rag/gitops/rag-ui/`. Create the directory together with its first component. [Coolstore](enterprise-development/gitops/coolstore/README.md) is the first one.
-
-Services that a second scenario can use belong in the Platform or a [solution](../gitops/README.md#solutions). A demo may require both. Neither ever requires a demo.
-
-## Modernize an order service
-
-A planned story for RAG and Agents, once both exist. Enterprise AI Development shows [Coolstore](enterprise-development/README.md) instead. For a standalone session, supply the example directly.
-
-## Start with the decision
-
-> Our order service sometimes returns customer details in an error message. Can the team fix it with a private coding model, show which standard applies and prove who authorized the change? What did it cost to get a change we can accept?
-
-Use the same change request throughout. A lookup for a missing order must return HTTP 404 with only `{"code":"ORDER_NOT_FOUND"}` in the response body. An existing order must still return its original successful response. This is the fictional team’s current standard, revision 2.
-
-## Tell the story
-
-Before presenting, follow the [environment lifecycle checks](../deployment/environments/rhdp-aws/README.md#lifecycle) for a fresh, resumed or rebuilt cluster. Once the [readiness gate](../gitops/platform/ARCHITECTURE.md#readiness-gates) of the profile is passed, follow the [model lifecycle](../gitops/platform/models/README.md#model-lifecycle).
-
-## Offer a model
-
-**From token consumer to token provider.** Follow [Models-as-a-Service](models-as-a-service/README.md) from the restricted candidate to the approved service. The other scenes use only a model that a person approved there. Keep access closed if any check is missing or fails.
-
-## Use the approved model
-
-| Scene | What to show | Question for the audience |
-| --- | --- | --- |
-| [Offer a model](models-as-a-service/README.md) | Find Qwen in the Portal, ask from an application and see personal usage. | Who can use the service and how much capacity is available? |
-| [Develop](enterprise-development/README.md) | Follow a change in Coolstore through a refused check and a correction to a human decision. | Who decides that the code is good enough? |
-| [Retrieve](enterprise-rag/README.md) | Ask where the error contract came from. Follow a citation to the authorized passage. | Can the team explain and reproduce the answer? |
-| [Delegate](enterprise-agents/README.md) | Follow a proposal through agent review to a human decision. | Can the operator trace and withdraw access? |
-
-Close with the proposed diff, test results, source revision, policy decisions and cost estimate side by side. Ask the human reviewer to accept or reject the change and explain why.
-
-The sequence is for presentation. Each standalone demo starts with its own synthetic input. In the combined story the presenter can supply the approved standard to the next scene. No live integration between demos is assumed.
-
-## Operate the cluster
-
-[AI Ops with OCP5](ai-ops/README.md) is for the team that runs the Platform. An assistant investigates a synthetic fault, and a person decides whether to apply its fix. It stands alone and uses its own approved model access.
-
-## Compare runs fairly
-
-For a benchmark or acceptance check outside the presentation, agree on the expected outcome and failure cases. Keep a baseline, change one variable and repeat with the same test cases. Use a fresh test session for each identity. A faster response that violates an access rule fails the comparison.
-
-| Record per run | What to capture |
-| --- | --- |
-| Reproduction | Run ID, scenario, code revision, model and serving configuration, prompt or policy version, input revision and concurrency |
-| Quality | Expected and observed result, passed cases out of total cases, failed checks and reviewer disposition |
-| Resource use | Elapsed time, input and output tokens including retries, GPU allocation and utilization over the same interval |
-| Accountability | Test role, allowed and denied operations, source references and sanitized evidence identifiers |
-
-Use the shared MLflow service to compare runs. Enterprise AI Platform evaluates models. AI Development Platform measures coding outcomes. Enterprise Data evaluates retrieval and answers. Agentic AI evaluates delegated actions. AI Ops evaluates investigations and approved fixes. A demo can compare its own results without installing another demo. Keep temporary results outside Git. Mark missing measurements as unavailable and separate estimates from observations.
-
-## Keep the evidence credible
-
-Use only synthetic code, documents and test identities. Route all model calls through MaaS to on-cluster models for this scenario. Check tool destinations separately. If a call would send content to an unapproved destination, stop that scene. Follow the [capture guidelines](#visuals-and-live-evidence).
-
-The [backlog](../docs/BACKLOG.md#demonstration-evidence) names what the planned walkthroughs still have to prove.

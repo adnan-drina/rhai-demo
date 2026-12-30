@@ -42,7 +42,7 @@ A result says what worked then. The command [`status`](../../../deployment/READM
 
 ## What belongs elsewhere
 
-Keep the sample application, example tests, measurements and presenter instructions in [Enterprise AI Development](../../../demos/enterprise-development/README.md). Deployable resources that only this scenario uses [belong there too](../../../demos/README.md#deployable-examples).
+Keep the sample application, example tests, measurements and presenter instructions in [Enterprise AI Development](../../../demos/enterprise-development/README.md). Follow the [GitOps placement rules](../../README.md#place-a-component) for components that only this demo uses.
 
 ## Ready when
 

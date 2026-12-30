@@ -274,4 +274,4 @@ Leave the evaluations and model unchanged. Close the session.
 
 ## Next demo
 
-The owner [approved NVFP4](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) on 2026-12-28. The comparison left that decision in place. [Models-as-a-Service](../models-as-a-service/README.md#step-4--review-the-decision-to-approve-and-publish-qwen) shows how developers gained access and what budget they received.
+We [kept NVFP4](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision). How can developers use Qwen without access to **Private models**? In [Models-as-a-Service](../models-as-a-service/README.md), follow a developer’s first request and check how many tokens it used.

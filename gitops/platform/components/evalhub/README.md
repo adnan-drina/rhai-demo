@@ -98,7 +98,7 @@ The deployment also [creates the database credentials](../../../../deployment/li
 
 - **Database** — PostgreSQL 16 with 10 GiB on `gp3-csi`, only reachable from this service. Its password was generated once, lives only in the Secret and stays the same on every rerun.
 - **Add a tool or collection** — Change [evalhub.yaml](instance/evalhub.yaml). For the gallery, choose a collection whose `curation_order` is above zero and add every tool that it needs. The other curated ones need more tools, and some need a judge model or a model that reads images. Adversarial tests, judge models and tests with private data belong to [Enterprise Data](../../../solutions/ai-data/README.md).
-- **Backup** — Results are in MLflow. The database holds the jobs and their state. Snapshot `data-evalhub-database-0` if you need them.
+- **Backup** — Results are in MLflow. The database holds the jobs and their state. Snapshot `data-evalhub-database-0` if you need them. All of this goes with the cluster, and a new one starts empty. Before you give a cluster back, save what a decision rests on, as we did for [Qwen](../../models/qwen3-8-27b/README.md#where-the-evidence-is).
 
 ## Recovery and removal
 

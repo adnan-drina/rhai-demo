@@ -2,7 +2,7 @@
 
 Our first private model. It runs on our own GPU, and prompts never leave the cluster. The owner [approved its promotion](#promotion-decision) on 2026-12-28. Evaluators, automated checks and the developers of the demonstration use it through Models-as-a-Service.
 
-> **Status, 2026-12-28** — Deployed on the reference cluster with `medium` reasoning and flow control, linked to its registered version and admitted by Kueue. Since stage 10 it answers [through Models-as-a-Service](#access-through-models-as-a-service). The functional test passes on both gateways: the model answers, streams and calls a tool, and callers without permission are refused.
+> **Status, 2026-12-30** — Approved and unchanged. The clusters it ran on are gone, and the next deployment brings it back from Git. On the reference cluster it ran with `medium` reasoning and flow control, linked to its registered version and admitted by Kueue. From stage 10 on it answers [through Models-as-a-Service](#access-through-models-as-a-service). The functional test passed on both gateways: the model answers, streams and calls a tool, and callers without permission are refused.
 >
 > In the Foundation, `ai-admin` got answers in a Playground through the inference gateway. `ai-developer` holds none of the permissions that the gateway accepts. That follows from the live rule and permissions, not from a request: the owner [waived](../../../../demos/enterprise-ai-platform/README.md#foundation-acceptance) direct requests of both users. On a fresh cluster on 2026-12-28 the architect made them: HTTP 200 with an answer for `ai-admin`, HTTP 403 for `ai-developer`.
 
@@ -35,7 +35,7 @@ The deployment [links the model](../../../../deployment/lib/platform/models.sh) 
 
 ## Qualification
 
-**Intended use** — AI-assisted software development. Is Qwen capable, responsive and economical enough to serve as our coding assistant? All runs went through restricted MaaS access, as an authorized evaluator. The reports are in the MLflow experiments of `model-evaluation`.
+**Intended use** — AI-assisted software development. Is Qwen capable, responsive and economical enough to serve as our coding assistant? All runs went through restricted MaaS access, as an authorized evaluator. See [where the evidence is](#where-the-evidence-is).
 
 ### Results at medium reasoning, 2026-12-28
 
@@ -120,7 +120,7 @@ Serving revision `cdaf2d3`, before flow control.
 - **Scope** — Use the benchmark for the [MaaS coding assessment](../../../../demos/models-as-a-service/README.md#step-3--evaluate-coding-capabilities). The team will review a practical code change in [Enterprise AI Development](../../../../demos/enterprise-development/README.md).
 - **Baseline** — The runs measure the deployment as it is, including the disabled [kernel tuning](#limitations). An FP8 version was [compared later](#later-comparison-with-the-fp8-version-2026-12-30). Tuning stays a possible [optimization](../../../../BACKLOG.md#inference-optimization).
 - **Cost** — Hourly price of the GPU machine × 1,000,000 ÷ (generated tokens per second × 3,600). The [price](../../cluster-configs/gpu-workers/README.md#operations) covers the whole machine. Input tokens, idle time, storage and the rest of the cluster are left out. The result at maximum throughput is therefore a lower bound. Calculate it for eight users as well.
-- **Decision** — [Made on 2026-12-28](#promotion-decision) for the later candidate at `medium`. It names the artifact digest, the serving commit and the intended use. MLflow keeps it with the evidence.
+- **Decision** — [Made on 2026-12-28](#promotion-decision) for the later candidate at `medium`. It names the artifact digest, the serving commit and the intended use.
 
 ### Promotion criteria
 
@@ -183,7 +183,7 @@ OpenShift AI chooses the images of vLLM and the scheduler, so another build of t
 
 #### Where the evidence is
 
-The runs are in MLflow on the reference cluster, experiment `qwen3-8-27b-qualification`. The tags `promotion_decision`, `promotion_decided_by`, `promotion_decided_on` and `promotion_scope` link the decision to the runs of the approved candidate. These runs also carry the digest and both revisions.
+The runs were in MLflow on the reference cluster, experiment `qwen3-8-27b-qualification`. **That cluster is gone, and its MLflow with it.** This page holds the results and the decision, and a private copy holds the raw evidence. The IDs below name the runs in that copy. The tags `promotion_decision`, `promotion_decided_by`, `promotion_decided_on` and `promotion_scope` link the decision to the runs of the approved candidate. These runs also carry the digest and both revisions.
 
 | Run on 2026-12-28 | MLflow run | Decision tagged |
 | --- | --- | --- |
@@ -194,9 +194,9 @@ The runs are in MLflow on the reference cluster, experiment `qwen3-8-27b-qualifi
 
 - **Private copy** — The owner’s workstation holds an export of 2026-12-28 outside Git: the original reports, all runs with their tags, the settings of the evaluation jobs and the raw counters. Prometheus deletes the counters after seven days.
 - **Later comparison** — Its answers, reports and counters are in a [second private copy](../qwen3-8-27b-fp8/README.md#where-the-evidence-is) of 2026-12-30.
-- **Tags are no signature** — Anyone with write access to the experiment can change them. The decision above, with its history in Git, is authoritative.
+- **Tags are no signature** — Anyone with write access to the experiment could change them. The decision above, with its history in Git, is authoritative.
 - **Missing** — No report names single problems or holds the answers of the capability tests.
-- **Runs that never end** — EvalHub also creates one run for each job, which stays **Running** in MLflow. It holds no result. Use the runs in the table.
+- **Runs that never end** — EvalHub also creates one run for each job, which stays **Running** in MLflow, also in the copy. It holds no result. Use the runs in the table.
 
 **On a new cluster** MLflow starts empty, and that is correct. Present these results as what they are: *measured on the previous cluster on 2026-12-28, with the same artifact and configuration*. Show the tables above and the dated visuals of the [walkthrough](../../../../demos/models-as-a-service/README.md). Do not copy runs or decision tags into the new MLflow, because they would look as if they had happened there. What the new cluster proves itself are its functional tests, with their own date and revision.
 

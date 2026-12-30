@@ -2,7 +2,7 @@
 
 **Audience** — AI platform owners, platform engineers and the teams that choose a model.
 
-**Status** — Complete, 2026-12-30. Every step has measured results and a visual, and step 8 shows the decision that the owner made. The [candidate](../../gitops/platform/models/qwen3-8-27b-fp8/README.md) no longer runs.
+**Status** — Complete, 2026-12-30. Every step has measured results and a visual, and step 8 shows the decision that the owner made. The cluster of the comparison is gone, with its runs and the [candidate](../../gitops/platform/models/qwen3-8-27b-fp8/README.md). So steps 1 and 4 to 7 show recorded evidence, on every new cluster.
 
 ## Why this matters
 
@@ -17,27 +17,40 @@ The [Models-as-a-Service walkthrough](../models-as-a-service/README.md#step-2--m
 ## Before you begin
 
 - **Time** — 10 to 15 minutes. Nothing is measured live. One coding run alone can take hours.
-- **Identity** — `ai-admin` in a [private session](../README.md#visuals-and-live-evidence) with dark mode. Only administrators can [run evaluations](../../gitops/platform/components/evalhub/README.md#architecture) in `model-evaluation`.
-- **Starting state** — The profile `models-as-a-service` with finished runs in `model-evaluation`. Step 1 shows both models as they ran during the comparison. The candidate has no GPU since 2026-12-30, so use the screenshot. A fresh cluster has no runs, so use the visuals there.
+- **Live or recorded** — See the [table](#what-is-live-on-a-new-cluster) below.
+- **Identity** — For the live steps, `ai-admin` in a [private session](../README.md#visuals-and-live-evidence) with dark mode. Only administrators can [run evaluations](../../gitops/platform/components/evalhub/README.md#architecture) in `model-evaluation`.
+- **Starting state** — The profile `openshift-ai-foundation` is enough. The walkthrough needs no GPU and no finished run.
 - **Preview** — The pages under **Evaluations** are a Technology Preview. The service behind them, EvalHub, is generally available.
 - **Data** — The speed tests send synthetic text. The other tests use public problems, which the job downloads from the internet. The models run on our cluster, so no answer goes to an outside service.
-- **Runs** — Measured from 2026-12-28 to 2026-12-30. The [scorecard](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#results-2026-12-30) names the deployed revision of each configuration.
+- **Results** — Measured from 2026-12-28 to 2026-12-30. The [scorecard](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#results-2026-12-30) names the deployed revision of each configuration.
 - **Visuals** — Captured as `ai-admin` with `main` at `ccd096e` on 2026-12-29 for steps 1 to 4, and at `06b51d7` on 2026-12-30 for steps 5 to 8.
 - **Start nothing** — Open forms and cancel them. A new run would use the GPU that developers share.
 
+### What is live on a new cluster
+
+| Step | Show | Why |
+| --- | --- | --- |
+| 2, 3 | Live, or the recordings | The gallery and the forms come with EvalHub |
+| 8 | Live, or the screenshot | The deployment registers the approved version again, from Git |
+| 1, 4, 5, 6, 7 | **Only the screenshots and tables** | They show a second model and runs that a new cluster does not have |
+
+Say when a result was measured, for example: *measured on 2026-12-29, on an earlier cluster, with the same version and settings of Qwen that run today*. **Runs** and **Experiments** start empty, and that is correct. Do not import the old runs or repeat them to fill the pages. The team keeps the original reports and answers in a [private copy](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#where-the-evidence-is).
+
+Open the live pages before the session. This split has not been rehearsed on an empty cluster yet.
+
 ## Step 1 — Meet the candidates
 
-1. Open **AI hub → Models → Deployments** and select **Private models**.
-2. Find **Qwen3.8 27B**, which developers use today, and **Qwen3.8 27B FP8, candidate**.
+1. Show the screenshot of 2026-12-29. It comes from **AI hub → Models → Deployments**, project **Private models**. A new cluster lists only the first model there.
+2. Point out **Qwen3.8 27B**, which developers use today, and **Qwen3.8 27B FP8, candidate**.
 3. Explain the difference. Quantization stores the numbers of a model with less precision, so it needs less memory.
 
 | | Qwen3.8 27B | Candidate |
 | --- | --- | --- |
 | Format | NVFP4, a mix of 4 and 8 bits | FP8, 8 bits |
 | Weights in GPU memory | 22.5 GiB | 28.5 GiB |
-| Who can call it | Developers | Evaluators only |
+| Who could call it | Developers | Evaluators only |
 
-**What you should see** — Both versions are **Ready** in one project, each on a GPU of its own. The candidate shows **No hardware profile**, because it waits in a [separate queue](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#architecture) and can never take the GPU of the approved model.
+**What you should see** — Both versions are **Ready** in one project, each on a GPU of its own. The candidate shows **No hardware profile**, because it had a [separate queue](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#architecture) and could never take the GPU of the approved model.
 
 ![In Private models, ai-admin sees Qwen3.8 27B and the FP8 candidate, both Ready.](media/candidates.jpg)
 
@@ -55,7 +68,7 @@ A model can be fast and wrong, or right and too slow. Choose tests for both.
 | Can it reason? | AIME 2025. MATH-500 serves as an example of a scoring error | LightEval |
 | Can it write code that works? | LiveCodeBench v6 for contest problems, BigCodeBench for everyday Python | LightEval, Inspect AI |
 
-**What you should see** — Our cluster offers 202 benchmarks. Each card names its tool and its metric. `pass@1` means that the first answer counts.
+**What you should see** — Each card names its tool and its metric. On 2026-12-29 the list had 202 benchmarks. `pass@1` means that the first answer counts.
 
 <details>
 <summary>From the curated Gallery to a single benchmark · 12 seconds</summary>
@@ -83,9 +96,9 @@ Our [definitions](../../gitops/platform/components/evalhub/README.md#architectur
 
 ## Step 4 — Compare the speed
 
-1. Open **Runs**. Select the matching runs of **Latency with eight users**, `d68f4a8` for Qwen3.8 27B and `c277b7b` for the candidate. These are the first characters of their MLflow run IDs. Then choose [**Compare**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_compare_evaluation_runs).
-2. Collapse **Visualizations** and go to **Metrics**. Read `output_tokens_per_second`.
-3. Go to **Tags**. The digest differs. The deployment has the same revision for both, `c5fbb14`, and so has the benchmark.
+1. Show the screenshot. In **Runs** we selected two finished runs of **Latency with eight users**, `d68f4a8` for Qwen3.8 27B and `c277b7b` for the candidate, and chose [**Compare**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_compare_evaluation_runs). The names are the first characters of their MLflow run IDs.
+2. Read `output_tokens_per_second` under **Metrics**.
+3. Explain why the comparison is fair. The tags of both runs named the same revision of the deployment, `c5fbb14`, and of the benchmark. The digest of the model differed.
 
 | Eight users | Qwen3.8 27B | Candidate |
 | --- | --- | --- |
@@ -109,9 +122,9 @@ Our [definitions](../../gitops/platform/components/evalhub/README.md#architectur
 
 AIME 2025 has 30 hard competition problems in mathematics. Each answer is a whole number, so it is easy to score.
 
-1. Open **Develop & train → Experiments**, select **Model evaluation** and open `qwen3-8-27b-qualification`.
-2. Open the run `s1234-qwen3-8-27b-aime25`. Read `solved` and `problems`.
-3. Read the tag `evaluation_path` and the note beside it.
+1. Show the screenshot. It is the run `s1234-qwen3-8-27b-aime25` in **Develop & train → Experiments**, experiment `qwen3-8-27b-qualification`.
+2. Read `solved` and `problems`.
+3. Read the tag `evaluation_path`. It says how the test ran.
 
 **Two ways to run a test** — EvalHub ends each answer after five minutes, and a reasoning model can need longer. So we ran these tests directly with LightEval, the tool that Red Hat’s [model card](https://huggingface.co/RedHatAI/Qwen3.8-27B-NVFP4) names. We allowed 60,000 tokens for an answer instead of 65,536, and made two runs instead of eight. They used the same models through the same gateway. We recorded them in MLflow ourselves, so they appear under **Experiments** and not under **Evaluations**.
 
@@ -138,7 +151,7 @@ LightEval expected `$` signs or a box around the word. The error cost each model
 
 LiveCodeBench asks for a program and runs it against hidden tests. The first score was low. Find out why, in three rounds.
 
-1. In the same experiment, open the run `s1234-qwen3-8-27b-lcb`.
+1. Show the screenshot of the run `s1234-qwen3-8-27b-lcb`, from the same experiment.
 2. Compare `solved` with `solved_repaired`. The first is the original score, the second is ours.
 
 | Problems solved, of 50 | Qwen3.8 27B | Candidate | Kind of score |
@@ -163,8 +176,8 @@ LiveCodeBench asks for a program and runs it against hidden tests. The first sco
 
 So far both models ran with nearly the same settings, which shows the effect of the quantization. Now try what else can make a model faster. We tried it on the candidate, where no developer is disturbed.
 
-1. Open the experiment `qwen3-8-27b-fp8-qualification`. Select the runs `c277b7b` and `41cc188` and choose **Compare**.
-2. Collapse **Visualizations** and read `output_tokens_per_second`.
+1. Show the screenshot. It compares the runs `c277b7b` and `41cc188` of the experiment `qwen3-8-27b-fp8-qualification`.
+2. Read `output_tokens_per_second`, then use the table for the run between them.
 
 | Candidate, eight users | Run `c277b7b` | Run `2b7d3b4` | Run `41cc188` |
 | --- | --- | --- | --- |
@@ -212,7 +225,7 @@ Each run differs from the one before by one setting. The first change is the con
 
 Return to the question. Ask the audience which result convinced them and which one they would not use. A decision can be trusted if the work was the same, incomplete answers are visible and the rules came first.
 
-Leave the evaluations and both models as they are. Close the session.
+Leave the evaluations and the model as they are. Close the session.
 
 **What remains unproven** — How much MTP would help Qwen3.8 27B. Benchmarks also say little about work in our own code, and 50 or 100 problems show only large differences.
 

@@ -2,7 +2,7 @@
 
 The same model as our [promoted one](../qwen3-8-27b/README.md), quantized to FP8 instead of NVFP4. It exists only to be compared with it.
 
-> **Status, 2026-12-30** — Compared, stopped and without a GPU. Only evaluators could call it. The comparison ran on 2026-12-29 and 2026-12-30, and the [results](#results-2026-12-30) name what was not measured. The owner [decided](#decision-2026-12-30) on 2026-12-30 to keep the promoted model and not to promote this one.
+> **Status, 2026-12-30** — Compared and not promoted. It ran only on a cluster that is gone, and no normal deployment includes it. Only evaluators could call it. The comparison ran on 2026-12-29 and 2026-12-30, and the [results](#results-2026-12-30) name what was not measured. The owner [decided](#decision-2026-12-30) on 2026-12-30 to keep the promoted model and not to promote this one.
 
 ## Architecture
 
@@ -56,7 +56,7 @@ vLLM decides the rest by default: prefix caching and chunked prefill are on, a b
 
 ### Results, 2026-12-30
 
-Measured on 2026-12-29 and 2026-12-30, all through Models-as-a-Service. MLflow keeps the runs in `qwen3-8-27b-qualification` and `qwen3-8-27b-fp8-qualification`, but [not every answer](#where-the-evidence-is).
+Measured on 2026-12-29 and 2026-12-30, all through Models-as-a-Service. The runs were in the MLflow experiments `qwen3-8-27b-qualification` and `qwen3-8-27b-fp8-qualification` of that cluster. See [what remains](#where-the-evidence-is).
 
 **The short answer** — NVFP4 stays as it is, and FP8 is not promoted. Under equal conditions NVFP4 was 15% faster with eight users, and no meaningful quality difference has been demonstrated. MTP made FP8 much faster than NVFP4 without it. But Red Hat advises against MTP [where tools are needed](#limitations), and NVFP4 has not run with it. So the results do not show which quantization is better at its best.
 
@@ -91,7 +91,7 @@ GuideLLM through EvalHub. Every answer [uses its whole budget](../../components/
 
 **Eight users**, 2,000 tokens in and 256 out, for 180 seconds
 
-| Run in MLflow | Configuration | Tokens/s | Answer, P95 | Cost per million | Succeeded, failed, incomplete |
+| MLflow run | Configuration | Tokens/s | Answer, P95 | Cost per million | Succeeded, failed, incomplete |
 | --- | --- | --- | --- | --- | --- |
 | `d68f4a80` | NVFP4 | 308 | 6.8 s | $3.03 | 217, 0, 7 |
 | `f5f88114` | NVFP4, repeated | 307 | 6.8 s | $3.04 | 217, 0, 7 |
@@ -230,15 +230,19 @@ Confirmed by the project owner, as the architect’s review recommended. It comp
 
 #### Where the evidence is
 
-| Evidence | MLflow | Private copy |
-| --- | --- | --- |
-| Speed runs: scores, tags and full reports | Yes | Yes, without the HTML pages |
-| Direct runs: scores and tags | Yes | Yes |
-| Direct runs: **questions, answers and logs** | **No** | **Only there** |
-| Raw counters of vLLM and the GPU | No. Prometheus deletes them after seven days. | Only there |
-| Settings of the skipped NVFP4 test with MTP | No | Yes, as patches |
+The cluster of the comparison is gone, with its MLflow, EvalHub and registry. A new cluster has none of these runs. What remains:
 
-The owner’s workstation holds the private copy of 2026-12-30 outside Git, with checksums, beside the [one of the promotion](../qwen3-8-27b/README.md#where-the-evidence-is). It needs a second place before this cluster or the workstation goes. EvalHub leaves a second entry for each of its runs that stays **Running**. These are no lost runs.
+| Evidence | Git | Private copy |
+| --- | --- | --- |
+| Results, decision and limits | This page | – |
+| Screenshots and recordings | The [walkthrough](../../../../demos/model-evaluation/README.md) | – |
+| All runs of both experiments: scores and tags | – | Yes |
+| Reports of the runs through EvalHub | – | Yes, without the HTML pages, which showed the same data |
+| Direct runs: questions, answers and logs | – | Yes. MLflow never had them. |
+| Raw counters of vLLM and the GPU | – | Yes, until 2026-12-30, 08:20 UTC |
+| Settings of the skipped NVFP4 test with MTP | – | Yes, as patches |
+
+The owner’s workstation holds the private copy of 2026-12-30 outside Git, beside the [one of the promotion](../qwen3-8-27b/README.md#where-the-evidence-is). After the cluster was gone, all files of both still matched their checksums, and both hold every run that our guides name. **Nothing else holds the raw evidence, so it needs a second private place.** EvalHub leaves a second entry for each of its runs that stays **Running**. These are no lost runs.
 
 ### Start, 2026-12-29
 
@@ -344,7 +348,7 @@ Before the first benchmark, also check in the log of vLLM:
 
 ## Recovery and removal
 
-The candidate stores nothing, and nothing depends on it. Pausing its GPU stops it, and the promoted model keeps running. The comparison is over, so it can go once the owner approves that separately. Then remove the Application, the model and its three resources of Models-as-a-Service. Keep the registry entry and the MLflow runs as a record.
+The candidate stores nothing, and nothing depends on it. Pausing its GPU stops it, and the promoted model keeps running. The comparison is over, so it can go once the owner approves that separately. A new cluster never had it, so there it only has to leave Git. Where it runs, also remove the Application, the model and its three resources of Models-as-a-Service. Keep this page and the private copy as the record.
 
 ## Product alignment
 

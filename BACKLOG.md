@@ -11,7 +11,6 @@ The owner accepted both profiles on the [fresh environment](demos/models-as-a-se
    - Find out why the token budget misses [most chats of GPT-6 Luna](gitops/platform/models/external-models/README.md#limitations), although the usage log has them all. The next step needs a few paid requests, or an answer of Red Hat.
    - Run step 10 of the [walkthrough](demos/models-as-a-service/README.md#step-10--compare-private-and-external-models) with a request to an external model and capture it.
 2. **Finish what the acceptance left open.**
-   - AIME 2025 is [inconclusive](gitops/platform/models/qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28). Repeat it when EvalHub allows longer answers.
    - Try [documents](demos/enterprise-ai-platform/README.md#ground-the-answer-in-a-document) and images in a Playground.
    - Look at the [GPU showback](gitops/platform/cluster-configs/gpu-quotas/README.md#gpu-showback).
 3. **Prove the [unattended deployment](#unattended-deployment)** from start to finish on the next fresh environment.
@@ -145,6 +144,7 @@ For later:
 Taken out of the walkthrough when it moved from the order service to Coolstore:
 
 - **Serving configurations and cost** — Compare two configurations with the same coding tasks, and calculate the GPU cost of an accepted change. This needs several comparable tasks, authorized evaluators and a price.
+- **A Coolstore task judged by a person** — Planned for the [comparison of NVFP4 and FP8](gitops/platform/models/qwen3-8-27b-fp8/README.md#what-was-not-measured) and deferred to this solution on 2026-12-30. Have a person judge one coding task with Qwen in Coolstore. Record the task, the answer and the judgment.
 
 Deferred by the owner on 2026-12-28:
 
@@ -224,5 +224,6 @@ GPU-1, GPU-2, OGX-1 and QWEN-1 are documented with their [components](gitops/pla
 Compare standard with optimized inference after the qualification, with GuideLLM for the load and MLflow for the results. Change one setting at a time. Keep it only with a measured gain, confirmed compatibility, and approval where the architecture changes.
 
 - **Kernel tuning** — [Switched off](gitops/platform/models/qwen3-8-27b/README.md#limitations), because the model could not start with it. Try it again with a newer vLLM.
-- **Candidates** — Prefix caching, an FP8 KV cache, speculative decoding with MTP, the context length, GPU memory utilization, and concurrency with batching.
-- **Known risks** — Red Hat’s 3.5 guide does not validate tool calling together with MTP. An earlier project had to align the Mamba cache for prefix caching, and its measurements were single runs.
+- **Measured on 2026-12-29 and 2026-12-30** — FP8, its full context and MTP, with [results and limits](gitops/platform/models/qwen3-8-27b-fp8/README.md#results-2026-12-30).
+- **Candidates** — More context for NVFP4, GPU memory utilization, and concurrency with batching. Prefix caching and the FP8 KV cache are already on.
+- **MTP** — Red Hat’s 3.6 guide [advises against it with tools](gitops/platform/models/qwen3-8-27b-fp8/README.md#limitations).

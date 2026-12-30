@@ -9,7 +9,7 @@ EvalHub runs benchmarks and standard evaluations as jobs and records the results
 Argo CD owns the project `evalhub` with the EvalHub instance and its PostgreSQL 16 database, and the permissions in `model-evaluation`. See [instance/](instance/).
 
 - **Jobs** run in `model-evaluation`, not beside the service. They share its [CPU quota](../../cluster-configs/gpu-quotas/README.md) and never request a GPU. The model they call uses the GPU.
-- **Tools** — GuideLLM measures speed. LM Evaluation Harness and LightEval measure capability. Inspect AI (`inspect`) adds coding tasks including BigCodeBench and SWE-bench. Registering the provider starts no jobs. The existing qualification runs still use GuideLLM and LightEval.
+- **Tools** — GuideLLM measures speed. LM Evaluation Harness and LightEval measure capability. Inspect AI (`inspect`) adds coding tasks including BigCodeBench and SWE-bench. Registering the provider starts no jobs. The qualification through EvalHub uses GuideLLM and LightEval.
 - **Collections in the gallery** — `coding-v1`, `fairness-bias-v1` and `safety-ethical-principles-v1`. The [gallery](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_evaluate_using_collections_gallery_ui) shows only collections with a curation order above zero. Providers and collections are selected separately.
 - **Software v1, experimental** — `software-v1` combines LiveCodeBench v6, BigCodeBench and CRUXEval-O. Red Hat ships it with curation order 0. Our `collectionOverrides` sets 20, so the gallery shows it. Its definition, scoring and parameters are unchanged. Do not use its score to qualify a model until [its benchmarks run and score correctly](#limitations). SWE-bench is not part of it.
 - **Collections for the API** — `leaderboard-v2`, `standard-llm-evals-v1`, `reasoning-v1` and `instruction-following-v1`. Red Hat ships them without curation, so EvalHub reports them as active and the gallery leaves them out.
@@ -33,6 +33,7 @@ The last two are [references](../../models/qwen3-8-27b/README.md#comparison-with
 
 **Which tests we use** — From the architect’s review of 2026-12-30:
 
+- **Speed** — GuideLLM.
 - **Coding** — LiveCodeBench v6, and BigCodeBench as a [direct run](#limitations), because it does not start from EvalHub.
 - **Reasoning** — AIME 2025, optional and for diagnosis.
 - **Not routine** — MATH-500, while its [scorer rejects correct answers](#limitations).
@@ -139,7 +140,7 @@ An interrupted deployment continues with the same command. Without its database 
 - **No SWE-bench, decided by the owner on 2026-12-29** — The dashboard lists it, but it does not start.
   - **Missing in the image** — The Inspect AI image (`sha256:3ff583c4…`) lacks the package `swebench`. Each problem also needs a container of its own, in which the model works as an agent. Red Hat’s adapter documents only the sandbox `local`, inside its own pod.
   - **What it would take** — An image that we maintain, the [Kubernetes sandbox of Inspect](https://k8s-sandbox.aisi.org.uk/getting-started/remote-cluster/) and more permissions. Its own Helm chart needs Cilium and by default gVisor. We run neither, so we would have to write a chart. The pages that we read do not mention OpenShift.
-  - **Instead** — LiveCodeBench v6 and BigCodeBench are the candidates for qualification. [Enterprise AI Development](../../../../demos/enterprise-development/README.md) covers work on a real application.
+  - **Instead** — LiveCodeBench v6 and BigCodeBench [cover coding](#architecture). [Enterprise AI Development](../../../../demos/enterprise-development/README.md) covers work on a real application.
   - **Look again** — When a release of OpenShift AI brings `swebench` and a sandbox with one container for each problem.
 - The standard collections download their datasets from Hugging Face during a run, so the jobs need internet access.
 - The benchmark `ifeval` [cannot load its dataset in 3.6](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/whats_new-red_hat_openshift_ai_3_6_release_notes), so `instruction-following-v1` fails and `standard-llm-evals-v1` ends partially failed. We need neither to qualify a coding model.

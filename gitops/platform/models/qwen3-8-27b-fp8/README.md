@@ -1,8 +1,8 @@
 # Qwen3.8 27B FP8, candidate
 
-The same model as our [promoted one](../qwen3-8-27b/README.md), quantized to FP8 instead of NVFP4. It exists only to be compared with it. Only evaluators may call it.
+The same model as our [promoted one](../qwen3-8-27b/README.md), quantized to FP8 instead of NVFP4. It exists only to be compared with it.
 
-> **Status, 2026-12-30** — A candidate for evaluators only. The owner approved the comparison on 2026-12-29: one second GPU worker for at most 16 hours or about $54 in total. On 2026-12-30 the owner ended it, skipped the test of NVFP4 with MTP and ordered both GPU workers to be removed. The [results](#results-2026-12-30) name what was not measured. We recommend keeping the promoted model. Nothing was promoted, and that decision is not recorded yet.
+> **Status, 2026-12-30** — Compared, stopped and without a GPU. Only evaluators could call it. The comparison ran on 2026-12-29 and 2026-12-30, and the [results](#results-2026-12-30) name what was not measured. We recommend keeping the promoted model. Nothing was promoted, and the owner has not decided yet.
 
 ## Architecture
 
@@ -14,13 +14,13 @@ Argo CD owns the model and its access in [instance/](instance/).
 - **KV cache** — The NVFP4 artifact asks for an FP8 cache, and vLLM uses it, as its log showed on 2026-12-29. This artifact names none, so vLLM uses BF16, which holds about half as many tokens. With MTP and the full context it holds 788,724 tokens, or 3 full requests of 262,144. The promoted model holds 1,721,685 tokens, enough for 6.5 of them.
 - **Own GPU** — The queue `gpu-candidate` has a worker of its own. The candidate can never take the GPU of the promoted model.
 - **Access** — [model-reference.yaml](instance/model-reference.yaml) publishes the model through Models-as-a-Service from the start. [restricted-access.yaml](instance/restricted-access.yaml) and [evaluators-subscription.yaml](instance/evaluators-subscription.yaml) admit administrators and the account `model-evaluator`. There is no other way in.
-- **Left out** — The annotations of the hardware profile, because that profile names the queue of the promoted model. The tag **Tool calling** follows only after a test has shown it.
+- **Left out** — The annotations of the hardware profile, because that profile names the queue of the promoted model. Also the tag **Tool calling**. The functional test passed, but MTP is [not validated with tools](#limitations).
 
 ## Comparison
 
 **Questions** — What is the most that each quantization can do on our GPU? Which one, in which configuration, serves our demonstrations best: coding assistants, OpenShift Lightspeed, conversations in Gen AI Studio, agents with tools, and long contexts?
 
-The owner set this method on 2026-12-29. The settings of the promoted model are the baseline, never the ceiling. First both models run under equal conditions. Then each is optimized on its own, one setting at a time, and the best configurations are compared. A setting stays only if it shows a benefit.
+The owner set this method on 2026-12-29. The settings of the promoted model are the baseline, never the ceiling. First both models ran under equal conditions. Then settings changed one at a time, on the candidate only. NVFP4 was not optimized, because the owner [skipped that test](#what-was-not-measured).
 
 ### Decision
 
@@ -40,64 +40,19 @@ The owner set this method on 2026-12-29. The settings of the promoted model are 
 
 A replacement needs an improvement that is repeatable, matters for our use and costs nothing important elsewhere. **NVFP4 wins a tie**, and it stays if the comparison is inconclusive.
 
-### What we know before the first run
-
-From the model cards, the files of both artifacts, the log of the promoted model on 2026-12-29, the source of vLLM 0.31 and the records of an earlier project.
+### Settings
 
 | Setting | Model card | Promoted model | This candidate |
 | --- | --- | --- | --- |
-| Context | 262,144 tokens | 65,536 | 262,144 since 2026-12-29. The first start had 65,536. |
-| Speculative decoding | MTP with 3 tokens, or the draft model DSpark with 7 | Off | MTP with 3 tokens since 2026-12-30, as an [experiment](#limitations) |
+| Context | 262,144 tokens | 65,536 | First 65,536, then 262,144 |
+| Speculative decoding | MTP with 3 tokens, or the draft model DSpark with 7 | Off | First off, then MTP with 3 tokens as an [experiment](#limitations) |
 | Kernel tuning | Not mentioned, on by default in vLLM | Off, because it outlasted the startup probe with NVFP4 | On |
 | Reasoning effort | `xhigh` by default | `medium`, chosen by the owner for shorter answers | The same. A request can choose another. |
 | Sampling with thinking | Temperature 1.0, `top_p` 0.95, `top_k` 20 | The same, from the artifact | The same |
 | Sampling without thinking | 0.7, 0.80, 20, presence penalty 1.5 | Not set. A client that turns thinking off has to send these values. | The same |
-| Earlier thinking | Kept in the conversation | Kept | Kept |
 | KV cache | FP8 in the NVFP4 artifact, none named for FP8 | FP8, confirmed in the log | BF16 |
 
 vLLM decides the rest by default: prefix caching and chunked prefill are on, a batch takes 8,192 tokens, and 0.92 of the GPU memory is used.
-
-**The earlier project** served the same NVFP4 model on the same type of GPU, with OpenShift 4.22, OpenShift AI 3.5 and vLLM 0.24. Its runs of 2026-10-13 were single ones, with prompts of 8,000 tokens.
-
-- **Confirmed** — It had thinking switched off, so its first token was visible text. Ours thinks first, and visible text began after 4.1 to 6.7 seconds. It also used MTP, the full context, batches of 16,384 tokens and at most 16 sequences.
-- **Likely, to be tested** — MTP explains its shorter time between tokens: 11 ms against our 20 ms. Its report says eight users, but its numbers fit only one, so we compare it with our run for one user. Its logs show about three tokens for each step. The throughput under load was the same, 303 against 308 tokens a second, so expect MTP to help single users most.
-- **Unknown** — Why its NVFP4 started with kernel tuning on. No log of that start remains. Nothing points to the version of OpenShift.
-- **FP8 there** — The same quality as NVFP4, but 17% less throughput. Applied to our baseline, that is about 254 tokens a second, just above the minimum of 250.
-- **Long prompts there** — Both found one hidden fact in 248,000 tokens. The first token took 53 to 56 seconds, so a long context is usable for agents that reuse their prompt, and slow for a new one.
-
-### Plan
-
-| Step | Result |
-| --- | --- |
-| 1. Start FP8 with the settings of the promoted model | [Done](#start-2026-12-29), with a restart and a pause |
-| 2. Equal conditions for both | [Done](#speed) |
-| 3. FP8 with 262,144 tokens | [Done](#context) |
-| 4. FP8 with MTP | [Done](#speed), except for LiveCodeBench, MATH-500 and AIME. `--kv-cache-dtype=fp8` was not needed. |
-| 5. NVFP4 with MTP and more context, as a private copy on the second GPU | **Not run.** The owner skipped it on 2026-12-30. We had recommended that, because Red Hat [advises against MTP with tools](#limitations). |
-| 6. Reasoning effort | [Done](#reasoning-effort) for coding with NVFP4 only, for AIME with both |
-| 7. More than 262,144 tokens with YaRN | Not approved, experimental |
-
-- **1,000,000 tokens** — They fit once into the cache of NVFP4 and not into the one of FP8. The model card warns that YaRN can worsen short texts. So it could only become a separate configuration, never the general one.
-- **DSpark** — [Red Hat’s draft model](https://huggingface.co/RedHatAI/Qwen3.8-27B-speculator.dspark) is 4 GB under Apache 2.0. Its card reports more speed than MTP. It is not in the support matrix and would be a further artifact. The owner has not approved it.
-
-### Runs
-
-[EvalHub](../../components/evalhub/README.md) runs the benchmarks and MLflow keeps the results.
-
-| Run | Tokens in and out | Users | NVFP4 | FP8 |
-| --- | --- | --- | --- | --- |
-| [Interactive](../../components/evalhub/benchmarks/latency.json) | 2,000 and 256 | 1 | Repeat | Run |
-| [Qualification](../../components/evalhub/benchmarks/concurrency.json) | 2,000 and 256 | 8 | Repeat | Run |
-| [Coding assistant](../../components/evalhub/benchmarks/coding-assistant.json) | 16,000 and 1,024 | 1 | Run | Run |
-| [Long context](../../components/evalhub/benchmarks/long-context.json) | 32,000 and 1,024 | 1 | Run | Run |
-| [Long context, shared](../../components/evalhub/benchmarks/long-context-concurrency.json), diagnostic | 32,000 and 1,024 | 4 | Run | Run |
-| [Throughput](../../components/evalhub/benchmarks/throughput.json), diagnostic | 2,000 and 256 | 16 | Repeat | Run |
-| [LiveCodeBench](../../components/evalhub/benchmarks/coding.json) | The same 50 problems | 8 | [Reuse](../qwen3-8-27b/README.md#results-at-medium-reasoning-2026-12-28) | Run |
-| [MATH-500](../../components/evalhub/benchmarks/math500.json) | The same 100 problems | 8 | [Reuse](../qwen3-8-27b/README.md#comparison-with-red-hats-published-scores-2026-12-28) | Run |
-| Streaming and tool calls, functional test | — | 1 | Run | Run |
-| One coding task in Coolstore, judged by a person | — | 1 | With AI Development | With AI Development |
-
-**Facts in long prompts** — No tool that we use tests this, and the owner excluded new ones. So send a few requests by hand: one fact at the beginning, in the middle and at the end of a prompt for each length, with 8,000 tokens left for thinking and the answer. Record the answer, the tokens and the times here.
 
 ### Results, 2026-12-30
 
@@ -116,7 +71,19 @@ Measured on 2026-12-29 and 2026-12-30, all through Models-as-a-Service. MLflow k
 | BigCodeBench | Two seeds | — | Two seeds | Two seeds |
 | MATH-500 and AIME 2025 | Measured | — | Measured | **Not measured** |
 | Facts in long prompts | Not measured | — | Up to 251,055 tokens | Up to 251,049 tokens |
-| Streamed tool calls, 20 requests | 20 valid | — | — | 20 valid |
+| Streamed tool calls: valid structure | 20 of 20 requests | — | — | 20 of 20 requests |
+| Streamed tool calls: arguments copied exactly | **19 of 20 requests** | — | — | 20 of 20 requests |
+
+**Deployed revisions** — The configuration of NVFP4 was the same in all runs. FP8 changed twice, by one setting each time. The tags of the direct runs in MLflow name the first revision, those of the speed runs the second.
+
+| Configuration | Last changed at | Speed runs at | Change |
+| --- | --- | --- | --- |
+| NVFP4, promoted | `41704e2` | `c5fbb14`, repeat at `ccd096e` | — |
+| FP8, equal | `8c43fcf` | `85eb365` and `c5fbb14` | — |
+| FP8, full context | `4332f57` | `4e02c3f` | `--max-model-len` from 65,536 to 262,144 |
+| FP8 with MTP | `eeffd78` | `eeffd78` | MTP with 3 tokens |
+
+**Tool calls** — Each request asked for text to be saved unchanged, with one or two calls, 30 in total. *Valid structure* means the right function, the right number of calls and readable JSON. In request 2 NVFP4 returned a different `content` from the one we asked for. We kept no full answer, so we cannot say what differed beyond that, and did not repeat it. One difference in 20 does not rank the models.
 
 #### Speed
 
@@ -136,7 +103,8 @@ GuideLLM through EvalHub. Every answer [uses its whole budget](../../components/
 
 - **Incomplete** — These requests were still running when the 180 seconds ended. They are neither failed nor successful and count in no other column.
 - **Matched pair** — `d68f4a80` and `c277b7bb` ran at the same serving revision `c5fbb14` and the same benchmark revision.
-- **Left out** — A third NVFP4 run, `163fc537`, reached 309 tokens/s, but 6 of its 230 requests failed at the gateway.
+- **Left out** — Two more NVFP4 runs. `163fc537` reached 309 tokens/s, but 6 of its 230 requests failed at the gateway. `a5fa15b5` reached 343, but 70% of its prompt tokens came from the cache of an earlier run.
+- **Gateway** — It had two pods until the evening of 2026-12-29 and at least four after that. NVFP4 was as fast with both.
 
 **Other loads**, tokens per second
 
@@ -154,18 +122,18 @@ GuideLLM through EvalHub. Every answer [uses its whole budget](../../components/
 - **Why requests failed** — Mostly at the [limit of the gateway](../../components/redhat-connectivity-link/README.md#limitations). With MTP, two more were `Internal Server Error` from behind the gateway, and the log of vLLM shows nothing. The same answer appeared once on each model before MTP. The cause is unknown.
 - **MTP itself** — vLLM accepted 57% of the guessed tokens, about 2.7 tokens for each step. GuideLLM sends synthetic text, so real text can gain more or less.
 
-**Between tokens** — vLLM can measure this in two ways. Without MTP both agree. With MTP vLLM sends several tokens at once, so they do not.
+**Time for each token** — Three measurements that answer different questions. MTP sends several tokens in one output, so only the third gets worse with it.
 
-| | NVFP4 | FP8, equal | FP8 with MTP |
+| Eight users | NVFP4 | FP8, equal | FP8 with MTP, two runs |
 | --- | --- | --- | --- |
-| Eight users: between two outputs, P95 | 24 ms | 24 ms | **120 and 121 ms** |
-| Eight users: for each generated token, mean | 22 ms | 25 ms | 17 ms |
-| Eight users: requests that took at most 25 ms for each token | 225 of 225 | 95 of 186 | 286 of 292 and 296 of 297 |
-| Eight users: for each token of the whole answer, waiting included, P95 | 26.5 ms | 30.1 ms | 20.9 and 21.0 ms |
-| Coding assistant: between two outputs, P95 | 24 ms | 24 ms | 49 and 49 ms |
-| Coding assistant: for each generated token, mean | 20 ms | 23 ms | 15 and 14 ms |
+| Average generation time for each token | 22 ms | 25 ms | 17 ms |
+| P95 of the time per output token, one value for each request | Under 25 ms | Between 25 and 50 ms | Under 25 ms |
+| Requests at or below 25 ms per token | 225 of 225 | 95 of 186 | 287 of 292 and 296 of 297 |
+| P95 of the interval between two streamed outputs, **our criterion** | 24 ms | 24 ms | **120 and 121 ms** |
 
-The first row is `vllm:inter_token_latency_seconds`, the third `vllm:request_time_per_output_token_seconds`, and the fourth comes from GuideLLM. vLLM counts in steps of 25 ms here, so its P95 values are estimates.
+- **Source** — All rows come from vLLM. The second and third use `vllm:request_time_per_output_token_seconds`, the last `vllm:inter_token_latency_seconds`. Both count in steps, here up to 25 and up to 50 ms, so a P95 is a range or an estimate.
+- **As the caller sees it** — GuideLLM divides the time of the whole answer by its tokens, waiting included. Its P95 was 26.5 ms, 30.1 ms, and 20.9 and 21.0 ms.
+- **Coding assistant, one user** — The average was 20, 23, and 15 and 14 ms. The P95 of the interval was 24, 24, and 49 and 49 ms.
 
 #### Quality
 
@@ -189,12 +157,12 @@ At `medium` unless named, and with at most 60,000 tokens for an answer. These ar
 
 | Effort, NVFP4 | BigCodeBench, two seeds | Tokens, first seed | LiveCodeBench, original and rescored | AIME 2025 |
 | --- | --- | --- | --- | --- |
-| Off, with the [sampling of the model card](#what-we-know-before-the-first-run) | 61 and 62 | 49,000 | — | — |
+| Off, with the [sampling of the model card](#settings) | 61 and 62 | 49,000 | — | — |
 | `low` | 69 and 65 | 147,000 | 34 and 43 of 50 | — |
 | `medium` | 68 and 70 | 154,000 | 30 and 41 of 50 | 26 and 25 |
-| `xhigh` | 67, two answers unfinished after an hour | 928,000 | — | 29 |
+| `xhigh` | One seed: 67, with **two answers unfinished** after an hour | 928,000 | — | 29 |
 
-- **Reading** — `medium` stays a good default, and `low` is close to it. Turning reasoning off solved about 7 fewer of 100 and used a third of the tokens. `xhigh` helped with hard mathematics, not with everyday code.
+- **Reading** — `medium` stays a good default, and `low` is close to it. Turning reasoning off solved about 7 fewer of 100 and used a third of the tokens. `xhigh` showed no gain for everyday code. Its two unfinished answers are inconclusive: 67 of 98 finished ones were right, so the full score lies between 67 and 69. For AIME it solved 29, against 26 and 25.
 
 #### Context
 
@@ -221,7 +189,7 @@ FP8 with MTP and eight users, against the [minimum](#decision). The criteria are
 | Time between tokens at P95 | At most 30 ms | **120 ms, failed** |
 | GPU cost per million generated tokens | At most $4.00 | $2.17 and $2.20 |
 
-**Proposal for later, not in force** — The last criterion but one assumes that every output is one token. For a model with speculative decoding, we suggest to measure two things: at most 30 ms for each generated token at P95, from `vllm:request_time_per_output_token_seconds`, and a separate limit for the pause between two outputs. That second limit has to come from people who read the stream, not from this result. The owner would have to approve both before a run that shall count.
+**A consideration for later, not in force** — With speculative decoding, the time per token and the pause between two outputs are different things and could get a limit each. The steps of vLLM end at 25 and 50 ms, so it cannot show a limit of 30 ms exactly. A limit for the pause has to come from people who read the stream, not from this result.
 
 FP8 with MTP against the [meaningful improvements](#decision), compared with NVFP4 as it runs today:
 
@@ -239,11 +207,17 @@ These gains come from MTP and a longer context, not from FP8. Under equal condit
 
 #### Recommendation
 
-- **Quantization** — NVFP4. It was faster under equal conditions, needs 6 GiB less for its weights and holds twice the tokens in its cache.
+- **Quantization** — NVFP4, with its [FlashInfer workaround](../qwen3-8-27b/README.md#limitations). It was faster under equal conditions, needs 6 GiB less for its weights and holds twice the tokens in its cache.
 - **Configuration** — As promoted: `medium`, 65,536 tokens, no MTP. Offer `low` or no reasoning for each request where speed matters more. A longer context is a separate decision, because [Kilo Code, Lightspeed and the budgets](#limitations) would need changes by their owners.
 - **Promotion** — None. FP8 with MTP fails one criterion, lacks LiveCodeBench and depends on a function that Red Hat advises against for tools.
-- **What stays open** — How much MTP would help NVFP4. That matters for a chat model without tools, or once Red Hat supports MTP with them.
 - **Way back** — Nothing changes for the promoted model, so none is needed.
+
+#### What was not measured
+
+- **NVFP4 with MTP or more than 65,536 tokens** — The owner skipped it on 2026-12-30. We had recommended that, because Red Hat [advises against MTP with tools](#limitations).
+- **FP8 with MTP** — LiveCodeBench, MATH-500 and a finished AIME run.
+- **A coding task in Coolstore, judged by a person** — Deferred to [AI Development](../../../../BACKLOG.md#ai-development).
+- **FP8 with a KV cache in FP8**, the draft model [DSpark](https://huggingface.co/RedHatAI/Qwen3.8-27B-speculator.dspark) and more than 262,144 tokens with YaRN. The first was not needed, and the owner did not approve the other two.
 
 ### Start, 2026-12-29
 
@@ -272,7 +246,7 @@ On 2026-12-30 `gpu pause` removed both GPU machines. AWS needed about seven minu
 | `ai-developer` with the personal key of its coding workspace | 403 without an answer, on both addresses. Its list names only `qwen3-8-27b`. | Two requests by AI Development at 16:33:57 UTC, approved by the owner |
 | Account `model-checks` with its own subscription for Qwen | 403 without an answer, on both addresses. Its list of models has no FP8, and it gets no key for the subscription of the evaluators (400). The same key works with `qwen3-8-27b`. | Requests at 16:33 UTC |
 
-### Effective configuration, 2026-12-29
+### Effective configuration under equal conditions, 2026-12-29
 
 From the logs of both vLLM processes, both `0.31.0+rhaiv.9.cuda` on one RTX PRO 6000. Compared line by line, the two engines differ only in what this table shows.
 
@@ -289,7 +263,7 @@ From the logs of both vLLM processes, both `0.31.0+rhaiv.9.cuda` on one RTX PRO 
 | Prefix cache, chunked prefill, CUDA graphs | On | The same | Defaults |
 | Speculative decoding | Off | Off | Default |
 
-- **Reading** — At equal conditions, differences in speed and quality come from the quantization, with one exception: the precision of the KV cache is a choice. FP8 did not run with a KV cache in FP8.
+- **Reading** — At equal conditions, differences in speed and quality come from the quantization, with one exception: the precision of the KV cache is a choice.
 - **Earlier workaround** — `VLLM_USE_DEEP_GEMM=0`, which the earlier project needed, is no longer necessary.
 - **Tokenizer** — One rule for splitting text differs in the files of the two images. It has no effect at runtime: both models counted the same tokens for English (12,461), shell code (16,511), mixed European and Asian text (890) and Hindi with Thai (2,010). So GuideLLM may count with the NVFP4 tokenizer for both.
 
@@ -297,7 +271,7 @@ From the logs of both vLLM processes, both `0.31.0+rhaiv.9.cuda` on one RTX PRO 
 
 - **One model at a time** — In quiet windows that are agreed with the other users. Alternate the order, repeat short or unclear runs, and report how much they vary.
 - **Warm up both models the same way** — GuideLLM sends the same prompts in every run, because EvalHub sets no other seed. So a repeated run with long prompts reads them from the cache and says nothing about a new prompt. Compare runs only with a similar share of cache hits in the counters of vLLM. Do not restart the promoted model for this.
-- **Visible and finished answers** — Thinking alone is no answer. GuideLLM counts only visible text, so its first token is the first visible one. But it makes every answer use its whole budget, so no answer there ever finishes. Take the time to a finished answer from vLLM during LiveCodeBench and MATH-500, and from the coding task.
+- **Visible and finished answers** — Thinking alone is no answer. GuideLLM counts only visible text, so its first token is the first visible one. But it makes every answer use its whole budget, so no answer there ever finishes. It cannot show the time to a finished task.
 - **Small runs** — A run with one user has about 10 long requests. Its P95 is close to its slowest one.
 - **Cut answers** — They follow [ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion): inconclusive for the capability, valid for the performance within our limits. Never calculate a score from finished answers alone. Through EvalHub most coding answers were cut, so we compared both models with [direct runs](../../components/evalhub/README.md#limitations).
 - **Five minutes for each answer** — EvalHub [ends an answer](../../components/evalhub/README.md#limitations) after 300 seconds, and we found no supported way to change that.
@@ -343,10 +317,9 @@ Before the first benchmark, also check in the log of vLLM:
   ```
 
 - **Cost** — The second worker costs about $3.36 an hour, without its disk. The comparison used about 12.3 of the 16 approved hours, or about $41, from 2026-12-29 to 2026-12-30. That is an estimate from the times of the machine, not from a bill. Starting the worker again needs a new approval.
-- **First start** — A new machine pulls about 31 GB. The 25 GB of NVFP4 took about 20 minutes. Kueue starts the pod again if everything takes more than 30 minutes, which can happen here.
+- **First start** — A new machine pulls about 31 GB. Kueue starts the pod again if everything takes more than 30 minutes. It [took 18.5](#start-2026-12-29).
 - **If tuning outlasts the startup probe of 10 minutes** — The pod restarts and begins again, because vLLM saves the result only at the end. Find the cause in its log first. The way back is `--no-enable-flashinfer-autotune`. Do not extend the probe.
 - **Change a setting** — Commit it, so that MLflow shows the serving revision of each run. Reverting the commit is the way back.
-- **If vLLM crashes while it warms up** — In an earlier project FP8 crashed on this GPU with vLLM 0.24 and `Unknown recipe` from DeepGEMM. The source of 0.31 suggests that this no longer happens. If it does, set `VLLM_USE_DEEP_GEMM=0`, which solved it there, and record it.
 
 ## Recovery and removal
 
@@ -371,9 +344,9 @@ The candidate stores nothing, and nothing depends on it. Pausing its GPU stops i
   - **Why** — It is the GPU of our platform, and only the same GPU makes a fair comparison. An earlier project ran an FP8 version of this model on it, with 28 GiB of weights.
   - **Affects** — Only the stage `model-candidate`. Speed and quality may differ from published figures, and support may ask for a listed configuration.
   - **Way back and end** — Pause the worker and remove the candidate. It ends with the comparison. A promotion would need a new decision.
-- **MTP is an experiment, checked on 2026-12-30** — It runs only on this candidate.
+- **MTP is an experiment, checked on 2026-12-30** — It ran only on this candidate.
   - **Support** — For OpenShift AI 3.6, Red Hat says that speculative decoding and MTP [have not been validated with tool calling](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-troubleshooting_tool_calling_for_llmd) and should be off where tools are needed. It names damaged tool calls in streamed answers. Red Hat AI Inference 3.6 documents only [EAGLE-3](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/optimize-about_speculators), as a Technology Preview.
-  - **What we saw** — 20 streamed requests with 30 tool calls, half of them with two calls in one answer, all came back complete and exact on 2026-12-30. That shows no fault, and it is no validation.
+  - **What we saw** — 20 streamed requests with 30 tool calls, half of them with two calls in one answer, all matched the requested text exactly on 2026-12-30. NVFP4 without MTP matched [19 of 20](#results-2026-12-30). That shows no fault of MTP, and it is no validation.
   - **What follows** — Kilo Code, OpenShift Lightspeed and agents need tools. So MTP stays out of the promoted model unless the owner decides otherwise.
   - **Look again** — When Red Hat documents MTP as supported with tools.
 - **Names of the route rules** — Two models with a scheduler on one gateway must not share the name of a rule.

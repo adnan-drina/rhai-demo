@@ -1,4 +1,4 @@
-# Who may ask questions. Everyone else sees the button and is refused, except cluster administrators.
+# Who may ask questions. The stage with the remediation adds the developers. Everyone else sees the button and is refused, except cluster administrators.
 # The role comes with the Operator. It opens Lightspeed only and grants nothing on the cluster.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

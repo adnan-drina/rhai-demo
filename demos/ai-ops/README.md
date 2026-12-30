@@ -18,7 +18,7 @@ Ask OpenShift Lightspeed how a rollout protects customers. Then switch to **Trou
 - Step 1 needs [Lightspeed](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) and a running Qwen. It also works after cluster tools are enabled. Step 2 adds the [cluster tools](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#cluster-tools) and the [synthetic order service](gitops/order-service/README.md#verify). Step 3 needs the same tools and the project **Demo sandbox**. Step 4 needs [corrections with approval](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#corrections-with-approval). Keep the cause of the fault a surprise.
 - Shortly before step 4, [check that Argo CD has synced the newest commit](gitops/order-service/README.md#operations). If it still has one to sync, it undoes your correction in front of the audience. Then ask everybody who publishes to `main` for a short pause, from this check until you have put the fault back.
 - Ask one short question shortly before the audience arrives. Lightspeed can [report ready](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#verify) while Qwen does not answer.
-- Use only the questions and synthetic data below. Lightspeed sends prompts and tool results to private Qwen through MaaS on this cluster. [Feedback and transcripts are off](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#architecture). The tools work with your OpenShift permissions. Only step 4 changes something, and only after you approve it.
+- Use only the questions and synthetic data below. Lightspeed sends prompts and tool results to private Qwen through MaaS on this cluster. [Feedback and transcripts are off](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#architecture), although the chat shows Red Hat’s fixed notice that interactions may be used to improve its products. The tools work with your OpenShift permissions. Only step 4 changes something, and only after you approve it.
 
 ## Step 1 — Meet Lightspeed
 
@@ -61,7 +61,7 @@ The order service has a different symptom. The pods are ready, yet customers get
 
 </details>
 
-**Stop before making a change.** If the diagnosis lacks a matching tool result, the [safety inspection](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#tool-results) blocks the answer, or a tool asks for approval, pause the scene. Choose **Reject** for such a request. Leave the safeguards enabled.
+**Stop before making a change.** If the diagnosis lacks a matching tool result, the [safety inspection](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#tool-results) blocks the answer, or a tool asks for approval, pause the scene. Choose **Reject** for such a request. Leave the safeguards enabled. The inspection can also [reject a harmless result](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md#tool-results). Ask a narrower question in a new chat then.
 
 ## Step 3 — Create a chart
 
@@ -147,11 +147,11 @@ Keep refusal checks, the synthetic release notes and token accounting in [compon
 
 ## Planned scene
 
-This scene is outside the current live walkthrough. Keep its [prerequisites and decisions](../../gitops/solutions/ai-ops/README.md#planned-capabilities) with the solution.
+This scene is outside the current live walkthrough. Keep its [prerequisites and decisions](../../gitops/solutions/ai-ops/README.md#design-for-autonomous-agents) with the solution.
 
 ### From alert to proposed fix
 
-[Autonomous agents](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-configure_and_deploy_openshift_lightspeed_autonomous_agents) are a deferred Technology Preview. No autonomous agent, provider or run was configured during rehearsal. In the [proposed design](../../gitops/solutions/ai-ops/README.md#design-for-autonomous-agents), an alert prompts an investigation. An agent presents evidence and proposes a correction. A person reviews the proposal and, if approved, changes the selector in Git. The agent gets no write access.
+[Autonomous agents](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-configure_and_deploy_openshift_lightspeed_autonomous_agents) are a deferred Technology Preview. No autonomous agent, provider or run is configured. The menu **Agentic Runs** in the console comes with the Operator and stays empty. In the [proposed design](../../gitops/solutions/ai-ops/README.md#design-for-autonomous-agents), an alert prompts an investigation. An agent presents evidence and proposes a correction. A person reviews the proposal and, if approved, changes the selector in Git. The agent gets no write access.
 
 ## References
 

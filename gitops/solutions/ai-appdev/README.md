@@ -2,7 +2,7 @@
 
 Give developers a workspace where they can use an approved coding model, run tests and submit changes for human review. This solution builds on [Enterprise AI Platform](../../platform/README.md) and uses its approved models through MaaS. It needs no other solution.
 
-> **Status, 2026-12-30** — Not deployed. The environment that ran it from 2026-12-28 to 2026-12-30 no longer exists, and every date in these guides is evidence from there. All four stages passed validation. The [walkthrough](../../../demos/enterprise-development/README.md) ran once from the workspace to the running service: `ai-developer` changed Coolstore with Kilo Code, the quality gate refused the change without tests, and `ai-admin` merged it after tests were added. The owner accepted all four stages on 2026-12-29.
+> **Status** — Accepted by the owner on 2026-12-29, on the first cluster. All four stages passed validation there, and again on a [second, empty cluster](#evidence) on 2026-12-30 at `57f6836`. Sign-ins and the walkthrough still have to be repeated there. On the first, the [walkthrough](../../../demos/enterprise-development/README.md) ran once from the workspace to the running service: `ai-developer` changed Coolstore with Kilo Code, the quality gate refused the change without tests, and `ai-admin` merged it after tests were added.
 
 ## Stages
 
@@ -29,7 +29,16 @@ The [complete and validated Platform](../../README.md#solutions) comes first. Re
 
 One command deploys all four stages in order. Each stage starts only when everything in the one before is ready, so the result is the same as with one command for each stage. To stop earlier, name a stage, as in `ai-appdev/coding`. No step needs a GPU. Then [deploy Coolstore](../../../demos/enterprise-development/gitops/coolstore/README.md#deploy).
 
-**Time on the previous environment** — Stage 10 took 11 minutes, continuing an interrupted run. Stage 20 took 2, stage 30 took 6 and stage 40 took 3. The single command has not run on an empty cluster yet.
+**Time** — 24 minutes for all four stages on an empty cluster, on 2026-12-30 at `57f6836`. Stage 10 took 10 minutes, stage 20 took 1, and stages 30 and 40 took 6 each.
+
+## Evidence
+
+The guides of this solution and of Coolstore keep the results of two clusters apart:
+
+- **First cluster, 2026-12-28 to 2026-12-30** — It no longer exists. Every dated result without a revision comes from it.
+- **Second cluster, since 2026-12-30** — Its results name the revision, such as `57f6836`.
+
+A result says what worked then. The command [`status`](../../../deployment/README.md#commands) shows what runs now.
 
 ## What belongs elsewhere
 
@@ -37,6 +46,6 @@ Keep the sample application, example tests, measurements and presenter instructi
 
 ## Ready when
 
-A developer can open a workspace, use an approved model, run tests and submit a change. MaaS refuses a restricted model to the same developer. Both were shown on 2026-12-29.
+A developer can open a workspace, use an approved model, run tests and submit a change. MaaS refuses a restricted model to the same developer. Both were shown on 2026-12-29, on the first cluster.
 
 This is a rule for our models and for the settings of the assistant. A workspace can [reach the internet](components/kilo-code/README.md#limitations), so it does not stop a developer who installs another tool.

@@ -2,7 +2,7 @@
 
 One place where developers find their projects, who owns them and what their pipelines did. Nobody has to know which console holds the answer.
 
-> **Status, 2026-12-30** — [Not deployed](../../README.md). On the previous environment, validation passed. `ai-developer` signed in and saw Coolstore, its pipelines with their logs and what Argo CD runs. A start takes four to five minutes, because the portal loads its plugins each time.
+> **Status** — Passed validation on the [second cluster](../../README.md#evidence) on 2026-12-30 at `57f6836`. On the first cluster, `ai-developer` signed in and saw Coolstore, its pipelines with their logs and what Argo CD runs. A start takes four to five minutes, because the portal loads its plugins each time.
 
 ## Architecture
 

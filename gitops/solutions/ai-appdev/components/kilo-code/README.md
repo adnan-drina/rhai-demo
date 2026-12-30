@@ -2,7 +2,7 @@
 
 A coding assistant in the editor of every workspace. It explains code, changes files and runs commands, and it offers only the approved private model.
 
-> **Status, 2026-12-30** — [Not deployed](../../README.md). On the previous environment, the settings passed validation. A new workspace of `ai-developer` installed version 7.4.8 and created its key by itself. In Chrome, Kilo Code answered a question about the code, added a working endpoint and later its test, all with Qwen.
+> **Status** — Passed validation on the [second cluster](../../README.md#evidence) on 2026-12-30 at `57f6836`. On the first cluster, a new workspace of `ai-developer` installed version 7.4.8 and created its key by itself. In Chrome, Kilo Code answered a question about the code, added a working endpoint and later its test, all with Qwen.
 
 ## Architecture
 

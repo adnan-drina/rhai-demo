@@ -2,7 +2,7 @@
 
 Keeps the source code of the AI Development Platform and shows every change as a merge request, which a person reviews.
 
-> **Status, 2026-12-30** — [Not deployed](../../README.md). On the previous environment with OpenShift 5.0.6, GitLab 19.7.0 ran and validation passed. `ai-developer` signed in through **OpenShift login**, and a change of Coolstore went through its merge request to `main`.
+> **Status** — Passed validation on the [second cluster](../../README.md#evidence) on 2026-12-30 at `57f6836`. On the first cluster, `ai-developer` signed in through **OpenShift login**, and a change of Coolstore went through its merge request to `main`.
 
 ## Architecture
 
@@ -32,7 +32,7 @@ A [deployment step](../../../../../deployment/lib/ai-appdev/gitlab.sh) adds what
 
 [Deploy the stage](../../README.md#deploy) `10-workspaces`. It installs `gitlab-operator-kubernetes.v3.7.0`. The first start prepares the database and can take longer than the deployment waits. In that case run the same command again.
 
-On the previous environment, GitLab was available about six minutes after its database could start the migration.
+On the first cluster, GitLab was available about six minutes after its database could start the migration.
 
 ## Verify
 
@@ -83,7 +83,7 @@ Argo CD never prunes GitLab, its database, its cache or its bucket. Deleting the
 | Platform | [Supported versions](https://docs.gitlab.com/operator/installation/) | Operator 3.7.0 is the first that supports OpenShift 5.0 | The pinned build runs. | Verified 2026-12-28 on 5.0.6 |
 | Installation | [Operator installation](https://docs.gitlab.com/operator/installation/) | Through OLM, with cert-manager for the webhook | See GITLAB-1. | Deviation GITLAB-1 |
 | Address | [OpenShift Routes](https://docs.gitlab.com/operator/openshift_ingress/) | GitLab documents Routes that OpenShift derives from an Ingress. Our [Route](instance/route.yaml) points to the same Service and needs no domain in Git. | GitLab opens at the address, and Argo CD leaves the address in the `GitLab` resource alone. | Verified 2026-12-28. The Application stays Synced. |
-| Database | [Requirements](https://docs.gitlab.com/install/requirements/) | PostgreSQL 17 or 18 with `amcheck`, `btree_gist` and `pg_trgm`. The [Red Hat image](instance/database.yaml) creates them. The first migration needs [more locks](instance/database-options.yaml) than the image allows. | GitLab’s migrations succeed. | Verified 2026-12-28, after the first try ended with `out of shared memory` |
+| Database | [Requirements](https://docs.gitlab.com/install/requirements/) | PostgreSQL 17 or 18 with `amcheck`, `btree_gist` and `pg_trgm`. The [Red Hat image](instance/database.yaml) creates them. The first migration needs [more locks](instance/database-options.yaml) than the image allows. | GitLab’s migrations succeed. | Verified 2026-12-28, after the first try ended with `out of shared memory`. With more locks from the start, the first try succeeded on 2026-12-30 at `57f6836`. |
 | Database size | [Required settings](https://docs.gitlab.com/administration/postgresql/tune/) | GitLab asks for 400 connections and 2 GB of shared buffers. The image sets 100 and 512 MB, which we keep for one replica and a few users. | GitLab does not run out of connections during the walkthrough. | Passed on 2026-12-29. The log shows no refused connection, and 48 of 100 were open afterwards. |
 | Cache | [Requirements](https://docs.gitlab.com/install/requirements/) | Valkey 7.2 or later. We run Red Hat’s image of Valkey 8. | Sign-in and background jobs work. | Passed on 2026-12-29 |
 | Object storage | [Consolidated form](https://docs.gitlab.com/administration/object_storage/) | One connection for all types, which GitLab recommends. Only uploads are on. | An uploaded image appears again after a restart. | Passed on 2026-12-30. After the restart of the cluster, GitLab showed an avatar that its own setup had stored in the bucket. |

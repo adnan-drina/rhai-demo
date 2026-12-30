@@ -2,7 +2,7 @@
 
 The sample project of [Enterprise AI Development](../../README.md): a small Quarkus service that tells a shop what is in stock. Developers change it with the assistant and submit the change for review.
 
-> **Status, 2026-12-30** — [Not deployed](../../../../gitops/solutions/ai-appdev/README.md). On the previous environment, Coolstore passed validation in three stages, which are now one. One change went from a workspace through a refused and a successful check to the running service, and a revert brought the starting version back.
+> **Status** — Passed validation on the [second cluster](../../../../gitops/solutions/ai-appdev/README.md#evidence) on 2026-12-30 at `57f6836`, including the first pipeline with its tests and the quality gate. On the first cluster, one change went from a workspace through a refused and a successful check to the running service, and a revert brought the starting version back.
 
 ## Architecture
 
@@ -58,7 +58,7 @@ After the last stage of the solution:
 
 It also starts the first pipeline and waits for its result. [Deployment](../../../../deployment/README.md#deploy) explains the command and its exit codes.
 
-**Time on the previous environment** — 10 minutes for the three former stages, 6 of them for the one with the first pipeline. The single stage has not run yet.
+**Time** — 9 minutes on 2026-12-30 at `57f6836`, 7 of them from the start of the first pipeline.
 
 ## Verify
 
@@ -117,7 +117,7 @@ The versions come with the example. No product is installed here.
 | Deployment from GitLab | [Argo CD projects](https://argo-cd.readthedocs.io/en/stable/user-guide/projects/) | One source, one destination and three kinds | A merged change runs, and a resource of another kind is refused. | Passed on 2026-12-29. The merged change runs with the digest that its pipeline wrote. The limits of the AppProject were verified separately. |
 | Restart by revert | [Revert a merge](https://git-scm.com/docs/git-revert) | A normal merge request, no reset of any project | Its content equals the starting commit, the quality gate passes, and after the merge the starting version runs. | Passed on 2026-12-29 with `git revert`. The button **Revert** has not run live yet. Four minutes after the merge, `/api/inventory/stats` answered 404 and the inventory still had its three items. |
 | Quality gate after the restart | [New code](https://docs.sonarsource.com/sonarqube-community-build/user-guide/about-new-code) | SonarQube still compares with the first analysis | The untested change of the first session is refused again. | Passed on 2026-12-30. The same commit in a new merge request failed with 12 new lines and none of them tested. |
-| Result of `main` | None at Red Hat. The source of Pipelines as Code sets [the commit](https://github.com/tektoncd/pipelines-as-code/blob/v0.50.5/pkg/kubeinteraction/labels.go) and [the name](https://github.com/tektoncd/pipelines-as-code/blob/v0.50.5/pkg/resolve/resolve.go). | The validation finds a run by its labels `sha` and `original-prname`. Without them it stays pending. | The first deployment names the commit and passes. | Not verified live |
+| Result of `main` | None at Red Hat. The source of Pipelines as Code sets [the commit](https://github.com/tektoncd/pipelines-as-code/blob/v0.50.5/pkg/kubeinteraction/labels.go) and [the name](https://github.com/tektoncd/pipelines-as-code/blob/v0.50.5/pkg/resolve/resolve.go). | The validation finds a run by its labels `sha` and `original-prname`. Without them it stays pending. | The first deployment names the commit and passes. | Passed on 2026-12-30 at `57f6836`, for commit `75eb6d18e995` |
 | One build of Kilo Code | [Recommended extensions](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/develop-proc_automating_installation_of_vscode_extensions) | An empty list in `.vscode/extensions.json` | A new workspace shows Kilo Code 7.4.8. | Not verified live with the empty list |
 | Mandatory check | [Merge only after success](https://docs.gitlab.com/user/project/merge_requests/auto_merge/) | GitLab counts the external result as a pipeline | A failed quality gate blocks the merge. | Passed on 2026-12-29 |
 

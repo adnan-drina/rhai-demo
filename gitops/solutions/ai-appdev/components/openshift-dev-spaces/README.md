@@ -2,7 +2,7 @@
 
 Gives every developer a ready workspace in the browser, with an editor, a terminal and the tools of the project. Nothing has to be installed on a laptop.
 
-> **Status, 2026-12-30** — [Not deployed](../../README.md). On the previous environment, the Operator and Dev Spaces 3.32.1 ran on OpenShift 5.0.6, and validation passed, also with the login at GitLab. The first workspace of `ai-developer` started in about four minutes, including the download of the images.
+> **Status** — Passed validation on the [second cluster](../../README.md#evidence) on 2026-12-30 at `57f6836`. On the first cluster, the first workspace of `ai-developer` started in about four minutes, including the download of the images.
 
 ## Architecture
 

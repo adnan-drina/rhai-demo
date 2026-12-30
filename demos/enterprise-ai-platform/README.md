@@ -14,7 +14,7 @@ As the platform administrator, show how a team works in one project while its mo
 
 ## Before you begin
 
-**Presenting after publication?** Use the recorded evidence for steps 6 and 7. The private gateway no longer serves Qwen. Keep the approved routing in place and switch to the [developer Playground](../models-as-a-service/README.md#step-6--explore-the-approved-model) for a live request. On a fresh cluster, complete the [acceptance session](#acceptance-session) before starting MaaS.
+**Presenting after publication?** Use the recorded evidence for steps 6 and 7. The private gateway no longer serves Qwen. Keep the approved routing in place and switch to the [developer Playground](../models-as-a-service/README.md#step-6--explore-the-approved-model) for a live request. To show both steps live, [stop after the Foundation](#reproducing-this-walkthrough-on-a-fresh-environment).
 
 | Visit | Starting state | Steps |
 | --- | --- | --- |
@@ -29,7 +29,9 @@ As the platform administrator, show how a team works in one project while its mo
 
 ### Reproducing this walkthrough on a fresh environment
 
-Start at [stage 06](../../deployment/README.md#start-on-a-new-cluster) with Qwen ready. Present as `ai-admin`. Use the separate developer session for [acceptance](#acceptance-session). The original workbench and Playground are user-created. Confirm storage approval before creating either. Finish the private access checks and obtain owner acceptance before stage 07. The original waivers apply only to that cluster.
+To show the private access live, deploy only `openshift-ai-foundation` and finish the [acceptance session](#acceptance-session) before stage 07. A [deployment of both profiles in one run](../../deployment/README.md#start-on-a-new-cluster) does not stop there. Its functional tests prove the private access, and the owner accepts both profiles [at the end](../../docs/decisions/0012-modular-component-and-deployment-contract.md#dependencies-and-readiness).
+
+Present as `ai-admin`. Use the separate developer session for acceptance. The original workbench and Playground are user-created. Confirm storage approval before creating either. The original waivers apply only to that cluster.
 
 ## Step 1 — Find the team’s projects
 

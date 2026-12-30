@@ -2,11 +2,11 @@
 
 **Audience** — AI platform owners, platform engineers and the teams that choose a model.
 
-**Status** — Draft, 2026-12-30. All steps use measured results. Steps 5–8 still need their visuals, and one comparison is open. The [candidate](../../gitops/platform/models/qwen3-8-27b-fp8/README.md) runs only during the comparison, so its visuals were captured first.
+**Status** — Draft for review, 2026-12-30. Every step has measured results and a visual. The owner ended the comparison on 2026-12-30, and the [candidate](../../gitops/platform/models/qwen3-8-27b-fp8/README.md) no longer runs. The decision on the recommendation in step 8 is still open.
 
 ## Why this matters
 
-Red Hat publishes the same Qwen model in two sizes. The larger one keeps more detail of the original, the smaller one is faster. Which one should our developers get, and how sure are we?
+Red Hat publishes the same Qwen model in two sizes. The larger one keeps more detail of the original, the smaller one needs less memory. Which one should our developers get, and how sure are we?
 
 ## What you'll do
 
@@ -50,7 +50,7 @@ A model can be fast and wrong, or right and too slow. Choose tests for both.
 | Question | Test | Tool |
 | --- | --- | --- |
 | How fast is it, alone and with a team? | Fixed number of simultaneous requests | GuideLLM |
-| Can it reason? | MATH-500 and AIME 2025 | LightEval |
+| Can it reason? | AIME 2025. MATH-500 serves as an example of a scoring error | LightEval |
 | Can it write code that works? | LiveCodeBench v6 for contest problems, BigCodeBench for everyday Python | LightEval, Inspect AI |
 
 **What you should see** — Our cluster offers 202 benchmarks. Each card names its tool and its metric. `pass@1` means that the first answer counts.
@@ -81,93 +81,124 @@ Our [definitions](../../gitops/platform/components/evalhub/README.md#architectur
 
 ## Step 4 — Compare the speed
 
-1. Open **Runs**. Select one completed run of **Latency with eight users** for each model and choose [**Compare**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_compare_evaluation_runs).
+1. Open **Runs**. Select the matching runs of **Latency with eight users**, `d68f4a8` for Qwen3.8 27B and `c277b7b` for the candidate. These are the first characters of their MLflow run IDs. Then choose [**Compare**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_compare_evaluation_runs).
 2. Collapse **Visualizations** and go to **Metrics**. Read `output_tokens_per_second`.
-3. Go to **Tags**. The digest differs, and the revisions of the deployment and the benchmark are the same.
+3. Go to **Tags**. The digest differs. The deployment has the same revision for both, `c5fbb14`, and so has the benchmark.
 
 | Eight users | Qwen3.8 27B | Candidate |
 | --- | --- | --- |
 | Tokens per second for all users | 308 | 268 |
 | Nearly every answer done within (P95) | 6.8 s | 7.7 s |
 | GPU cost for a million generated tokens | $3.03 | $3.48 |
+| Requests: finished, failed, still running at the end | 217, 0, 7 | 185, 0, 7 |
 
-**What you should see** — The same work on the same type of GPU, and the smaller version delivers 15% more. With one user the lead is 7 to 10%.
+**What you should see** — The same work and the same settings on the same type of GPU, and Qwen3.8 27B delivers 15% more. With one user the lead is 7 to 10%.
 
 ![Compare runs shows 268.1 output tokens per second for the FP8 candidate on the left and 308.3 for Qwen3.8 27B on the right.](media/compare-speed.jpg)
 
 **Read the numbers with care**
 
+- Every answer here has a fixed length. This is the speed of writing, not the time to solve a task.
 - **Runs** shows this speed as 308%. It is 308 tokens per second.
 - A green **Pass** there refers to a default threshold of the benchmark, not to [our criteria](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-criteria).
 - The comparison [does not say](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_comparison_limitations) whether higher or lower is better. Someone who knows the test has to.
 
 ## Step 5 — Test the reasoning
 
-> **Open** — The visual.
+AIME 2025 has 30 hard competition problems in mathematics. Each answer is a whole number, so it is easy to score.
 
-MATH-500 has competition problems in mathematics, and AIME 2025 has harder ones. We ran 100 of MATH-500 and all 30 of AIME.
+1. Open **Develop & train → Experiments**, select **Model evaluation** and open `qwen3-8-27b-qualification`.
+2. Open the run `s1234-qwen3-8-27b-aime25`. Read `solved` and `problems`.
+3. Read the tag `evaluation_path` and the note beside it.
 
-**Two ways to run them** — EvalHub ends each answer after five minutes, and a reasoning model can need longer. So we also ran LightEval directly, with the commands from Red Hat’s [model card](https://huggingface.co/RedHatAI/Qwen3.8-27B-NVFP4). Those runs used the same models through the same gateway, but they do not appear under **Evaluations**.
+**Two ways to run a test** — EvalHub ends each answer after five minutes, and a reasoning model can need longer. So we ran these tests directly with LightEval, as Red Hat’s [model card](https://huggingface.co/RedHatAI/Qwen3.8-27B-NVFP4) describes. They used the same models through the same gateway. We recorded them in MLflow ourselves, so they appear under **Experiments** and not under **Evaluations**.
 
-| | Qwen3.8 27B | Candidate |
+| Problems solved | Qwen3.8 27B | Candidate |
 | --- | --- | --- |
-| MATH-500, 100 problems, as LightEval scored it | 86 | 86 |
-| The same answers after we corrected their format | 98 | 98 |
-| AIME 2025, 30 problems, `medium` effort, two runs | 26 and 25 | 28 and 28 |
-| AIME 2025, 30 problems, `xhigh` effort, one run | 29 | 28 |
+| AIME 2025, `medium` effort, two runs of 30 | 26 and 25 | 28 and 28 |
+| AIME 2025, `xhigh` effort, one run of 30 | 29 | 28 |
 
-**What you should see** — In MATH-500 both miss the same 14 problems, and no answer was cut. Now read those answers. Twelve of them are correct. LightEval expected `$` signs around a formula or a word, and the models had left them out. With the signs added, the same scorer counts 98 for both.
+**What you should see** — 26 of 30 problems solved, and the tag **direct run, not through EvalHub**. The candidate leads by 5 of 60 at `medium` and does not lead at `xhigh`. That is too small to show a difference.
 
-**Ask the team** — Would you have opened the single answers, or trusted the 86? The [guide of EvalHub](../../gitops/platform/components/evalhub/README.md#limitations) explains the error. Both numbers stay on record, and the second one is our own.
+![The run s1234-qwen3-8-27b-aime25 shows 26 of 30 problems solved and the tag direct run, not through EvalHub.](media/reasoning-run.jpg)
 
-**Read AIME with care** — At `medium` effort the candidate leads by 5 of 60. At `xhigh` it does not lead. A gap this small can be chance.
+**A right answer that counted as wrong** — In MATH-500, one problem asks which curve an equation describes. Both models ended with this line, which is correct, and both got 0 points:
+
+```text
+ANSWER: ellipse
+```
+
+LightEval expected `$` signs or a box around the word. The error cost each model 12 of its 100 problems: the original score is 86 for both. Rescored by us with the signs added, it is 98. We keep both numbers and [no longer use this test routinely](../../gitops/platform/components/evalhub/README.md#limitations).
+
+**Ask the team** — Would you have opened the single answers, or trusted the 86?
 
 ## Step 6 — Test the coding, and question the score
 
-> **Open** — The visual.
-
 LiveCodeBench asks for a program and runs it against hidden tests. The first score was low. Find out why, in three rounds.
 
-| 50 problems | Qwen3.8 27B | Candidate |
-| --- | --- | --- |
-| First run through EvalHub, at most 11,000 tokens for an answer | 23 | 21 |
-| Run directly, at most 60,000 tokens | 30 | 30 |
-| The same answers after we repaired the checker | **41** | **42** |
+1. In the same experiment, open the run `s1234-qwen3-8-27b-lcb`.
+2. Compare `solved` with `solved_repaired`. The first is the original score, the second is ours.
 
-1. **Round one** — Most answers were cut at the limit: 55 of 83 for Qwen3.8 27B and 52 of 77 for the candidate. The scores show how the models perform within this limit, not which one codes better.
-2. **Round two** — With more room, only 4 and 5 answers were cut. The scores rose, but correct programs still failed.
-3. **Round three** — The checker rejects every program that reads its input in one [common way](../../gitops/platform/components/evalhub/README.md#limitations). With only that repaired, both models solve more than 80%. This score is our own, and the original stays beside it.
+| Problems solved, of 50 | Qwen3.8 27B | Candidate | Kind of score |
+| --- | --- | --- | --- |
+| At most 11,000 tokens for an answer | 23 | 21 | Run by EvalHub |
+| At most 60,000 tokens | 30 | 30 | Direct run |
+| The same answers with the repaired checker | 41 | 42 | Rescored by us |
 
-**A second opinion** — BigCodeBench tests everyday Python with well-known libraries. In two runs of 100 problems, Qwen3.8 27B solved 138 of 200 and the candidate 134. No answer was cut. These runs were direct too, on a [sample of the problems that work in the shipped image](../../gitops/platform/components/evalhub/README.md#limitations), so do not compare them with published scores.
+- **Round one** — Most answers were cut at the limit. A cut answer is often empty, and LightEval asks again after an empty one. So 50 problems became 83 requests for Qwen3.8 27B, and 55 of them were cut. For the candidate it was 52 of 77. This score shows what fits into the limit, not who codes better.
+- **Round two** — With more room, 4 and 5 answers were cut. Some correct programs still failed.
+- **Round three** — The checker rejects every program that reads its input in one [common way](../../gitops/platform/components/evalhub/README.md#limitations). We repaired only that and scored the same answers again. For round one no answers were kept, so nobody can say how many it rejected there.
 
-**What you should see** — Two different tests give the same answer: both models code equally well, as far as 50 and 100 problems can show.
+**What you should see** — One run with two scores, 30 and 41, for the same 50 answers. Only the first comes from the tool as Red Hat ships it.
 
-## Step 7 — Compare the best configurations
+![The run s1234-qwen3-8-27b-lcb shows 30 problems solved as shipped, 41 with the repaired checker, and 50 problems.](media/coding-run.jpg)
 
-> **Open** — The visual, and the same settings for Qwen3.8 27B.
+**A second opinion** — BigCodeBench tests everyday Python with well-known libraries. In two direct runs of 100 problems, Qwen3.8 27B solved 138 of 200 and the candidate 134, and no answer was cut. We used a [sample of the problems that work in the shipped image](../../gitops/platform/components/evalhub/README.md#limitations), so do not compare it with published scores.
 
-So far both models ran with nearly the same settings, which shows the effect of the quantization. Next, give each the settings that suit it best. Change one at a time and keep it only if it helps. The candidate went first:
+**Say it carefully** — No meaningful difference in quality has been demonstrated. That does not prove that both are equal.
 
-| Eight users | Qwen3.8 27B, as approved | Candidate, same settings | Longer context | Longer context and guessing ahead |
-| --- | --- | --- | --- | --- |
-| Tokens per second for all users | 308 | 268 | 268 | **430** |
-| Nearly every answer done within (P95) | 6.8 s | 7.7 s | 7.7 s | **5.4 s** |
+## Step 7 — Change one setting at a time
 
-1. **Longer context** — From 65,536 to 262,144 tokens. It cost no speed.
-2. **Guessing ahead** — The model proposes up to three tokens and then checks them. This is called multi-token prediction, or MTP. The candidate got 60% faster, and its score in BigCodeBench stayed at 68 of 100.
-3. **Reasoning effort** — A setting for each request. In everyday coding, `xhigh` used six times the tokens of `medium` and solved no more problems.
+So far both models ran with nearly the same settings, which shows the effect of the quantization. Now try what else can make a model faster. We tried it on the candidate, where no developer is disturbed.
 
-**What you should see** — One setting changed the result more than the choice of the model. Be fair before you name a winner: Qwen3.8 27B has not run with MTP yet.
+1. Open the experiment `qwen3-8-27b-fp8-qualification`. Select the runs `c277b7b` and `41cc188` and choose **Compare**.
+2. Collapse **Visualizations** and read `output_tokens_per_second`.
+
+| Candidate, eight users | Settings of step 4 | Longer context | Longer context and guessing ahead |
+| --- | --- | --- | --- |
+| Tokens per second for all users | 268 | 268 | **430** |
+| Nearly every answer done within (P95) | 7.7 s | 7.7 s | **5.4 s** |
+| Pause between two outputs (P95), at most 30 ms allowed | 24 ms | 24 ms | **120 ms, failed** |
+| Requests: finished, failed, still running at the end | 185, 0, 7 | 185, 0, 7 | 285, 2, 7 |
+
+- **Longer context** — From 65,536 to 262,144 tokens. It cost no speed, and the candidate found a hidden fact in 251,000 tokens.
+- **Guessing ahead** — The model proposes up to three tokens and then checks them. This is called multi-token prediction, or MTP. The text arrives in small groups, so the pauses grow although each token takes less time.
+- **Reasoning effort** — A setting for each request. In everyday coding, `xhigh` used six times the tokens of `medium` with Qwen3.8 27B and solved no more problems.
+
+**What you should see** — The same model on the same GPU, 60% faster through settings alone. The model did not get better, and it is no victory over Qwen3.8 27B, which has not run with MTP.
+
+![Compare Runs shows 429.6 output tokens per second with MTP and a longer context on the left and 268.1 without on the right.](media/compare-tuning.jpg)
+
+**Read the documentation before you celebrate** — For OpenShift AI 3.6, Red Hat says that MTP [has not been validated with tool calling](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-troubleshooting_tool_calling_for_llmd) and should be off where tools are needed. Our coding assistants and agents need tools. In our short test all 30 tool calls arrived intact, but that is no support statement.
 
 ## Step 8 — Select the model
 
-> **Open** — The project owner decides.
-
 1. Open the [rules for the decision](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#decision). They were set before the first run.
-2. Compare speed, quality, cost and context with these rules in the [scorecard](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#results-2026-12-30). Mark what is inconclusive.
-3. Name the person who decides, the exact version and the way back.
+2. Compare speed, quality, cost and context with these rules in the [scorecard](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#results-2026-12-30). Name what was not measured.
+3. Open **AI hub → Models → Registry**, then the version `2026-10-08` of `qwen3-8-27b`. It names the exact artifact that a person approved.
 
-**Our recommendation today** — Keep the approved model. Test it with MTP before any change, because the gain came from that setting and not from the candidate.
+| Rule | What we found for the candidate |
+| --- | --- |
+| Faster under equal conditions? | No, 13% slower |
+| Better answers? | No meaningful difference demonstrated |
+| Faster with the best settings we tried? | Yes, but with a setting that Red Hat advises against for tools |
+| All minimum criteria met with these settings? | No. The pause between outputs failed, and LiveCodeBench was not run |
+
+**Our recommendation** — Keep Qwen3.8 27B as it is, and do not promote the candidate. **The project owner decides.**
+
+**What you should see** — The approved version with its description and its location in the registry of Red Hat. If the decision is to keep it, nothing changes here, and no way back is needed.
+
+![demo-registry shows version 2026-10-08 of qwen3-8-27b, quantized to NVFP4, with the address of its artifact.](media/approved-version.jpg)
 
 **Say this too** — The approved model wins a tie. A change costs work and risk, so the candidate has to be clearly better at something that matters here.
 
@@ -177,7 +208,7 @@ Return to the question. Ask the audience which result convinced them and which o
 
 Leave the evaluations and both models as they are. Close the session.
 
-**What remains unproven** — Benchmarks say little about work in our own code. 50 or 100 problems show only large differences.
+**What remains unproven** — How much MTP would help Qwen3.8 27B. Benchmarks also say little about work in our own code, and 50 or 100 problems show only large differences.
 
 ## References
 

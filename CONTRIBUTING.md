@@ -139,8 +139,17 @@ Choose a directory outside the repository, or let your tool create the worktree 
 
 - **Protected files** — Every worktree uses the baseline that the owner accepted in the primary checkout. If the check reports files that you did not change, `main` has moved on. Rebase your unpublished branch. Prepare a change of protected files in the primary checkout, because only there can the owner accept it.
 - **Cluster** — A worktree has no `.env`. Never copy one. Integrate first, then deploy and verify in the primary checkout.
-- **One at a time** — Before you integrate, push, deploy or test live, make sure that no other agent is doing so. A push during a deployment moves Argo CD to another commit. All agents share the `oc` login, so nobody changes it.
+- **One at a time** — The [DemoOps agent](docs/decisions/0016-demo-environment-ownership-and-lifecycle.md#who-operates-it) coordinates the primary checkout and the live environment. Agree with it on the moment before you integrate, push, deploy or test live. While it is not active, make sure yourself that no other agent is doing so. All agents share the `oc` login, so nobody changes it.
+- **Publication** — A push during a deployment moves Argo CD to another commit. Hold back whatever could disrupt a running deployment or demonstration.
+- **Live work** — You may investigate and validate your own part live, as agreed with DemoOps. Agree on the GPU before you start an evaluation or stop a model.
+- **Defects** — DemoOps tells the responsible agent what operation shows, and that agent corrects it in Git.
 - **Clean up** — After integration, remove your own worktree with `git worktree remove <directory>`.
+
+Agreeing on a moment is no approval, and work in a worktree needs neither. In messages, three words describe the live environment. Nothing stores or tracks them.
+
+- 🟢 **Available** — Ready for coordinated use
+- 🟡 **Maintenance** — A deployment, an upgrade, a recovery or an agreed evaluation is running
+- 🔴 **Unavailable** — Stopped, being provisioned or blocked by a failure
 
 ### Argo CD revisions
 

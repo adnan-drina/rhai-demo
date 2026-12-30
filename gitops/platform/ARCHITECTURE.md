@@ -172,7 +172,8 @@ Only the owner changes a decision. A product default, a running feature or a new
 | Capability | Decision | Rationale |
 | --- | --- | --- |
 | Private inference with KServe and llm-d | Adopt | One model deployment for both profiles |
-| Inference optimization, such as caching and speculative decoding | Defer | Follows the measured baseline, one setting at a time |
+| Speculative decoding with MTP | Adopt | Could make the private model faster. The owner approved a test in an [operating window](../../docs/decisions/0016-demo-environment-ownership-and-lifecycle.md#operating-window) on 2026-12-30. It stays on only if the owner approves the results, because Red Hat has not validated it with tool calling. |
+| Other inference optimization, such as caching | Defer | Follows the measured baseline, one setting at a time |
 | Serving across several nodes, including Leader Worker Set | Defer | The first model needs one GPU |
 | Embedding and reranking models | Defer | Needed by Enterprise Data, through MaaS |
 | YAML preview and llm-d topology in the deployment wizard | Adopt | Show what a deployment consists of. Our models still come from Git. |
@@ -262,8 +263,9 @@ Only the owner changes a decision. A product default, a running feature or a new
 | EvalHub with curated benchmark collections | Adopt | Evidence for the promotion of a model |
 | Performance and coding benchmarks | Adopt | [Qualification for the intended use](models/README.md#model-lifecycle) |
 | Telemetry of EvalHub | Review | [Investigated](../../docs/BACKLOG.md#investigated-capabilities). Could show the steps of an evaluation. |
-| Evaluation with own datasets, judge models and for RAG, and security evaluation with red teaming | Defer | Belongs to Enterprise Data |
-| Guardrails | Defer | Belongs to Enterprise Data. Tool calls need their own approval. |
+| Security evaluation with Garak | Adopt | Attacks a model to find its weaknesses. Belongs to Enterprise Data. Its support status in the selected OpenShift AI release is unclear, so it counts as a preview, approved by the owner on 2026-12-30. |
+| Application guardrails with NeMo Guardrails | Adopt | Enterprise Data compares the private model with and without them. Approved by the owner on 2026-12-30 for this comparison. Any other use, such as for tool calls or on a MaaS subscription, needs its own approval. |
+| Evaluation with own datasets, judge models and for RAG | Defer | Belongs to Enterprise Data |
 
 ### Data management
 

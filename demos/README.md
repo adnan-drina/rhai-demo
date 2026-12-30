@@ -15,7 +15,7 @@ Show how someone completes a task in the product. The [validation scripts and fu
 | [Enterprise AI Platform](enterprise-ai-platform/README.md) | Which model is running, and who can call it? | [Platform](../gitops/platform/README.md), profile `openshift-ai-foundation` |
 | [Models-as-a-Service](models-as-a-service/README.md) | Is this model good enough for our developers, and can they use it within a budget? | [Platform](../gitops/platform/README.md), profile `models-as-a-service` |
 | [Model evaluation and selection](model-evaluation/README.md) | Which of two model versions should we run, and how sure are we? | [Platform](../gitops/platform/README.md), profile `models-as-a-service` |
-| [Enterprise AI Development](enterprise-development/README.md) | What does an accepted code change cost? | [AI Development Platform](../gitops/solutions/ai-appdev/README.md) |
+| [Enterprise AI Development](enterprise-development/README.md) | Can an assistant change our code without lowering our standard? | [AI Development Platform](../gitops/solutions/ai-appdev/README.md) |
 | [Enterprise RAG](enterprise-rag/README.md) | Which policy informed the answer and who could read it? | [Enterprise Data](../gitops/solutions/ai-data/README.md) |
 | [Enterprise Agents](enterprise-agents/README.md) | Who can propose, review and accept a change? | [Agentic AI](../gitops/solutions/ai-agents/README.md) |
 | [AI Ops with OCP5](ai-ops/README.md) | Who authorizes a change to the cluster? | [AI Ops](../gitops/solutions/ai-ops/README.md) |
@@ -61,7 +61,7 @@ Services that a second scenario can use belong in the Platform or a [solution](.
 
 ## Modernize an order service
 
-Use the same change request to connect Development, RAG and Agents. For a standalone session, supply the example directly.
+A planned story for RAG and Agents, once both exist. Development shows [Coolstore](enterprise-development/README.md) today. For a standalone session, supply the example directly.
 
 ## Start with the decision
 
@@ -82,7 +82,7 @@ Before presenting, follow the [environment lifecycle checks](../deployment/envir
 | Scene | What to show | Question for the audience |
 | --- | --- | --- |
 | [Offer a model](models-as-a-service/README.md) | Find Qwen in the Portal, ask from an application and see personal usage. | Who can use the service and how much capacity is available? |
-| [Develop](enterprise-development/README.md) | Compare a coding suggestion with a tested migration using the same acceptance criteria. | Did faster inference produce an acceptable change at lower cost? |
+| [Develop](enterprise-development/README.md) | Follow a change in Coolstore through a refused check and a correction to a human decision. | Who decides that the code is good enough? |
 | [Retrieve](enterprise-rag/README.md) | Ask where the error contract came from. Follow a citation to the authorized passage. | Can the team explain and reproduce the answer? |
 | [Delegate](enterprise-agents/README.md) | Follow a proposal through agent review to a human decision. | Can the operator trace and withdraw access? |
 

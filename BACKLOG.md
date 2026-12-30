@@ -86,8 +86,8 @@ Confirm the [readiness gates](gitops/platform/ARCHITECTURE.md#readiness-gates) o
 
 ### AI Development
 
-- **Existing GitLab project** — The [Kilo Code key cleanup](gitops/solutions/ai-appdev/components/kilo-code/README.md#operations) reaches newly seeded projects. Check the existing devfile and prepare a merge request if it still lacks revocation on storage failure.
-- **Next Coolstore session** — Confirm the quality gate still refuses a change without tests after the [reset by revert](demos/enterprise-development/gitops/coolstore/README.md#start-again-for-the-next-session). Align the project overview and demo index with the [delivered Coolstore walkthrough](demos/enterprise-development/README.md). Token usage alone does not establish cost per accepted change.
+- **Existing GitLab project** — Three files differ from [Git](demos/enterprise-development/repositories/): `devfile.yaml` lacks the [key lookup and revocation](gitops/solutions/ai-appdev/components/kilo-code/README.md#operations), `.tekton/test.yaml` has an outdated comment and an option without effect, and `.vscode/extensions.json` recommends the extension without its version. One merge request can correct them, without Qwen.
+- **Next Coolstore session** — Confirm that the quality gate still refuses a change without tests after the [reset by revert](demos/enterprise-development/gitops/coolstore/README.md#start-again-for-the-next-session), and open the log of a new pipeline run in the console. Neither needs Qwen. A restart of the cluster removes the logs of earlier runs.
 - **Deferred** — Centralize the [assistant extension](gitops/solutions/ai-appdev/components/kilo-code/README.md#if-more-projects-need-the-assistant) when a second project needs it. Revisit SonarQube sign-in if a scene needs developer access to the UI or a supported setup interface becomes available.
 
 ### AI Ops

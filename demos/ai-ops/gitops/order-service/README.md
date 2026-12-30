@@ -2,7 +2,7 @@
 
 A small synthetic application with one known fault. [AI Ops with OCP5](../../README.md) lets OpenShift Lightspeed find it.
 
-> **Status, 2026-12-29** — Deployed with its fault. Lightspeed found it in several separate chats and corrected it four times after an approval, the last two times with the [smaller permission](#operations). The fault is back in place.
+> **Status, 2026-12-30** — Not deployed at present, because the environment no longer exists. On 2026-12-29, Lightspeed found the fault in several separate chats and corrected it four times after an approval, the last two times with the [smaller permission](#operations).
 
 ## Architecture
 
@@ -21,6 +21,8 @@ Argo CD owns the namespace `order-service` and in it a [StatefulSet](instance/st
 None at run time, and no new permission for Argo CD. The pods are a StatefulSet for that reason, because the [role of the controller](../../../../deployment/bootstrap/instance/controller-role.yaml) covers those and no Deployment. The walkthrough adds [Lightspeed](../../../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md).
 
 ## Deploy
+
+It does not need Lightspeed. Deploy it [first](../../../../gitops/solutions/ai-ops/README.md#launch-on-a-new-cluster), so that the chart of the walkthrough has an hour of data.
 
 ```bash
 ./deployment/deploy.sh plan order-service

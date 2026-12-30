@@ -1,4 +1,5 @@
-# Who may ask questions. The stage with the remediation adds the developers. Everyone else sees the button and is refused, except cluster administrators.
+# Who may ask questions: administrators and developers of the demo. Everyone else sees the button and is refused, except cluster administrators.
+# The gateway refuses developers the tool that writes. Both groups share one binding, because Argo CD may manage only this name.
 # The role comes with the Operator. It opens Lightspeed only and grants nothing on the cluster.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -14,3 +15,6 @@ subjects:
   - apiGroup: rbac.authorization.k8s.io
     kind: Group
     name: rhods-admins
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: ai-developers

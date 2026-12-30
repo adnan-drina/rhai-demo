@@ -4,36 +4,41 @@ Help cluster operators investigate problems with an approved private model and k
 
 It builds on [Enterprise AI Platform](../../platform/README.md) and uses an [approved model](../../platform/models/README.md) through MaaS. It needs no other solution. Keep scenario tasks and fixtures in [AI Ops with OCP5](../../../demos/ai-ops/README.md).
 
-**Status** — All three stages are deployed. Their [checks](components/openshift-lightspeed/README.md#verify) passed, and the owner accepted them on 2026-12-29. [One comparison](components/openshift-lightspeed/README.md#compare-two-people) is open. [Autonomous agents](#design-for-autonomous-agents) and Qwen for general [cluster operations](components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations) stay deferred.
+**Status, 2026-12-30** — Accepted by the owner on 2026-12-29, on an environment that no longer exists. The results of its [checks](components/openshift-lightspeed/README.md#verify) are history. On the next cluster everything has to be [launched](#launch-on-a-new-cluster) and shown again. [One comparison](components/openshift-lightspeed/README.md#compare-two-people) is open. [Autonomous agents](#design-for-autonomous-agents) and Qwen for general [cluster operations](components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations) stay deferred.
 
-## Stages
+## Launch on a new cluster
 
-| Stage | Component | Result |
-| --- | --- | --- |
-| [`01-lightspeed`](argocd/overlays/01-lightspeed/) | `ai-ops-lightspeed` | Administrators ask Qwen in the web console. No tool reads the cluster. |
-| [`02-cluster-tools`](argocd/overlays/02-cluster-tools/) | `ai-ops-lightspeed` with a [shared MCP server](components/openshift-lightspeed/README.md#cluster-tools) | Lightspeed reads the cluster and its metrics with the permissions of the person who asks. |
-| [`03-remediation`](argocd/overlays/03-remediation/) | `ai-ops-lightspeed` with [corrections after approval](components/openshift-lightspeed/README.md#corrections-with-approval) | `ai-admin` lets Lightspeed correct a resource after approving the change. `ai-developer` asks and reads. |
+One stage, [`01-lightspeed`](argocd/overlays/01-lightspeed/), deploys the one component `ai-ops-lightspeed` in its final form: Qwen, the [reading tools](components/openshift-lightspeed/README.md#cluster-tools) and the [corrections after approval](components/openshift-lightspeed/README.md#corrections-with-approval).
 
-The first stage does not wait for the second one, which needs the shared MCP server of the Platform. Lightspeed asks this server directly since 2026-12-29.
+| Step | Who | What | Done when |
+| --- | --- | --- | --- |
+| 1 | AI Ops | `plan lightspeed`, right after the bootstrap. It only reads. | It reports no Lightspeed that somebody else installed |
+| 2 | Platform | [Deploy and test the Platform](../../../deployment/README.md#start-on-a-new-cluster) up to `models-as-a-service`, with a GPU | All functional tests passed, and Qwen runs |
+| 3 | AI Ops | `apply order-service`. It does not need Lightspeed, and the chart of the walkthrough shows the last hour. | The [fault is there](../../../demos/ai-ops/gitops/order-service/README.md#verify) |
+| 4 | AI Ops | `apply lightspeed`, while Qwen runs | The command reports the stage as deployed |
+| 5 | AI Ops | [Show that Lightspeed uses Qwen](components/openshift-lightspeed/README.md#show-that-lightspeed-uses-qwen), without a question | MaaS counted tokens for Lightspeed |
+| 6 | A person | [Compare two people](components/openshift-lightspeed/README.md#compare-two-people), then the [walkthrough](../../../demos/ai-ops/README.md) | Each person saw only what they may see, and the fault is back |
 
-`validate` shows that a stage is installed and that the service reports ready. It does not show that [Qwen answers or that a tool works](components/openshift-lightspeed/README.md#verify).
+Leave `--test` out for both targets of AI Ops. They have no functional test, so the command would end with a failure. A person runs step 6 instead, because the conversation, the approval and the chart exist only in the web console.
+
+**Why one stage** — Until 2026-12-30 there were three: `01-lightspeed`, `02-cluster-tools` and `03-remediation`. They were milestones for the acceptance and changed the same Application each time. All need the same stage of the Platform, and nothing waited for a result of the one before. Each later stage restarted the service, and the command could take the `Ready` of the old pod for the new one. The merged stage renders exactly what the third one did. It has not run on a cluster yet.
 
 ## What the walkthrough shows
 
-The four scenes of the [walkthrough](../../../demos/ai-ops/README.md) work since 2026-12-29.
+The four scenes of the [walkthrough](../../../demos/ai-ops/README.md) worked on 2026-12-29.
 
-| Scene | Stage | Support by Red Hat | What to know |
-| --- | --- | --- | --- |
-| 1. Meet Lightspeed | 1 | Supported, with [vLLM on OpenShift AI](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_integrate_openshift_ai) | MaaS in front of it is [not a documented provider](components/openshift-lightspeed/README.md#limitations) |
-| 2. Investigate a broken application | 2 | [Cluster interaction](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data) is a Technology Preview, approved by the owner for reading on 2026-12-28 | Lightspeed reads over a [direct connection](components/openshift-lightspeed/README.md#cluster-tools) |
-| 3. Create a chart | 2 | [Charts in Perses](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-generate_and_save_perses_charts_to_analyze_performance), on top of the same preview | One of five charts showed [wrong numbers](components/openshift-lightspeed/README.md#limitations), so a person checks the query |
-| 4. Fix it with approval | 3 | [Operation approvals](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_govern_ai_operations), on top of the same preview | Qwen often [asks for more than the correction](components/openshift-lightspeed/README.md#limitations), so a person reads each request |
+| Scene | Support by Red Hat | What to know |
+| --- | --- | --- |
+| 1. Meet Lightspeed | Supported, with [vLLM on OpenShift AI](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_integrate_openshift_ai) | MaaS in front of it is [not a documented provider](components/openshift-lightspeed/README.md#limitations) |
+| 2. Investigate a broken application | [Cluster interaction](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_extend_ai_with_cluster_data) is a Technology Preview, approved by the owner for reading on 2026-12-28 | Lightspeed reads over a [direct connection](components/openshift-lightspeed/README.md#cluster-tools) |
+| 3. Create a chart | [Charts in Perses](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/observe-generate_and_save_perses_charts_to_analyze_performance), on top of the same preview | One of five charts showed [wrong numbers](components/openshift-lightspeed/README.md#limitations), so a person checks the query |
+| 4. Fix it with approval | [Operation approvals](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/integrate-con_govern_ai_operations), on top of the same preview | Qwen often [asks for more than the correction](components/openshift-lightspeed/README.md#limitations), so a person reads each request |
 
 The [OpenShift Ops Assistant](../../../demos/models-as-a-service/README.md#step-11--give-qwen-access-to-openshift) belongs to the MaaS walkthrough. It needs nothing from this solution.
 
 ### Design for autonomous agents
 
-[Autonomous agents](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-configure_and_deploy_openshift_lightspeed_autonomous_agents) are a Technology Preview, deferred by the owner. No agent, provider or run is in Git or on a cluster. The table says what to decide before the first one. *Installed API* means the resource definitions of Lightspeed 2.0.3 on the demo cluster, read on 2026-12-29.
+[Autonomous agents](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-configure_and_deploy_openshift_lightspeed_autonomous_agents) are a Technology Preview, deferred by the owner. No agent, provider or run is in Git. The table says what to decide before the first one. *Installed API* means the resource definitions of Lightspeed 2.0.3, read on the cluster of 2026-12-29.
 
 | Topic | Documented behavior | Proposal |
 | --- | --- | --- |
@@ -51,6 +56,6 @@ The [OpenShift Ops Assistant](../../../demos/models-as-a-service/README.md#step-
 - **Never connect a tool that reads the cluster to an external model.**
 - Agentic AI governs tools for application agents. AI Ops covers assistants that operate the cluster. Neither solution requires the other.
 - Feedback and transcripts [stay off](components/openshift-lightspeed/README.md#architecture), and demonstrations use synthetic data only.
-- If Lightspeed already exists on a cluster, stop and identify its owner. The [preflight](../../../deployment/environments/rhdp-aws/README.md#preflight) reports this.
+- If Lightspeed already exists on a cluster, stop and [agree a handoff with its owner](../../../deployment/environments/rhdp-aws/README.md#handoff). `plan lightspeed` finds it, not the preflight.
 
 See [open work](../../../BACKLOG.md#ai-ops).

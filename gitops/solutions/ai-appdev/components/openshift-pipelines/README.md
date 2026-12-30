@@ -2,7 +2,7 @@
 
 Runs the tests and builds of a project as soon as somebody changes its code. The pipelines are files in the repository of the project.
 
-> **Status, 2026-12-29** — Deployed on the reference cluster, and validation passes. In Coolstore, a merge request, pushes and a comment each started a pipeline. The pages in the web console are not checked yet.
+> **Status, 2026-12-30** — [Not deployed](../../README.md). On the previous environment, validation passed. In Coolstore, a merge request, pushes and a comment each started a pipeline, and the web console showed a run with its log.
 
 ## Architecture
 

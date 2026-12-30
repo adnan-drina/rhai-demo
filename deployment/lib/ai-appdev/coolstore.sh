@@ -156,12 +156,27 @@ configure_enterprise_development_coolstore() {
     finish
 }
 
-# The result of the whole delivery. No ApplicationSet owns this Application, so the shared checks do not see it.
+# The result of the whole delivery, for the commit that is on main now. The pipeline of main waits for the quality gate before it builds, so its success
+# covers the tests, the gate and the image. Read-only: it starts no pipeline, and GitLab shows a public project without a credential.
 validate_enterprise_development_coolstore() {
-    local state
+    local host commit run state again="Repeat it in GitLab: Settings > Webhooks > Test > Push events. Inspect: oc get pipelinerun -n coolstore-build"
     ai_appdev_coolstore_delivers || finish
+    host=$(ai_appdev_route_host gitlab gitlab-system) &&
+        commit=$(GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 git ls-remote "https://$host/coolstore/coolstore-inventory-service.git" refs/heads/main 2>"$work/error" | cut -f1) &&
+        [[ -n $commit ]] || stop PENDING "GitLab did not show the commit on main of Coolstore" "Inspect: oc get pods -n gitlab-system"
+    # OpenShift Pipelines labels every run with its commit and with the name of its file in .tekton/. A repeated run counts instead of the one before.
+    run=$(read_list PipelineRun.v1.tekton.dev coolstore-build | jq -r --arg commit "$commit" '[.items[] | select(.metadata.labels as $l
+        | $l["pipelinesascode.tekton.dev/sha"] == $commit and $l["pipelinesascode.tekton.dev/original-prname"] == "main")] | sort_by(.metadata.creationTimestamp) | last
+        | if . == null then "absent" else first(.status.conditions[]? | select(.type == "Succeeded") | .status) // "Unknown" end') || run=unreadable
+    case "$run" in
+        True) report PASS "The pipeline of main succeeded for commit ${commit:0:12}, with its tests and the quality gate" ;;
+        False) report FAIL "The pipeline of main failed for commit ${commit:0:12}" "Correct the cause that its log shows. $again" ;;
+        Unknown) report PENDING "The pipeline of main still runs for commit ${commit:0:12}" "It takes a few minutes." ;;
+        *) report PENDING "No pipeline of main is known for commit ${commit:0:12} ($run)" "$again" ;;
+    esac
+    # No ApplicationSet owns this Application, so the shared checks do not see it.
     state=$(live_application coolstore | jq -r 'if . == null then "absent" else "\(.status.sync.status // "Unknown") and \(.status.health.status // "Unknown")" end') || state=unknown
     if [[ $state == "Synced and Healthy" ]]; then report PASS "Argo CD runs what coolstore-gitops describes"; else
-        report PENDING "The Application coolstore is $state" "The first pipeline takes a few minutes. If it failed, repeat it in GitLab: Settings > Webhooks > Test > Push events. Inspect: oc get pipelinerun -n coolstore-build"; fi
+        report PENDING "The Application coolstore is $state" "It starts after the first pipeline. Inspect: oc describe applications.argoproj.io coolstore -n $INSTANCE_NS"; fi
     finish
 }

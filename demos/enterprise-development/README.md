@@ -2,7 +2,7 @@
 
 **Audience** — Developers, platform engineers and the people who approve their tools.
 
-**Status, 2026-12-29** — Demonstrated once on the reference cluster, all eight steps. In step 5 the quality gate first let the untested change pass. A [setting of SonarQube](../../gitops/solutions/ai-appdev/components/sonarqube/README.md#product-alignment) corrected that the same day. The project owner worked in Kilo Code and approved the change as `ai-admin`.
+**Status, 2026-12-30** — Demonstrated once, on 2026-12-29, all eight steps. That environment [no longer exists](../../gitops/solutions/ai-appdev/README.md), and the pictures and numbers come from it. In step 5 the quality gate first let the untested change pass. A [setting of SonarQube](../../gitops/solutions/ai-appdev/components/sonarqube/README.md#product-alignment) corrected that the same day. The project owner worked in Kilo Code and approved the change as `ai-admin`.
 
 ## Why this matters
 

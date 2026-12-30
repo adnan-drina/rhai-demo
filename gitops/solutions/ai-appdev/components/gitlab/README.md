@@ -2,7 +2,7 @@
 
 Keeps the source code of the AI Development Platform and shows every change as a merge request, which a person reviews.
 
-> **Status, 2026-12-29** — Deployed on the reference cluster with OpenShift 5.0.6 since 2026-12-28. GitLab 19.7.0 runs and validation passes. `ai-developer` signed in through **OpenShift login**, and a change of Coolstore went through its merge request to `main`.
+> **Status, 2026-12-30** — [Not deployed](../../README.md). On the previous environment with OpenShift 5.0.6, GitLab 19.7.0 ran and validation passed. `ai-developer` signed in through **OpenShift login**, and a change of Coolstore went through its merge request to `main`.
 
 ## Architecture
 
@@ -32,7 +32,7 @@ A [deployment step](../../../../../deployment/lib/ai-appdev/gitlab.sh) adds what
 
 [Deploy the stage](../../README.md#deploy) `10-workspaces`. It installs `gitlab-operator-kubernetes.v3.7.0`. The first start prepares the database and can take longer than the deployment waits. In that case run the same command again.
 
-On the reference cluster, GitLab was available about six minutes after its database could start the migration.
+On the previous environment, GitLab was available about six minutes after its database could start the migration.
 
 ## Verify
 

@@ -2,7 +2,7 @@
 
 Checks the code of every change for faults and missing tests, whether a person or an assistant wrote it. A change that misses the quality gate cannot be merged.
 
-> **Status, 2026-12-29** — Deployed on the reference cluster, and validation passes. The quality gate refused a change without tests and accepted it with tests.
+> **Status, 2026-12-30** — [Not deployed](../../README.md). On the previous environment, validation passed. The quality gate refused a change without tests and accepted it with tests.
 
 ## Architecture
 

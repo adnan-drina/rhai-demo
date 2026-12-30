@@ -16,11 +16,11 @@ Open a ready workspace in the browser, let a private model add an endpoint from 
 
 | Steps | Starting state |
 | --- | --- |
-| 1–4, 8 | Stage `20-coding` of the [AI Development Platform](../../gitops/solutions/ai-appdev/README.md#stages) and stage `10-project` of [Coolstore](gitops/coolstore/README.md#deploy) pass their validation, and Qwen runs |
+| 1–4, 8 | Stage `20-coding` of the [AI Development Platform](../../gitops/solutions/ai-appdev/README.md#stages) and stage `10-project` of [Coolstore](gitops/coolstore/README.md#deploy) pass their validation, and Qwen [runs](../../deployment/README.md#pause-and-resume-the-gpu) |
 | 5–7 | Also `30-delivery` of the solution and `20-delivery` of Coolstore, with a successful first pipeline |
 
 - **Identities** — `ai-developer` in every step. In step 7 also `ai-admin`, in a second browser profile.
-- **Browser** — Use a regular window in a browser profile made for the demo, not **Incognito** or **Private**. There, panels of the editor such as Kilo Code [may not load](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/troubleshoot-con_troubleshooting_webview_loading_error). They also failed in the browser that is built into the Claude app, so use Chrome itself.
+- **Browser** — Use a regular window in a browser profile made for the demo, not **Incognito** or **Private**. There, panels of the editor such as Kilo Code [may not load](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/troubleshoot-con_troubleshooting_webview_loading_error). They also failed in the browser that is built into the Claude app, so use Chrome itself. Turn off browser extensions in this profile. A writing assistant, for example, can read what you type into Kilo Code and send it to its own service.
 - **Key** — The first start of the workspace [creates it](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#operations) and restarts the workspace once.
 - **First start** — Start the workspace once before the audience arrives, because a new machine downloads large images and the tests download their libraries.
 - **Data** — The [inventory service](https://github.com/adnan-drina/coolstore-inventory-service) and its three items are synthetic. Kilo Code sends the prompts and the code only to Qwen on this cluster. The workspace downloads the extension and the libraries from the internet.
@@ -134,7 +134,7 @@ For the next session, [take Coolstore back to its start](gitops/coolstore/README
 
 ## Optional scene — Start at the portal
 
-With stage `40-portal` of the solution and `30-portal` of Coolstore, begin in [Red Hat Developer Hub](../../gitops/solutions/ai-appdev/components/developer-hub/README.md) instead of GitLab. **Coolstore inventory** in the catalog shows the source, and its menu **Deployment** shows the pipelines with their logs under **Tekton** and what runs under **Deployment Lifecycle**.
+With stage `40-portal` of the solution and `30-portal` of Coolstore, begin in [Red Hat Developer Hub](../../gitops/solutions/ai-appdev/components/developer-hub/README.md) instead of GitLab. **Coolstore inventory** in the catalog shows the source, and its menu **Deployment** shows the pipelines with their logs under **Tekton** and what runs under **Deployment Lifecycle**. Show the logs of a pipeline from the same session, because a restart of the cluster [removes older ones](../../gitops/solutions/ai-appdev/components/openshift-pipelines/README.md#limitations).
 
 ## References
 

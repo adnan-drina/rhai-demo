@@ -86,7 +86,7 @@ No product is installed here. The [validation of the stage](../../../../deployme
 - **The first pipeline is missing or failed** — The deployment starts it once. Validation then reports the Application `coolstore` as pending. Look at the run with `oc get pipelinerun -n coolstore-build`, correct the cause and repeat it in GitLab as `ai-admin`: open **Settings > Webhooks** of the project and choose **Test > Push events**.
 - **Repeat a check** — Comment `/test` in the merge request. It also repeats a check that succeeded.
 - **Start again for the next session** — [Revert the change](#start-again-for-the-next-session).
-- **Tokens end after 360 days** — Delete the Secrets `gitlab-webhook` and `coolstore-gitops` and the webhook in GitLab, then deploy the stage again.
+- **Tokens of GitLab end after 360 days** — The token for SonarQube has no end. To replace those of GitLab, delete the Secrets `gitlab-webhook` and `coolstore-gitops` and the webhook in GitLab, then deploy the stage again.
 - **Another starting point** — Change the commit in the deployment step and the files in [repositories/](../../repositories/) together.
 
 ### Start again for the next session

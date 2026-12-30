@@ -6,13 +6,17 @@
 
 ## Why this matters
 
-Our order service [exposes customer details](../README.md#start-with-the-decision) when an order is missing. The developer wants Qwen’s help. In [Enterprise AI Platform](../enterprise-ai-platform/README.md#step-7--try-the-model-in-a-playground), only the administrator could try Qwen.
+Our order service [exposes customer details](../README.md#start-with-the-decision) when an order is missing. A developer wants Qwen’s help. The operations team also wants to use Qwen to investigate incidents.
 
-How can the developer use that model without access to **Private models** or a second GPU?
+In [Enterprise AI Platform](../enterprise-ai-platform/README.md#step-7--try-the-model-in-a-playground), only the administrator could try Qwen. If every team deploys its own copy, who keeps track of the GPUs and decides who can use each model?
+
+**Can we give teams self-service access to one private model and a separate token budget for each workload?**
+
+Red Hat describes this shift as moving from [token consumer to token provider](https://developers.redhat.com/articles/2026/09/10/from-token-consumer-to-token-provider-building-your-orgs-ai-api). With Models-as-a-Service (MaaS) in Red Hat OpenShift AI, the platform team offers Qwen through a shared API. It keeps control of the deployment and GPU.
 
 ## What you'll do
 
-Start with the publication decision. Then try Qwen as a developer, call it from an application and check how many tokens you used.
+Review the decision to share Qwen. As a developer, try it in the Playground and get a key from the MaaS Portal. Call Qwen from an application and check how many tokens you used.
 
 ## The 15-minute path
 
@@ -166,7 +170,7 @@ The original MLflow runs for eight users and coding [recorded](../../gitops/plat
 
 ## Step 5 — Govern access and consumption
 
-Should a benchmark use up the team’s chat budget?
+Developers want quick answers while evaluators run hundreds of requests against the same model. Should a benchmark use up the team’s chat budget?
 
 1. As `ai-admin`, open **Settings → MaaS governance → Authorization policies**. Under **Qwen3.8 27B, restricted**, find `rhods-admins` and Qwen. Find `ai-developers` in the developer policy.
 2. In **Overview**, expand Qwen. Under **Subscriptions**, choose **Expand all**. Compare the **Token limits**.
@@ -213,7 +217,7 @@ Open **Response metrics**. How many tokens did this reply use?
 
 ## Step 7 — Discover and consume AI as a service
 
-The Playground handled access for us. What will our application need?
+The Playground handled access for us. Can you connect an application without asking the platform team to set up another endpoint?
 
 Stay signed in as `ai-developer`. Open the [MaaS Portal](../../gitops/platform/components/openshift-ai/README.md#maas-portal) at `/maas-portal/` on the dashboard host.
 
@@ -278,7 +282,9 @@ The recorded answer adds a message our [team standard](../README.md#start-with-t
 
 ## Step 9 — Understand usage and cost
 
-The recorded reply used 39 input tokens and 513 output tokens. Can you isolate one request in the Portal?
+Finance asks, “Several teams share Qwen. Can we tell how much each team uses?”
+
+Start with your own application. The recorded request used 39 input tokens and 513 output tokens. Can you find your request in the Portal?
 
 1. As `ai-developer`, open **Observability → [My Usage](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-review_your_maas_usage)** in the MaaS Portal.
 2. Select a short period that includes your call. Expand **Overview**.
@@ -291,12 +297,16 @@ The recorded reply used 39 input tokens and 513 output tokens. Can you isolate o
 
 **Finish with the key** — Stop sharing and recording. Revoke the temporary key under **API keys**. Follow the [private check](#profile-acceptance), including the cache wait and cleanup.
 
-**Ask the team** — Which parts did you do yourself without access to **Private models**? [Wrap up the short demo](#wrap-up) here.
+You can see your own usage. The platform team can compare subscriptions. To estimate spending, Finance also needs the GPU hourly rate and the hours it ran.
+
+**Ask the team** — A team’s token use doubles. Did they do more work, send longer prompts or retry the same question? What else would you need to know?
+
+[Wrap up the short demo](#wrap-up) here.
 
 <details>
 <summary>Optional provider discussion · Who pays for idle capacity?</summary>
 
-As `ai-admin`, open **Observe & monitor → Metrics → Usage** in OpenShift AI. Select the same time range and find the developer’s row for Qwen. Compare the tokens with [GPU showback](../../gitops/platform/cluster-configs/gpu-quotas/README.md#gpu-showback). On December 26 the project held its GPU for 10.4 hours at about 10% average utilization. Tokens measure usage. The GPU costs money while it runs, even when idle.
+As `ai-admin`, open **Observe & monitor → Metrics → Usage** in OpenShift AI. Select the same time range and find the developer’s row for Qwen. Compare the tokens with [GPU showback](../../gitops/platform/cluster-configs/gpu-quotas/README.md#gpu-showback). On December 26 the project held its GPU for 10.4 hours at about 10% average utilization. The GPU costs money even when idle. How would you divide that cost among teams?
 
 </details>
 
@@ -391,7 +401,13 @@ In [AI Ops with OCP5](../ai-ops/README.md), we’ll ask as a developer and then 
 
 ## Wrap-up
 
-How did we help the developer without sharing control of the GPU? One deployment served both teams. The owner approved the model. The developer used it within a budget and checked the usage. The team still needs to verify the suggested error response.
+How many new model deployments did the developer need? **None.**
+
+The platform team made one private Qwen deployment available as a service. The access policy determined who could use Qwen. The **Developers** subscription gave each developer a budget of 6,000 tokens per minute.
+
+The developer got a key, called Qwen and checked personal usage without access to **Private models**. The platform team could compare token use across subscriptions.
+
+Qwen suggested a safer error response. The development team still has to check it against the [order service standard](../README.md#start-with-the-decision).
 
 Confirm that you revoked all temporary keys. Close both sessions. Keep private evidence outside Git. Leave shared Playgrounds in place. Get owner approval before deleting even a Playground you created for this session. [Deletion removes shared resources](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_and_troubleshoot_a_playground), including the pgvector volume.
 
@@ -532,7 +548,9 @@ Loki recorded all four requests and the refusal for `ai-developer`. In the same 
 - [Model lifecycle](../../gitops/platform/models/README.md#model-lifecycle) and [mandatory tests](../../gitops/platform/ARCHITECTURE.md#acceptance)
 - Red Hat OpenShift AI 3.6 [installation verification](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-verify_maas_installation), [subscriptions](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_subscriptions_dashboard), [authorization policies](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-managing_maas_authorization_policies) and [observability](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability)
 - Red Hat OpenShift AI 3.6 [model discovery](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-find_maas_models), [API keys](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys), [inference requests](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-make_api_calls_to_maas_models) and the [playground](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-test_maas_models_in_playground)
-- [Red Hat Developer on self-service model access](https://developers.redhat.com/articles/2026/06/12/model-service-how-run-your-own-private-ai-api) gives the provider and developer perspectives.
+- Red Hat Developer explains [how to run a private AI API](https://developers.redhat.com/articles/2026/06/12/model-service-how-run-your-own-private-ai-api) from the platform team’s and developer’s perspectives.
+- Step 5 draws on the Red Hat Blog’s explanation of [model access and token quotas](https://www.redhat.com/en/blog/models-service-maas-governance-managing-ai-access-and-token-quotas).
+- Red Hat Developer’s [What did AI cost you this quarter?](https://developers.redhat.com/articles/2026/09/18/what-did-ai-cost-you-this-quarter) inspired the discussion in step 9. Its example uses separate pricing assumptions.
 - [Red Hat AI Services MaaS guide](https://rh-aiservices-bu.github.io/rhoai-maas-guide/modules/main/index.html) inspired the sequence. It covers 3.4 and 3.5, so use the 3.6 documentation for configuration.
 
 ## Next demo

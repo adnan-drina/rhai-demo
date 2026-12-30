@@ -20,9 +20,16 @@ This is the catalog of all walkthroughs and the guide for presenting and writing
 
 ## Walkthrough style
 
-Write each walkthrough in `demos/<scenario>/README.md`. Follow [Enterprise AI Platform](enterprise-ai-platform/README.md) for structure and [AI Ops](ai-ops/README.md) for storytelling.
+Write each walkthrough in `demos/<scenario>/README.md`. Follow [Enterprise AI Platform](enterprise-ai-platform/README.md) for structure, [AI Ops](ai-ops/README.md) for storytelling and [Models-as-a-Service](models-as-a-service/README.md#why-this-matters) for enterprise value.
 
-**Write the story for the audience.** Start with a problem they recognize. “Both pods are running. Would you roll back?” Give people time to predict the result. Show what happened before you explain why. Use the next question to lead into the next scene.
+**Write the story for the audience.** Use four questions to shape the story. Weave the answers into the existing sections.
+
+- **Enterprise concern.** Who faces a problem, and what is at stake? “Customers can’t reach the order service. Both pods are running. Would you roll back?”
+- **Business objective.** What would success look like for that person? A developer can use an approved model without waiting for a new deployment.
+- **Value of integration.** What can people do once the capabilities work together? Show how a developer gets a key with a token budget while the platform team keeps control of the GPU.
+- **Red Hat positioning.** Which Red Hat message does the audience see in action? In MaaS, the platform team becomes a provider of AI services. See [how to find and use Red Hat articles](../.agents/skills/project-documentation-authoring/SKILL.md#research-a-walkthrough).
+
+Give people time to predict the result. Show what happened before you explain why. Use the next question to lead into the next scene.
 
 **Write the instructions for the presenter.** Apply [Simplified Technical English](../CONTRIBUTING.md#simplified-technical-english) to the actions. Keep the conversation natural. Follow the happy path with one user, one feature and one visible outcome per scene. Make the text usable without the visuals.
 
@@ -37,7 +44,7 @@ Keep approvals, data boundaries and stop conditions visible before the relevant 
 | Step 1 — Action or question | Choose a short action or a question worth answering. Name the role and project. Signal each change of user. Use **bold** for interface labels, `code` for resource names and blockquotes for the exact prompts. |
 | What you should see | Point to the result on screen. Show the visual. If the result is surprising, ask the audience what might explain it. Distinguish the recorded result from what can vary in a live session. |
 | Wrap-up | Return to the opening question. Describe the evidence, what remains unproven and how to leave the demo ready for another session. |
-| References | Link the owning component and release-specific Red Hat guidance for product behavior. Label illustrative upstream examples. |
+| References | Link the Red Hat articles that informed the story. For product behavior, link the owning component and release-specific documentation. Label illustrative upstream examples. |
 | Next demo | Offer a related walkthrough or return to this index. Presentation order creates no deployment dependency. |
 
 ### Visuals and live evidence

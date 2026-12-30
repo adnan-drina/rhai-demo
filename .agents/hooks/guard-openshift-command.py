@@ -17,7 +17,7 @@ LIVE = re.compile(
     r"(?:^|[\s;&|(`])(?:[^\s;&|]*/)?"
     r"(?:(?:oc|kubectl)\s+(?!kustomize\b|version\s+--client\b)"
     r"|deploy\.sh\b(?!\s+(?:help|preflight)\b)|(?:validate|bootstrap)\.sh\b"
-    r"|commands/(?:apply|gpu|status|step|validate-bootstrap)\.sh\b)"
+    r"|commands/(?:apply|gpu|qualify|status|step|validate-bootstrap)\.sh\b)"
 )
 OVERRIDE = re.compile(r"(?:^|\s)(?:KUBECONFIG=|--(?:kubeconfig|context|cluster|user|server|token|as|as-group)(?:=|\s)|-s(?:=|\s))")
 

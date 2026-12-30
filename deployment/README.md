@@ -36,7 +36,7 @@ Argo CD and Kustomize do the deployment itself. The Platform and every solution 
 
 Leave out what is not needed to tell a target apart, as in `ai-appdev` or `ai-ops/lightspeed`. A solution and a demo can share a name. The command refuses a name that fits more than one target and lists the full names, such as `solutions/ai-ops` and `demos/ai-ops`. It also refuses what Git does not have yet.
 
-**Before a solution or a demo**, run `test models-as-a-service` with a running GPU. This is a [gate that a person passes](../docs/decisions/0012-modular-component-and-deployment-contract.md#dependencies-and-readiness). Between the two Platform profiles the command runs the tests itself.
+**Before a solution or a demo**, the Platform tests must have ended with exit code 0, either at the end of `apply models-as-a-service --test` or with `test models-as-a-service`. One such result counts for every solution and demo that you start directly after it at the same published commit, as long as nothing of the Platform or its GPU has changed. This is a [gate that a person passes](../docs/decisions/0012-modular-component-and-deployment-contract.md#dependencies-and-readiness), and no result is stored. In doubt, run the tests again. Between the two Platform profiles the command runs the tests itself.
 
 **Parts of a deployment**, for a controlled rollout, recovery or a closer look:
 

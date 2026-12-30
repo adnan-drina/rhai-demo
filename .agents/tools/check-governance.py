@@ -92,9 +92,6 @@ def review(current, baseline, full):
         print(f"Governance check passed for {len(current)} protected files.")
         return
 
-    # A partial baseline can exist while the founding files are being prepared.
-    full = full or subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD"],
-                                  stdout=subprocess.DEVNULL).returncode != 0
     lines = []
     for path in sorted(current.keys() | approved.keys()):
         if path not in approved:

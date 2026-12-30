@@ -67,7 +67,6 @@ end
 # ---- Tool wiring ----
 guard = ".agents/hooks/guard-openshift-command.py"
 check(File.file?(guard), "Missing shared command guard")
-check(File.symlink?(".claude/skills") && File.readlink(".claude/skills") == "../.agents/skills", "Check the shared skills link .claude/skills")
 %w[.codex/hooks.json .claude/settings.json].each do |file|
   next unless check(File.file?(file), "Missing #{file}")
   groups = JSON.parse(File.read(file)).fetch("hooks").fetch("PreToolUse")

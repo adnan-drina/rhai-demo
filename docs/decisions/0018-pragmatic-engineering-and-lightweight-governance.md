@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-28. The owner approved giving every operational check a purpose and a natural point of execution. On 2026-12-25 the owner approved limiting every change to the smallest one that a requirement or a demonstrated risk needs, and validating products only through their documentation and real deployments.
+**Last amended** — 2026-12-30. The owner approved writing everything for the people who read, operate and maintain it, with Clean Code principles adapted to a declarative platform. On 2026-12-28 the owner approved giving every operational check a purpose and a natural point of execution. On 2026-12-25 the owner approved limiting every change to the smallest one that a requirement or a demonstrated risk needs, and validating products only through their documentation and real deployments.
 
 ## Context
 
@@ -14,7 +14,11 @@ A single maintainer works with several agents. Repeatedly reviewing unchanged fi
 
 **Implement only the smallest change that satisfies an agreed requirement or mitigates a demonstrated material risk.** This applies to code, rules, tools and documents alike. Leave out speculative functions, premature abstractions, custom frameworks, unnecessary extension points and automation for hypothetical future requirements. This binds agents in particular, because they add code faster than one maintainer can review it. Recommend unrelated improvements separately. A solution that needs no additional code is a valid engineering outcome.
 
-Prefer [supported native capabilities](0024-prefer-supported-native-capabilities.md) and reuse existing controls. Propose simplifying or retiring mechanisms whose cost outweighs their benefit.
+**Write infrastructure, configuration, automation and documentation for the people who will read, operate and maintain them.** Prefer clear names, focused responsibilities, explicit dependencies and minimal duplication. Favor declarative configuration and [supported native capabilities](0024-prefer-supported-native-capabilities.md), and keep automation to what [ADR 0009](0009-bash-first-automation.md) allows. Remove obsolete mechanisms as requirements and products evolve.
+
+Apply these principles pragmatically. Avoid speculative abstractions, arbitrary complexity limits and cosmetic refactoring that adds little value. [CONTRIBUTING.md](../../CONTRIBUTING.md#clean-code-principles) describes them in practice.
+
+Reuse existing controls. Propose simplifying or retiring mechanisms whose cost outweighs their benefit.
 
 > **Keep decisions separate from implementation.**
 >

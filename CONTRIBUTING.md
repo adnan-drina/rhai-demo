@@ -2,6 +2,54 @@
 
 Read [PROJECT.md](PROJECT.md) first. The owner approves architectural changes, including new technologies and dependencies, before implementation. Keep changes small, reproducible and limited to the agreed outcome. Leave other repositories untouched.
 
+## Clean Code principles
+
+[ADR 0018](docs/decisions/0018-pragmatic-engineering-and-lightweight-governance.md) asks us to write for the people who will read, operate and maintain this project. These principles adapt [Clean Code](https://gist.github.com/wojteklu/73c6914cc446146b8b533c0988cf8d29) to a declarative platform. The linked guides hold the concrete rules.
+
+**Simplicity and product alignment**
+
+- Prefer [native capabilities and official recommendations](docs/decisions/0024-prefer-supported-native-capabilities.md).
+- Build only what is needed.
+- Address root causes and retire unnecessary workarounds.
+
+**Modularity and ownership**
+
+- Give each component a clear responsibility.
+- Keep dependencies explicit and minimal.
+- Maintain one authoritative owner for each resource and configuration.
+
+**Declarative configuration**, following the [GitOps guide](gitops/README.md#write-the-manifests)
+
+- Express persistent desired state through GitOps.
+- Compose existing resources before copying them.
+- Keep manifests intentional and free of generated metadata, unnecessary defaults and speculative configuration.
+
+**Readability and maintainability**
+
+- Use meaningful, searchable names and consistent product terminology.
+- Keep related functionality together and units focused.
+- Follow consistent formatting. Explain constraints and trade-offs through purposeful comments.
+
+**Operational automation**, following the [automation conventions](deployment/README.md#change-the-automation)
+
+- Keep automation thin and avoid reproducing controller behavior.
+- Make operations repeatable, predictable and explicit about side effects.
+- Use authoritative structured results and distinguish pending conditions from failures.
+
+**Validation and continuous improvement**, following the [validation steps](#validation)
+
+- Validate meaningful requirements and observable user outcomes.
+- Prefer the simplest sufficient evidence.
+- Remove obsolete code, configuration, checks and documentation within the scope of each change.
+
+These principles need engineering judgment. Avoid enforcing DRY, function size or abstraction at the expense of clarity and simplicity. Five questions help while you work. Nobody has to report the answers.
+
+1. Is this necessary?
+2. Can a supported native capability already provide it?
+3. Can another engineer easily understand and modify it?
+4. Is the responsibility in the right place?
+5. Can we remove or simplify something?
+
 ## Platform lifecycle
 
 Git holds the approved versions, in the places that [ADR 0015](docs/decisions/0015-product-version-management-and-controlled-upgrades.md) names. Compare them with the observed versions, and follow the ADR before changing a release or channel.

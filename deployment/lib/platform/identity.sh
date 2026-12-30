@@ -88,15 +88,11 @@ keycloak_client() {
 
 # Create the demo users in the Keycloak that RHDP provides, and the connections to the buckets of demo-sandbox.
 # Reads RHOAI_ADMIN_PASSWORD and RHOAI_DEVELOPER_PASSWORD from .env, and only for a user that does not exist yet. Git fixes the names of the users,
-# because groups and permissions use them. RHOAI_ADMIN_USER and RHOAI_DEVELOPER_USER in .env must agree with it and cannot choose others.
+# because groups and permissions use them.
 # Side effects: creates the missing users and adds ai-admin to the OpenShift group rhods-admins. Never changes an existing user, a password,
 #   the realm, the OAuth configuration or the RHDP administrator. Creates one Secret for each bucket of demo-sandbox if it does not exist.
 #   None is a manifest, because Git holds no credentials.
 configure_platform_access() {
-    for item in ai-admin:RHOAI_ADMIN_USER ai-developer:RHOAI_DEVELOPER_USER; do
-        name=$(read_setting "${item#*:}")
-        [[ -z $name || $name == "${item%%:*}" ]] || stop FAIL "${item#*:} in .env is not ${item%%:*}, the demo user that Git defines" "Correct .env, then rerun."
-    done
     if [[ $(read_resource StatefulSet.v1.apps keycloak keycloak) == null ]]; then
         stop FAIL "This cluster has no Keycloak from RHDP" "Decide with the owner how demo users sign in."
     fi

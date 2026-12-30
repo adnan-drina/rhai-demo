@@ -1,5 +1,5 @@
 {
-  "description": "Command guard shared with Claude Code and Cursor. Implementation: .agents/hooks/.",
+  "description": "Command guard shared with Claude Code. Implementation: .agents/hooks/.",
   "hooks": {
     "PreToolUse": [
       {

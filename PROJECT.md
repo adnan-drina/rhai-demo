@@ -120,7 +120,7 @@ See [AGENTS.md](AGENTS.md) for the local check. The local Git hook compares stag
 
 Run `python3 .agents/tools/check-governance.py` at the repository root before acceptance.
 
-- **Full review** for the founding baseline, a new clone or a missing, invalid or untrusted baseline. Review every protected file, including the checker and untracked files. Use `--full-review` if you doubt the baseline. Verify removals against trusted history where available.
+- **Full review** for a new clone or a missing, invalid or untrusted baseline. Review every protected file, including the checker and untracked files. Use `--full-review` if you doubt the baseline. Verify removals against trusted history where available.
 - **Incremental review** for later updates with a trusted baseline. Review the content and impact of every added, modified and removed protected file listed by the checker. Inspect staged and unstaged changes and read new files directly. The baseline stores hashes. Use the last accepted Git contents for comparison. If you cannot establish what changed, repeat the full review.
 
 Only the owner runs the following command, in the primary checkout, after reviewing the exact working copy. It records the entire protected set and installs the local hook.
@@ -129,4 +129,4 @@ Only the owner runs the following command, in the primary checkout, after review
 python3 .agents/tools/check-governance.py --accept-reviewed
 ```
 
-Stage the reviewed changes together and verify with `python3 .agents/tools/check-governance.py --staged`. Include all protected files in the first commit.
+Stage the reviewed changes together and verify with `python3 .agents/tools/check-governance.py --staged`.

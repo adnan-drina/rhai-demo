@@ -126,7 +126,7 @@ Measured on 2026-12-29 and 2026-12-30, all through Models-as-a-Service. MLflow k
 - **16 users** — FP8 without MTP ran before the gateway got four pods, and 25 of 128 requests failed. Do not compare that value closely.
 - **Failed requests with MTP** — 7 of 453 in the first three short runs, none of 348 in the repeat. Five were the [limit of the gateway](../../components/redhat-connectivity-link/README.md#limitations), while other tests ran. Two were `Internal Server Error` from behind the gateway, and the log of vLLM shows nothing. The same answer appeared once on each model before MTP. The cause is unknown.
 
-**Quality**, at `medium` unless named, and with at most 60,000 tokens for an answer. These are [direct runs](../../components/evalhub/README.md#limitations), not through EvalHub.
+**Quality**, at `medium` unless named, and with at most 60,000 tokens for an answer. These are [direct runs](../../components/evalhub/README.md#limitations), not through EvalHub. FP8 already had its full context of 262,144 tokens here and NVFP4 had 65,536. The limit for an answer was the same.
 
 | Test | NVFP4 | FP8 | FP8 with MTP |
 | --- | --- | --- | --- |

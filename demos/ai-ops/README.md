@@ -6,7 +6,11 @@
 
 ## Why this matters
 
-Customers can’t reach the order service after a release. Both pods are running. Would you roll back?
+You’re on call. Customers can’t reach the order service after a release. Both pods are running. **Would you roll back?**
+
+You need to restore service. What evidence would you check first, and who can authorize a change?
+
+In the Red Hat OpenShift console, you can compare Lightspeed’s explanation with the cluster data it used. Your OpenShift permissions still apply.
 
 ## What you'll do
 
@@ -107,7 +111,7 @@ How much memory did each pod use during the last hour? Let’s [save a chart](ht
 
 ## Step 4 — Fix it with your approval
 
-Two people ask for the same fix. Which person can apply it?
+A developer and an administrator ask for the same fix. Whose request can change the Service?
 
 **Before the change** — [Confirm that Argo CD synced the latest commit](gitops/order-service/README.md#operations). Ask the team to pause publishing to `main` until you restore the fault. A new sync can undo the fix.
 
@@ -151,9 +155,9 @@ The MCP Gateway restricts the change tool to administrators. Lightspeed waits fo
 
 ## Wrap-up
 
-Would you still roll back? Both pods were ready all along. Lightspeed found the mismatch. A person reviewed the fix. The Service now selects both pods.
+Would you still roll back? Both pods were ready all along. Lightspeed found the mismatch. In our rehearsal, the administrator rejected a proposal that changed too much, then approved just the selector change. The Service now selects both pods.
 
-**What happens at the next sync?** Argo CD restores the selector from Git. A permanent fix [belongs in Git](gitops/order-service/README.md#operations).
+**What would you tell the next shift?** The fix restored service in our rehearsal. At the next sync, Argo CD restores the selector from Git. A permanent fix [belongs in Git](gitops/order-service/README.md#operations).
 
 For the next session, ask a cluster administrator to [restore the fault](gitops/order-service/README.md#operations) through Argo CD. Tell the team they can publish again. Close only the private sessions you opened.
 
@@ -184,6 +188,8 @@ This scene is outside the current live walkthrough. Keep its [prerequisites and 
 ## References
 
 - [OpenShift Lightspeed in AI Ops](../../gitops/solutions/ai-ops/components/openshift-lightspeed/README.md) and [Red Hat’s documentation of 2.0](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/administer-ols_about_lightspeed_and_role_based_access_control)
+- Red Hat Developer’s [article on interpreting telemetry](https://developers.redhat.com/articles/2026/08/06/ai-layer-observability-making-telemetry-human-readable) separates the assistant’s explanation from the operator’s decision. Here we check the labels and the chart query ourselves.
+- The Red Hat Blog explains [how the MCP Gateway controls access to tools](https://www.redhat.com/en/blog/operationalizing-agentic-ai-day-0-2-blueprint-enterprise-infrastructure). Step 4 shows why the same request gets different results for two users.
 - [OpenShift Ops Assistant](../models-as-a-service/README.md#step-11--give-qwen-access-to-openshift), a similar idea in Gen AI studio instead of the web console
 - [OpenShift 5 First Look lab](https://github.com/rhpds/ocp5-first-look-lab), an example of the Red Hat Demo Platform. It uses its own versions, gateway and services.
 

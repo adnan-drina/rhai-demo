@@ -6,7 +6,11 @@
 
 ## Why this matters
 
-“Add statistics to the inventory service. We need them today.” The assistant can write the code quickly. Would you ship it? Who decides, and how much did the change use?
+“Add statistics to the inventory service. We need them today.” How many items does each Coolstore location have? How many items are out of stock across all locations?
+
+**Can you use a coding assistant without sending the source to an outside model or lowering the team’s standards?**
+
+In Red Hat OpenShift Dev Spaces, Kilo Code uses the private Qwen model that the platform team provides. OpenShift Pipelines runs the team’s usual checks on the merge request. Who decides whether to ship?
 
 ## What you'll do
 
@@ -95,7 +99,7 @@ Our team requires tests to cover at least 80% of new executable lines. In our ru
 
 ## Step 6 — Correct the request
 
-Qwen followed our instructions. Let’s give it a better request.
+Qwen followed our instructions. Suppose the next change swaps the counts for Raleigh and Boston. Which test would catch that?
 
 1. As `ai-developer`, send this request in Kilo Code.
 
@@ -141,7 +145,7 @@ In our run, [three prompts](../../gitops/solutions/ai-appdev/components/kilo-cod
 
 ## Wrap-up
 
-Would you ship the first version now? Qwen supplied the code. The team’s checks exposed the missing tests. A person reviewed the change and decided to merge.
+Would you ship the first version now? It showed the right numbers, but the pipeline caught the missing tests. Qwen added tests for the counts. The maintainer reviewed both changes and decided to merge.
 
 Tokens measure usage. [GPU charges](../models-as-a-service/README.md#step-9--understand-usage-and-cost) continue while the worker is idle. To measure time saved, compare several tasks and include review time.
 
@@ -162,6 +166,8 @@ To start from [Red Hat Developer Hub](../../gitops/solutions/ai-appdev/component
 
 - [AI Development Platform](../../gitops/solutions/ai-appdev/README.md) and [Coolstore](gitops/coolstore/README.md)
 - [Create a workspace from a Git repository](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/get_started-proc_starting_a_workspace_from_a_git_repository_url), [Kilo Code](https://kilo.ai/docs) and [quality gates of SonarQube](https://docs.sonarsource.com/sonarqube-community-build/quality-standards-administration/managing-quality-gates/introduction-to-quality-gates/)
+- Red Hat Developer’s [guide to AI code assistants in OpenShift Dev Spaces](https://developers.redhat.com/articles/2026/01/28/guide-ai-code-assistants-red-hat-openshift-dev-spaces) explains how model hosting affects where the assistant sends your code.
+- [The uncomfortable truth about vibe coding](https://developers.redhat.com/articles/2026/02/17/uncomfortable-truth-about-vibe-coding) inspired the question in step 6 about turning a requirement into a test.
 - The [reference project](https://github.com/adnan-drina/rhoai3-coding-demo), which showed this story first with an earlier release
 
 ## Next demo

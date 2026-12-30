@@ -6,7 +6,11 @@
 
 ## Why this matters
 
-Our order service leaks customer details in an error message. The team wants a coding assistant. Which model would they use, and who can try it before we share it?
+When an order is missing, our service [leaks customer details](../README.md#start-with-the-decision) in the error message. The developers want help fixing it without sending our code or customer data to an outside AI service.
+
+**Can the platform team try a coding model on our own GPU and control who can use it?**
+
+With Red Hat OpenShift AI, the team can trace the model from the registry to the private deployment. An administrator can try that same model in the Playground before developers get access.
 
 ## What you'll do
 
@@ -99,7 +103,9 @@ We found no model in the sandbox. Where does the platform team run Qwen?
 
 ## Step 4 — Follow one model through AI hub
 
-How do we know which version is running? As `ai-admin`, open **AI hub → Models**.
+If the order service failed, you’d want to know exactly which build was running. Can we do the same for Qwen?
+
+As `ai-admin`, open **AI hub → Models**.
 
 1. In **Catalog**, find the Red Hat Qwen3.8 27B NVFP4 entry. Check the model card, source and license.
 2. Point out [**Register model**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-register_and_deploy_catalog_models). Leave it untouched. Git already [registers our models](../../gitops/platform/components/model-registry/README.md).
@@ -225,7 +231,11 @@ For the short tour, [wrap up here](#wrap-up). To check a reply against a source,
 
 **Ask the team** — Which version of Qwen answered? What showed that the administrator could use it? What would you still need to check before offering it to developers?
 
-After the first visit, discuss only steps 1–3. For the full walkthrough, show the artifact digest and the private request. Leave the routing unchanged. Close both sessions.
+After the first visit, discuss only steps 1–3. For the full walkthrough, show the artifact digest and the private request.
+
+In the [second deployment](#fresh-environment), Qwen answered the administrator and the gateway refused the developer with HTTP 403. That tells us who had access. The football career Qwen invented in the Playground recording shows why we still need to check its answers.
+
+Leave the routing unchanged. Close both sessions.
 
 Leave an existing Playground in place. If you created one for this session, get owner approval before choosing **Delete playground**. Deletion removes the server, database and volume for everyone in the project.
 
@@ -386,6 +396,8 @@ These scenes are optional and no part of the acceptance. Show one only when its 
 
 ## References
 
+- The Red Hat Blog explains [why teams run models close to their data](https://www.redhat.com/en/blog/how-red-hat-openshift-ai-simplifies-trust-and-compliance) and how they control access.
+- Step 4 draws on Red Hat’s approach to [versioning models like application containers](https://www.redhat.com/en/blog/using-containers-bring-software-engineering-rigor-ai-workloads).
 - [Platform stages and required tests](../../gitops/platform/ARCHITECTURE.md#acceptance) and the [Qwen deployment](../../gitops/platform/models/qwen3-8-27b/README.md)
 - Red Hat OpenShift AI 3.6 [workbenches](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-create_a_workbench), [pipeline servers](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-configuring_pipeline_servers), [connections](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_project_connections) and [agent traces](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-find_and_inspect_agent_traces_2)
 - Red Hat OpenShift AI 3.6 [Playground setup](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-set_up_a_playground), [model parameters](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-test_and_evaluate_models_in_the_playground) and [saved prompts](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_playground_prompts)

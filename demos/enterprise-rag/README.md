@@ -6,7 +6,11 @@
 
 ## Why this matters
 
-Yesterday, the order service returned `NOT_FOUND`. Today, the team standard says `ORDER_NOT_FOUND`. Both responses use HTTP 404. How would you know which version the assistant read?
+A developer needs to [stop the order service from exposing customer details](../README.md#start-with-the-decision). Yesterday, the service returned `NOT_FOUND`. Today, the team standard says `ORDER_NOT_FOUND`. Both responses use HTTP 404.
+
+**The assistant cites the team standard. Would you change the code before checking which revision it used?**
+
+Red Hat’s example of retrieval-augmented generation (RAG) on OpenShift AI connects a model to internal documents. Can the developer trace the answer to today’s rule while the data owner limits access to the order team?
 
 ## What you'll do
 
@@ -60,7 +64,9 @@ Switch to the account outside the order team. Repeat the same question in a new 
 
 ## Wrap-up
 
-Ask which revision the developer used and why the colleague saw a different result. Restore the test collection and permissions before the next session. Keep only sanitized evidence.
+Which revision did the developer use? Both users can ask the same model. Why should only one get the passage that supports the fix?
+
+Restore the test collection and permissions before the next session. Keep only sanitized evidence.
 
 ## Acceptance and retrieval quality
 
@@ -76,7 +82,9 @@ Enterprise Data owns this [comparison](../README.md#compare-runs-fairly). Where 
 
 ## References
 
-[Enterprise Data](../../gitops/solutions/ai-data/README.md) · [Red Hat RAG example](https://developers.redhat.com/articles/2026/01/29/deploy-enterprise-rag-chatbot-red-hat-openshift-ai). The article illustrates a workflow. Its deployment method and external tools are outside this walkthrough.
+- [Enterprise Data](../../gitops/solutions/ai-data/README.md) describes the planned solution.
+- Red Hat Developer’s [enterprise RAG chatbot](https://developers.redhat.com/articles/2026/01/29/deploy-enterprise-rag-chatbot-red-hat-openshift-ai) draws on separate documents for each department. Its deployment method and external tools are outside this walkthrough.
+- The Red Hat Blog explains [how a convincing answer can come from an outdated source](https://www.redhat.com/en/blog/planning-design-your-production-grade-rag-system). Steps 2 and 3 explore document updates and access rights.
 
 ## Next demo
 

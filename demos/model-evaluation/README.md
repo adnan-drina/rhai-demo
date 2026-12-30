@@ -6,7 +6,11 @@
 
 ## Why this matters
 
-The FP8 version of Qwen used 6 GiB more GPU memory for its weights. Did our developers get better answers for that extra memory?
+Our developers already share a coding model. They want code that passes their tests and quick replies when the whole team is working.
+
+The FP8 version of Qwen used 6 GiB more GPU memory for its weights. **What improvement would justify switching to FP8?**
+
+The platform team used EvalHub in Red Hat OpenShift AI for speed tests. We also ran coding tests directly and compared the results in MLflow. Which scores can we trust?
 
 ## What you'll do
 
@@ -57,7 +61,7 @@ Quantization reduces the precision of the numbers in a model to save memory. Bot
 
 ## Step 2 — Choose what to evaluate
 
-A model can be fast and wrong, or right and too slow. Choose tests for both.
+Imagine eight developers asking for help at once. How long do they wait? How often does the first solution pass the tests? Choose benchmarks for both questions.
 
 1. As `ai-admin`, open **Develop & train → Evaluations**. Select `model-evaluation`.
 2. In **Gallery**, find the collections Red Hat curated. The recording predates our [experimental](../../gitops/platform/components/evalhub/README.md#limitations) **Software v1** collection.
@@ -256,12 +260,14 @@ On 2026-12-30 the owner kept NVFP4 with `medium` reasoning, a 65,536-token conte
 
 Would you spend the extra 6 GiB? NVFP4 was faster under equal conditions. FP8 showed no clear quality advantage. Its fastest configuration missed our limit for pauses between outputs.
 
-We never tested NVFP4 with MTP. The speed advantage we saw with MTP applies only to the FP8 runs we compared. Samples of 50 or 100 problems can miss small differences. Our own code may present different challenges.
+We never tested NVFP4 with MTP. The speed advantage we saw with MTP applies only to the FP8 runs we compared. Samples of 50 or 100 problems can miss small differences. Our own code may present different challenges. We didn’t measure how long developers took to finish a change.
 
 Leave the evaluations and model unchanged. Close the session.
 
 ## References
 
+- The Red Hat Blog asks [when lower precision is enough](https://www.redhat.com/en/blog/when-less-more-why-less-precision-and-fewer-parameters-carry-enterprise-ai). Its examples use other models. The figures here come from our Qwen runs.
+- Red Hat Developer explains [how EvalHub keeps benchmark runs reproducible](https://developers.redhat.com/articles/2026/05/19/evalhub-because-looks-good-me-isnt-benchmark). Steps 5 and 6 also show results we recorded directly in MLflow.
 - Evidence for [Qwen3.8 27B](../../gitops/platform/models/qwen3-8-27b/README.md#qualification) and the [candidate](../../gitops/platform/models/qwen3-8-27b-fp8/README.md), and the [limits of EvalHub](../../gitops/platform/components/evalhub/README.md#limitations)
 - Red Hat OpenShift AI 3.6 [evaluations in the dashboard](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_use_the_dashboard_to_evaluate_your_system) and [MLflow experiments](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-track_and_compare_mlflow_experiments)
 - Red Hat’s model card for [Qwen3.8-27B-NVFP4](https://huggingface.co/RedHatAI/Qwen3.8-27B-NVFP4)

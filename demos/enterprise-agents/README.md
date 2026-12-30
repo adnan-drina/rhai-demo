@@ -6,7 +6,11 @@
 
 ## Why this matters
 
-The order service returns the right error code. It also returns a customer field. If one agent spots the mistake, should it be able to change the code?
+The order service returns the right error code. It also returns a customer field. The service owner wants to fix the leak and keep the review independent.
+
+**An agent reviewing the fix spots the extra field. Should it be able to edit the code?**
+
+In Red Hat’s “Bring Your Own Agent” approach, teams choose their agents and the platform team limits what each can do. Here, separate identities would let the owner check who wrote the fix and who reviewed it before deciding whether to accept it.
 
 ## What you'll do
 
@@ -58,13 +62,17 @@ The team allows only `{"code":"ORDER_NOT_FOUND"}` in the body of this HTTP 404 r
 
 ## Step 4 — What happens when access ends?
 
+The review is over. Can we withdraw the reviewer’s access to test results while the implementer keeps working?
+
 Withdraw the reviewer’s permission to read the sample result. Ask the reviewer to read it again.
 
 **What you should see** — The tool should deny the same request that succeeded in step 1. The implementer should retain its own access.
 
 ## Wrap-up
 
-Who spotted the extra field? Who removed it? Who made the final decision? Close the test sessions and retain the sanitized audit record according to the test plan.
+Who spotted the extra field? Who removed it? Who made the final decision? What would prove that the reviewer lost access to the test result?
+
+Close the test sessions and retain the sanitized audit record according to the test plan.
 
 ## Acceptance
 
@@ -77,7 +85,10 @@ Verify the runtime and identity controls before presenting. Hermes is a candidat
 
 ## References
 
-[Red Hat’s OpenClaw example](https://www.redhat.com/en/blog/operationalizing-bring-your-own-agent-red-hat-ai-openclaw-edition) motivates the exercise. Hermes and the two-agent workflow are project examples. Agent Sandbox and OpenShell are candidates to evaluate against the selected release. Verify isolation, tool governance and lifecycle support before presenting any capability as available.
+- The Red Hat Blog uses [OpenClaw to illustrate Bring Your Own Agent](https://www.redhat.com/en/blog/operationalizing-bring-your-own-agent-red-hat-ai-openclaw-edition), including how to limit and trace each agent’s tool use.
+- Red Hat Developer explains [why permissions need enforcement outside the model](https://developers.redhat.com/articles/2026/11/12/agent-harness-engineering-separating-model-capabilities-enforcement). In step 4, look for the tool’s decision.
+
+Hermes and the two-agent workflow are project examples. Agent Sandbox and OpenShell are candidates to evaluate against the selected release. Verify isolation, tool governance and lifecycle support before presenting any capability as available.
 
 ## Next demo
 

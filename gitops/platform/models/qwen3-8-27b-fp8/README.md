@@ -1,20 +1,19 @@
-# Qwen3.8 27B FP8, candidate
+# Qwen3.8 27B FP8, compared and not promoted
 
-The same model as our [promoted one](../qwen3-8-27b/README.md), quantized to FP8 instead of NVFP4. It exists only to be compared with it.
+The record of a comparison. This is the same model as our [promoted one](../qwen3-8-27b/README.md), quantized to FP8 instead of NVFP4. Nothing here can be deployed.
 
-> **Status, 2026-12-30** — Compared and not promoted. It ran only on a cluster that is gone, and no normal deployment includes it. Only evaluators could call it. The comparison ran on 2026-12-29 and 2026-12-30, and the [results](#results-2026-12-30) name what was not measured. The owner [decided](#decision-2026-12-30) on 2026-12-30 to keep the promoted model and not to promote this one.
+> **Status, 2026-12-30** — Closed. The comparison ran on 2026-12-29 and 2026-12-30 on a cluster that is gone, and the [results](#results-2026-12-30) name what was not measured. The owner [decided](#decision-2026-12-30) to keep the promoted model and not to promote this one. Its manifests, stages and GPU worker then left Git. Commit `7dc0f0c` still [holds them](#compare-another-model).
 
 ## Architecture
 
-Argo CD owns the model and its access in [instance/](instance/).
+What ran on 2026-12-29 and 2026-12-30:
 
-- **Artifact** — Red Hat’s ModelCar `3.0-1794238006` of November 9, 2026, fixed by its digest. The [support matrix](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/plan-model_support_matrix) and the Model Catalog of our cluster name this build. The catalog also has `3.0-1797165330` of December 13, but neither names it yet. The license is Apache 2.0.
-- **First start** — The resources, vLLM arguments, flow control and route are those of the promoted model, with one exception. vLLM may tune its FlashInfer kernels here, as it does by default. We turned that off for NVFP4, because tuning its FP4 kernels outlasted the startup probe. FP8 has no such kernels, and tuning took [30 seconds](#start-2026-12-29).
-- **Later starts** — The settings of the promoted model are a baseline, not a ceiling. We changed one at a time: first the full context of 262,144 tokens, then MTP.
+- **Artifact** — Red Hat’s ModelCar `3.0-1794238006` of November 9, 2026, fixed by the digest `sha256:5071ee203dd0d11dc7772894b09389d50b572822708fae0c1e917d4921f675ac`. The [support matrix](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/plan-model_support_matrix) and the Model Catalog of that cluster named this build. The license is Apache 2.0.
+- **First start** — The resources, vLLM arguments, flow control and route were those of the promoted model, with one exception. vLLM could tune its FlashInfer kernels here, as it does by default. We turned that off for NVFP4, because tuning its FP4 kernels outlasted the startup probe. FP8 has no such kernels, and tuning took [30 seconds](#start-2026-12-29).
+- **Later starts** — We changed one at a time: first the full context of 262,144 tokens, then MTP.
 - **KV cache** — The NVFP4 artifact asks for an FP8 cache, and vLLM uses it, as its log showed on 2026-12-29. This artifact names none, so vLLM uses BF16, which holds about half as many tokens. With MTP and the full context it holds 788,724 tokens, or 3 full requests of 262,144. The promoted model holds 1,721,685 tokens, enough for 6.5 of them.
-- **Own GPU** — The queue `gpu-candidate` has a worker of its own. The candidate can never take the GPU of the promoted model.
-- **Access** — [model-reference.yaml](instance/model-reference.yaml) publishes the model through Models-as-a-Service from the start. [restricted-access.yaml](instance/restricted-access.yaml) and [evaluators-subscription.yaml](instance/evaluators-subscription.yaml) admit administrators and the account `model-evaluator`. There is no other way in.
-- **Left out** — The annotations of the hardware profile, because that profile names the queue of the promoted model. Also the tag **Tool calling**. The functional test passed, but MTP is [not validated with tools](#limitations).
+- **Own GPU** — The candidate had a queue and a worker of its own, so it could never take the GPU of the promoted model.
+- **Access** — Through Models-as-a-Service from the start, with a model reference, a policy and a subscription under its own name. They admitted administrators and the account `model-evaluator`, and nobody else.
 
 ## Comparison
 
@@ -263,6 +262,8 @@ From its admission the pod needed 18 min 31 s of the 30 minutes that Kueue allow
 
 On 2026-12-30 `gpu pause` removed both GPU machines. AWS needed about seven minutes for it, from 08:07 to 08:14 UTC.
 
+**Cost** — The second worker cost about $3.36 an hour, without its disk. The comparison used about 12.3 of the 16 approved hours, or about $41. That is an estimate from the times of the machine, not from a bill.
+
 ### Access, 2026-12-29
 
 | Caller | FP8 | Shown by |
@@ -301,74 +302,17 @@ From the logs of both vLLM processes, both `0.31.0+rhaiv.9.cuda` on one RTX PRO 
 - **Cut answers** — They follow [ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion): inconclusive for the capability, valid for the performance within our limits. Never calculate a score from finished answers alone. Through EvalHub most coding answers were cut, so we compared both models with [direct runs](../../components/evalhub/README.md#limitations).
 - **Five minutes for each answer** — EvalHub [ends an answer](../../components/evalhub/README.md#limitations) after 300 seconds, and we found no supported way to change that.
 - **Limits on long prompts** — The evaluators may use 1,000,000 tokens a minute. Send prompts of 250,000 tokens one after the other, and discard a run with answers of 429.
-- **Failures outside the model** — They make the run invalid. Keep the original results in MLflow.
+- **Failures outside the model** — They make the run invalid. Keep the original results.
 
-## Dependencies
+## Compare another model
 
-[GPU workers](../../cluster-configs/gpu-workers/README.md), [GPU quotas](../../cluster-configs/gpu-quotas/README.md) and the [registry](../../components/model-registry/README.md), each with its settings for candidates, [EvalHub](../../components/evalhub/README.md), and [model publication](../model-publication/README.md), which lets Argo CD create the policies.
+Follow the [model lifecycle](../README.md#model-lifecycle). [`qualify --model`](../../../../deployment/README.md#qualify-a-model) and the [benchmarks](../../components/evalhub/README.md#architecture) stay and work with any model in `private-models`.
 
-## Deploy
-
-The candidate belongs to a stage of its own after all others, `model-candidate`. The normal deployment never includes it. Review the plan, then deploy. [Deployment](../../../../deployment/README.md#deploy) explains the commands and exit codes.
-
-```bash
-./deployment/deploy.sh plan model-candidate
-```
-
-```bash
-./deployment/deploy.sh apply model-candidate
-```
-
-This starts no GPU. The worker for candidates starts with a command of its own, and AWS bills it from then on.
-
-## Verify
-
-```bash
-./deployment/deploy.sh validate --component platform-model-qwen3-8-27b-fp8
-```
-
-Before the first benchmark, also check in the log of vLLM:
-
-- the kernels, the size and type of the KV cache, and the maximum number of full requests
-- whether vLLM tuned its kernels, and how long that and the whole start took
-- that the pod did not restart
-
-## Operations
-
-- **Measure** — Name the model and the runs. The results go to the experiment `qwen3-8-27b-fp8-qualification` in MLflow.
-
-  ```bash
-  ./deployment/deploy.sh qualify --model qwen3-8-27b-fp8 latency concurrency coding-assistant long-context
-  ```
-
-- **Cost** — The second worker costs about $3.36 an hour, without its disk. The comparison used about 12.3 of the 16 approved hours, or about $41, from 2026-12-29 to 2026-12-30. That is an estimate from the times of the machine, not from a bill. Starting the worker again needs a new approval.
-- **First start** — A new machine pulls about 31 GB. Kueue starts the pod again if everything takes more than 30 minutes. It [took 18.5](#start-2026-12-29).
-- **If tuning outlasts the startup probe of 10 minutes** — The pod restarts and begins again, because vLLM saves the result only at the end. Find the cause in its log first. The way back is `--no-enable-flashinfer-autotune`. Do not extend the probe.
-- **Change a setting** — Commit it, so that MLflow shows the serving revision of each run. Reverting the commit is the way back.
-
-## Recovery and removal
-
-The candidate stores nothing, and nothing depends on it. Pausing its GPU stops it, and the promoted model keeps running. The comparison is over, so it can go once the owner approves that separately. A new cluster never had it, so there it only has to leave Git. Where it runs, also remove the Application, the model and its three resources of Models-as-a-Service. Keep this page and the private copy as the record.
-
-## Product alignment
-
-**OpenShift AI 3.6** · Reviewed 2026-12-29
-
-[Component ownership](../../ARCHITECTURE.md#component-inventory-and-ownership) · [ADR 0021](../../../../docs/decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation-and-promotion)
-
-| Setting | Source | Design or version constraint | Verification needed | Status |
-| --- | --- | --- | --- | --- |
-| Artifact | [Support matrix](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/plan-model_support_matrix) | Listed as validated. Needs OpenShift AI 3.5 or later and vLLM 0.24 or later. The cluster runs vLLM 0.31.0. | The cluster pulls the pinned digest, and the registry names it. | Pulled and running since 2026-12-29 |
-| Hardware | [Support matrix](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/plan-model_support_matrix) | **Deviation QWEN-2.** Listed only with two or more A100, H100 or H200, not with one GPU and not with the RTX PRO 6000. | The model starts, answers and passes its functional test. | Deviation |
-| Serving, flow control and route | As for the [promoted model](../qwen3-8-27b/README.md#product-alignment), with MAAS-1 | The same configuration, but with the default tuning of the kernels. | The functional test through Models-as-a-Service. | Passed on 2026-12-30, with MTP |
-| Speculative decoding | [Speculators](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/optimize-about_speculators), a Technology Preview with EAGLE-3 | **Experiment.** Red Hat’s documents name no support for MTP and advise against it [with tools](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-troubleshooting_tool_calling_for_llmd). | See the [limitation](#limitations). | Not for promotion |
+What left Git is the way to run a second model **beside** the promoted one: a queue, a GPU worker and stages of its own. If a later comparison needs that, commit `7dc0f0c` holds the last version. A second GPU and the stages need the approval of the owner again, and the settings a check against the release that runs then.
 
 ## Limitations
 
-- **QWEN-2, approved by the owner on 2026-12-29 in Task 008** — One RTX PRO 6000 is not on Red Hat’s list for this artifact.
-  - **Why** — It is the GPU of our platform, and only the same GPU makes a fair comparison. An earlier project ran an FP8 version of this model on it, with 28 GiB of weights.
-  - **Affects** — Only the stage `model-candidate`. Speed and quality may differ from published figures, and support may ask for a listed configuration.
-  - **Way back and end** — Pause the worker and remove the candidate. The comparison ended on 2026-12-30, so this ends with the removal.
+- **QWEN-2, ended** — Red Hat’s list names two or more A100, H100 or H200 for this artifact, not one RTX PRO 6000. The owner approved the exception on 2026-12-29 in Task 008, because only the same GPU makes a fair comparison. It ended with the removal. Speed and quality may differ from published figures.
 - **MTP is an experiment, checked on 2026-12-30** — It ran only on this candidate.
   - **Support** — For OpenShift AI 3.6, Red Hat says that speculative decoding and MTP [have not been validated with tool calling](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-troubleshooting_tool_calling_for_llmd) and should be off where tools are needed. It names damaged tool calls in streamed answers. Red Hat’s [model card for NVFP4](https://huggingface.co/RedHatAI/Qwen3.8-27B-NVFP4) shows a start command with MTP and tool calling together and does not mention this. We follow the product documentation, because it covers our deployment with llm-d. Red Hat AI Inference 3.6 documents only [EAGLE-3](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/optimize-about_speculators), as a Technology Preview.
   - **What we saw** — 20 streamed requests with 30 tool calls, half of them with two calls in one answer, all matched the requested text exactly on 2026-12-30. NVFP4 without MTP matched [19 of 20](#results-2026-12-30). That shows no fault of MTP, and it is no validation.
@@ -376,8 +320,7 @@ The candidate stores nothing, and nothing depends on it. Pausing its GPU stops i
   - **Look again** — When Red Hat documents MTP as supported with tools.
 - **Names of the route rules** — Two models with a scheduler on one gateway must not share the name of a rule.
   - **Why** — Istio 1.30.5, which OpenShift 5.0.6 installs, [keeps the scheduler per rule name](https://github.com/istio/istio/blob/1.30.5/pilot/pkg/config/kube/gateway/route_collections.go), and the last model wins. Both of ours used the same names. From 15:18:37 to about 15:34:50 UTC on 2026-12-29 the scheduler of FP8 got the requests for the promoted model, held them for 60 seconds and dropped them.
-  - **What we do** — The chat rules of the candidate have names of their own. The promoted model stays as it is. Proven live on 2026-12-29: from 16:13:51 UTC all chat routes on both gateway pods named the scheduler of their own model, and Qwen answered. After each restart of the candidate, check the routes and send Qwen a request.
-  - **End** — [Istio 1.30.6](https://github.com/istio/istio/blob/1.30.6/pilot/pkg/config/kube/gateway/route_collections.go) keeps them apart. The names may stay.
-- **MAAS-1** — The candidate uses the same [own route rules](../qwen3-8-27b/README.md#limitations) as the promoted model, so that uncounted endpoints stay closed. They end together.
+  - **What we did** — The chat rules of the candidate got names of their own, and the promoted model stayed as it is. Proven live on 2026-12-29: from 16:13:51 UTC all chat routes on both gateway pods named the scheduler of their own model, and Qwen answered. A second model on this gateway needs the same.
+  - **End** — [Istio 1.30.6](https://github.com/istio/istio/blob/1.30.6/pilot/pkg/config/kube/gateway/route_collections.go) keeps them apart.
 - **Other settings that would have to follow** — If a longer context wins, its consumers need changes by their owners: the context of [Kilo Code](../../../solutions/ai-appdev/components/kilo-code/README.md) and [OpenShift Lightspeed](../../../solutions/ai-ops/components/openshift-lightspeed/README.md), both 65,536 today, and the [budgets](../model-publication/README.md) of 200,000 tokens a minute, which a single full request would exceed. Speculation or another reasoning effort needs a new test of tool calls by both.
 - Red Hat’s [model card for FP8](https://huggingface.co/RedHatAI/Qwen3.8-27B-FP8) names no scores for this version. It calls its results nearly identical to the original and repeats Qwen’s scores of that. So there is no published reference for its quality.

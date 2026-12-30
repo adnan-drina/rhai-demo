@@ -2,7 +2,7 @@
 
 The same model as our [promoted one](../qwen3-8-27b/README.md), quantized to FP8 instead of NVFP4. It exists only to be compared with it. Only evaluators may call it.
 
-> **Status, 2026-12-30** — A candidate for evaluators only. The owner approved the comparison on 2026-12-29: one second GPU worker for at most 16 hours or about $54 in total. The [results](#results-2026-12-30) are complete, except for NVFP4 with MTP and AIME on FP8 with MTP. We recommend keeping the promoted model. The owner has not decided yet.
+> **Status, 2026-12-30** — A candidate for evaluators only. The owner approved the comparison on 2026-12-29: one second GPU worker for at most 16 hours or about $54 in total. On 2026-12-30 the owner ended it, skipped the test of NVFP4 with MTP and ordered both GPU workers to be removed. The [results](#results-2026-12-30) name what was not measured. We recommend keeping the promoted model. Nothing was promoted, and that decision is not recorded yet.
 
 ## Architecture
 
@@ -69,11 +69,11 @@ vLLM decides the rest by default: prefix caching and chunked prefill are on, a b
 
 | Step | Result |
 | --- | --- |
-| 1. Start FP8 with the settings of the promoted model | [Done](#start-2026-12-29). A restart was measured, a pause was not. |
+| 1. Start FP8 with the settings of the promoted model | [Done](#start-2026-12-29), with a restart and a pause |
 | 2. Equal conditions for both | [Done](#speed) |
 | 3. FP8 with 262,144 tokens | [Done](#context) |
 | 4. FP8 with MTP | [Done](#speed), except for LiveCodeBench, MATH-500 and AIME. `--kv-cache-dtype=fp8` was not needed. |
-| 5. NVFP4 with MTP and more context, as a private copy on the second GPU | **Not run.** The test and its GPU time are approved. Publishing and deploying it are not. |
+| 5. NVFP4 with MTP and more context, as a private copy on the second GPU | **Not run.** The owner skipped it on 2026-12-30. We had recommended that, because Red Hat [advises against MTP with tools](#limitations). |
 | 6. Reasoning effort | [Done](#reasoning-effort) for coding with NVFP4 only, for AIME with both |
 | 7. More than 262,144 tokens with YaRN | Not approved, experimental |
 
@@ -178,10 +178,11 @@ At `medium` unless named, and with at most 60,000 tokens for an answer. These ar
 | BigCodeBench, sample of 100, two seeds | 68 and 70 | 68 and 66 | 68 and 72 |
 | MATH-500, 100 problems, original score | 86 | 86 | Not measured |
 | The same answers, [rescored by us](../../components/evalhub/README.md#limitations) | 98 | 98 | Not measured |
-| AIME 2025, 30 problems, two seeds | 26 and 25 | 28 and 28 | Lost, the cluster stopped |
+| AIME 2025, 30 problems, two seeds | 26 and 25 | 28 and 28 | Not completed |
 | AIME 2025 at `xhigh`, one run | 29 | 28 | Not measured |
 
 - **Reading** — No meaningful quality difference has been demonstrated. FP8 leads AIME at `medium` by 5 of 60 and does not lead at `xhigh`, which can be chance. That does not prove that both are equal. These samples show only large differences.
+- **AIME with MTP** — Tried twice. The cluster stopped during the first run, and we ended the second after 2 of 30 problems, because the GPU was removed. Neither gives a score.
 - **Cut answers** — LiveCodeBench cut 4 answers of NVFP4 and 5 of FP8. They count as unsolved. NVFP4 also gave two empty answers without reaching the limit. Asked again, it solved both, and the scores above do not include that.
 
 #### Reasoning effort
@@ -261,6 +262,8 @@ The first start was stopped after 16 minutes, because [the promoted model answer
 
 From its admission the pod needed 18 min 31 s of the 30 minutes that Kueue allows. A restart on the same machine took 4 min 27 s with the full context, and 6 min 32 s with MTP.
 
+On 2026-12-30 `gpu pause` removed both GPU machines. AWS needed about seven minutes for it, from 08:07 to 08:14 UTC.
+
 ### Access, 2026-12-29
 
 | Caller | FP8 | Shown by |
@@ -286,7 +289,7 @@ From the logs of both vLLM processes, both `0.31.0+rhaiv.9.cuda` on one RTX PRO 
 | Prefix cache, chunked prefill, CUDA graphs | On | The same | Defaults |
 | Speculative decoding | Off | Off | Default |
 
-- **Reading** — At equal conditions, differences in speed and quality come from the quantization, with one exception: the precision of the KV cache is a choice. Step 4 of the plan tests it.
+- **Reading** — At equal conditions, differences in speed and quality come from the quantization, with one exception: the precision of the KV cache is a choice. FP8 did not run with a KV cache in FP8.
 - **Earlier workaround** — `VLLM_USE_DEEP_GEMM=0`, which the earlier project needed, is no longer necessary.
 - **Tokenizer** — One rule for splitting text differs in the files of the two images. It has no effect at runtime: both models counted the same tokens for English (12,461), shell code (16,511), mixed European and Asian text (890) and Hindi with Thai (2,010). So GuideLLM may count with the NVFP4 tokenizer for both.
 
@@ -339,7 +342,7 @@ Before the first benchmark, also check in the log of vLLM:
   ./deployment/deploy.sh qualify --model qwen3-8-27b-fp8 latency concurrency coding-assistant long-context
   ```
 
-- **Cost** — The second worker costs about $3.36 an hour, without its disk. Pause it as soon as the runs end. The approved limit is 16 hours in total, for both models on this worker.
+- **Cost** — The second worker costs about $3.36 an hour, without its disk. The comparison used about 12.3 of the 16 approved hours, or about $41, from 2026-12-29 to 2026-12-30. That is an estimate from the times of the machine, not from a bill. Starting the worker again needs a new approval.
 - **First start** — A new machine pulls about 31 GB. The 25 GB of NVFP4 took about 20 minutes. Kueue starts the pod again if everything takes more than 30 minutes, which can happen here.
 - **If tuning outlasts the startup probe of 10 minutes** — The pod restarts and begins again, because vLLM saves the result only at the end. Find the cause in its log first. The way back is `--no-enable-flashinfer-autotune`. Do not extend the probe.
 - **Change a setting** — Commit it, so that MLflow shows the serving revision of each run. Reverting the commit is the way back.

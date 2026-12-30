@@ -4,24 +4,24 @@ Help cluster operators investigate problems with an approved private model and k
 
 It builds on [Enterprise AI Platform](../../platform/README.md) and uses an [approved model](../../platform/models/README.md) through MaaS. It needs no other solution. Keep scenario tasks and fixtures in [AI Ops with OCP5](../../../demos/ai-ops/README.md).
 
-**Status, 2026-12-30** — Accepted by the owner on 2026-12-29, on an environment that no longer exists. The results of its [checks](components/openshift-lightspeed/README.md#verify) are history. On the next cluster everything has to be [launched](#launch-on-a-new-cluster) and shown again. [One comparison](components/openshift-lightspeed/README.md#compare-two-people) is open. [Autonomous agents](#design-for-autonomous-agents) and Qwen for general [cluster operations](components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations) stay deferred.
+**Status, 2026-12-30** — Accepted by the owner on 2026-12-29, on an earlier environment. [Launched](#launch-on-a-new-cluster) on a new cluster on 2026-12-30 at `57f6836`, up to step 5. Step 6 is open there, and the [checks](components/openshift-lightspeed/README.md#verify) of the earlier environment are history. [One comparison](components/openshift-lightspeed/README.md#compare-two-people) is open. [Autonomous agents](#design-for-autonomous-agents) and Qwen for general [cluster operations](components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations) stay deferred.
 
 ## Launch on a new cluster
 
 One stage, [`01-lightspeed`](argocd/overlays/01-lightspeed/), deploys the one component `ai-ops-lightspeed` in its final form: Qwen, the [reading tools](components/openshift-lightspeed/README.md#cluster-tools) and the [corrections after approval](components/openshift-lightspeed/README.md#corrections-with-approval).
 
-| Step | Who | What | Done when |
-| --- | --- | --- | --- |
-| 1 | AI Ops | `plan lightspeed`, right after the bootstrap. It only reads. | It reports no Lightspeed that somebody else installed |
-| 2 | Platform | [Deploy and test the Platform](../../../deployment/README.md#start-on-a-new-cluster) up to `models-as-a-service`, with a GPU | All functional tests passed, and Qwen runs |
-| 3 | AI Ops | `apply order-service`. It does not need Lightspeed, and the chart of the walkthrough shows the last hour. | The [fault is there](../../../demos/ai-ops/gitops/order-service/README.md#verify) |
-| 4 | AI Ops | `apply lightspeed`, while Qwen runs | The command reports the stage as deployed |
-| 5 | AI Ops | [Show that Lightspeed uses Qwen](components/openshift-lightspeed/README.md#show-that-lightspeed-uses-qwen), without a question | MaaS counted tokens for Lightspeed |
-| 6 | A person | [Compare two people](components/openshift-lightspeed/README.md#compare-two-people), then the [walkthrough](../../../demos/ai-ops/README.md) | Each person saw only what they may see, and the fault is back |
+| Step | What | Done when |
+| --- | --- | --- |
+| 1 | `plan lightspeed`, right after the bootstrap. It only reads. | It reports no Lightspeed that somebody else installed |
+| 2 | [Deploy and test the Platform](../../../deployment/README.md#start-on-a-new-cluster) up to `models-as-a-service`, with a GPU | All functional tests passed, and Qwen runs |
+| 3 | `apply order-service`. It does not need Lightspeed, and the chart of the walkthrough shows the last hour. | The [fault is there](../../../demos/ai-ops/gitops/order-service/README.md#verify) |
+| 4 | `apply lightspeed`, while Qwen runs | The command reports the stage as deployed |
+| 5 | [Show that Lightspeed uses Qwen](components/openshift-lightspeed/README.md#show-that-lightspeed-uses-qwen), without a question | MaaS counted tokens for Lightspeed |
+| 6 | By a person: [compare two people](components/openshift-lightspeed/README.md#compare-two-people), then the [walkthrough](../../../demos/ai-ops/README.md) | Each person saw only what they may see, and the fault is back |
 
 Leave `--test` out for both targets of AI Ops. They have no functional test, so the command would end with a failure. A person runs step 6 instead, because the conversation, the approval and the chart exist only in the web console.
 
-**Why one stage** — Until 2026-12-30 there were three: `01-lightspeed`, `02-cluster-tools` and `03-remediation`. They were milestones for the acceptance and changed the same Application each time. All need the same stage of the Platform, and nothing waited for a result of the one before. Each later stage restarted the service, and the command could take the `Ready` of the old pod for the new one. The merged stage renders exactly what the third one did. It has not run on a cluster yet.
+**Why one stage** — Until 2026-12-30 there were three: `01-lightspeed`, `02-cluster-tools` and `03-remediation`. They were milestones for the acceptance and changed the same Application each time. All need the same stage of the Platform, and nothing waited for a result of the one before. Each later stage restarted the service, and the command could take the `Ready` of the old pod for the new one. The merged stage renders exactly what the third one did. On 2026-12-30 it took 9 minutes on a new cluster, and the order service 1 minute.
 
 ## What the walkthrough shows
 

@@ -2,7 +2,7 @@
 
 Lets the two demo users ask questions in the OpenShift web console. The approved private model answers through Models-as-a-Service (MaaS), so nothing they type has to leave the cluster.
 
-> **Status, 2026-12-30** — Not deployed at present. The environment on which the owner accepted Lightspeed on 2026-12-29 no longer exists, so every live result below is history. Git declares the final form in [one stage](../../README.md#launch-on-a-new-cluster), which has not run yet. `ai-admin` and `ai-developer` may ask, and only `ai-admin` may let Lightspeed [correct something](#corrections-with-approval) after approving the change. The owner allows Qwen for this demonstration only. It is [not qualified for cluster operations](#qualify-qwen-for-cluster-operations). The comparison of [two people with different permissions](#compare-two-people) has never run.
+> **Status, 2026-12-30** — Deployed on a new cluster at `57f6836`, in [one stage](../../README.md#launch-on-a-new-cluster) and on the first attempt. MaaS counted the [first tokens](#show-that-lightspeed-uses-qwen). An answer in the console is still to be shown there. The accepted results of 2026-12-29 come from an earlier environment. `ai-admin` and `ai-developer` may ask, and only `ai-admin` may let Lightspeed [correct something](#corrections-with-approval) after approving the change. The owner allows Qwen for this demonstration only. It is [not qualified for cluster operations](#qualify-qwen-for-cluster-operations). The comparison of [two people with different permissions](#compare-two-people) is open.
 
 ## Architecture
 
@@ -121,7 +121,7 @@ The Platform provides the following. On a new cluster, confirm it before the fir
 
 This is one part of the [launch](../../README.md#launch-on-a-new-cluster), which gives the order. `plan` and `apply` stop before the first write if the namespace, the Operator or an `OLSConfig` exists and Argo CD does not own it, or if another namespace subscribes to the same Operator. They adopt nothing. This has not been tried on a cluster with a supplied Lightspeed.
 
-Lightspeed cannot start before the step has created its two Secrets, right after the sync. The Operator waited for each of them and continued by itself. Both missing at once is new with the single stage and not tried yet. Reload the web console afterwards, because it loads new pages only then.
+Lightspeed cannot start before the step has created its two Secrets, right after the sync. The Operator waits for them and continues by itself, also with both missing at once. On 2026-12-30 the service was ready about 8 minutes after the second Secret. Reload the web console afterwards, because it loads new pages only then.
 
 ## Verify
 
@@ -162,7 +162,9 @@ After the first deployment on a cluster, two signs that exist anyway can show it
 
    *Expect* one line, for `qwen3-8-27b`, above zero. Only the account of Lightspeed may use this subscription, and MaaS serves the model under this name. The counter comes from [OpenShift AI](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability) and can lag by a minute or two. Read the total and no increase, because the series starts with this request.
 
-If the service is not ready and there is no line, check the [key and Qwen](#operations) first. If it is ready and there is no line, ask the first question of the walkthrough and look again: nobody has checked yet that MaaS counts the short request of the start.
+If the service is not ready and there is no line, check the [key and Qwen](#operations) first. If it is ready and there is no line, ask the first question of the walkthrough and look again.
+
+*Live, 2026-12-30 at `57f6836`* — One line for `qwen3-8-27b` with 135 tokens, about 35 minutes after the deployment and before any known question. So MaaS most likely counts the short request of the start.
 
 **Why no automated question** — Red Hat documents a [REST API](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/develop-con_build_api_integrations) with `/v1/query`. Its page expects a Route to the service, which would open a new way in, and an account that may ask. It would show neither the web console, the approval nor the chart. The walkthrough shows all of them, so the project adds no test.
 
@@ -251,7 +253,7 @@ for person in ai-admin:rhods-admins ai-developer:ai-developers; do
 done
 ```
 
-*Expect* `yes` twice for `ai-admin` and `no` twice for `ai-developer`. With another result, stop and tell the Platform, because the chat could then prove nothing.
+*Expect* `yes` twice for `ai-admin` and `no` twice for `ai-developer`. With another result, stop and tell the Platform, because the chat could then prove nothing. Passed on 2026-12-30 at `57f6836`.
 
 **Then in the chat**, ask both questions as `ai-admin` and as `ai-developer`, each in a new chat in **Troubleshooting**. Open every tool call and read its output:
 

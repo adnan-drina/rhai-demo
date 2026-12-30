@@ -2,7 +2,7 @@
 
 A small synthetic application with one known fault. [AI Ops with OCP5](../../README.md) lets OpenShift Lightspeed find it.
 
-> **Status, 2026-12-30** — Not deployed at present, because the environment no longer exists. On 2026-12-29, Lightspeed found the fault in several separate chats and corrected it four times after an approval, the last two times with the [smaller permission](#operations).
+> **Status, 2026-12-30** — Deployed on a new cluster at `57f6836`, synced and healthy. The fault and its correction are still to be shown there. On an earlier environment on 2026-12-29, Lightspeed found the fault in several separate chats and corrected it four times after an approval, the last two times with the [smaller permission](#operations).
 
 ## Architecture
 

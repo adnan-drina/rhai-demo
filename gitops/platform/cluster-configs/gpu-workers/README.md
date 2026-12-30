@@ -12,11 +12,9 @@ The MachineSets are not manifests. Their network, image and identity belong to o
 
 The taint `nvidia-gpu-only` keeps ordinary work off the expensive machine. Kueue adds the matching toleration to admitted models. The approved limit is one GPU worker.
 
-**A second worker for a candidate** — The optional stage [prepare-candidate](../../../../deployment/README.md#compare-a-candidate) selects [overlays/candidate](overlays/candidate/settings.yaml). It adds one more MachineSet for each zone, of the same type and also with zero replicas. Its nodes carry the label `nvidia-rtxpro6000-candidate`. So the promoted model never moves there, a candidate never takes its GPU, and each worker starts and stops alone. The limit is one of each.
-
 ## Dependencies
 
-No other component. It needs an OpenShift cluster on AWS with base workers. AWS quota for G instances is zero in a new account, and one machine needs 8 vCPU. With a candidate it is 16. The quota is called **Running On-Demand G and VT instances**. Check it in AWS or with RHDP, because the cluster cannot show it. AWS shows free capacity to nobody in advance, so only the start tells.
+No other component. It needs an OpenShift cluster on AWS with base workers. AWS quota for G instances is zero in a new account, and one machine needs 8 vCPU. The quota is called **Running On-Demand G and VT instances**. Check it in AWS or with RHDP, because the cluster cannot show it. AWS shows free capacity to nobody in advance, so only the start tells.
 
 ## Deploy
 

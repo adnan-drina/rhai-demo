@@ -100,7 +100,7 @@ check_application() {
     read -r sync health at errors < <(application_status <<<"$live")
     if [[ "$sync $health $at$errors" == "Synced Suspended $expected" ]] && delivers_stopped_model "$1"; then
         if [[ ${2:-} == --deployed ]]; then report INFO "Application $1 is Synced at ${at:0:12}. Its model is stopped, because GPU capacity is paused"; else
-            report PENDING "The model of $1 is stopped, because its GPU is paused" "Start it with ./deployment/deploy.sh gpu resume, for a candidate with --candidate, after approval of the cost."; fi
+            report PENDING "The model of $1 is stopped, because GPU capacity is paused" "Start it with ./deployment/deploy.sh gpu resume, after approval of the cost."; fi
     elif [[ $health == Degraded ]]; then report "${degraded:-FAIL}" "Application $1 is Degraded" "$look"
     elif [[ $sync != Synced || $health != Healthy || $at != "$expected" || -n $errors ]]; then
         report PENDING "Application $1 is $sync and $health at ${at:0:12}, expected ${expected:0:12}${errors:+ ($errors)}" "Argo CD checks Git every few minutes. $look"
@@ -190,7 +190,7 @@ check_status() {
     if [[ -z $waiting ]]; then report PASS "Its custom resources are ready, as far as their kinds report it"
     elif ! grep -qv '^model ' <<<"$waiting"; then
         if [[ ${2:-} == --deployed ]]; then report INFO "Waiting for a stopped model: $(cut -d ' ' -f 2,3 <<<"$waiting" | paste -sd ',' -)"; else
-            report PENDING "Waiting for a stopped model: $(cut -d ' ' -f 2,3 <<<"$waiting" | paste -sd ',' -)" "Start it with ./deployment/deploy.sh gpu resume, for a candidate with --candidate, after approval of the cost."; fi
+            report PENDING "Waiting for a stopped model: $(cut -d ' ' -f 2,3 <<<"$waiting" | paste -sd ',' -)" "Start it with ./deployment/deploy.sh gpu resume, after approval of the cost."; fi
     else report PENDING "Not ready: $(cut -d ' ' -f 2- <<<"$waiting" | paste -sd ',' -)" "Inspect: oc describe <kind> <name>"; fi
 }
 

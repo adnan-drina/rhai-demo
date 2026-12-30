@@ -1,5 +1,0 @@
-- op: add
-  path: /spec/generators/0/list/elements/-
-  value:
-    name: platform-model-qwen3-8-27b-fp8
-    path: gitops/platform/models/qwen3-8-27b-fp8/instance

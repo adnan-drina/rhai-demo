@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Show, pause or resume GPU capacity. Pause it before every shutdown of the environment and whenever the GPU is not needed.
-# Arguments: status | pause [--candidate] | resume [--candidate] --zone <availability zone> --accept-cost
-# With --candidate only the worker and the models of an evaluation count, and the promoted model keeps running. A plain pause ends both, a plain resume never starts it.
+# Arguments: status | pause | resume --zone <availability zone> --accept-cost
 # Side effects: status has none. pause stops the private models of this project, then removes the GPU machines. resume starts one machine, which AWS bills
 #   until it is paused, then starts the models. Model definitions, registry entries and data stay. Reruns are safe.
 # Exit codes: 0 done, 1 failed, 2 pending.
@@ -12,30 +11,27 @@ WAIT_SECONDS=${WAIT_SECONDS:-1800}
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/gitops.sh"
 begin
 
-action=${1:-} zone="" accepted="" worker="" option=""
+action=${1:-} zone="" accepted=""
 [[ $action =~ ^(status|pause|resume)$ ]] || bad_usage
 shift
 while (($#)); do
     if [[ $1 == --zone && ${2:-} =~ ^[a-z0-9-]+$ ]]; then zone=$2; shift 2
     elif [[ $1 == --accept-cost ]]; then accepted=true; shift
-    elif [[ $1 == --candidate && $action != status ]]; then worker=candidate option=" --candidate"; shift
     else bad_usage; fi
 done
 if [[ $action == resume && (-z $zone || -z $accepted) ]]; then echo "A GPU costs money until you pause it. Name the zone with --zone and accept the cost with --accept-cost." >&2; finished=true; exit 1; fi
 if [[ $action != resume && -n $zone$accepted ]]; then bad_usage; fi
-[[ $action != resume ]] || worker=${worker:-main}
 
-echo "GPU capacity · $action$option"
+echo "GPU capacity · $action"
 guard
-# read_state: of the chosen worker, or of both, our MachineSets, their Machines as "<name> <MachineSet> <phase> <node>", our models as "<namespace> <name> <stopped>" and running pods that hold one of their GPUs as "<namespace>/<name>".
+# read_state: our MachineSets, their Machines as "<name> <MachineSet> <phase> <node>", our models as "<namespace> <name> <stopped>" and running pods that hold a GPU there as "<namespace>/<name>".
 read_state() {
     local all pods
-    all=$(read_list MachineSet.v1beta1.machine.openshift.io "$MACHINES") && sets=$(gpu_sets "$all" "$worker") || return 1
+    all=$(read_list MachineSet.v1beta1.machine.openshift.io "$MACHINES") && sets=$(gpu_sets "$all") || return 1
     machines=$(gpu_machines "$sets") || return 1
     models=$(read_resource CustomResourceDefinition.v1.apiextensions.k8s.io llminferenceservices.serving.kserve.io) || return 1
     if [[ $models == null ]]; then models=""; else
-        models=$(read_list LLMInferenceService.v1alpha2.serving.kserve.io | jq -r --arg stop "$STOP" --arg worker "$worker" --arg queue "$CANDIDATE_QUEUE" '.items[]
-            | select($worker == "" or (.metadata.labels["kueue.x-k8s.io/queue-name"] == $queue) == ($worker == "candidate"))
+        models=$(read_list LLMInferenceService.v1alpha2.serving.kserve.io | jq -r --arg stop "$STOP" '.items[]
             | select((.metadata.annotations["argocd.argoproj.io/tracking-id"] // "") | startswith("platform-model-"))
             | "\(.metadata.namespace) \(.metadata.name) \(.metadata.annotations[$stop] // "false")"') || return 1
     fi
@@ -45,7 +41,7 @@ read_state() {
         | select(any(.spec.containers[]; .resources.limits["nvidia.com/gpu"] != null)) | "\(.metadata.namespace)/\(.metadata.name)"' <<<"$pods")
 }
 read_state || stop FAIL "GPU capacity could not be read" "Resolve access, then rerun."
-[[ $sets != "[]" ]] || stop PENDING "This project has no such GPU MachineSets yet" "$(if [[ $worker == candidate ]]; then echo "Deploy the stage prepare-candidate."; else echo "Deploy the stage that adds platform-gpu-workers."; fi)"
+[[ $sets != "[]" ]] || stop PENDING "This project has no GPU MachineSets yet" "Deploy the stage that adds platform-gpu-workers."
 
 mark_models() { # mark_models <annotation change>
     local namespace name _
@@ -70,7 +66,7 @@ offered() {
 case "$action" in
     status)
         while IFS= read -r set; do
-            report INFO "$(place_of "$set"): $(jq -r '"\(.status.readyReplicas // 0) of \(.spec.replicas // 0)"' <<<"$set") requested GPU worker(s) ready"
+            report INFO "$(zone_of "$set"): $(jq -r '"\(.status.readyReplicas // 0) of \(.spec.replicas // 0)"' <<<"$set") requested GPU worker(s) ready"
         done < <(jq -c '.[]' <<<"$sets")
         while read -r name _ phase _; do
             if [[ $phase == Stopped ]]; then report INFO "The GPU machine $name is stopped at AWS. See Return after a shutdown in deployment/README.md"
@@ -89,13 +85,13 @@ case "$action" in
         wait_for released || stop PENDING "These pods still hold a GPU: $(paste -sd ' ' - <<<"$holders")" "Agree with their owner, stop them, then rerun. The machines keep running and are billed."
         while read -r name <&3; do [[ -z $name ]] || gpu_scale "$name" 0; done 3< <(jq -r '.[] | select((.spec.replicas // 0) > 0) | .metadata.name' <<<"$sets")
         wait_for removed || stop PENDING "GPU machines still exist: $(cut -d " " -f1,3 <<<"$machines" | paste -sd "," -)" "They are billed until they are gone. Rerun until this passes. If one stays, inspect: oc describe machines -n $MACHINES"
-        report PASS "$(if [[ $worker == candidate ]]; then echo "The candidates are stopped and their GPU machine is gone. The promoted model was not touched"; else echo "Models are stopped and no GPU machine is left"; fi)"
+        report PASS "Models are stopped and no GPU machine is left"
         ;;
     resume)
         gpu_start "$zone" "$sets"
         refused=""
         wait_for offered || stop PENDING "No GPU is available yet in $zone" "The machine may already be billed. Inspect: oc get machines -n $MACHINES. If AWS has no capacity, pause and try another zone."
-        [[ -z $refused ]] || stop FAIL "AWS did not provide a GPU machine in $zone" "Inspect: oc describe machines -n $MACHINES. Often the quota or the capacity of the zone is missing. OpenShift can keep asking, and AWS bills a machine that arrives later. Run ./deployment/deploy.sh gpu pause$option before you choose another zone."
+        [[ -z $refused ]] || stop FAIL "AWS did not provide a GPU machine in $zone" "Inspect: oc describe machines -n $MACHINES. Often the quota or the capacity of the zone is missing. OpenShift can keep asking, and AWS bills a machine that arrives later. Run ./deployment/deploy.sh gpu pause before you choose another zone."
         report PASS "One GPU is available in $zone and billed until it is paused"
         mark_models "$STOP-"
         while read -r _ name _; do

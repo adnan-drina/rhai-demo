@@ -3,10 +3,10 @@
 # Source it. A step carries the ID of its component, and commands/step.sh runs it. The README of the component says why it is needed.
 
 REGISTRIES=rhoai-model-registries
-# approved_models: the models in Git, one JSON object per line. The stage prepare-candidate adds the candidates.
+# approved_models: the models in Git, one JSON object per line.
 approved_models() {
     desired platform-model-registry |
-        jq -c 'select(.kind == "ConfigMap" and .metadata.name == "demo-registry-models") | .data | (.["models.json"], .["candidates.json"] // empty) | fromjson[]'
+        jq -c 'select(.kind == "ConfigMap" and .metadata.name == "demo-registry-models") | .data["models.json"] | fromjson[]'
 }
 # rest <method> <path> [<JSON>]: call the API that forward opened. The API listens inside the pod, behind the access check of the registry,
 # so this path needs permission to open ports in the project. Prints the answer.
@@ -154,31 +154,29 @@ preflight_platform_model_qwen3_8_27b() {
     finish
 }
 
-# Link a deployed model to its entry in demo-registry and let it follow its GPU.
+# Link the deployed model to its entry in demo-registry and let it follow the GPU.
 # Side effects: sets three labels on the model. The dashboard uses them to show the deployment with its registered version.
 #   They are not in Git, because the registry assigns the numbers. Stops the model if GPU capacity is paused, as gpu pause does, and starts it again
-#   with apply --gpu. Only gpu resume --candidate starts a candidate. The first model also removes the temporary route of the inference gateway, which its
-#   preflight has used. Changes nothing if all of this is right.
+#   with apply --gpu. Removes the temporary route of the inference gateway, which the preflight has used. Changes nothing if all of this is right.
 configure_platform_model_qwen3_8_27b() {
-    [[ ${1:-} != --plan ]] || link_model qwen3-8-27b main --plan
+    [[ ${1:-} != --plan ]] || link_model qwen3-8-27b --plan
     guard
     oc --request-timeout=15s delete httproutes.gateway.networking.k8s.io "$CHECK_ROUTE" -n private-models --ignore-not-found >/dev/null 2>"$work/error" ||
         stop FAIL "The temporary route $CHECK_ROUTE could not be removed" "Check permissions, then rerun."
-    link_model qwen3-8-27b main
+    link_model qwen3-8-27b
 }
-configure_platform_model_qwen3_8_27b_fp8() { link_model qwen3-8-27b-fp8 candidate "${1:-}"; }
-link_model() { # link_model <model> <main|candidate> [--plan]
+link_model() { # link_model <model> [--plan]
     local change="" NAME=$1
-    if [[ ${3:-} == --plan ]]; then report INFO "Would label $NAME with its numbers in demo-registry, and keep it stopped while its GPU is paused"; finish; fi
+    if [[ ${2:-} == --plan ]]; then report INFO "Would label $NAME with its numbers in demo-registry, and keep it stopped while GPU capacity is paused"; finish; fi
     live=$(read_resource LLMInferenceService.v1alpha2.serving.kserve.io "$NAME" private-models) && [[ $live != null ]] || stop FAIL "The model could not be read" "Resolve access, then rerun."
     stopped=$(jq -r --arg stop "$STOP" '.metadata.annotations[$stop] // "false"' <<<"$live")
-    if gpu_paused "$2"; then [[ $stopped == true ]] || change="$STOP=true"
-    elif [[ $2 == main && $stopped == true && -n ${GPU_ZONE:-} ]]; then change="$STOP-"; fi
+    if gpu_paused; then [[ $stopped == true ]] || change="$STOP=true"
+    elif [[ $stopped == true && -n ${GPU_ZONE:-} ]]; then change="$STOP-"; fi
     if [[ -n $change ]]; then
         guard
         oc --request-timeout=15s annotate llminferenceservices.serving.kserve.io "$NAME" -n private-models "$change" --overwrite >/dev/null 2>"$work/error" ||
             stop FAIL "The model $NAME could not be changed" "Check permissions, then rerun."
-        report INFO "$(if [[ $change == *- ]]; then echo "$NAME starts, because a GPU is running"; else echo "$NAME stays stopped, because its GPU is paused"; fi)"
+        report INFO "$(if [[ $change == *- ]]; then echo "$NAME starts, because a GPU is running"; else echo "$NAME stays stopped, because GPU capacity is paused"; fi)"
     fi
     forward "$REGISTRIES" deployment/demo-registry 8080 || stop FAIL "demo-registry could not be reached" "Run: ./deployment/deploy.sh validate --component platform-model-registry"
     entry=$(registered_as "$(jq -r .spec.model.uri <<<"$live")") || stop FAIL "demo-registry did not answer" "Run: ./deployment/deploy.sh validate --component platform-model-registry"
@@ -195,9 +193,8 @@ link_model() { # link_model <model> <main|candidate> [--plan]
 }
 
 # The model’s registry link, its pod and its admission by Kueue. Its status reports none of these. Who may call it is shown by the functional tests. Sends no request.
-validate_platform_model_qwen3_8_27b() { check_model qwen3-8-27b nvidia-rtxpro6000 gpu; }
-validate_platform_model_qwen3_8_27b_fp8() { check_model qwen3-8-27b-fp8 nvidia-rtxpro6000-candidate "$CANDIDATE_QUEUE"; }
-check_model() { # check_model <model> <accelerator of its worker> <its queue>
+validate_platform_model_qwen3_8_27b() { check_model qwen3-8-27b; }
+check_model() { # check_model <model>
     NAME=$1 NS=private-models
     live=$(read_resource LLMInferenceService.v1alpha2.serving.kserve.io "$NAME" "$NS") || stop PENDING "The model could not be read" "Resolve access, then rerun."
     [[ $live != null ]] || stop PENDING "The model does not exist" "Deploy its stage again."
@@ -212,12 +209,12 @@ check_model() { # check_model <model> <accelerator of its worker> <its queue>
     # A model that waits for a GPU has no workload yet. The shared validation reports that.
     [[ $(jq -r '[.status.conditions[]? | select(.type == "Ready") | .status][0]' <<<"$live") == True ]] || finish
     # Kueue adds the selector of the approved hardware when it admits the pod, so a pod that runs with it is on such a worker.
-    running=$(read_list Pod "$NS" | jq --arg name "$NAME" --arg accelerator "$2" 'any(.items[]; .metadata.labels["app.kubernetes.io/name"] == $name
-        and .spec.nodeSelector["cluster-api/accelerator"] == $accelerator and any(.spec.containers[]; .resources.requests["nvidia.com/gpu"] != null) and any(.status.conditions[]?; .type == "Ready" and .status == "True"))') || running=unreadable
+    running=$(read_list Pod "$NS" | jq --arg name "$NAME" 'any(.items[]; .metadata.labels["app.kubernetes.io/name"] == $name
+        and .spec.nodeSelector["cluster-api/accelerator"] == "nvidia-rtxpro6000" and any(.spec.containers[]; .resources.requests["nvidia.com/gpu"] != null) and any(.status.conditions[]?; .type == "Ready" and .status == "True"))') || running=unreadable
     if [[ $running == true ]]; then report PASS "The pod of the model is Ready on the approved GPU worker"; else report PENDING "No pod of the model is Ready on the approved GPU worker ($running)" "Inspect: oc get pods -n $NS"; fi
     # The queue belongs to this project, and the model is all that asks for a GPU in it. Kueue itself counts what it admitted.
-    admitted=$(read_resource LocalQueue.v1beta2.kueue.x-k8s.io "$3" "$NS" | jq '.status.admittedWorkloads // 0') || admitted=0
-    if ((admitted)); then report PASS "Kueue admitted the model through the queue $3"; else report PENDING "Kueue has admitted nothing through the queue $3" "Inspect: oc describe localqueue $3 -n $NS"; fi
+    admitted=$(read_resource LocalQueue.v1beta2.kueue.x-k8s.io gpu "$NS" | jq '.status.admittedWorkloads // 0') || admitted=0
+    if ((admitted)); then report PASS "Kueue admitted the model through the GPU queue"; else report PENDING "Kueue has admitted nothing through the GPU queue" "Inspect: oc describe localqueue gpu -n $NS"; fi
     finish
 }
 
@@ -241,16 +238,16 @@ preflight_platform_model_publication() {
 validate_platform_model_publication() {
     read_list MaaSAuthPolicy.v1alpha1.maas.opendatahub.io,MaaSSubscription.v1alpha1.maas.opendatahub.io >"$work/access" ||
         stop PENDING "The policies of Models-as-a-Service could not be read" "Resolve access, then rerun."
-    # A candidate brings its own policies for evaluators, as the external models do.
+    # The external models bring their own policies for evaluators.
     components "$STAGE" | jq -r '.name | select(startswith("platform-model-") or . == "platform-external-models")' | while read -r id; do desired "$id"; done >"$work/published"
     others=$(jq -rs --slurpfile live "$work/access" 'def name: "\(.kind) \(.metadata.namespace)/\(.metadata.name)";
         [$live[0].items[] | name] - map(name) | join(", ")' "$work/published") || stop PENDING "The policies could not be compared with Git" "Rerun."
     if [[ -z $others ]]; then report PASS "Only the policies and subscriptions in Git give access to a model"; else
         report FAIL "These give access and are not in Git: $others" "Ask who added them. Publication needs the approval of the owner."; fi
     # Besides the two policies of the gateway, each model has its own limits, on its route. OpenShift AI removes the route of a stopped model, so nobody can
-    # reach it and it has no limits either. With --deployed only that is accepted, and for a candidate always. A route without limits never is.
-    routes="[]"
-    stopped=$(stopped_models "$([[ ${1:-} == --deployed ]] || echo candidate)") || stopped="[]"
+    # reach it and it has no limits either. With --deployed only that is accepted. A route without limits never is.
+    routes="[]" stopped="[]"
+    [[ ${1:-} != --deployed ]] || stopped=$(stopped_models) || stopped="[]"
     if [[ $stopped != "[]" ]]; then
         routes=$(read_list HTTPRoute.v1.gateway.networking.k8s.io | jq -c '[.items[] | "\(.metadata.namespace)/\(.metadata.name)"]') || stop PENDING "The routes of the models could not be read" "Resolve access, then rerun."
         report INFO "Stopped with their GPU: $(jq -r 'join(", ")' <<<"$stopped"). A stopped model has no route, so its limits are checked once it runs"

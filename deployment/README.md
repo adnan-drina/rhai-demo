@@ -27,7 +27,7 @@ Argo CD and Kustomize do the deployment itself. The Platform and every solution 
 
 | Target | Means |
 | --- | --- |
-| `platform` | Every stage of the Platform, except those of a [model candidate](#compare-a-candidate) |
+| `platform` | Every stage of the Platform |
 | `openshift-ai-foundation` | The first Platform profile |
 | `models-as-a-service` | The second Platform profile, with its usage dashboards. It includes the first. |
 | `solutions/ai-appdev`, `demos/ai-ops` | The last stage of that [solution](../gitops/README.md#solutions) or demo |
@@ -99,7 +99,7 @@ After the Foundation has passed its tests once, a paused GPU no longer stops a d
 Git decides this, not the command. The approved revision holds the access of `ai-developers` to Qwen, so stage 10 opens it at once. Usage is recorded from the first request on, because stage 09 comes before.
 
 - **The approved Qwen, deployed again** — Needs no comparison and no new qualification. The revision fixes the model by digest, the serving images through the pinned build of OpenShift AI, and the machine type. A change to one of them needs the [model lifecycle](../gitops/platform/models/README.md#model-lifecycle) before the owner approves the revision.
-- **A new candidate** — Give it an identity of its own, as the [FP8 candidate](../gitops/platform/models/qwen3-8-27b-fp8/README.md) has: a model reference, a policy and a subscription under its own name, for evaluators only. The approved model and its consumers stay as they are. [Qualify](#qualify-a-model) the candidate. Consumer access follows the approval as a separate change.
+- **A new candidate** — Give it an identity of its own, as the [FP8 candidate](../gitops/platform/models/qwen3-8-27b-fp8/README.md) had: a model reference, a policy and a subscription under its own name, for evaluators only. The approved model and its consumers stay as they are. [Qualify](#qualify-a-model) the candidate. Running it beside the approved model needs a second GPU worker, which Git no longer has and the owner has to approve. Consumer access follows the approval as a separate change.
 - **Never a candidate under the name of an approved model** — Its consumers would reach the candidate at once. Taking their policy and subscription out of Git does not prevent that, because Argo CD never prunes. If their access has to end, follow the [procedure for it](../gitops/platform/models/model-publication/README.md#recovery-and-removal), which includes deleting the policies and checking that they are gone.
 
 Tell nobody about the service before the [mandatory tests](../gitops/platform/ARCHITECTURE.md#acceptance) of the profile have passed. If one fails, [close the access](../gitops/platform/models/model-publication/README.md#recovery-and-removal).
@@ -119,33 +119,6 @@ The test sends one paid request to each provider, so it needs approval of the co
 ```
 
 One refusal needs a running Qwen, and until then this test is pending. `test platform` covers stage 11 as well, but never sends a paid request. It shows the refusals and reports the answers as pending, so it ends with exit code 2.
-
-### Compare a candidate
-
-Stages 12 and 13 are optional and temporary. Stage 12 prepares a second GPU worker, a [queue of its own](../gitops/platform/cluster-configs/gpu-quotas/README.md) and the registry entry. Stage 13 adds one [candidate](../gitops/platform/models/README.md) beside the promoted model, with access for evaluators only. The target `platform` includes neither, so a normal deployment needs one GPU. Both start no GPU and no candidate.
-
-```bash
-./deployment/deploy.sh apply model-candidate
-```
-
-The second worker costs as much as the first, so its start needs approval of its own. Look up the [quota](../gitops/platform/cluster-configs/gpu-workers/README.md#dependencies) before.
-
-```bash
-./deployment/deploy.sh gpu resume --candidate --zone <availability zone> --accept-cost
-```
-
-```bash
-./deployment/deploy.sh qualify --model <candidate>
-```
-
-```bash
-./deployment/deploy.sh gpu pause --candidate
-```
-
-The promoted model keeps running through all of this. Measure one model at a time, because EvalHub and the gateway serve both. From then on, the target for this cluster is `model-candidate`, because a deployment never goes back to an earlier stage. A paused candidate costs nothing and can stay. Removing it needs [approval](#another-stage).
-
-- **While the candidate is paused**, `validate model-candidate` stays pending, because paused capacity never counts as ready. `validate platform` judges the promoted model and is not affected.
-- **While the second worker installs its driver**, `validate platform` can be pending for up to 20 minutes too, because the check of the NVIDIA GPU Operator covers every GPU worker.
 
 ## Return after a shutdown
 
@@ -219,7 +192,7 @@ It then applies the ApplicationSet of the stage. Argo CD starts all its componen
 
 - **Operator builds** — Only the InstallPlan that the component’s own Subscription names counts, and only if it contains exactly the pinned build and any builds that Git lists with it in `rhai-demo/installs-with`. Subscriptions stay on manual approval, so no later upgrade installs itself.
 - **Takeovers** — Only `default-dsci` and `odh-dashboard-config`, which OpenShift AI creates with its [defaults](../gitops/platform/ARCHITECTURE.md#shared-resource-ownership), and `default`, the ingress controller of OpenShift, and only while nothing else owns them. `plan` names them.
-- **Cost** — Only `--gpu <zone>` and `gpu resume` start a GPU machine, and never a second one for the same purpose. The one for a candidate needs `--candidate`.
+- **Cost** — Only `--gpu <zone>` and `gpu resume` start a GPU machine, and never a second one.
 
 **Summary.** `apply` ends with the validation of the target, so the last lines say whether it is ready. While the GPU is paused, the target is deployed but not ready, and the exit code is 2. With `--test` it also runs the functional tests. A rerun after an interruption runs all of them.
 
@@ -264,7 +237,6 @@ A test removes its buckets, experiments and API keys at every end, also after a 
 | `platform-observability` | One synthetic trace without content. It needs a running GPU. | Expires with the retention |
 | `platform-mlflow` | One experiment in the project `model-evaluation` | Deleted with its artifact. MLflow keeps a deleted experiment until garbage collection. |
 | `platform-model-qwen3-8-27b` | One API key, once the model uses MaaS. It requests one or two tokens and sends three short synthetic prompts, which needs a running GPU. | The key is revoked, and the tokens expire after 10 minutes |
-| `platform-model-qwen3-8-27b-fp8` | The same for the candidate, with the account and the budget of the evaluators. It needs the second GPU worker. | The key is revoked, and the token expires after 10 minutes |
 | `platform-maas` | One API key. It sends a few prompts and uses up the small budget of the check account, which needs a running GPU. | The key is revoked as part of the test. The budget returns within about two minutes. |
 | `platform-model-publication` | One API key. It requests two tokens and sends a few short prompts, which needs a running GPU. | The key is revoked, and the tokens expire after 10 minutes |
 | `platform-mcp-servers` | Nothing. It requests three tokens and only reads, also through the MCP Gateway. | The tokens expire after 10 minutes |
@@ -291,7 +263,7 @@ It measures and records. The approved Qwen [needs no new run](#who-gets-access-a
 ./deployment/deploy.sh gpu status
 ```
 
-`gpu pause` stops the models and removes the GPU machine. Run it before every shutdown of the environment. `gpu resume` starts billing, so it needs approval, a zone and `--accept-cost`. `apply --gpu <zone>` does the same as part of a deployment. With `--candidate`, `gpu pause` and `gpu resume` concern only the worker of a [candidate](#compare-a-candidate). A plain `gpu pause` stops both workers, and a plain `gpu resume` starts only the first. No other command starts a GPU. See [GPU workers](../gitops/platform/cluster-configs/gpu-workers/README.md#operations).
+`gpu pause` stops the models and removes the GPU machine. Run it before every shutdown of the environment. `gpu resume` starts billing, so it needs approval, a zone and `--accept-cost`. `apply --gpu <zone>` does the same as part of a deployment. No other command starts a GPU. See [GPU workers](../gitops/platform/cluster-configs/gpu-workers/README.md#operations).
 
 ## What is where
 

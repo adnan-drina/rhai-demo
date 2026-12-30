@@ -16,7 +16,6 @@ Only the [owner](PROJECT.md#who-decides) decides these.
 
 | Decision | When to decide |
 | --- | --- |
-| **Removal of the FP8 candidate** | The owner decided on December 30 [not to promote it](gitops/platform/models/qwen3-8-27b-fp8/README.md#decision-2026-12-30). Its worker, queue, access and [stages 12–13](deployment/README.md#compare-a-candidate) are not part of the fresh run. Recommendation of the Platform: take them and the `--candidate` options out of Git now, while no cluster uses these stages. Model Optimization owns the model and prepares its part. The README with the results and the private evidence stay. The MLflow experiments and the registry entry went with the cluster. Keep one ApplicationSet. |
 | **External providers** | Before more paid use, confirm the applicable [provider spending controls](gitops/platform/models/external-models/README.md#limit-the-spending) and approval. Before widening access, resolve [EXT-1](#known-limitations) and qualify each model. |
 | **Shared governance enforcement** | Before opening contribution beyond the current team, decide how to prevent an unreviewed governance change reaching `main`. The local hook cannot authenticate the reviewer. |
 
@@ -66,9 +65,9 @@ Research from 2026-12-26 for OpenShift AI 3.6. These recommendations are deferre
 
 ### Unattended deployment
 
-**DEPLOY-1** is implemented. Its first complete [unattended run](deployment/README.md#start-on-a-new-cluster) is the fresh run on the replacement environment. [Stage 11](gitops/platform/ARCHITECTURE.md#deployment-profiles-and-stages) for external models and the stages of a candidate stay out of it. Hold publication during the run or use an approved release tag.
+**DEPLOY-1** is implemented. Its first complete [unattended run](deployment/README.md#start-on-a-new-cluster) is the fresh run on the replacement environment. [Stage 11](gitops/platform/ARCHITECTURE.md#deployment-profiles-and-stages) for external models stays out of it. Hold publication during the run or use an approved release tag.
 
-**Proposed order** — Preflight, bootstrap and its test. Then both Platform profiles with one GPU and their functional tests in one command. Then the solutions, which are independent of each other: `solutions/ai-appdev` with `demos/enterprise-development`, and `solutions/ai-ops` with `demos/ai-ops`. The walkthroughs and the acceptance by the owner come last. Take start, end and every manual step from the output of the commands, and record them in the guides that they concern.
+**Proposed order** — Preflight, bootstrap and its test. Then both Platform profiles with one GPU and their functional tests in one command. Then the solutions, which are independent of each other: `solutions/ai-appdev`, then `demos/enterprise-development`, and `demos/ai-ops`, then `solutions/ai-ops`, because the walkthrough of AI Ops shows the last hour of its order service. The walkthroughs and the acceptance by the owner come last. Take start, end and every manual step from the output of the commands, and record them in the guides that they concern.
 
 - Confirm that the Operators of stage 01 install at the same time, and compare its duration with about 28 minutes, put together from the run of December 28 and the start of a GPU node.
 - Validate [bootstrap](deployment/bootstrap/README.md) and [ordering](#platform-ordering). Confirm Core starts with project tools, Access with its buckets and usage logs before model publication.

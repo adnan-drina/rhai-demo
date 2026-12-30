@@ -5,7 +5,7 @@ Each model has its own component here. It names the exact artifact, its runtime 
 | Model | Purpose | Access |
 | --- | --- | --- |
 | [Qwen3.8 27B](qwen3-8-27b/README.md) | First private model | Evaluators, automated checks and, since the [promotion](qwen3-8-27b/README.md#promotion-decision), the developers of the demonstration |
-| [Qwen3.8 27B FP8](qwen3-8-27b-fp8/README.md) | Compared with the first model and [not promoted](qwen3-8-27b-fp8/README.md#decision-2026-12-30). Stopped, in an optional stage. | Evaluators |
+| [Qwen3.8 27B FP8](qwen3-8-27b-fp8/README.md) | Compared with the first model and [not promoted](qwen3-8-27b-fp8/README.md#decision-2026-12-30). Its guide holds the results, and Git no longer deploys it. | Nobody |
 | [GPT-6 Luna, Claude Sonnet 5.5 and Nemotron 3.5 Super VL](external-models/README.md) | External models of OpenAI, Anthropic and NVIDIA, in an optional stage | Evaluators |
 
 [Model publication](model-publication/README.md) offers private models through Models-as-a-Service (MaaS). A new one goes to evaluators first. [External models](external-models/README.md) adds approved providers outside the cluster, which need an explicit review of what leaves it. Follow the [component contract](../../../docs/decisions/0012-modular-component-and-deployment-contract.md) for a new model.

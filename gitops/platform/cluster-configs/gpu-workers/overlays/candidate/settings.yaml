@@ -1,8 +1,0 @@
-# A second worker of the same type, only for the evaluation of a candidate. The label keeps the promoted model away from it, and the candidate away from the first.
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: gpu-workers
-  namespace: openshift-machine-api
-data:
-  candidateAccelerator: nvidia-rtxpro6000-candidate

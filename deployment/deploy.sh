@@ -23,13 +23,12 @@ These change the cluster
   qualify [--model <name>] [<benchmark>...]
                                 Measure the restricted model: latency, concurrency, throughput, coding. Results go to MLflow.
   gpu pause                     Stop the private models and remove the GPU machine
-                                With --candidate: only the worker and the model of an evaluation
-  gpu resume [--candidate] --zone <zone> --accept-cost
+  gpu resume --zone <zone> --accept-cost
                                 Start one GPU machine, which AWS bills until you pause it
 
 Targets
   bootstrap                     With plan, validate and test: OpenShift GitOps itself
-  platform                      Every stage of the Platform, except those of a model candidate
+  platform                      Every stage of the Platform
 TEXT
     each_stage | while IFS= read -r at; do echo "  $(path_of "$at")/${at##*/}"; done
     cat <<'TEXT'
@@ -58,7 +57,7 @@ each_stage() {
 }
 # path_of <stage>: its module, such as platform, solutions/ai-ops or demos/ai-ops. A solution and its demo can share the last part.
 path_of() { local at=${1#"$root"/}; at=${at#gitops/} at=${at%/argocd/overlays/*}; echo "${at%/gitops}"; }
-# find_stage <name>: the directory of this stage. A module alone means its last stage, but never one for a candidate, which needs a second GPU. People name that one.
+# find_stage <name>: the directory of this stage. A module alone means its last stage.
 # A name that fits more than one target is refused.
 find_stage() {
     local at path module name short found="" clear="" last=""
@@ -67,7 +66,6 @@ find_stage() {
         module=${path##*/} short=${name#[0-9][0-9]-}
         case "$1" in
             "$module" | "$path")
-                [[ $name != *-candidate ]] || continue
                 # The stages of a module follow one another, so a later one takes the place of the one before.
                 if [[ $path != "$last" ]]; then clear="$clear${clear:+, }$path" last=$path; fi ;;
             "$name" | "$short" | "$module/$name" | "$module/$short" | "$path/$name" | "$path/$short") clear="$clear${clear:+, }$path/$short" ;;

@@ -5,7 +5,7 @@
 # On Models-as-a-Service it uses an API key, and the tests of platform-maas and platform-model-publication prove the refusals.
 # Side effects: requests at most two tokens that expire after 10 minutes and one key, which it revokes at every end. Sends three short prompts with synthetic text. Needs a running GPU.
 test_platform_model_qwen3_8_27b() { model_answers qwen3-8-27b model-checks private-models; }
-# model_answers <model> <service account> <its project> [<subscription>]: the test itself. The one of a candidate uses it too, so both prove the same.
+# model_answers <model> <service account> <its project>: the test itself
 model_answers() {
     model=$1 account=$2 path=/private-models/$1/v1/chat/completions key_id=""
     undo() { [[ -z $key_id ]] || revoke_key "$key_id" "$account"; }
@@ -36,7 +36,7 @@ model_answers() {
         "$MAAS_GATEWAY")
             allowed=$work/key
             open_maas
-            create_key key "${4:-$CHECKS}" "$account"
+            create_key key "$CHECKS" "$account"
             ask() { call_maas "$@"; } ;;
         *) stop FAIL "The model names no known gateway" "Compare the model with its component in Git." ;;
     esac

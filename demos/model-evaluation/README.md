@@ -18,9 +18,11 @@ The [Models-as-a-Service walkthrough](../models-as-a-service/README.md#step-2--m
 
 - **Time** — 10 to 15 minutes. Nothing is measured live. One coding run alone can take hours.
 - **Identity** — `ai-admin` in a [private session](../README.md#visuals-and-live-evidence) with dark mode. Only administrators can [run evaluations](../../gitops/platform/components/evalhub/README.md#architecture) in `model-evaluation`.
-- **Starting state** — The profile `models-as-a-service` with finished runs in `model-evaluation`. Step 1 needs both models and therefore a second GPU. After the comparison, use its screenshot. A fresh cluster has no runs, so use the visuals there.
+- **Starting state** — The profile `models-as-a-service` with finished runs in `model-evaluation`. Step 1 shows both models as they ran during the comparison. The candidate has no GPU since 2026-12-30, so use the screenshot. A fresh cluster has no runs, so use the visuals there.
 - **Preview** — The pages under **Evaluations** are a Technology Preview. The service behind them, EvalHub, is generally available.
 - **Data** — The speed tests send synthetic text. The other tests use public problems, which the job downloads from the internet. The questions and answers stay on the cluster.
+- **Runs** — Measured from 2026-12-28 to 2026-12-30. The [scorecard](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#results-2026-12-30) names the deployed revision of each configuration.
+- **Visuals** — Captured as `ai-admin` with `main` at `ccd096e` on 2026-12-29 for steps 1 to 4, and at `06b51d7` on 2026-12-30 for steps 5 to 8.
 - **Start nothing** — Open forms and cancel them. A new run would use the GPU that developers share.
 
 ## Step 1 — Meet the candidates
@@ -164,22 +166,26 @@ So far both models ran with nearly the same settings, which shows the effect of 
 1. Open the experiment `qwen3-8-27b-fp8-qualification`. Select the runs `c277b7b` and `41cc188` and choose **Compare**.
 2. Collapse **Visualizations** and read `output_tokens_per_second`.
 
-| Candidate, eight users | Settings of step 4 | Longer context | Longer context and guessing ahead |
+| Candidate, eight users | Run `c277b7b` | Run `2b7d3b4` | Run `41cc188` |
 | --- | --- | --- | --- |
+| Longest context allowed | 65,536 tokens | **262,144 tokens** | 262,144 tokens |
+| Guessing ahead (MTP) | Off | Off | **On** |
 | Tokens per second for all users | 268 | 268 | **430** |
 | Nearly every answer done within (P95) | 7.7 s | 7.7 s | **5.4 s** |
 | Pause between two outputs (P95), at most 30 ms allowed | 24 ms | 24 ms | **120 ms, failed** |
 | Requests: finished, failed, still running at the end | 185, 0, 7 | 185, 0, 7 | 285, 2, 7 |
 
-- **Longer context** — From 65,536 to 262,144 tokens. It cost no speed, and the candidate found a hidden fact in 251,000 tokens.
-- **Guessing ahead** — The model proposes up to three tokens and then checks them. This is called multi-token prediction, or MTP. The text arrives in small groups, so the pauses grow although each token takes less time.
-- **Reasoning effort** — A setting for each request. In everyday coding, `xhigh` used six times the tokens of `medium` with Qwen3.8 27B and solved no more problems.
+Each run differs from the one before by one setting. The first change is the context, the second is MTP.
 
-**What you should see** — The same model on the same GPU, 60% faster through settings alone. The model did not get better, and it is no victory over Qwen3.8 27B, which has not run with MTP.
+- **Longer context** — A higher limit did not slow down this test, whose prompts have only 2,000 tokens. Do not expect that of every workload. A prompt that uses the space takes time to read: finding one fact in 251,000 tokens took more than a minute.
+- **Guessing ahead** — The model proposes up to three tokens and then checks them. This is called multi-token prediction, or MTP. The text arrives in small groups. So the pauses grow, although a token takes 17 ms on average instead of 25.
+- **Reasoning effort** — A setting for each request. In everyday coding with Qwen3.8 27B, `xhigh` used six times the tokens of `medium` and showed no gain. It solved 67 of 100 problems with two answers unfinished, `medium` 68 and 70.
+
+**What you should see** — The first and the third run. The same model on the same GPU is 60% faster. The middle run in the table shows that this comes from MTP and not from the longer context. The model did not get better, and it is no victory over Qwen3.8 27B, which has not run with MTP.
 
 ![Compare Runs shows 429.6 output tokens per second with MTP and a longer context on the left and 268.1 without on the right.](media/compare-tuning.jpg)
 
-**Read the documentation before you celebrate** — For OpenShift AI 3.6, Red Hat says that MTP [has not been validated with tool calling](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-troubleshooting_tool_calling_for_llmd) and should be off where tools are needed. Our coding assistants and agents need tools. In our short test all 30 tool calls arrived intact, but that is no support statement.
+**Read the documentation before you celebrate** — For OpenShift AI 3.6, Red Hat says that MTP [has not been validated with tool calling](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-troubleshooting_tool_calling_for_llmd) and should be off where tools are needed. Our coding assistants and agents need tools. In our short test the candidate with MTP copied the text exactly in all 20 requests. Qwen3.8 27B without MTP did so in 19, and its other answer was readable but different. So few requests do not rank the models, and they are no support statement.
 
 ## Step 8 — Select the model
 

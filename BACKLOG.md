@@ -4,15 +4,11 @@ Open work, owner decisions and limitations. Keep completed evidence in the relev
 
 ## Current priorities
 
-The owner accepted [Foundation](demos/enterprise-ai-platform/README.md#fresh-environment) and [MaaS](demos/models-as-a-service/README.md#fresh-environment) on December 28, and [AI Development](gitops/solutions/ai-appdev/README.md) and [AI Ops](demos/ai-ops/README.md) on December 29, 2026. Reuse that evidence where the inputs have not changed.
+The environment of December 28 was destroyed on December 30, 2026. On it the owner accepted [Foundation](demos/enterprise-ai-platform/README.md#fresh-environment) and [MaaS](demos/models-as-a-service/README.md#fresh-environment) on December 28, and [AI Development](gitops/solutions/ai-appdev/README.md) and [AI Ops](demos/ai-ops/README.md) on December 29. Those results are historical. They still support the design and the model approval, but the replacement needs its own checks and acceptance.
 
-**While the models are stopped**
-
-1. **Platform** — Check the [RHDP shutdown schedule and recovery notes](#rhdp-validation). Follow up on [OBS-1](#known-limitations) before **2027-01-24**. Prepare the outstanding [MaaS support questions](#task-006-models-as-a-service) from existing evidence.
-2. **AI Development** — Merge the [open correction](#ai-development) of the existing GitLab project.
-3. **AI Ops and Platform** — Compare two people over the [direct reads of Lightspeed](#ai-ops). The write restriction of the gateway is verified.
-
-**Next approved model session** — Prioritize the two-user Lightspeed check and the [Playground scenes](#component-deployment). Reserve [DEPLOY-1](#unattended-deployment) for a fresh environment. Neither requires repeating Task 008.
+1. **Replacement environment** — Deploy it from Git with the [fresh run](#unattended-deployment), after the owner has approved the revision, the GPU zone and the cost.
+2. **First session with Qwen** — Compare two people over the [direct reads of Lightspeed](#ai-ops) and show the [Playground scenes](#component-deployment). Neither repeats Task 008.
+3. **Without a cluster** — Follow up on [OBS-1](#known-limitations) before **2027-01-24**. Prepare the [MaaS support questions](#task-006-models-as-a-service) from existing evidence. Make the [second copy of the evidence](#rhdp-validation).
 
 ## Decisions required
 
@@ -20,7 +16,7 @@ Only the [owner](PROJECT.md#who-decides) decides these.
 
 | Decision | When to decide |
 | --- | --- |
-| **Removal of the FP8 candidate** | The owner decided on December 30 [not to promote it](gitops/platform/models/qwen3-8-27b-fp8/README.md#decision-2026-12-30). Its worker, queue, access and [stages 12–13](deployment/README.md#compare-a-candidate) cost nothing while paused. Recommendation of the Platform: take them and the `--candidate` options out of Git right before the next fresh environment, because `deploy.sh` would no longer recognize the present cluster. The README with the results, both MLflow experiments, the registry entry and the private evidence stay. Keep one ApplicationSet. |
+| **Removal of the FP8 candidate** | The owner decided on December 30 [not to promote it](gitops/platform/models/qwen3-8-27b-fp8/README.md#decision-2026-12-30). Its worker, queue, access and [stages 12–13](deployment/README.md#compare-a-candidate) are not part of the fresh run. Recommendation of the Platform: take them and the `--candidate` options out of Git now, while no cluster uses these stages. Model Optimization owns the model and prepares its part. The README with the results and the private evidence stay. The MLflow experiments and the registry entry went with the cluster. Keep one ApplicationSet. |
 | **External providers** | Before more paid use, confirm the applicable [provider spending controls](gitops/platform/models/external-models/README.md#limit-the-spending) and approval. Before widening access, resolve [EXT-1](#known-limitations) and qualify each model. |
 | **Shared governance enforcement** | Before opening contribution beyond the current team, decide how to prevent an unreviewed governance change reaching `main`. The local hook cannot authenticate the reviewer. |
 
@@ -61,18 +57,22 @@ Research from 2026-12-26 for OpenShift AI 3.6. These recommendations are deferre
 
 ### RHDP validation
 
-- **Before long sessions** — Check RHDP automatic stop and remaining runtime. Investigate the unrequested stops around 22:00 UTC on December 29 and 04:03 UTC on December 30. AWS left GPU machines stopped both times. Follow [manual recovery](deployment/README.md#return-after-a-shutdown) and verify actual machine state.
+- **Before the fresh run and long sessions** — Check in RHDP when the environment stops and when it is destroyed. The previous one stopped unrequested around 22:00 UTC on December 29 and 04:03 UTC on December 30, and nobody has found out why. AWS left GPU machines stopped both times. Follow [manual recovery](deployment/README.md#return-after-a-shutdown) and verify actual machine state.
 - **Restart** — Report the recurring Model Catalog and OGX recovery issues to Red Hat. Recheck at upgrade. Bootstrap and all stages passed their validation after the restart of December 30. Confirm retained data and sign-ins on the next one. Use an existing post-restart EvalHub run to confirm MLflow persistence where possible.
 - **When encountered** — A normal pause was verified on December 30. Still verify that a degraded or outdated model remains a finding, that `gpu pause` handles AWS-stopped workers and that a waiting configuration step returns `PENDING`. Do not manufacture failures.
-- **Before replacing a cluster** — Confirm that both private copies of the evidence, of [Qwen](gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is) and of the FP8 comparison, are stored in a second place, check [quota and expiry](deployment/environments/rhdp-aws/README.md#lifecycle) and confirm the outgoing environment has no billable GPU workers.
+- **Evidence** — The originals in MLflow went with the cluster. Store the two private copies, of [Qwen](gitops/platform/models/qwen3-8-27b/README.md#where-the-evidence-is) and of the FP8 comparison, in a second place. The owner’s workstation holds the only confirmed ones.
+- **Before replacing a cluster** — Export what must stay, check [quota and expiry](deployment/environments/rhdp-aws/README.md#lifecycle) and confirm that no GPU worker is left.
 - **Recovery exercise** — With owner approval, demonstrate restoration of the object storage database and one PostgreSQL volume.
 
 ### Unattended deployment
 
-**DEPLOY-1** is implemented. Its first complete [unattended run](deployment/README.md#start-on-a-new-cluster) remains open. Foundation ends at stage 06 and MaaS at stage 10. [Stage 11](gitops/platform/ARCHITECTURE.md#deployment-profiles-and-stages) adds optional external models. On the next fresh cluster, hold publication during the run or use an approved release tag.
+**DEPLOY-1** is implemented. Its first complete [unattended run](deployment/README.md#start-on-a-new-cluster) is the fresh run on the replacement environment. [Stage 11](gitops/platform/ARCHITECTURE.md#deployment-profiles-and-stages) for external models and the stages of a candidate stay out of it. Hold publication during the run or use an approved release tag.
 
+**Proposed order** — Preflight, bootstrap and its test. Then both Platform profiles with one GPU and their functional tests in one command. Then the solutions, which are independent of each other: `solutions/ai-appdev` with `demos/enterprise-development`, and `solutions/ai-ops` with `demos/ai-ops`. The walkthroughs and the acceptance by the owner come last. Take start, end and every manual step from the output of the commands, and record them in the guides that they concern.
+
+- Confirm that the Operators of stage 01 install at the same time, and compare its duration with about 28 minutes, put together from the run of December 28 and the start of a GPU node.
 - Validate [bootstrap](deployment/bootstrap/README.md) and [ordering](#platform-ordering). Confirm Core starts with project tools, Access with its buckets and usage logs before model publication.
-- Confirm the two installation restarts and the temporary route occur only as needed. Verify the [Usage login repair](gitops/platform/components/openshift-ai/README.md#login-of-the-page-usage) without manual intervention.
+- Confirm the two installation restarts and the temporary route occur only as needed. Verify the [Usage login repair](gitops/platform/components/openshift-ai/README.md#login-of-the-page-usage) without manual intervention. No status covers it, so open the page **Usage** after stage 09.
 - Check that the Foundation tests gate MaaS, only affected tests repeat in the same run and a full rerun covers all. Finish both profiles without an intermediate manual step, then verify both user experiences for owner acceptance.
 
 ### Platform ordering
@@ -86,8 +86,8 @@ Confirm the [readiness gates](gitops/platform/ARCHITECTURE.md#readiness-gates) o
 
 ### AI Development
 
-- **Existing GitLab project** — Two files differ from [Git](demos/enterprise-development/repositories/): `devfile.yaml` lacks the [key lookup and revocation](gitops/solutions/ai-appdev/components/kilo-code/README.md#operations), and `.tekton/test.yaml` has an outdated comment and an option without effect. Merge request 3 in GitLab corrects both and waits for `ai-admin`.
-- **Second Coolstore session** — Run the walkthrough once more with Kilo Code after the [reset by revert](demos/enterprise-development/gitops/coolstore/README.md#start-again-for-the-next-session). It needs Qwen. The quality gate already refused the untested change again on December 30.
+- **With the fresh run** — Deploy `ai-appdev` and `enterprise-development` with one command each for the first time. GitLab starts empty and gets the current [files from Git](demos/enterprise-development/repositories/). Check the labels that the validation of [Coolstore](demos/enterprise-development/gitops/coolstore/README.md#verify) reads.
+- **First Coolstore session** — Run the walkthrough with Kilo Code in a new workspace. It needs Qwen. Then try the [reset by revert](demos/enterprise-development/gitops/coolstore/README.md#start-again-for-the-next-session) with the button in GitLab.
 - **Deferred** — Centralize the [assistant extension](gitops/solutions/ai-appdev/components/kilo-code/README.md#if-more-projects-need-the-assistant) when a second project needs it. Revisit SonarQube sign-in if a scene needs developer access to the UI or a supported setup interface becomes available.
 
 ### AI Ops

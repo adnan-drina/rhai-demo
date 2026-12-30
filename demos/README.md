@@ -1,6 +1,8 @@
 # Demo walkthroughs
 
-This is the catalog of all walkthroughs and the guide for presenting and writing them. A walkthrough shows how someone completes a task in the product. The [validation and the functional tests](../deployment/README.md#validate) cover system health, enforcement, failure and recovery. Keep those results and any required manual checks in the acceptance section, outside the presentation.
+Which model should we run? Who can use it? How can it help us write code or investigate an outage?
+
+Choose a question that matters to your audience. Each walkthrough shows how a team uses Red Hat products to answer it, step by step.
 
 ## Walkthrough catalog
 
@@ -35,7 +37,9 @@ Give people time to predict the result. Show what happened before you explain wh
 
 **Write the instructions for the presenter.** Apply [Simplified Technical English](../CONTRIBUTING.md#simplified-technical-english) to the actions. Keep the conversation natural. Follow the happy path with one user, one feature and one visible outcome per scene. Make the text usable without the visuals.
 
-Use synthetic data and test accounts. Keep approvals, data boundaries and stop conditions visible before the relevant action. Stop if a model or tool would send data to an unapproved destination. Put optional detail in presenter notes or a collapsed section. Keep test commands, failure checks and rehearsal history in the acceptance or rehearsal record.
+Use synthetic data and test accounts. Keep approvals, data boundaries and stop conditions visible before the relevant action. Stop if a model or tool would send data to an unapproved destination. Put optional detail in presenter notes or a collapsed section.
+
+Keep [validation and functional tests](../deployment/README.md#validate) separate from the presentation. Record test commands, results and required manual checks in the acceptance section. Keep rehearsal notes in the rehearsal record.
 
 | Section | What to include |
 | --- | --- |

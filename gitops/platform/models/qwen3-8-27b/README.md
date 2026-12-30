@@ -86,6 +86,10 @@ Red Hat tested the same artifact and published the scores on its [model card](ht
 
 The numbers of cut answers come from the counters of vLLM. The cut problems are inferred from them, as for coding above.
 
+### Later comparison with the FP8 version, 2026-12-30
+
+This model was compared with an [FP8 candidate](../qwen3-8-27b-fp8/README.md#results-2026-12-30). Under equal conditions it was 15% faster with eight users, and quality was a tie. The coding score of its promotion was too low, because the [checker rejects correct programs](../../components/evalhub/README.md#limitations): with a higher limit for each answer, the model solved 30 of 50 as shipped and 41 with the repaired checker. Guessing tokens ahead with MTP made the candidate much faster. It was not tested with this model yet. Nothing in this deployment changed.
+
 ### Baseline at the highest reasoning effort, 2026-12-26
 
 Serving revision `cdaf2d3`, before flow control.

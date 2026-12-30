@@ -2,7 +2,7 @@
 
 The same model as our [promoted one](../qwen3-8-27b/README.md), quantized to FP8 instead of NVFP4. It exists only to be compared with it. Only evaluators may call it.
 
-> **Status, 2026-12-29** — Running for the comparison since 16:32 UTC, for evaluators only. The [start](#start-2026-12-29), the [access](#access-2026-12-29) and the [effective configuration](#effective-configuration-2026-12-29) are recorded below. The owner approved the comparison on 2026-12-29: one second GPU worker for at most 16 hours or about $54 in total, and evaluators only. That covers steps 1 to 6 of the [plan](#plan). Nothing here is measured yet.
+> **Status, 2026-12-30** — Running for the comparison since 16:32 UTC, for evaluators only. The [start](#start-2026-12-29), the [access](#access-2026-12-29) and the [effective configuration](#effective-configuration-2026-12-29) are recorded below. The owner approved the comparison on 2026-12-29: one second GPU worker for at most 16 hours or about $54 in total, and evaluators only. That covers steps 1 to 6 of the [plan](#plan). The [results](#results-2026-12-30) are complete except for NVFP4 with MTP. Nobody has decided on a promotion.
 
 ## Architecture
 
@@ -11,7 +11,7 @@ Argo CD owns the model and its access in [instance/](instance/).
 - **Artifact** — Red Hat’s ModelCar `3.0-1794238006` of November 9, 2026, fixed by its digest. The [support matrix](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/plan-model_support_matrix) and the Model Catalog of our cluster name this build. The catalog also has `3.0-1797165330` of December 13, but neither names it yet. The license is Apache 2.0.
 - **First start** — The resources, vLLM arguments, flow control and route are those of the promoted model, with one exception. vLLM may tune its FlashInfer kernels here, as it does by default. We turned that off for NVFP4, because tuning its FP4 kernels outlasted the startup probe. FP8 has no such kernels, so we expect it to be short.
 - **Later starts** — The settings of the promoted model are a baseline, not a ceiling. The [plan](#plan) changes one at a time.
-- **KV cache** — The NVFP4 artifact asks for an FP8 cache, and vLLM uses it, as its log showed on 2026-12-29. This artifact names none, so we expect BF16, which holds about half as many tokens. We estimate 780,000 tokens, or about 3 full requests of 262,144. The promoted model holds 1,721,685 tokens, enough for 6.5 of them. The start of vLLM will show the real number.
+- **KV cache** — The NVFP4 artifact asks for an FP8 cache, and vLLM uses it, as its log showed on 2026-12-29. This artifact names none, so vLLM uses BF16, which holds about half as many tokens. With MTP and the full context it holds 788,724 tokens, or 3 full requests of 262,144. The promoted model holds 1,721,685 tokens, enough for 6.5 of them.
 - **Own GPU** — The queue `gpu-candidate` has a worker of its own. The candidate can never take the GPU of the promoted model.
 - **Access** — [model-reference.yaml](instance/model-reference.yaml) publishes the model through Models-as-a-Service from the start. [restricted-access.yaml](instance/restricted-access.yaml) and [evaluators-subscription.yaml](instance/evaluators-subscription.yaml) admit administrators and the account `model-evaluator`. There is no other way in.
 - **Left out** — The annotations of the hardware profile, because that profile names the queue of the promoted model. The tag **Tool calling** follows only after a test has shown it.
@@ -46,8 +46,8 @@ From the model cards, the files of both artifacts, the log of the promoted model
 
 | Setting | Model card | Promoted model today | Why it differs, and until when |
 | --- | --- | --- | --- |
-| Context | 262,144 tokens | 262,144, the first start had 65,536 | Step 3 of the plan. Not yet shown to work here. |
-| Speculative decoding | MTP with 3 tokens, or the draft model DSpark with 7 | MTP with 3 tokens | Step 4 of the plan. An experiment, not yet shown to work here. Red Hat documents speculators only [with EAGLE-3, as a Technology Preview](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/optimize-about_speculators), and its 3.5 guide does not validate MTP with tool calls. |
+| Context | 262,144 tokens | 262,144, the first start had 65,536 | Step 3 of the plan. It [works](#results-2026-12-30) and costs no speed. |
+| Speculative decoding | MTP with 3 tokens, or the draft model DSpark with 7 | MTP with 3 tokens | Step 4 of the plan. It [works](#results-2026-12-30), also with tool calls in our functional test. Red Hat documents speculators only [with EAGLE-3, as a Technology Preview](https://docs.redhat.com/en/documentation/red_hat_ai_inference/3.6/optimize-about_speculators), and its 3.5 guide does not validate MTP with tool calls. |
 | Kernel tuning | Not mentioned, on by default in vLLM | Off | It outlasted the startup probe with NVFP4. Ends when a start with tuning fits into it. |
 | Reasoning effort | `xhigh` by default | `medium` | Chosen by the owner for shorter answers. A request can choose another. |
 | Sampling with thinking | Temperature 1.0, `top_p` 0.95, `top_k` 20 | The same, from the artifact | No difference. The coding benchmark uses temperature 0, so that it stays comparable. |
@@ -69,12 +69,12 @@ vLLM decides the rest by default: prefix caching and chunked prefill are on, a b
 
 | Step | Change | GPU hours | Status |
 | --- | --- | --- | --- |
-| 1. Start FP8 | As in Git: the settings of the promoted model, but with kernel tuning as vLLM does it by default. Measure the machine, the image, loading, tuning, memory and the first answer apart from each other. Then two restarts and one pause. | 1.5 | Approved |
-| 2. Equal conditions | The [runs](#runs) with both models | 2.5 | Approved |
-| 3. FP8, native context | `--max-model-len=262144`, tested with about 60,000, 125,000 and 250,000 tokens, then the short runs again | 1 | Approved, in Git since 2026-12-29 |
-| 4. FP8, faster | MTP. Then `--kv-cache-dtype=fp8`, only if the cache limits step 3. The artifact has no scales for it, and vLLM warns of lower accuracy. | 1.5 | Approved, MTP in Git since 2026-12-30 |
-| 5. NVFP4, on the second GPU | A private test copy, so that the promoted model stays as it is. Kernel tuning with less GPU memory, 262,144 tokens, MTP, larger batches. | 4 | Approved. Platform prepares the copy. |
-| 6. Reasoning | `xhigh`, `low` and no thinking against `medium`, with the better model | 2.5 | Approved |
+| 1. Start FP8 | As in Git: the settings of the promoted model, but with kernel tuning as vLLM does it by default. Measure the machine, the image, loading, tuning, memory and the first answer apart from each other. Then two restarts and one pause. | 1.5 | Done. A restart was measured, a pause not. |
+| 2. Equal conditions | The [runs](#runs) with both models | 2.5 | Done |
+| 3. FP8, native context | `--max-model-len=262144`, tested with about 60,000, 125,000 and 250,000 tokens, then the short runs again | 1 | Done |
+| 4. FP8, faster | MTP. Then `--kv-cache-dtype=fp8`, only if the cache limits step 3. The artifact has no scales for it, and vLLM warns of lower accuracy. | 1.5 | MTP done, in Git since 2026-12-30. The FP8 cache was not needed. |
+| 5. NVFP4, on the second GPU | A private test copy, so that the promoted model stays as it is. Kernel tuning with less GPU memory, 262,144 tokens, MTP, larger batches. | 4 | **Not done.** The copy was not ready in time. |
+| 6. Reasoning | `xhigh`, `low` and no thinking against `medium` | 2.5 | Done, mostly with NVFP4 |
 | 7. Extended context | YaRN with 524,288, then 1,000,000 tokens | 1 | Not approved, experimental |
 
 Steps 1 to 6 take about 13 hours, or $44 at $3.36 an hour. The rest of the 16 is for repeated runs and failed starts. Measured bottlenecks decide what comes next, so steps can fall away.
@@ -103,6 +103,85 @@ Steps 1 to 6 take about 13 hours, or $44 at $3.36 an hour. The rest of the 16 is
 
 **Facts in long prompts** — No tool that we use tests this, and the owner excluded new ones. So send a few requests by hand: one fact at the beginning, in the middle and at the end of a prompt for each length, with 8,000 tokens left for thinking and the answer. Record the answer, the tokens and the times here.
 
+### Results, 2026-12-30
+
+Measured on 2026-12-29 and 2026-12-30, all through Models-as-a-Service. MLflow keeps the runs in `qwen3-8-27b-qualification` and `qwen3-8-27b-fp8-qualification`.
+
+**The short answer** — MTP makes the candidate much faster than the promoted model as it runs today. Under equal conditions NVFP4 was the faster one. It has not run with MTP, so these results do not show which quantization is better at its best. Quality is a tie.
+
+**Speed**
+
+| Run | NVFP4, promoted | FP8, equal conditions | FP8, full context | FP8, full context and MTP |
+| --- | --- | --- | --- | --- |
+| 1 user, 2,000 and 256 | 49 and 50 tokens/s | 45 | 45 | **81 and 79** |
+| 8 users, 2,000 and 256 | 308 and 309 | 268 | 268 | **430 and 424** |
+| 16 users, 2,000 and 256 | 507 | 403 | — | **612** |
+| Coding assistant, 16,000 and 1,024 | 48 | 44 | 43 | **66 and 67** |
+| 32,000 and 1,024, 1 user | 43 | 39 | 39 | **48** |
+| 32,000 and 1,024, 4 users | 114 | 97 | 96 | **136** |
+| Coding assistant, first visible text | 6.2 s | 6.3 s | 6.6 s | **4.3 s** |
+| Coding assistant, whole answer, P95 | 21.9 s | 24.1 s | 24.9 s | **17.3 and 16.4 s** |
+
+- **How MTP behaved** — vLLM accepted 58% of the guessed tokens, about 2.7 tokens for each step. GuideLLM sends synthetic text, so real text can gain more or less.
+- **16 users** — FP8 without MTP ran before the gateway got four pods, and 25 of 128 requests failed. Do not compare that value closely.
+- **Failed requests with MTP** — 7 of 453 in the first three short runs, none of 348 in the repeat. Five were the [limit of the gateway](../../components/redhat-connectivity-link/README.md#limitations), while other tests ran. Two were `Internal Server Error` from behind the gateway, and the log of vLLM shows nothing. The same answer appeared once on each model before MTP. The cause is unknown.
+
+**Quality**, at `medium` unless named, and with at most 60,000 tokens for an answer. These are [direct runs](../../components/evalhub/README.md#limitations), not through EvalHub.
+
+| Test | NVFP4 | FP8 | FP8 with MTP |
+| --- | --- | --- | --- |
+| LiveCodeBench v6, 50 problems, as shipped | 30 | 30 | — |
+| The same answers with the [repaired checker](../../components/evalhub/README.md#limitations) | 41 | 42 | — |
+| BigCodeBench, sample of 100, two seeds | 68 and 70 | 68 and 66 | 68 |
+| MATH-500, 100 problems, as shipped and [rescored](../../components/evalhub/README.md#limitations) | 86 and 98 | 86 and 98 | — |
+| AIME 2025, 30 problems, two seeds | 26 and 25 | 28 and 28 | Lost, the cluster stopped answering |
+| AIME 2025 at `xhigh` | 29 | 28 | — |
+
+- **A tie** — FP8 leads AIME at `medium` by 5 of 60 and does not lead at `xhigh`. That can be chance.
+- **Cut answers** — LiveCodeBench cut 4 answers of NVFP4 and 5 of FP8. They count as unsolved. NVFP4 also gave two empty answers without reaching the limit. Asked again, it solved both.
+
+**Reasoning effort**, NVFP4
+
+| Effort | BigCodeBench, two seeds | Tokens, first seed | LiveCodeBench, repaired | AIME 2025 |
+| --- | --- | --- | --- | --- |
+| Off, with the [sampling of the model card](#what-we-know-before-the-first-run) | 61 and 62 | 49,000 | — | — |
+| `low` | 69 and 65 | 147,000 | 43 of 50 | — |
+| `medium` | 68 and 70 | 154,000 | 41 of 50 | 26 and 25 |
+| `xhigh` | 67, two answers unfinished after an hour | 928,000 | — | 29 |
+
+- **Reading** — `medium` stays a good default, and `low` is close to it. Turning reasoning off solves about 7 fewer of 100 and uses a third of the tokens. `xhigh` helps with hard mathematics, not with everyday code.
+
+**Context** — FP8 found one hidden fact at the beginning, in the middle and at the end of prompts with 131,856 and 251,055 tokens. The answers took about 27 and 68 seconds. This was before MTP. The promoted model runs with 65,536 tokens, and more was not tested on it.
+
+**Against the [minimum](#decision)**, FP8 with MTP and eight users
+
+| Criterion | Threshold | Result |
+| --- | --- | --- |
+| LiveCodeBench v6 | At least 40% | 60% as shipped, without MTP |
+| Successful requests | At least 99% | 99.3% and 100% |
+| Generated tokens per second | At least 250 | 430 and 424 |
+| Request latency at P95 | At most 8 s | 5.4 s |
+| Time to first token at P95 | At most 3 s | 0.7 s |
+| Time between tokens at P95 | At most 30 ms | **120 ms, not met** |
+| GPU cost per million generated tokens | At most $4.00 | $2.17 and $2.20 |
+
+- **Time between tokens** — With MTP, vLLM sends several tokens at once, and this value measures the gap between two such groups. The criterion was written without speculation. Only the owner can change it.
+
+**Against the [meaningful improvements](#decision)**, compared with NVFP4 as it runs today
+
+| Dimension | FP8 with MTP | Met |
+| --- | --- | --- |
+| First visible text, coding assistant | 31% shorter | Yes |
+| Whole answer, coding assistant, P95 | 21% and 25% shorter | Yes |
+| Throughput, eight users | 37% to 39% higher | Yes |
+| Cost per answer of equal length | 27% to 28% lower | Yes |
+| Coding quality | One more problem in LiveCodeBench, four fewer of 200 in BigCodeBench | No |
+| Context | 262,144 instead of 65,536 tokens, facts found at about 251,000 | Yes, but not tried with NVFP4 |
+
+The gains in speed and cost come from MTP and the longer context from a setting. Neither comes from FP8.
+
+**Recommendation** — Do not promote FP8 now, and keep the promoted NVFP4 as it is. First test NVFP4 with MTP and the full context. If it gains as FP8 did, it wins without another artifact. [Kilo Code, Lightspeed and the budgets](#limitations) would then need changes by their owners.
+
 ### Start, 2026-12-29
 
 The first start was stopped after 16 minutes, because [the promoted model answered 503](#limitations) in that time. The second one, with route rules of its own, succeeded without a workaround and with 0 restarts.
@@ -118,7 +197,7 @@ The first start was stopped after 16 minutes, because [the promoted model answer
 | of which compilation | 47 s |
 | of which kernel tuning | 30 s |
 
-From its admission the pod needed 18 min 31 s of the 30 minutes that Kueue allows. A restart on the same machine is not measured yet.
+From its admission the pod needed 18 min 31 s of the 30 minutes that Kueue allows. A restart on the same machine took 4 min 27 s with the full context, and 6 min 32 s with MTP.
 
 ### Access, 2026-12-29
 

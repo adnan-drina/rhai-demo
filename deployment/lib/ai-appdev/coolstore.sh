@@ -57,8 +57,6 @@ ai_appdev_coolstore_repository() {
     report PASS "Filled the repository $1"
 }
 
-# ai_appdev_coolstore_delivers: this stage builds Coolstore in pipelines.
-ai_appdev_coolstore_delivers() { desired enterprise-development-coolstore | jq -se 'any(.[]; .kind == "Namespace" and .metadata.name == "coolstore-build")' >/dev/null; }
 # ai_appdev_coolstore_token <project> <scope>: a token of the project itself, so no person's token is in a pipeline. It ends after 360 days, because GitLab allows one year.
 # Afterwards $work/answer holds it. As a Maintainer it may report on, or push to, the protected branch main.
 ai_appdev_coolstore_token() {
@@ -68,7 +66,7 @@ ai_appdev_coolstore_token() {
     [[ $code == 201 ]] && jq -e '(.token // "") != ""' "$work/answer" >/dev/null || stop FAIL "GitLab did not create a token for $1 (status $code)" "Inspect the access tokens of the project in GitLab."
 }
 
-# What stage 20-delivery adds. Secrets and the webhook are created once and then stay as they are.
+# ai_appdev_coolstore_delivery: connect Coolstore with SonarQube, OpenShift Pipelines and Argo CD. Secrets and the webhook are created once and then stay as they are.
 ai_appdev_coolstore_delivery() {
     local app=coolstore-inventory-service path=/projects/coolstore%2Fcoolstore-inventory-service controller code hook
     ai_appdev_coolstore_repository coolstore-gitops "Describes what runs in coolstore-dev"
@@ -133,26 +131,27 @@ ai_appdev_coolstore_delivery() {
 
 # The AppProject belongs to the Platform. Without it, Argo CD would refuse the Application after everything else exists.
 preflight_enterprise_development_coolstore() {
-    ! ai_appdev_coolstore_delivers || exists AppProject.v1alpha1.argoproj.io coolstore "$INSTANCE_NS" ||
+    exists AppProject.v1alpha1.argoproj.io coolstore "$INSTANCE_NS" ||
         report PENDING "Argo CD has no project for Coolstore" "Run: ./deployment/deploy.sh bootstrap. Then rerun."
     finish
 }
 
-# Create the team and the repository of Coolstore in GitLab. Neither is an OpenShift resource, so Git cannot declare them for Argo CD.
-# Side effects: creates the accounts ai-admin and ai-developer, the group coolstore and its project in GitLab, if they do not exist. Uses a temporary
-#   administrator token of GitLab. Never changes a repository that has content. Stage 20-delivery also creates the project coolstore-gitops, a project
-#   in SonarQube, three Secrets and a Repository in coolstore-build, the Application coolstore in Argo CD and a webhook in GitLab, and starts the first pipeline.
+# Create the team and the repositories of Coolstore in GitLab and connect them with the delivery. GitLab and SonarQube keep these in their databases, so Git
+# cannot declare them for Argo CD.
+# Side effects: creates the accounts ai-admin and ai-developer, the group coolstore with the projects coolstore-inventory-service and coolstore-gitops and a
+#   webhook in GitLab, a project in SonarQube, and three Secrets in coolstore-build, each if it does not exist, and starts the first pipeline once. Applies
+#   the Repository and the Application coolstore in every run. Uses a temporary administrator token of GitLab. Never changes a repository that has content.
 configure_enterprise_development_coolstore() {
     if [[ ${1:-} == --plan ]]; then
         report INFO "Would create the group coolstore in GitLab, with ai-admin and ai-developer, and its project if they do not exist"
-        ! ai_appdev_coolstore_delivers || report INFO "Would connect the project with SonarQube and OpenShift Pipelines, make a successful pipeline mandatory, let Argo CD follow coolstore-gitops and start the first pipeline"
+        report INFO "Would connect the project with SonarQube and OpenShift Pipelines, make a successful pipeline mandatory, let Argo CD follow coolstore-gitops and start the first pipeline"
         finish
     fi
     ai_appdev_gitlab_open
     ai_appdev_coolstore_repository coolstore-inventory-service "Tells the shop what is in stock" "$COOLSTORE_SOURCE" "$COOLSTORE_COMMIT"
     ai_appdev_coolstore_member ai-admin 40
     ai_appdev_coolstore_member ai-developer 30
-    ! ai_appdev_coolstore_delivers || ai_appdev_coolstore_delivery
+    ai_appdev_coolstore_delivery
     finish
 }
 
@@ -160,7 +159,6 @@ configure_enterprise_development_coolstore() {
 # covers the tests, the gate and the image. Read-only: it starts no pipeline, and GitLab shows a public project without a credential.
 validate_enterprise_development_coolstore() {
     local host commit run state again="Repeat it in GitLab: Settings > Webhooks > Test > Push events. Inspect: oc get pipelinerun -n coolstore-build"
-    ai_appdev_coolstore_delivers || finish
     host=$(ai_appdev_route_host gitlab gitlab-system) &&
         commit=$(GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 git ls-remote "https://$host/coolstore/coolstore-inventory-service.git" refs/heads/main 2>"$work/error" | cut -f1) &&
         [[ -n $commit ]] || stop PENDING "GitLab did not show the commit on main of Coolstore" "Inspect: oc get pods -n gitlab-system"

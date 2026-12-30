@@ -13,7 +13,7 @@ Give developers a workspace where they can use an approved coding model, run tes
 | `30-delivery` | [OpenShift Pipelines](components/openshift-pipelines/README.md) and [SonarQube](components/sonarqube/README.md) |
 | `40-portal` | [Red Hat Developer Hub](components/developer-hub/README.md) with the projects and their pipelines |
 
-The components of the first stage do not depend on each other. What connects them comes with the second. The sample project Coolstore has [stages of its own](../../../demos/enterprise-development/gitops/coolstore/README.md) beside the demonstration.
+The components of the first stage do not depend on each other. What connects them comes with the second. The sample project Coolstore has [a stage of its own](../../../demos/enterprise-development/gitops/coolstore/README.md) beside the demonstration.
 
 ## Deploy
 

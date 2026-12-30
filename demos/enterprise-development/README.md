@@ -14,10 +14,7 @@ Open a ready workspace in the browser, let a private model add an endpoint from 
 
 ## Before you begin
 
-| Steps | Starting state |
-| --- | --- |
-| 1–4, 8 | Stage `20-coding` of the [AI Development Platform](../../gitops/solutions/ai-appdev/README.md#stages) and stage `10-project` of [Coolstore](gitops/coolstore/README.md#deploy) pass their validation, and Qwen [runs](../../deployment/README.md#pause-and-resume-the-gpu) |
-| 5–7 | Also `30-delivery` of the solution and `20-delivery` of Coolstore, with a successful first pipeline |
+The [AI Development Platform](../../gitops/solutions/ai-appdev/README.md#deploy) and [Coolstore](gitops/coolstore/README.md#deploy) pass their validation, which includes a successful first pipeline. Qwen [runs](../../deployment/README.md#pause-and-resume-the-gpu) for steps 3, 4 and 6.
 
 - **Identities** — `ai-developer` in every step. In step 7 also `ai-admin`, in a second browser profile.
 - **Browser** — Use a regular window in a browser profile made for the demo, not **Incognito** or **Private**. There, panels of the editor such as Kilo Code [may not load](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/troubleshoot-con_troubleshooting_webview_loading_error). They also failed in the browser that is built into the Claude app, so use Chrome itself. Turn off browser extensions in this profile. A writing assistant, for example, can read what you type into Kilo Code and send it to its own service.
@@ -134,7 +131,7 @@ For the next session, [take Coolstore back to its start](gitops/coolstore/README
 
 ## Optional scene — Start at the portal
 
-With stage `40-portal` of the solution and `30-portal` of Coolstore, begin in [Red Hat Developer Hub](../../gitops/solutions/ai-appdev/components/developer-hub/README.md) instead of GitLab. **Coolstore inventory** in the catalog shows the source, and its menu **Deployment** shows the pipelines with their logs under **Tekton** and what runs under **Deployment Lifecycle**. Show the logs of a pipeline from the same session, because a restart of the cluster [removes older ones](../../gitops/solutions/ai-appdev/components/openshift-pipelines/README.md#limitations).
+Begin in [Red Hat Developer Hub](../../gitops/solutions/ai-appdev/components/developer-hub/README.md) instead of GitLab. **Coolstore inventory** in the catalog shows the source, and its menu **Deployment** shows the pipelines with their logs under **Tekton** and what runs under **Deployment Lifecycle**. Show the logs of a pipeline from the same session, because a restart of the cluster [removes older ones](../../gitops/solutions/ai-appdev/components/openshift-pipelines/README.md#limitations).
 
 ## References
 

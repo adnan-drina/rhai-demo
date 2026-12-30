@@ -2,17 +2,17 @@
 
 The sample project of [Enterprise AI Development](../../README.md): a small Quarkus service that tells a shop what is in stock. Developers change it with the assistant and submit the change for review.
 
-> **Status, 2026-12-30** — [Not deployed](../../../../gitops/solutions/ai-appdev/README.md). On the previous environment, all three stages passed validation. One change went from a workspace through a refused and a successful check to the running service, and a revert brought the starting version back.
+> **Status, 2026-12-30** — [Not deployed](../../../../gitops/solutions/ai-appdev/README.md). On the previous environment, Coolstore passed validation in three stages, which are now one. One change went from a workspace through a refused and a successful check to the running service, and a revert brought the starting version back.
 
 ## Architecture
 
-| Stage | Adds | Needs |
-| --- | --- | --- |
-| `10-project` | The team and the source code in GitLab, and the project `coolstore-dev` in OpenShift | Stage `20-coding` of the [AI Development Platform](../../../../gitops/solutions/ai-appdev/README.md#stages) |
-| `20-delivery` | A check of every merge request, an image of every merged change, and a second repository from which Argo CD runs it | Stage `30-delivery` of the same solution, and the AppProject `coolstore` of the Platform |
-| `30-portal` | The project, its pipelines and what runs in Developer Hub | Stage `40-portal` of the same solution |
+Coolstore has one stage, `01-coolstore`. It needs all stages of the [AI Development Platform](../../../../gitops/solutions/ai-appdev/README.md#stages) and brings:
 
-[instance/](instance/) holds the OpenShift project, which `ai-developers` can look at and not change. [overlays/delivery/](overlays/delivery/) adds the project `coolstore-build`, in which the pipelines run. [overlays/portal/](overlays/portal/) lets [Developer Hub](../../../../gitops/solutions/ai-appdev/components/developer-hub/README.md) read them. The project describes itself for the portal in [catalog-info.yaml](../../repositories/coolstore-inventory-service/catalog-info.yaml).
+- The team and the source code in GitLab
+- A check of every merge request, an image of every merged change, and a second repository from which Argo CD runs it
+- The project, its pipelines and what runs, shown in Developer Hub
+
+[instance/](instance/) holds two OpenShift projects. `coolstore-dev` runs the application, and the pipelines run in `coolstore-build`. `ai-developers` can look at both and change neither. [Developer Hub](../../../../gitops/solutions/ai-appdev/components/developer-hub/README.md) may read the pipelines. The project describes itself for the portal in [catalog-info.yaml](../../repositories/coolstore-inventory-service/catalog-info.yaml).
 
 **The team** — `ai-developer` develops, and `ai-admin` reviews and merges. Only a Maintainer can change the branch `main`, so a developer needs a merge request and a Maintainer has to merge it.
 
@@ -39,14 +39,14 @@ A [deployment step](../../../../deployment/lib/ai-appdev/coolstore.sh) creates t
 Whoever can push to `coolstore-gitops` changes the cluster: a Maintainer and the token of the pipeline. The owner approved this on 2026-12-28 within these limits.
 
 - **The AppProject `coolstore`** allows this one repository as source, `coolstore-dev` as destination, and only Services, Deployments and Routes. The Platform owns it.
-- **[A Role in `coolstore-dev`](overlays/delivery/argocd-access.yaml)** lets Argo CD create and change Deployments and Routes there, and delete nothing.
+- **[A Role in `coolstore-dev`](instance/argocd-access.yaml)** lets Argo CD create and change Deployments and Routes there, and delete nothing.
 - **The [Application](../argocd/coolstore.yaml)** never prunes. The deployment step applies it, because an ApplicationSet deploys only from the repository of this demo. That is an exception to [ADR 0012](../../../../docs/decisions/0012-modular-component-and-deployment-contract.md#composition-and-profiles), which the owner approved on 2026-12-28 for this one Application.
 
 Argo CD reads GitLab through its Service inside the cluster, without encryption and without a credential. Git therefore names no address of a cluster.
 
 ## Dependencies
 
-[GitLab](../../../../gitops/solutions/ai-appdev/components/gitlab/README.md), [Dev Spaces with its login](../../../../gitops/solutions/ai-appdev/components/openshift-dev-spaces/README.md#login-at-gitlab) and [Kilo Code](../../../../gitops/solutions/ai-appdev/components/kilo-code/README.md). Delivery also needs [OpenShift Pipelines](../../../../gitops/solutions/ai-appdev/components/openshift-pipelines/README.md) and [SonarQube](../../../../gitops/solutions/ai-appdev/components/sonarqube/README.md). The machine that deploys needs access to GitHub.
+[GitLab](../../../../gitops/solutions/ai-appdev/components/gitlab/README.md), [Dev Spaces with its login](../../../../gitops/solutions/ai-appdev/components/openshift-dev-spaces/README.md#login-at-gitlab) and [Kilo Code](../../../../gitops/solutions/ai-appdev/components/kilo-code/README.md). The delivery needs [OpenShift Pipelines](../../../../gitops/solutions/ai-appdev/components/openshift-pipelines/README.md), [SonarQube](../../../../gitops/solutions/ai-appdev/components/sonarqube/README.md) and the AppProject `coolstore`, which the bootstrap of the Platform creates. The machine that deploys needs access to GitHub.
 
 ## Deploy
 
@@ -56,9 +56,9 @@ After the last stage of the solution:
 ./deployment/deploy.sh apply enterprise-development
 ```
 
-One command deploys all three stages, starts the first pipeline and waits for its result. With a smaller part of the solution, name the stage that fits it, as in `enterprise-development/project`. [Deployment](../../../../deployment/README.md#deploy) explains the command and its exit codes.
+It also starts the first pipeline and waits for its result. [Deployment](../../../../deployment/README.md#deploy) explains the command and its exit codes.
 
-**Time on the previous environment** — 10 minutes in three commands, 6 of them for the stage with the first pipeline.
+**Time on the previous environment** — 10 minutes for the three former stages, 6 of them for the one with the first pipeline. The single stage has not run yet.
 
 ## Verify
 
@@ -66,14 +66,14 @@ One command deploys all three stages, starts the first pipeline and waits for it
 ./deployment/deploy.sh validate enterprise-development
 ```
 
-No product is installed here. The [validation](../../../../deployment/README.md#validate) shows that the OpenShift projects and permissions are in place. From stage `20-delivery` on it also reads the result of the real pipeline, and starts none itself:
+No product is installed here. The [validation](../../../../deployment/README.md#validate) shows that the OpenShift projects and permissions are in place. It also reads the result of the real pipeline, and starts none itself:
 
 - **The pipeline of `main` succeeded for the commit that is on `main` now.** It waits for the quality gate before it builds, so this covers the tests, the gate and the image. A failed run fails the validation, and a missing or unfinished one is pending.
 - **Argo CD runs what `coolstore-gitops` describes.**
 
 The first analysis has nothing to compare with. It shows that the quality gate answers, not that it refuses. The [walkthrough](../../README.md#step-5--submit-the-change) shows a refusal, and a person who reviews and merges.
 
-**Accepted** — Sign in to GitLab as `ai-developer`, copy the address of the project **coolstore-inventory-service** and start a workspace from it in Dev Spaces. Run the task **1. Run the tests**. With delivery, push a branch and open a merge request. It shows the pipeline after a few seconds, and its log shows whether the quality gate passed.
+**Accepted** — Sign in to GitLab as `ai-developer`, copy the address of the project **coolstore-inventory-service** and start a workspace from it in Dev Spaces. Run the task **1. Run the tests**. Push a branch and open a merge request. It shows the pipeline after a few seconds, and its log shows whether the quality gate passed.
 
 ## Operations
 
@@ -94,7 +94,7 @@ A normal revert takes back the change of the last session. Projects, accounts, c
 
 The quality gate allows this, because a revert adds no lines that need a test. It still refuses a change without tests afterwards, because SonarQube compares with the first analysis of this version. A complete second session with Kilo Code has not run yet. Raising the version in `pom.xml` would move that baseline.
 
-**If a revert is not enough** — Create everything again. This removes every change and merge request, so it needs the approval of the owner. Delete the project in GitLab as an administrator and deploy the stage again. With delivery, delete both projects in GitLab and the project in SonarQube, and in `coolstore-build` the three Secrets and the `Repository`.
+**If a revert is not enough** — Create everything again. This removes every change and merge request, so it needs the approval of the owner. As an administrator, delete both projects in GitLab and the project in SonarQube, and in `coolstore-build` the three Secrets and the `Repository`. Then deploy the stage again.
 
 ## Recovery and removal
 

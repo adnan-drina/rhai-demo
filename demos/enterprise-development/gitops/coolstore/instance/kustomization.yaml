@@ -1,5 +1,10 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+  - argocd-access.yaml
+  - build-developers-view.yaml
+  - build-image-pullers.yaml
+  - build-namespace.yaml
+  - build-portal-view.yaml
   - developers-view.yaml
   - namespace.yaml

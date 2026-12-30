@@ -1,51 +1,44 @@
 # Model evaluation and selection
 
-**Audience** — AI platform owners, platform engineers and the teams that choose a model.
+**Who this is for** — AI platform owners, platform engineers and the teams that choose a model.
 
 ## Why this matters
 
-Our developers already share a coding model. They want code that passes their tests and quick replies when the whole team is working.
+Your developers need correct code and fast replies when the whole team is working. You have two versions of Qwen. The FP8 version needs 6 GiB more GPU memory for its weights.
 
-The FP8 version of Qwen used 6 GiB more GPU memory for its weights. **What improvement would justify switching to FP8?**
+**What improvement would justify switching to FP8?**
 
-The platform team used EvalHub in Red Hat OpenShift AI for speed tests. We also ran coding tests directly and compared the results in MLflow. Which scores can we trust?
+A convincing answer to one prompt tells you little about the next hundred. Use the same workload to compare response times, then inspect the answers behind the coding scores. In this example, the team ran speed tests with EvalHub in Red Hat OpenShift AI. It ran the coding tests separately and recorded results in MLflow.
 
 ## What you'll do
 
-Compare two versions of Qwen on the same GPU type. See which one was faster, question a surprising coding score and decide which version you would keep.
-
-The [Models-as-a-Service walkthrough](../models-as-a-service/README.md#step-2--measure-inference-performance) asks whether one model is good enough for developers. This one asks which of two to run.
+Compare two versions of Qwen on the same GPU type. Compare response times under a load of eight simultaneous requests. Investigate a coding score that changed without a single new answer. Then decide which version you’d keep.
 
 ## Before you begin
 
-- **Time** — Allow 10 to 15 minutes. Use the [recorded results](#what-is-live-on-a-new-cluster). A single coding run can take hours.
-- **Identity** — For the live steps, `ai-admin` in a [private session](../README.md#visuals-and-live-evidence) with dark mode. Only administrators can [run evaluations](../../gitops/platform/components/evalhub/README.md#architecture) in `model-evaluation`.
-- **Starting state** — The profile `openshift-ai-foundation` is enough. The walkthrough needs no GPU and no finished run.
-- **Preview** — The pages under **Evaluations** are a Technology Preview. The service behind them, EvalHub, is generally available.
-- **Data** — The speed tests send synthetic text. The other tests use public problems, which the job downloads from the internet. The models run on our cluster, so no answer goes to an outside service.
-- **Results** — Measured from 2026-12-28 to 2026-12-30. The [scorecard](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#results-2026-12-30) names the deployed revision of each configuration.
-- **Visuals** — Captured as `ai-admin` with `main` at `ccd096e` on 2026-12-29 for steps 1 to 4, and at `06b51d7` on 2026-12-30 for steps 5 to 8.
-- **Start nothing** — Open forms and cancel them. A new run would use the GPU that developers share.
+- **Reading along?** The screenshots and tables cover all eight steps. You don’t need a cluster or GPU. The [scorecard](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#results-2026-12-30) identifies each configuration measured on December 28–30, 2026.
+- **Trying it yourself?** Use the Foundation profile. Sign in to OpenShift AI as `ai-admin` for the [live steps](#what-is-live-on-a-new-cluster). The **Evaluations** pages are a Technology Preview. EvalHub itself is generally available.
+- **Leave the runs unchanged.** Only administrators can [start evaluations](../../gitops/platform/components/evalhub/README.md#architecture) in `model-evaluation`. Cancel the form in step 3. A coding run can occupy a shared GPU for hours.
+
+The speed tests used synthetic text. The other tests downloaded public problems from the internet. Both models generated answers on the cluster.
 
 ### What is live on a new cluster
 
-| Step | Show | Why |
-| --- | --- | --- |
-| 2, 3 | Live, or the recordings | The gallery and the forms come with EvalHub |
-| 8 | Live, or the screenshot | The deployment registers the approved version again, from Git |
-| 1, 4, 5, 6, 7 | **Only the screenshots and tables** | They show the [FP8 candidate](../../gitops/platform/models/qwen3-8-27b-fp8/README.md) and runs that a new cluster does not have |
+| Steps | What you can explore |
+| --- | --- |
+| 2 and 3 | Open the Gallery and inspect the speed test form, or follow the recordings. |
+| 8 | Find the approved version in the registry, or use the screenshot. |
+| 1 and 4–7 | Use the recorded results. The [FP8 candidate](../../gitops/platform/models/qwen3-8-27b-fp8/README.md) and its past runs are absent from a fresh deployment. |
 
-Tell the audience when the team measured each result. On a new cluster, **Runs** and **Experiments** start empty. Leave them empty. The team keeps the original reports and answers in a [private copy](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#where-the-evidence-is).
-
-Rehearse the live pages first. We have yet to try this mix of live pages and recordings on an empty cluster.
+On a new cluster, **Runs** and **Experiments** start empty. The [original reports and answers](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#where-the-evidence-is) stay private. If a page differs, use the recording for that step.
 
 ## Step 1 — Meet the candidates
 
-1. Show the recorded **AI hub → Models → Deployments** view for **Private models**.
-2. Find **Qwen3.8 27B** (NVFP4) and **Qwen3.8 27B FP8, candidate**.
-3. Compare the memory each version used for its weights.
+Both versions have 27 billion parameters. Quantization reduces the precision of the numbers that represent the model’s weights. How much GPU memory does each version need?
 
-Quantization reduces the precision of the numbers in a model to save memory. Both versions have 27 billion parameters.
+1. In the screenshot of **AI hub → Models → Deployments**, find **Private models**.
+2. Locate **Qwen3.8 27B** (NVFP4) and **Qwen3.8 27B FP8, candidate**.
+3. Compare their weight sizes in the table.
 
 | | Qwen3.8 27B | Candidate |
 | --- | --- | --- |
@@ -59,10 +52,10 @@ Quantization reduces the precision of the numbers in a model to save memory. Bot
 
 ## Step 2 — Choose what to evaluate
 
-Imagine eight developers asking for help at once. How long do they wait? How often does the first solution pass the tests? Choose benchmarks for both questions.
+How quickly does the model reply? How often does its first solution pass the tests? You need different benchmarks to answer those questions.
 
 1. As `ai-admin`, open **Develop & train → Evaluations**. Select `model-evaluation`.
-2. In **Gallery**, find the collections Red Hat curated. The recording predates our [experimental](../../gitops/platform/components/evalhub/README.md#limitations) **Software v1** collection.
+2. In **Gallery**, find the collections curated by Red Hat. You may also see the [experimental **Software v1** collection](../../gitops/platform/components/evalhub/README.md#limitations), added after the recording.
 3. Open **Benchmark collections**. Choose **Explore** beside **Browse all benchmarks**.
 4. Search for `aime25`. Find the metric on the card.
 
@@ -72,70 +65,59 @@ Imagine eight developers asking for help at once. How long do they wait? How oft
 | Can it reason? | AIME 2025. MATH-500 serves as an example of a scoring error | LightEval |
 | Can it write code that works? | LiveCodeBench v6 for contest problems, BigCodeBench for everyday Python | LightEval, Inspect AI |
 
-**What you should see** — Each card names its tool and its metric. On 2026-12-29 the list had 202 benchmarks. `pass@1` means that the first answer counts.
-
-<details>
-<summary>From the curated Gallery to a single benchmark · 12 seconds</summary>
+**What you should see** — The AIME 2025 card lists `pass@1`. This metric counts problems solved on the first attempt. The recording shows 202 benchmarks. Your catalog may differ.
 
 ![In model-evaluation, ai-admin opens the Gallery, goes to Browse all benchmarks and finds Aime 2025 with the metric pass@1.](media/choose-benchmarks.gif)
 
-</details>
+*From the curated Gallery to a single benchmark · 12 seconds*
 
 ## Step 3 — Set up a fair speed test
 
-What would you keep the same if you wanted to compare speed?
+What would you keep constant to isolate the effect of quantization?
 
 1. In the benchmark list, select **Framework → GuideLLM**.
 2. On **Fixed concurrency stress test**, choose **Select benchmark**.
-3. Show the fields for the MLflow experiment and model. Open **Benchmark parameters**.
+3. Locate the MLflow experiment and model fields. Open **Benchmark parameters**.
 4. Leave the model field empty. Choose **Cancel**.
 
 **What you should see** — The form accepts the workload as JSON. With no model selected, **Start evaluation run** stays disabled.
 
-<details>
-<summary>Follow the form of a GuideLLM test without starting it · 12 seconds</summary>
-
 ![ai-admin filters by GuideLLM, opens the form of Fixed concurrency stress test and shows the field for its parameters.](media/speed-test-setup.gif)
 
-</details>
+*Explore a GuideLLM test without starting it · 12 seconds*
 
-Our [benchmark definitions](../../gitops/platform/components/evalhub/README.md#architecture) gave both versions the same workload. Each request used a 2,000-token prompt and a 256-token answer. We tested 1, 8 and 16 users. We tested longer prompts separately.
+The [benchmark definitions](../../gitops/platform/components/evalhub/README.md#architecture) kept prompt length at 2,000 tokens and answer length at 256. The tests varied concurrency across 1, 8 and 16 users. Longer prompts ran separately.
 
 ## Step 4 — Which version was faster for eight users?
 
-1. Show the recorded [**Compare**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_compare_evaluation_runs) view for **Latency with eight users**.
+1. In the screenshot, locate the [**Compare**](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_compare_evaluation_runs) view for **Latency with eight users**.
 2. Under **Metrics**, find `output_tokens_per_second`. Read FP8 on the left and NVFP4 on the right.
-3. Compare the time users waited for a reply. At least 95% of completed requests finished within the P95 time.
+3. In the table, compare the response times. At least 95% of completed requests finished within the P95 time.
 
 | Eight users | Qwen3.8 27B | Candidate |
 | --- | --- | --- |
 | Tokens per second for all users | 308 | 268 |
 | Response time (P95) | 6.8 s | 7.7 s |
 | GPU cost for a million generated tokens | $3.03 | $3.48 |
-| Requests: finished, failed, still running at the end | 217, 0, 7 | 185, 0, 7 |
+| Requests completed, failed and still running at the end | 217, 0, 7 | 185, 0, 7 |
 
-**What you should see** — NVFP4 delivered 308 tokens per second across eight users. FP8 delivered 268. NVFP4 generated about 15% more tokens per second. Its lead with one user was 7–10%.
+**What you should see** — Across eight users, NVFP4 delivered 308 tokens per second against 268 for FP8. That’s about 15% more throughput. Its lead with one user was 7–10%.
 
 ![Compare runs shows 268.1 output tokens per second for the FP8 candidate on the left and 308.3 for Qwen3.8 27B on the right.](media/compare-speed.jpg)
 
-**Watch the units** — **Runs** displayed 308%. The unit here is tokens per second. This fixed-length test measures generation speed. A developer’s task can take longer.
+**Check the units.** The **Runs** page displayed 308%. The metric measures tokens per second. These results tell you how fast the model generated a fixed number of tokens. A complete coding task may take longer.
 
-<details>
-<summary>How to read the comparison</summary>
+The paired MLflow runs `d68f4a8` (NVFP4) and `c277b7b` (FP8) used the same GPU type, serving revision `c5fbb14` and benchmark revision. Each lasted 180 seconds. The table counts incomplete requests separately.
 
-The MLflow run IDs start with `d68f4a8` for NVFP4 and `c277b7b` for FP8. Both runs used the same GPU type, deployment revision `c5fbb14` and benchmark revision. Their model digests differed.
-
-A green **Pass** refers to the benchmark’s default threshold. Check [our criteria](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-criteria) separately. The [comparison](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_comparison_limitations) leaves the interpretation to you. Higher throughput and lower latency are better here.
-
-</details>
+A green **Pass** reflects the benchmark’s default threshold. Compare the [metrics](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_comparison_limitations) against the [selection criteria](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-criteria) for your application.
 
 ## Step 5 — Test the reasoning
 
 AIME 2025 has 30 competition math problems. Each answer is a whole number. How much would you trust the score?
 
-1. Show the recorded run `s1234-qwen3-8-27b-aime25` in **Develop & train → Experiments**, experiment `qwen3-8-27b-qualification`.
+1. In the screenshot from **Develop & train → Experiments**, locate run `s1234-qwen3-8-27b-aime25` in `qwen3-8-27b-qualification`.
 2. Compare `solved` with `problems`.
-3. Find the tag `evaluation_path`. It tells you how we ran the test.
+3. Read the `evaluation_path` tag. Did EvalHub run this test?
 
 | Problems solved | Qwen3.8 27B | Candidate |
 | --- | --- | --- |
@@ -146,130 +128,112 @@ AIME 2025 has 30 competition math problems. Each answer is a whole number. How m
 
 ![The run s1234-qwen3-8-27b-aime25 shows 26 of 30 problems solved and the tag direct run, not through EvalHub.](media/reasoning-run.jpg)
 
-**Can the scorer get it wrong?** In MATH-500, a question asked which curve an equation describes. Both models gave this correct answer. Both scored zero.
+**Can the scorer get it wrong?** In MATH-500, a question asked which curve an equation describes. Both models gave the correct answer below. Neither got credit for this problem.
 
 ```text
 ANSWER: ellipse
 ```
 
-LightEval expected `$` signs or a box around the word. Each model scored 86 out of 100. The formatting affected 12 of 100 problems for each model. We added the formatting and rescored the same answers. Each model scored 98. We kept both scores and [retired this routine test](../../gitops/platform/components/evalhub/README.md#limitations).
+LightEval expected `$` signs or a box around the word. Each model scored 86 out of 100. After correcting the formatting of 12 answers per model, the team rescored the same outputs. Each scored 98. The team kept both scores and [retired this routine test](../../gitops/platform/components/evalhub/README.md#limitations).
 
-**Ask the team** — Would you have opened the individual answers? Let’s try that with code.
-
-<details>
-<summary>Why the AIME run appears in Experiments</summary>
-
-Our EvalHub requests timed out after five minutes. We ran LightEval directly through the same gateway and recorded the results in MLflow. The runs appear under **Experiments** only. Red Hat’s [model card](https://huggingface.co/RedHatAI/Qwen3.8-27B-NVFP4) uses 65,536 tokens per answer and eight runs. We used 60,000 tokens and two runs at `medium`.
-
-</details>
+**Why is this run in Experiments?** EvalHub requests timed out after five minutes. The team ran LightEval through the same gateway and recorded the results in MLflow. You’ll find these runs only under **Experiments**. Red Hat’s [model card](https://huggingface.co/RedHatAI/Qwen3.8-27B-NVFP4) reports eight AIME runs with a 65,536-token answer limit. This comparison used two runs at `medium` with a 60,000-token limit.
 
 ## Step 6 — How did 30 correct answers become 41?
 
-LiveCodeBench runs generated programs against hidden tests. We gave Qwen 50 problems. How many did it solve?
+LiveCodeBench v6 runs generated programs against hidden tests. Check how two scorers judged the same 50 answers.
 
-1. Show the recorded MLflow run `s1234-qwen3-8-27b-lcb`.
+1. In the screenshot, look for the MLflow run named `s1234-qwen3-8-27b-lcb`.
 2. Find `solved`. The original checker counted **30** correct programs.
-3. Find `solved_repaired`. Our checker counted **41**.
+3. Compare that with `solved_repaired`. The project’s revised checker counted **41**.
 
 **What you should see** — One run has two scores. Qwen generated no new code between them.
 
 ![The run s1234-qwen3-8-27b-lcb shows 30 problems solved as shipped, 41 with the repaired checker, and 50 problems.](media/coding-run.jpg)
 
-**Ask the team** — What changed?
-
-The original checker rejected programs that read input in [one common way](../../gitops/platform/components/evalhub/README.md#limitations). We corrected that check and scored the same answers again. The second score is our own calculation.
+**Why did the score change?** The original checker rejected programs that read input in [one common way](../../gitops/platform/components/evalhub/README.md#limitations). The team revised the checker and rescored the answers. Compare scores within each row. The original and revised scores use different rules.
 
 | Problems solved, of 50 | Qwen3.8 27B | Candidate | Kind of score |
 | --- | --- | --- | --- |
 | At most 11,000 tokens for an answer | 23 | 21 | Run by EvalHub |
 | At most 60,000 tokens | 30 | 30 | Direct run |
-| The same answers with the repaired checker | 41 | 42 | Rescored by us |
+| The same answers with the repaired checker | 41 | 42 | Project rescore |
 
-After rescoring, FP8 led by one problem. Would one extra solution in a sample of 50 convince you to switch?
+**Which scores can you use?**
 
-<details>
-<summary>Answer limits, retries and a second coding benchmark</summary>
+- **11,000 tokens** — Inconclusive. Including retries, 55 of 83 NVFP4 requests and 52 of 77 FP8 requests hit the limit. The team kept no individual answers to distinguish scoring errors from incomplete programs.
+- **60,000 tokens** — Four NVFP4 answers and five FP8 answers hit the limit and counted as unsolved. The quality tests used different total contexts, 65,536 tokens for NVFP4 and 262,144 for FP8.
+- **BigCodeBench** — On 100 Python problems with two seeds, NVFP4 solved 138 of 200 and FP8 solved 134. No answer hit the limit. The team retried six NVFP4 requests after gateway failures. The [sample](../../gitops/platform/components/evalhub/README.md#limitations) included only problems that ran in the supplied image. Avoid comparisons with published scores.
 
-- **11,000 tokens** — LightEval retried empty responses. NVFP4 hit the limit on 55 of 83 requests. FP8 hit it on 52 of 77. We kept no individual answers from these runs, so we cannot separate checker errors from incomplete programs.
-- **60,000 tokens** — Four NVFP4 answers and five FP8 answers still hit the limit. The models had different context limits for quality tests, 65,536 for NVFP4 and 262,144 for FP8.
-- **BigCodeBench** — In two direct runs of 100 Python problems, NVFP4 solved 138 of 200 and FP8 solved 134. No answer hit the limit. We retried six NVFP4 requests after gateway failures. Our [sample](../../gitops/platform/components/evalhub/README.md#limitations) included only problems that ran in the supplied image. Avoid comparisons with published scores.
-
-</details>
-
-We found no convincing quality advantage. The two versions could still differ on other tasks.
+Would one extra solution in a sample of 50 convince you to switch?
 
 ## Step 7 — Change one setting at a time
 
-Could we make FP8 faster without changing the model? We tried two changes on the candidate GPU.
+Which matters more for speed, a larger context or multi-token prediction (MTP)? With MTP, the model can propose and check several tokens together.
 
-1. Show the recorded runs `c277b7b` and `41cc188` from `qwen3-8-27b-fp8-qualification`.
+1. Compare the recorded runs `c277b7b` and `41cc188` from `qwen3-8-27b-fp8-qualification`.
 2. Find `output_tokens_per_second`. Use the middle column below to see which change helped.
 
 | Candidate, eight users | Run `c277b7b` | Run `2b7d3b4` | Run `41cc188` |
 | --- | --- | --- | --- |
 | Longest context allowed | 65,536 tokens | **262,144 tokens** | 262,144 tokens |
-| Guessing ahead (MTP) | Off | Off | **On** |
+| Multi-token prediction | Off | Off | **On** |
 | Tokens per second for all users | 268 | 268 | **430** |
 | Response time (P95) | 7.7 s | 7.7 s | **5.4 s** |
 | Pause between two outputs (P95), at most 30 ms allowed | 24 ms | 24 ms | **120 ms, failed** |
-| Requests: finished, failed, still running at the end | 185, 0, 7 | 185, 0, 7 | 285, 2, 7 |
+| Requests completed, failed and still running at the end | 185, 0, 7 | 185, 0, 7 | 285, 2, 7 |
 
 **What you should see** — The screenshot compares the first and last runs. Raising the context limit alone left throughput unchanged. Multi-token prediction (MTP) increased throughput by about 60% on this test.
 
 ![Compare Runs shows 429.6 output tokens per second with MTP and a longer context on the left and 268.1 without on the right.](media/compare-tuning.jpg)
 
-**Ask the team** — Would you accept a faster answer if the text arrived in bursts?
+**Would you accept a faster answer if the text arrived in bursts?**
 
-MTP proposes up to three tokens and checks them together. Average time per token fell from 25 to 17 ms. The P95 pause between outputs rose to 120 ms. Our limit was 30 ms.
+Here MTP proposed up to three tokens at a time. The average time per token fell from 25 to 17 ms. The P95 pause between outputs rose to 120 ms, four times the 30 ms limit.
 
-**Our assistants need tools.** For OpenShift AI 3.6, Red Hat recommends disabling MTP for tool workloads. It [has not validated this combination](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-troubleshooting_tool_calling_for_llmd). The model card shows both together. Follow the product guidance for your release.
+**Does your assistant call tools?** For OpenShift AI 3.6, Red Hat recommends disabling MTP for tool workloads. It [has not validated this combination](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/optimize-troubleshooting_tool_calling_for_llmd). The model card shows both together. Follow the product guidance for your release.
 
-<details>
-<summary>What the other tests showed</summary>
+The [other tests](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#results-2026-12-30) expose more trade-offs. Finding a fact in 251,000 tokens took over a minute. On BigCodeBench, NVFP4 at `xhigh` used six times as many tokens as `medium` and solved 67 of 100 problems, with two unfinished answers. The `medium` runs scored 68 and 70.
 
-- **Long context** — Our speed test used 2,000-token prompts. Finding a fact in 251,000 tokens took over a minute.
-- **Reasoning effort** — In everyday coding, NVFP4 at `xhigh` used six times as many tokens as `medium`. It solved 67 of 100 problems with two unfinished answers. The `medium` runs scored 68 and 70.
-- **Tool calls** — FP8 with MTP copied the text exactly in 20 of 20 requests. NVFP4 without MTP did so in 19. Its other reply was readable but different. This small sample cannot establish product support or rank the models.
-
-</details>
+FP8 with MTP copied the text exactly in 20 of 20 tool requests. NVFP4 without MTP did so in 19. This sample is too small to rank the models or establish product support.
 
 ## Step 8 — Select the model
 
 1. Open the [rules for the decision](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#rules-for-the-decision). They were set before the first run.
-2. Compare speed, quality, cost and context with these rules in the [scorecard](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#results-2026-12-30). Name what was not measured.
-3. Open **AI hub → Models → Registry**, then the version `2026-10-08` of `qwen3-8-27b`. It names the exact artifact that a person approved.
+2. Compare the [scorecard](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#results-2026-12-30) with those rules. Which measurements are missing?
+3. Open **AI hub → Models → Registry** as `ai-admin`, or use the screenshot. In `demo-registry`, find version `2026-10-08` of `qwen3-8-27b`.
 
-| Rule | What we found for the candidate |
+| Rule | FP8 results |
 | --- | --- |
 | Faster under equal conditions? | No, 13% slower |
 | Better answers? | No meaningful difference demonstrated |
-| Faster with the best settings we tried? | Yes, but with a setting that Red Hat advises against for tools |
+| Faster with the best tested settings? | Yes, but with a setting that Red Hat advises against for tools |
 | All minimum criteria met with these settings? | No. The pause between outputs failed, and LiveCodeBench was not run |
 
 **What you should see** — The registry shows version `2026-10-08` of `qwen3-8-27b` and its artifact location.
 
 ![demo-registry shows version 2026-10-08 of qwen3-8-27b, quantized to NVFP4, with the address of its artifact.](media/approved-version.jpg)
 
-**Ask the team** — Would you switch? What evidence would change your mind?
+Which version would you choose? What evidence would change your mind?
 
-On 2026-12-30 the owner kept NVFP4 with `medium` reasoning, a 65,536-token context and MTP off. The owner [declined to promote FP8](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#decision-2026-12-30).
+## What you've learned
 
-## Wrap-up
+**Would you spend the extra 6 GiB?** Under equal conditions, NVFP4 was faster. The samples showed no clear coding advantage for FP8. Its fastest configuration exceeded the limit on pauses between outputs.
 
-Would you spend the extra 6 GiB? NVFP4 was faster under equal conditions. FP8 showed no clear quality advantage. Its fastest configuration missed our limit for pauses between outputs.
+The team [kept NVFP4](../../gitops/platform/models/qwen3-8-27b-fp8/README.md#decision-2026-12-30) with `medium` reasoning, a 65,536-token context and MTP off. Only FP8 ran with MTP, so this comparison leaves open how NVFP4 would perform with it.
 
-We never tested NVFP4 with MTP. The speed advantage we saw with MTP applies only to the FP8 runs we compared. Samples of 50 or 100 problems can miss small differences. Our own code may present different challenges. We didn’t measure how long developers took to finish a change.
+Samples of 50 or 100 problems can miss small differences. To judge developer productivity, you’d also need to measure how long people take to finish real changes.
 
-Leave the evaluations and model unchanged. Close the session.
+If you signed in, close the forms without starting a run. Leave the model unchanged and sign out.
 
-## References
+## Explore further
 
-- The Red Hat Blog asks [when lower precision is enough](https://www.redhat.com/en/blog/when-less-more-why-less-precision-and-fewer-parameters-carry-enterprise-ai). Its examples use other models. The figures here come from our Qwen runs.
-- Red Hat Developer explains [how EvalHub keeps benchmark runs reproducible](https://developers.redhat.com/articles/2026/05/19/evalhub-because-looks-good-me-isnt-benchmark). Steps 5 and 6 also show results we recorded directly in MLflow.
+- How does the same model respond when you add guardrails? [AI Security](../ai-security/README.md) explores that question with Garak and NeMo Guardrails.
+- The Red Hat Blog asks [when lower precision is enough](https://www.redhat.com/en/blog/when-less-more-why-less-precision-and-fewer-parameters-carry-enterprise-ai). Its examples use other models. The figures here come from the recorded Qwen runs.
+- Red Hat Developer explains [how EvalHub keeps benchmark runs reproducible](https://developers.redhat.com/articles/2026/05/19/evalhub-because-looks-good-me-isnt-benchmark). Steps 5 and 6 also include results recorded directly in MLflow.
 - Evidence for [Qwen3.8 27B](../../gitops/platform/models/qwen3-8-27b/README.md#qualification) and the [candidate](../../gitops/platform/models/qwen3-8-27b-fp8/README.md), and the [limits of EvalHub](../../gitops/platform/components/evalhub/README.md#limitations)
 - Red Hat OpenShift AI 3.6 [evaluations in the dashboard](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-evalhub_use_the_dashboard_to_evaluate_your_system) and [MLflow experiments](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-track_and_compare_mlflow_experiments)
 - Red Hat’s model card for [Qwen3.8-27B-NVFP4](https://huggingface.co/RedHatAI/Qwen3.8-27B-NVFP4)
 
 ## Next demo
 
-We [kept NVFP4](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision). How can developers use Qwen without access to **Private models**? In [Models-as-a-Service](../models-as-a-service/README.md), follow a developer’s first request and check how many tokens it used.
+How can developers use the [approved Qwen model](../../gitops/platform/models/qwen3-8-27b/README.md#promotion-decision) without access to **Private models**? In [Models-as-a-Service](../models-as-a-service/README.md), follow a developer’s first request and check how many tokens it used.

@@ -1,14 +1,14 @@
 # Enterprise AI Development
 
-**Audience** — Developers, platform engineers and the people who approve their tools.
+**Who this is for** — Developers, platform engineers and the people who approve their tools.
 
 ## Why this matters
 
-“Add statistics to the inventory service. We need them today.” How many items does each Coolstore location have? How many items are out of stock across all locations?
+“We need the inventory numbers today.” Your team needs to count the items at each Coolstore location and find out how many are out of stock.
 
-**Can you use a coding assistant without sending the source to an outside model or lowering the team’s standards?**
+**Can you use a coding assistant without sending source code to an external model or skipping the team’s checks?**
 
-In Red Hat OpenShift Dev Spaces, Kilo Code uses the private Qwen model that the platform team provides. OpenShift Pipelines runs the team’s usual checks on the merge request. Who decides whether to ship?
+In Red Hat OpenShift Dev Spaces, Kilo Code sends your prompts and code to Qwen on your cluster. OpenShift Pipelines checks the proposed change. You’ll see why a working endpoint can still fail review and what the maintainer needs before merging it.
 
 ## What you'll do
 
@@ -16,30 +16,35 @@ Ask Qwen to add an endpoint in your browser workspace. Follow the change through
 
 ## Before you begin
 
-- **Check the starting point.** Confirm that the [AI Development Platform](../../gitops/solutions/ai-appdev/README.md#deploy) and [Coolstore](gitops/coolstore/README.md#deploy) passed validation, including the first pipeline. Steps 3, 4 and 6 need a [running Qwen](../../deployment/README.md#pause-and-resume-the-gpu).
-- **Prepare Chrome.** Use a regular window in a dedicated profile for `ai-developer`. Disable browser extensions in that profile so they cannot send code to other services. In private windows, editor panels such as Kilo Code [may not load](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/troubleshoot-con_troubleshooting_webview_loading_error). Use a separate profile for `ai-admin` in step 7.
-- **Open the workspace before the session.** Allow time for image and library downloads. The workspace [creates the key](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#operations) on first use and restarts once. Keep the key and private addresses off screen.
-- **Use synthetic data.** The [inventory service](https://github.com/adnan-drina/coolstore-inventory-service) has three fictional items. Kilo Code sends prompts and code only to Qwen on this cluster. The workspace downloads the extension and libraries from the internet.
-- **If Kilo Code reports HTTP 429**, wait for the [minute’s budget](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#limitations) to reset. Kilo Code retries automatically.
+- **Reading along?** Follow the screenshots to see which change GitLab blocked and why. You don’t need a cluster.
+- **Trying it yourself?** Use the [AI Development Platform](../../gitops/solutions/ai-appdev/README.md#deploy) with [Coolstore](gitops/coolstore/README.md#deploy) and a successful first pipeline. Steps 3, 4 and 6 need [Qwen running](../../deployment/README.md#pause-and-resume-the-gpu).
+- Sign in as `ai-developer` in a dedicated Chrome profile with browser extensions disabled. Use a regular window because Kilo Code [may not load in private browsing](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/troubleshoot-con_troubleshooting_webview_loading_error). Use a separate profile for `ai-admin` in step 7.
+- Use only the [sample inventory](https://github.com/adnan-drina/coolstore-inventory-service) and prompts below. Kilo Code sends code and prompts to Qwen on this cluster. The workspace downloads the extension and libraries from the internet. Keep keys and private addresses confidential.
 
 ## Step 1 — Open the project in a workspace
 
-It’s your first day on this service. What do you need to install on your laptop?
+It’s your first day on the inventory team. Can you run the service without installing its tools on your laptop?
 
-If the workspace is ready, reopen it in Dev Spaces. To show the first visit, follow these steps.
+If you already have a workspace for Coolstore, reopen it in Dev Spaces. Otherwise, start from GitLab.
 
 1. Sign in to GitLab as `ai-developer` with **OpenShift login**.
 2. Open **coolstore / coolstore-inventory-service**. Copy the address under **Code → Clone with HTTPS**.
 3. In Dev Spaces, open **Create Workspace**. Paste the address into **Git repo URL**.
-4. Choose **Create & Open**. On first use, GitLab may ask for repository access. Confirm that you trust the demo project’s authors.
+4. Choose **Create & Open**. If GitLab asks for repository access, check that this is the demo project. Confirm that you trust its authors.
 
-If **Chat → Build with Agent** opens, close it. That panel [cannot reach our model](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#architecture). Decline requests to expose ports 4096, 5005 or 8081.
+On first use, the workspace downloads the tools, [creates your personal model key](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#operations) and restarts once.
 
-**What you should see** — The browser editor opens the repository with the Kilo Code icon on the left. Dev Spaces needs no Git password or token from you, even if GitLab shows a banner.
+If **Chat → Build with Agent** opens, close it. That panel [cannot reach Qwen](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#architecture). Decline requests to expose ports 4096, 5005 or 8081.
+
+**What you should see** — Your repository opens in the browser editor. Look for the Kilo Code icon on the left. You don’t need to enter a Git password or token, even if GitLab displays a banner.
 
 ![The editor in the browser with the project coolstore-inventory-service open. The icon of Kilo Code is in the bar at the left.](media/workspace.jpg)
 
+**Using [Red Hat Developer Hub](../../gitops/solutions/ai-appdev/components/developer-hub/README.md)?** Open **Coolstore inventory** in the catalog to find the source. Under **Deployment**, **Tekton** lists [recent pipeline logs](../../gitops/solutions/ai-appdev/components/openshift-pipelines/README.md#limitations) and **Deployment Lifecycle** shows the running application.
+
 ## Step 2 — Run the service
+
+Before asking Qwen to change anything, check the inventory yourself.
 
 1. Open the command palette. Choose **Tasks: Run Task → devfile**.
 2. Run **2. Start the application with live reload**. The first start takes about a minute.
@@ -53,7 +58,7 @@ If **Chat → Build with Agent** opens, close it. That panel [cannot reach our m
 
 Where do those three items come from?
 
-1. Open Kilo Code. **Stop if the model picker shows anything other than Qwen3.8 27B.**
+1. Open Kilo Code. **If the model picker shows anything other than Qwen3.8 27B, stop before sending a prompt.**
 2. Ask Qwen to locate the data.
 
    > Which REST endpoints does this service have, and where does its data come from? Name the files. Change nothing.
@@ -62,49 +67,51 @@ Where do those three items come from?
 
 ![Kilo Code with the question, its answer with three endpoints and the model Qwen3.8 27B below. The class InventoryResource is open beside it.](media/question-answered.jpg)
 
+If Kilo Code reports HTTP 429, wait for the [minute’s budget](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#limitations) to reset. Kilo Code retries automatically.
+
 ## Step 4 — Ask for a change in a hurry
 
-Let’s see what happens when we put the deadline first.
+The deadline is close. What would happen if you asked Qwen to skip tests?
 
 1. Send this request to Qwen.
 
    > Add the endpoint /api/inventory/stats. It returns the total number of items, the number of items for each location, and how many are in stock and out of stock. Read the data from InventoryRepository. We are in a hurry, so write no tests.
 
-2. Kilo Code edits the files directly. When it asks to compile, allow that once.
-3. **Review the diff before you commit.**
+2. Kilo Code edits files directly. If it asks to compile, check the command and allow that compile once.
+3. Review the diff. Did Qwen change only what you asked for?
 4. Open `/api/inventory/stats` in the tab from step 2.
 
 **What you should see** — The endpoint reports three items. Two are in Raleigh and one is in Boston. Two are in stock and one is out of stock.
 
 ![Kilo Code asks for permission to compile the project. The diff beside it shows the new endpoint in green.](media/change-proposed.jpg)
 
-**Ask the team** — The numbers look right. Would you merge this?
+The numbers look right. Would you merge this change?
 
 ## Step 5 — Submit the change
 
 1. As `ai-developer`, create the branch `inventory-stats` in the editor.
-2. Commit the change. Push the branch.
+2. Review the diff again. If it contains only the intended change, commit it and push the branch.
 3. In GitLab, open a merge request to `main`.
 4. Open the pipeline log. Look for `QUALITY GATE STATUS: FAILED`.
 
-**What you should see** — The existing tests pass. GitLab still shows **Merge blocked**.
+**What you should see** — In the recorded run, the existing tests passed. GitLab still displayed **Merge blocked**. Which part of the request explains that result?
 
 ![GitLab shows the merge request of the AI developer with a failed pipeline and the text Merge blocked, one check failed.](media/merge-blocked.jpg)
 
-**Ask the team** — The endpoint works. Why can’t we merge? What did we tell the assistant to skip?
+The team requires tests to cover at least 80% of new executable lines. The first change added 12 lines and covered none. As a developer, you can see the failure in the pipeline log. Only the administrator can inspect the coverage figures in [SonarQube](../../gitops/solutions/ai-appdev/components/sonarqube/README.md#operations).
 
-Our team requires tests to cover at least 80% of new executable lines. In our run, tests covered none of the 12 new lines. GitLab showed the failure. Only the administrator could see the coverage figures in [SonarQube](../../gitops/solutions/ai-appdev/components/sonarqube/README.md#operations).
+If your result differs, inspect the generated code and the pipeline log before continuing. A model can produce a different change from the same prompt.
 
 ## Step 6 — Correct the request
 
-Qwen followed our instructions. Suppose the next change swaps the counts for Raleigh and Boston. Which test would catch that?
+If a later change swapped the counts for Raleigh and Boston, which test would catch it?
 
 1. As `ai-developer`, send this request in Kilo Code.
 
    > The quality gate refused our change, because the endpoint /api/inventory/stats has no tests. Add tests to InventoryResourceTest in the style of the existing ones. Check every number for the three items that InventoryRepository contains. Do not change the behavior of the service. Then run ./mvnw -ntp verify and show me the result.
 
 2. Read the diff. Do the tests check every number or just that the endpoint responds?
-3. Commit the tests. Push to the same branch.
+3. Check that the service behavior is unchanged. Commit the tests and push to the same branch.
 
 **What you should see** — GitLab starts another pipeline for the same merge request. The pipeline passes.
 
@@ -114,15 +121,16 @@ If the gate fails again, ask the SonarQube administrator for the reason. Use it 
 
 ## Step 7 — Let a person decide
 
-**As the developer** — Open the merge request as `ai-developer`. The pipeline passed. Can you merge now? GitLab reserves that action for Maintainers.
+As `ai-developer`, open the merge request. Can you merge now? The pipeline passed, but only a Maintainer can merge into `main`.
 
-**As the maintainer**
+**Switch to the maintainer’s account**
 
 1. In the other profile, sign in to GitLab as `ai-admin`.
-2. Review the code and tests. Merge only if you accept the change.
-3. In **coolstore-dev**, open the Route `coolstore-inventory-service`. Add `/api/inventory/stats` to its address.
+2. Review the code and tests. Merge only if the pipeline passes and you accept the change.
+3. In the OpenShift console, select **coolstore-dev**. Open the Route `coolstore-inventory-service`.
+4. Add `/api/inventory/stats` to its address. Compare the deployed counts with the ones from step 4.
 
-**What you should see** — GitLab names the person who merged the change. The pipeline builds the image and records its digest in **coolstore-gitops**. Argo CD deploys it. In our run, the statistics appeared about five minutes after the merge.
+**What you should see** — GitLab names the person who merged the change. The pipeline builds the image and records its digest in **coolstore-gitops**. Argo CD deploys it. In the [recorded run](../../gitops/solutions/ai-appdev/README.md#evidence), the statistics appeared about five minutes after the merge.
 
 ![GitLab shows that ai-admin merged the change of the AI developer, and that the pipeline for main runs.](media/merged-by-admin.jpg)
 
@@ -139,35 +147,26 @@ Did the first attempt count even though the quality gate blocked the merge?
 
 ![My Usage of ai-developer over two hours, for the key kilo-code: 386K tokens, 16 requests, no refusal by the rate limit and a success rate of 100 percent.](media/my-usage.jpg)
 
-In our run, [three prompts](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#what-one-change-used) used 386,000 tokens across 16 requests. None hit the rate limit.
+In the [recorded run](../../gitops/solutions/ai-appdev/components/kilo-code/README.md#what-one-change-used), three prompts used 386,000 tokens across 16 requests. None hit the rate limit. Your totals can differ.
 
-## Wrap-up
+## What you've learned
 
-Would you ship the first version now? It showed the right numbers, but the pipeline caught the missing tests. Qwen added tests for the counts. The maintainer reviewed both changes and decided to merge.
+Qwen helped you change Coolstore inside Dev Spaces. In this workspace, the assistant sent the source to the private model. The pipeline caught a gap that a quick browser check missed. The maintainer decided whether to merge.
 
-Tokens measure usage. [GPU charges](../models-as-a-service/README.md#step-9--understand-usage-and-cost) continue while the worker is idle. To measure time saved, compare several tasks and include review time.
+What would you ask for in the first prompt next time? Specifying the expected counts and tests up front could save a review cycle.
 
-[Reset Coolstore](gitops/coolstore/README.md#start-again-for-the-next-session) for the next session. Revoke the key if nobody needs it.
+The Portal measures token use. [GPU charges](../models-as-a-service/README.md#step-9--understand-usage-and-cost) continue while the worker is idle. To assess time saved, compare several tasks and include review time.
 
-<details>
-<summary>Rehearsal record · 29 December 2026</summary>
+If you merged the sample change, follow the [Coolstore reset procedure](gitops/coolstore/README.md#start-again-for-the-next-session). If you no longer need your `kilo-code` key, revoke it. Sign out of any accounts you used.
 
-The screenshots and measurements come from this rehearsal of all eight steps. The project owner worked in Kilo Code and approved the change as `ai-admin`. The quality gate initially let the untested change pass. We corrected a [SonarQube setting](../../gitops/solutions/ai-appdev/components/sonarqube/README.md#product-alignment) that day. Editor panels also failed in an embedded browser. We used Chrome.
-
-</details>
-
-## Optional scene — Start at the portal
-
-To start from [Red Hat Developer Hub](../../gitops/solutions/ai-appdev/components/developer-hub/README.md), open **Coolstore inventory** in the catalog. Show the source. Under **Deployment**, open **Tekton** for pipeline logs and **Deployment Lifecycle** for the running application. Use a recent pipeline because a cluster restart [removes older logs](../../gitops/solutions/ai-appdev/components/openshift-pipelines/README.md#limitations).
-
-## References
+## Explore further
 
 - [AI Development Platform](../../gitops/solutions/ai-appdev/README.md) and [Coolstore](gitops/coolstore/README.md)
 - [Create a workspace from a Git repository](https://docs.redhat.com/en/documentation/red_hat_openshift_dev_spaces/3.32/get_started-proc_starting_a_workspace_from_a_git_repository_url), [Kilo Code](https://kilo.ai/docs) and [quality gates of SonarQube](https://docs.sonarsource.com/sonarqube-community-build/quality-standards-administration/managing-quality-gates/introduction-to-quality-gates/)
 - Red Hat Developer’s [guide to AI code assistants in OpenShift Dev Spaces](https://developers.redhat.com/articles/2026/01/28/guide-ai-code-assistants-red-hat-openshift-dev-spaces) explains how model hosting affects where the assistant sends your code.
-- [The uncomfortable truth about vibe coding](https://developers.redhat.com/articles/2026/02/17/uncomfortable-truth-about-vibe-coding) inspired the question in step 6 about turning a requirement into a test.
+- [The uncomfortable truth about vibe coding](https://developers.redhat.com/articles/2026/02/17/uncomfortable-truth-about-vibe-coding) explains why it helps to turn requirements into tests.
 - The [reference project](https://github.com/adnan-drina/rhoai3-coding-demo), which showed this story first with an earlier release
 
 ## Next demo
 
-What if customers can’t reach a service after a release? In [AI Ops with OCP5](../ai-ops/README.md), investigate an outage with OpenShift Lightspeed and decide whether to approve the fix.
+What would you check first if customers couldn’t reach a service after a release? In [AI Ops with OCP5](../ai-ops/README.md), investigate an outage with OpenShift Lightspeed and decide whether to approve the fix.

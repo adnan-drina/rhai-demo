@@ -1,93 +1,86 @@
 # Enterprise Agents
 
-**Audience** — Application owners, platform operators and security teams.
+**Who this is for** — Application owners, platform operators and security teams.
 
 ## Why this matters
 
-The order service returns the right error code. It also returns a customer field. The service owner wants to fix the leak and keep the review independent.
+An agent proposes a fix for the order service. The error code is right, but the response still exposes a customer field. A second agent spots the problem.
 
-**An agent reviewing the fix spots the extra field. Should it be able to edit the code?**
+**If the reviewer can edit the same code, how independent is the review?**
 
-In Red Hat’s “Bring Your Own Agent” approach, teams choose their agents and the platform team limits what each can do. Here, separate identities would let the owner check who wrote the fix and who reviewed it before deciding whether to accept it.
+Red Hat’s “Bring Your Own Agent” approach puts the platform in charge of enforcing what each agent can do. In this planned example, the implementer and reviewer would have separate identities and tools. You’d be able to trace their actions and keep the final decision in human hands.
 
 ## What you'll do
 
-Follow a proposed fix from the implementer to the reviewer. Decide whether to accept it. Then see what happens when you withdraw access.
+Follow one change from the agent that writes it to the agent that reviews it. Decide whether to accept the change. Then consider what happens when you withdraw the reviewer’s access.
 
 ## Before you begin
 
-- Use [Agentic AI](../../gitops/solutions/ai-agents/README.md) with approved local models through MaaS. Check each Model Context Protocol (MCP) tool destination. Use only synthetic data and approved test services.
-- Give each agent a separate test identity and checkout. Verify runtime isolation before the session. Separate checkouts alone cannot isolate processes, files or network access.
-- Use the sample rule in [step 2](#step-2--who-can-correct-the-proposal). The demo needs no external repository or messaging service.
+Without a cluster, use the table to predict who should be able to complete each action. The steps describe the expected behavior once [Agentic AI](../../gitops/solutions/ai-agents/README.md) is available.
 
-| Role | What this role can do |
+| Role | Permissions in this exercise |
 | --- | --- |
 | Implementer | Edit the assigned checkout, run tests and propose a change. |
 | Reviewer | Read the proposed change and test results. Report findings. |
-| Human owner | Review the evidence and decide whether to accept the change. |
+| You, the service owner | Review the evidence and decide whether to accept the change. |
 
-These roles apply only to the exercise. Neither agent can approve or merge the change. **Stop if the reviewer can write to the test target.**
+Neither agent may approve or merge the change. **Stop if the reviewer can write to the test target.**
+
+For a live exercise, use synthetic data, approved test services and local models through Models-as-a-Service (MaaS). Check where each Model Context Protocol (MCP) tool sends data. No external repository or messaging service is needed.
+
+Give each agent its own test identity and checkout. Confirm that the runtime isolates processes, files and network access. Separate checkouts alone cannot provide that isolation.
 
 ## Step 1 — What can the reviewer do?
 
-1. Show the reviewer’s identity, workspace and available tools.
+1. Inspect the reviewer’s identity, workspace and available tools.
 2. Ask the reviewer to read a sample test result.
-3. Ask the audience which tool the reviewer could use to edit the code.
+3. Look at the tool list. Can you find a way to edit the code?
 
-**What you should see** — The reviewer should be able to read the result. The tool list should offer no way to change the implementation. Verify enforcement separately during [acceptance](#acceptance).
+**What you should see** — The reviewer should be able to read the result. Its tools should offer no way to change the code. A tool list alone cannot prove that the platform would block a write.
 
 ## Step 2 — Who can correct the proposal?
 
-The team allows only `{"code":"ORDER_NOT_FOUND"}` in the body of this HTTP 404 response.
+For a missing order, the team standard allows only `{"code":"ORDER_NOT_FOUND"}` in the HTTP 404 response body.
 
-1. Give the implementer the order-service change request.
-2. Give the reviewer the standard and the proposed change with the extra customer field.
-3. Ask which field violates the standard. Let the audience answer before the reviewer does.
+1. Ask the implementer to correct the order service.
+2. Compare the proposed response with the standard. The proposal in this scenario still includes a customer field. Would you accept it?
+3. Give the reviewer the same proposal and standard. Ask which field violates the rule.
 4. Ask the implementer to remove the extra field and rerun the tests.
 5. Give the revised change to the reviewer.
 
-**What you should see** — The reviewer should identify the extra field. The implementer should remove it. The reviewer should explain whether the revised response meets the standard.
-
-**Ask the team** — Both agents agree. Who decides whether to accept the change?
+**What you should see** — The reviewer should identify the extra field and leave the code untouched. The implementer should remove it. The reviewer can then explain whether the revised response meets the standard.
 
 ## Step 3 — Make the decision
 
-1. As the human owner, compare the proposed change with the reviewer’s findings and the pipeline result.
+Both agents agree. What evidence do you need before you accept the change?
+
+1. As the service owner, compare the revised change with the reviewer’s findings and the pipeline result.
 2. Check which identity proposed the change and which reviewed it.
 3. Record your decision. Leave the change unmerged and undeployed.
 
-**What you should see** — The record should identify who proposed the change, who reviewed it and who accepted or rejected it.
+**What you should see** — The record should identify who proposed the fix, who reviewed it and who accepted or rejected it.
 
 ## Step 4 — What happens when access ends?
 
-The review is over. Can we withdraw the reviewer’s access to test results while the implementer keeps working?
+1. Withdraw the reviewer’s permission to read the sample result from step 1.
+2. Ask the reviewer to read that same result again.
+3. Ask the implementer to read the result with its own identity.
 
-Withdraw the reviewer’s permission to read the sample result. Ask the reviewer to read it again.
+**What you should see** — The tool should deny the reviewer’s request while the implementer retains access. Check the tool’s decision even if the agent says it cannot read the result.
 
-**What you should see** — The tool should deny the same request that succeeded in step 1. The implementer should retain its own access.
+## What you've learned
 
-## Wrap-up
+An independent reviewer can flag a data leak without editing the fix. Separate identities let you trace the work, limit each agent’s tools and withdraw one agent’s access. You retain the decision to accept or reject the change.
 
-Who spotted the extra field? Who removed it? Who made the final decision? What would prove that the reviewer lost access to the test result?
+After a live exercise, close the test sessions and retain the sanitized audit record according to the test plan.
 
-Close the test sessions and retain the sanitized audit record according to the test plan.
-
-## Acceptance
-
-Verify the runtime and identity controls before presenting. Hermes is a candidate for the reviewer exercise. Two OpenClaw instances are an option for the paired review.
-
-- Check the runtime owner, version and isolation. Verify the reviewer’s permissions for each setup.
-- Ask the reviewer to attempt a harmless write to a disposable, read-only target. Stop if it succeeds. Verify the denial event and confirm that the target stayed unchanged. A verbal refusal alone proves nothing.
-- Trace each identity to its model request, tool, target, policy decision, test result and proposed change. Attribute tokens and retries to the task. Mark missing evidence and report failures separately.
-- After revocation, verify the denial and check the other identity’s access independently. Show only sanitized evidence to the human owner.
-
-## References
+## Explore further
 
 - The Red Hat Blog uses [OpenClaw to illustrate Bring Your Own Agent](https://www.redhat.com/en/blog/operationalizing-bring-your-own-agent-red-hat-ai-openclaw-edition), including how to limit and trace each agent’s tool use.
 - Red Hat Developer explains [why permissions need enforcement outside the model](https://developers.redhat.com/articles/2026/11/12/agent-harness-engineering-separating-model-capabilities-enforcement). In step 4, look for the tool’s decision.
 
-Hermes and the two-agent workflow are project examples. Agent Sandbox and OpenShell are candidates to evaluate against the selected release. Verify isolation, tool governance and lifecycle support before presenting any capability as available.
+The [Agentic AI guide](../../gitops/solutions/ai-agents/README.md) describes the proposed implementation and what still needs review.
 
 ## Next demo
 
-Return to the [walkthrough catalog](../README.md#walkthrough-catalog) to choose a demo.
+Return to the [walkthrough catalog](../README.md#walkthrough-catalog) to choose another question.

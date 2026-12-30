@@ -2,7 +2,7 @@
 
 Creates the two demo users, the projects they work in and what each of them may do.
 
-> **Status, 2026-12-25** — Deployed on the reference cluster. All permission checks pass, including the cluster-wide read access, alerts and traces of `ai-admin`. The owner signed in to the dashboard as both users. `ai-admin` saw all three projects and the **Settings** menu. `ai-developer` saw **Demo sandbox** and **Model evaluation** only, without **Settings**. Other pages, and the login of the supplied administrator after the change, are unconfirmed. On a fresh cluster on 2026-12-28 an independent check [confirmed the boundaries of both users](../../../../demos/enterprise-ai-platform/README.md#fresh-environment), including the direct request to the private model.
+> **Status, 2026-12-25** — Deployed on the reference cluster. All permission checks pass, including the cluster-wide read access, alerts and traces of `ai-admin`. The owner signed in to the dashboard as both users. `ai-admin` saw all three projects and the **Settings** menu. `ai-developer` saw **Demo sandbox** and **Model evaluation** only, without **Settings**. Other pages, and the login of the supplied administrator after the change, are unconfirmed. On a fresh cluster on 2026-12-28 an independent check [confirmed the boundaries of both users](../../README.md#foundation-results), including the direct request to the private model.
 
 ## Architecture
 

@@ -2,7 +2,7 @@
 name: project-documentation-authoring
 metadata:
   author: rhai-demo
-  version: 1.1.0
+  version: 1.2.0
   skill-group: Project
 description: >
   Use when changing the project README, a component guide, lifecycle evidence, a demo walkthrough or the backlog.
@@ -13,7 +13,7 @@ description: >
 Check [the architecture](../../../docs/README.md) for intent and Git for implemented state. If they conflict, report the discrepancy to the owner. Write each subject in its [authoritative source](../../../docs/README.md#authoritative-sources) and link to it elsewhere.
 
 - Follow the [writing guidance](../../../CONTRIBUTING.md#simplified-technical-english). Rewrite only what you change.
-- Keep project positioning and demo outcomes in the README. Keep each walkthrough in its demo. Show the audience, action, visible outcome and which data leaves the platform.
+- Keep project positioning and demo outcomes in the README. Keep each walkthrough in its demo. Record validation and acceptance in the owning platform, solution or component guide.
 - Follow [component documentation](../../../CONTRIBUTING.md#component-documentation) in a component README. Use the [lifecycle review](../../../CONTRIBUTING.md#platform-lifecycle) to source current and proposed versions, support windows and procedures. Cite the section matching the release.
 - Label previews, upstream examples and untested behavior. A deployed claim needs evidence from the target environment.
 - Put limitations, workarounds and removal conditions in [docs/BACKLOG.md](../../../docs/BACKLOG.md). Keep temporary plans and run evidence out of the repository.
@@ -21,9 +21,11 @@ Check [the architecture](../../../docs/README.md) for intent and Git for impleme
 
 ## Research a walkthrough
 
-Use the [four questions in the walkthrough guide](../../../demos/README.md#walkthrough-style) when you write or revise a demo story.
+Use the [four questions and structure](../../../demos/README.md#walkthrough-style) to write for the person using the product. Follow [Enterprise AI Platform](../../../demos/enterprise-ai-platform/README.md) as the reference example.
 
-1. Read the walkthrough and its references. Search for the enterprise concern as well as the product terms. For MaaS, try “shadow AI” and “showback” alongside “model access” and “token quotas”.
-2. If you have access to `rh-brain`, start with the wiki index. Follow related topics to the source notes. Check their caveats. Without wiki access, search Red Hat Developer and the Red Hat Blog directly.
-3. Read the original articles. Two to four are usually enough. Adapt a customer problem, example or question to the people and actions in this demo. Link to the public articles. Keep private notes and local paths out of the walkthrough.
-4. Check the message against the implementation and recorded evidence. For product behavior, use the Red Hat documentation MCP for the target release. For example, a usage chart can show token consumption. A claim about savings needs separate cost evidence.
+1. Read the walkthrough and identify its main component. What does the reader need to decide? Compare nearby walkthroughs so that each explores a distinct problem.
+2. In `rh-brain`, start with the wiki index. Search by component, related features and customer concerns. Follow the source notes to the original Red Hat articles. If the wiki is unavailable, search Red Hat Developer and the Red Hat Blog directly.
+3. Read the most relevant articles and their caveats. Identify the customer problem, how Red Hat positions the component and the outcome a reader can observe. Adapt the example to the demo. Link to the public articles. Keep private notes and local paths out of the walkthrough.
+4. Match the catalog question, opening and conclusion to the same decision. Check each claim against the implementation and recorded evidence. Use the Red Hat documentation MCP for release-specific behavior. Local inference alone cannot establish regulatory compliance.
+5. Write the task in the second person. At each change of role, make clear what the reader can do, who receives their data and why the result matters. Replace presenter cues with actions or questions the reader can answer. Follow the [walkthrough style](../../../demos/README.md#walkthrough-style) for inline examples and visuals.
+6. Read the walkthrough once without a cluster. Can you follow the decision using the text and visuals? Then check that someone with access can follow the same steps. Distinguish recorded results from live actions. Keep preparation, rehearsal and test records out of the story.

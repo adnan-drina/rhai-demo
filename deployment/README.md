@@ -84,9 +84,9 @@ Order the [RHDP environment](environments/rhdp-aws/README.md), log in, fill in `
 
 **If AWS has no GPU in the zone**, the command fails at once, but OpenShift keeps asking. Run `gpu pause`. Then rerun the command with another zone. Within the agreed limits, this needs no new approval. The command never tries a second zone by itself.
 
-**For a live private inference walkthrough**, deploy only `openshift-ai-foundation` with a GPU. Stage 03 provides the projects and storage connections. Stage 06 adds Qwen. Complete the [private access checks](../demos/enterprise-ai-platform/README.md#acceptance-session) before you [continue with MaaS](#continue-with-models-as-a-service). A combined deployment continues automatically. At stage 10, Qwen moves to the MaaS gateway and stops answering on the private gateway.
+**For a live private inference walkthrough**, deploy only `openshift-ai-foundation` with a GPU. Stage 03 provides the projects and storage connections. Stage 06 adds Qwen. Complete the [private access checks](../gitops/platform/README.md#foundation-checks) before you [continue with MaaS](#continue-with-models-as-a-service). A combined deployment continues automatically. At stage 10, Qwen moves to the MaaS gateway and stops answering on the private gateway.
 
-**What stays with people** — `.env`, the start, and at the end the walkthroughs and the acceptance of [both](../demos/enterprise-ai-platform/README.md#foundation-acceptance) [profiles](../demos/models-as-a-service/README.md). Tests with service accounts are no evidence for real users.
+**What stays with people** — Prepare `.env` and start the deployment. Then use the walkthroughs and review [Foundation](../gitops/platform/README.md#foundation-acceptance) and [MaaS](../gitops/platform/components/models-as-a-service/README.md#profile-acceptance) for acceptance. Tests with service accounts cannot confirm what real users experience.
 
 **Measured on 2026-12-30** — Everything ran on a new environment at `57f6836`, at the first attempt and without a manual step. AWS had a GPU at once.
 

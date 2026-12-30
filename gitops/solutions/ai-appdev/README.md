@@ -40,9 +40,11 @@ The guides of this solution and of Coolstore keep the results of two clusters ap
 
 A result says what worked then. The command [`status`](../../../deployment/README.md#commands) shows what runs now.
 
+**Walkthrough, 2026-12-29.** The owner completed all eight steps in Chrome, from Kilo Code to approval as `ai-admin`. The [screenshots and measurements](../../../demos/enterprise-development/README.md) come from that session. The first quality check let untested code through. After the [SonarQube correction](components/sonarqube/README.md#product-alignment), the check rejected the untested change. Editor panels failed in an embedded browser.
+
 ## What belongs elsewhere
 
-Keep the sample application, example tests, measurements and presenter instructions in [Enterprise AI Development](../../../demos/enterprise-development/README.md). Follow the [GitOps placement rules](../../README.md#place-a-component) for components that only this demo uses.
+Keep the sample application and its tests with [Coolstore](../../../demos/enterprise-development/gitops/coolstore/README.md). Follow the [GitOps placement rules](../../README.md#place-a-component) for components that only this demo uses.
 
 ## Ready when
 

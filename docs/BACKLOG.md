@@ -4,7 +4,7 @@ Open work, owner decisions and limitations. Keep completed evidence in the relev
 
 ## Current priorities
 
-The owner accepted [Foundation](../demos/enterprise-ai-platform/README.md#fresh-environment), [MaaS](../demos/models-as-a-service/README.md#fresh-environment), [AI Development](../gitops/solutions/ai-appdev/README.md) and [AI Ops](../demos/ai-ops/README.md) on the environment of December 28, 2026. It was destroyed on December 30, so those results are historical. They still support the design and the model approval. The replacement passed its [deployment and all checks](../deployment/README.md#what-happens-on-the-way) on December 30. It still needs its own acceptance.
+The owner accepted [Foundation](../gitops/platform/README.md#foundation-results), [MaaS](../gitops/platform/components/models-as-a-service/README.md#fresh-environment), [AI Development](../gitops/solutions/ai-appdev/README.md) and [AI Ops](../gitops/solutions/ai-ops/README.md#walkthrough-evidence) on the environment of December 28, 2026. It was destroyed on December 30, so those results are historical. They still support the design and the model approval. The replacement passed its [deployment and all checks](../deployment/README.md#what-happens-on-the-way) on December 30. It still needs its own acceptance.
 
 1. **Replacement environment** — Complete the walkthroughs and the acceptance by the owner. Open the page **Usage**.
 2. **First session with Qwen** — Compare two people over the [direct reads of Lightspeed](#ai-ops) and show the [Playground scenes](#component-deployment). Neither repeats the model comparison.
@@ -94,8 +94,9 @@ Confirm the [readiness gates](../gitops/platform/ARCHITECTURE.md#readiness-gates
 ### Demonstration evidence
 
 - **AI Development, later** — Have a person judge one coding task with Qwen in Coolstore, as the [model comparison planned](../gitops/platform/models/qwen3-8-27b-fp8/README.md#what-was-not-measured). Record the task, the answer and the judgment. Before claiming a cost per accepted change, compare several identical tasks at similar quality and concurrency, with retries, latency, tokens and GPU allocation.
-- **[Enterprise Data](../demos/enterprise-rag/README.md), planned** — Check citations, denied retrieval and revocation. Compare settings on a fixed evaluation set. [Advanced evaluation](decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation) belongs here.
-- **[Agentic AI](../demos/enterprise-agents/README.md), planned** — Verify runtime support, isolation, separate identities, tool denial, human review and revocation. Confirm the original retrieval flow and shared services still work independently when a second solution is added.
+- **[AI Security](../gitops/solutions/ai-data/README.md#planned-checks-for-ai-security), planned** — Confirm Garak and AVID Security support in EvalHub. Build and verify the paired pipeline with and without NeMo Guardrails. Capture the [walkthrough](../demos/ai-security/README.md) with sanitized results.
+- **[Enterprise Data](../gitops/solutions/ai-data/README.md#planned-checks-for-enterprise-rag), planned** — Check citations, denied retrieval and revocation. Compare settings on a fixed evaluation set. [Advanced evaluation](decisions/0021-enterprise-ai-platform-and-capability-modules.md#model-evaluation) belongs here.
+- **[Agentic AI](../gitops/solutions/ai-agents/README.md#planned-checks-for-enterprise-agents), planned** — Verify runtime support, isolation, separate identities, tool denial, human review and revocation. Confirm the original retrieval flow and shared services still work independently when a second solution is added.
 
 ## Known limitations
 

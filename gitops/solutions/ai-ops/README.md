@@ -25,7 +25,7 @@ Leave `--test` out for both targets of AI Ops. They have no functional test, so 
 
 ## What the walkthrough shows
 
-The four scenes of the [walkthrough](../../../demos/ai-ops/README.md) worked on 2026-12-29.
+The four steps of the [walkthrough](../../../demos/ai-ops/README.md) worked on [2026-12-29](#walkthrough-evidence).
 
 | Scene | Support by Red Hat | What to know |
 | --- | --- | --- |
@@ -36,9 +36,30 @@ The four scenes of the [walkthrough](../../../demos/ai-ops/README.md) worked on 
 
 The [OpenShift Ops Assistant](../../../demos/models-as-a-service/README.md#step-11--give-qwen-access-to-openshift) belongs to the MaaS walkthrough. It needs nothing from this solution.
 
+### Walkthrough evidence
+
+<details>
+<summary>2026-12-29 · Diagnosis, chart and approved correction</summary>
+
+The owner accepted all four [walkthrough steps](../../../demos/ai-ops/README.md) on 2026-12-29. Lightspeed, the MCP servers, Qwen and the order service were synced and healthy at `9a00c9e`. We used separate private Chrome sessions in dark mode. The images show the actual answers. Wording and tool choices can vary.
+
+| Step | Live observation |
+| --- | --- |
+| Ask | `ai-admin` received the expected answer about ten serving replicas, two extra pods and no automatic rollback. The harder [qualification question](components/openshift-lightspeed/README.md#qualify-qwen-for-cluster-operations) still failed. |
+| Troubleshooting | Both pods were ready. The Service’s Pods tab showed **Not found** and its EndpointSlice had no ready backend. Lightspeed identified the mismatched labels and suggested changing the selector. We opened the pod tool result and checked the labels independently. The Service stayed at `v1`. We discussed how to verify recovery without applying the fix. |
+| Chart | The question in step 3 ran three times in new chats and took between 18 and 34 seconds. Each query was the one in step 3. We read the values of two charts, and they matched Prometheus. `ai-admin` added one chart to `Investigation Hub`, saved it and opened it again. |
+| Access | In a separate session, `ai-developer` saw **Not authorized** with no input field. This checks access to chat. `ai-developer` was admitted afterwards, for step 4. |
+| Fix | At `801ac1a`, `ai-developer` got the same diagnosis and no tool for the correction. `ai-admin` corrected the Service twice. Each time the first request was rejected, because it changed more than the selector, and the second one was approved. The service answered both times. Argo CD undid the first correction after two minutes, because it had not synced the newest commit before. The second one stayed. At `867c0f6`, `ai-admin` rejected and approved once more, with a permission for this one Service. At `06c0b2d`, it did so again after the gateway had closed the changing tool to everybody but administrators. |
+
+The recording of step 4 is from the first correction. The chart and the recordings of steps 2 and 3 are from the same day at `99736d4`, after Lightspeed changed to the [direct connection](components/openshift-lightspeed/README.md#cluster-tools). The diagnosis gave the same cause there. All three were recorded in an embedded browser. We compared the charts with Prometheus through its API, not in **Observe → Metrics**.
+
+Keep refusal checks, the synthetic release notes and token accounting in [component acceptance](components/openshift-lightspeed/README.md#verify). See [limitations](components/openshift-lightspeed/README.md#limitations) if a response stalls.
+
+</details>
+
 ### Design for autonomous agents
 
-[Autonomous agents](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-configure_and_deploy_openshift_lightspeed_autonomous_agents) are a Technology Preview, deferred by the owner. No agent, provider or run is in Git. The table says what to decide before the first one. *Installed API* means the resource definitions of Lightspeed 2.0.3, read on the cluster of 2026-12-29.
+[Autonomous agents](https://docs.redhat.com/en/documentation/red_hat_openshift_lightspeed/2.0/configure-configure_and_deploy_openshift_lightspeed_autonomous_agents) are a Technology Preview, deferred by the owner. The **Agentic Runs** page stays empty. No agent, provider or run is in Git. The proposed exercise starts with an alert. An agent investigates and proposes a fix. A person reviews the proposal and, if approved, changes the selector in Git. The agent has no write access. The table says what to decide before the first one. *Installed API* means the resource definitions of Lightspeed 2.0.3, read on the cluster of 2026-12-29.
 
 | Topic | Documented behavior | Proposal |
 | --- | --- | --- |

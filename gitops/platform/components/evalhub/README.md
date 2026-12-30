@@ -2,7 +2,7 @@
 
 EvalHub runs benchmarks and standard evaluations as jobs and records the results in MLflow.
 
-> **Status, 2026-12-29** — EvalHub is ready on the fresh cluster with four providers, including Inspect AI, and eight collections, including the experimental Software v1. The gallery [showed all three curated collections](../../../../demos/enterprise-ai-platform/README.md#fresh-environment) on 2026-12-28. On the reference cluster, the [Qwen benchmarks](../../models/qwen3-8-27b/README.md#qualification) ran on 2026-12-26 and, at `medium` reasoning, on 2026-12-28. Their results and reports reached MLflow.
+> **Status, 2026-12-29** — EvalHub is ready on the fresh cluster with four providers, including Inspect AI, and eight collections, including the experimental Software v1. The gallery [showed all three curated collections](../../README.md#foundation-results) on 2026-12-28. On the reference cluster, the [Qwen benchmarks](../../models/qwen3-8-27b/README.md#qualification) ran on 2026-12-26 and, at `medium` reasoning, on 2026-12-28. Their results and reports reached MLflow.
 
 ## Architecture
 

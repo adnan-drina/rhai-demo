@@ -229,12 +229,12 @@ Confirmed by the project owner after an independent review. It completes the com
 
 #### Where the evidence is
 
-The cluster of the comparison is gone, with its MLflow, EvalHub and registry. A new cluster has none of these runs. What remains:
+The cluster of the comparison is gone, with its MLflow, EvalHub and registry. A new cluster has none of these runs. The combination of live steps 2, 3 and 8 with recordings for the other steps still needs verification on a fresh cluster.
 
 | Evidence | Git | Private copy |
 | --- | --- | --- |
 | Results, decision and limits | This page | – |
-| Screenshots and recordings | The [walkthrough](../../../../demos/model-evaluation/README.md) | – |
+| Screenshots and recordings | The [walkthrough](../../../../demos/model-evaluation/README.md), captured as `ai-admin`. Steps 1–4 at `ccd096e` on 2026-12-29 and steps 5–8 at `06b51d7` on 2026-12-30. | – |
 | All runs of both experiments: scores and tags | – | Yes |
 | Reports of the runs through EvalHub | – | Yes, without the HTML pages, which showed the same data |
 | Direct runs: questions, answers and logs | – | Yes. MLflow never had them. |

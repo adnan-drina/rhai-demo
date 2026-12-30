@@ -2,7 +2,7 @@
 
 Models-as-a-Service (MaaS) gives approved users a model through subscriptions, API keys and token limits. This component owns its database and proves that its shared rules work.
 
-> **Status, 2026-12-26** — [Stage 07](../../ARCHITECTURE.md#deployment-stages) is deployed on the reference cluster, and the owner accepted it. The database runs with encryption on, and `maas-db-config` holds its connection. [Stage 08](../openshift-ai/README.md#models-as-a-service) turned MaaS on the same day. `maas-api` started with this database and created its tables. Its [functional test](#verify) passes since stage 10, on 2026-12-26. The same on a [fresh cluster](../../../../demos/models-as-a-service/README.md#fresh-environment) on 2026-12-28. There the gateway counted 7,204 tokens, four calls and one refusal for the developers, exactly what `ai-developer` had used. Two [defects of the product](#limitations) appeared that do not affect access or accounting.
+> **Status, 2026-12-26** — [Stage 07](../../ARCHITECTURE.md#deployment-stages) is deployed on the reference cluster, and the owner accepted it. The database runs with encryption on, and `maas-db-config` holds its connection. [Stage 08](../openshift-ai/README.md#models-as-a-service) turned MaaS on the same day. `maas-api` started with this database and created its tables. Its [functional test](#verify) passes since stage 10, on 2026-12-26. The same on a [fresh cluster](#fresh-environment) on 2026-12-28. There the gateway counted 7,204 tokens, four calls and one refusal for the developers, exactly what `ai-developer` had used. Two [defects of the product](#limitations) appeared that do not affect access or accounting.
 
 ## Architecture
 
@@ -104,3 +104,123 @@ Argo CD never prunes the namespace or the database. Removal needs owner approval
   - **Missing** — The four [documented](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability) metrics that begin with `maas_api_`: requests, their duration, key checks and new keys. No dashboard and no alert on the cluster uses them.
   - **Not affected** — Tokens and refusals by subscription come from Limitador through a monitor of its own and arrive. The [usage dashboards](../openshift-ai/README.md#usage-dashboards) read request logs from Loki.
   - **Correction** — The [upstream change](https://github.com/opendatahub-io/models-as-a-service/pull/1818) is still open. It adds a ServiceAccount, a token that does not expire and further permissions. The owner accepted the gap on 2026-12-28, so we add no monitor of our own and wait for the product. Allowing files for all monitors would weaken the cluster and is no option.
+
+## Profile acceptance
+
+Run the [mandatory profile tests](../../ARCHITECTURE.md#acceptance). Use the [MaaS walkthrough](../../../../demos/models-as-a-service/README.md) to check the experience of both users. Reuse valid evidence and record the date, deployed revision and result. For historical evidence, see the [reference cluster](#reference-cluster) and [fresh environment](#fresh-environment).
+
+**MCP Gateway** — A platform operator runs the functional test with three accounts. Check that the gateway refuses unauthorized access. Verify that [Secrets and other projects remain protected](../openshift-mcp-servers/README.md#verify).
+
+```bash
+./deployment/deploy.sh test --component platform-mcp-servers
+```
+
+Look for both results.
+
+```text
+PASS     The MCP Gateway refuses a caller without a token and an account outside the audience
+PASS     It offers the tools of the virtual server, and one returns the published model to a permitted account
+```
+
+*Test result and [file](https://github.com/adnan-drina/rhai-demo/blob/05ce039/gitops/platform/components/openshift-mcp-servers/instance/gateway-extension.yaml) of 2026-12-29 at `05ce039`.*
+
+| Who decides | What it checks |
+| --- | --- |
+| The gateway | Is the OpenShift token of the caller valid, and may this caller use the tools at all? |
+| The selection | Which tools does an assistant see? |
+| OpenShift | May this caller read this object? The same rules apply as with `oc`. |
+
+| What to compare | [MaaS counter](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_observability) | What it can show |
+| --- | --- | --- |
+| Playground and API consumption in separate intervals | `authorized_hits` | Tokens by subscription and model |
+| Successful requests | `authorized_calls` | Calls by subscription across models |
+| The client’s HTTP 429 | `limited_calls` | A rise in refusals for the subscription |
+
+Compare the change between readings. The benchmarks of the evaluators [count with their input only](#limitations), so compare ordinary requests. The client identifies who received HTTP 429. The counter identifies only the subscription.
+
+**Usage isolation** — Check that `ai-developer` sees only personal usage. Compare with the provider’s row over the same period. Stop if another user’s records appear.
+
+**Verify access separately.** A visible endpoint alone cannot prove who can call it. The evidence for [restricted access](../../models/README.md#model-lifecycle), metering and rollback had to be complete before the qualification.
+
+1. Match the registry version, artifact digest and deployment identity to Foundation. Check the [gateway change](../../ARCHITECTURE.md#private-model-serving) from `openshift-ai-inference` to `maas-default-gateway`.
+2. Verify `ModelsAsAServiceReady=True` and `Enforced=True` on the required authentication and token policies. Match each subscription with its matching authorization policy.
+3. Compare the evaluator’s successful request with the refusals for an account outside every audience and for missing or invalid credentials. `ai-developer` was such an account until the promotion. Confirm that the former route no longer answers even for a previously authorized caller.
+
+If one of these checks fails, stop and [close the access](../../models/model-publication/README.md#recovery-and-removal).
+
+**Metering** — Review the evidence for developer requests. In OpenShift AI 3.6, [only Chat Completions enforces token limits](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/configure-maas_usage_reference). Verify that `/v1/responses`, `/v1/messages` and every unmetered inference path are closed to consumers. If one is reachable, stop. If the Playground needs an unmetered path, keep it blocked, mark this step pending and use the metered API in step 8.
+
+**Limits and recovery** — Use the [profile tests](../../ARCHITECTURE.md#acceptance) to check enforcement and recovery. Confirm the Playground debit before sending API traffic. Check the developer’s own limit separately with approval, using a bounded synthetic request and a retry. The check account has a different budget.
+
+**Finish with the key** — In the Portal, open **API keys** and [revoke](https://docs.redhat.com/en/documentation/red_hat_openshift_ai/3.6/develop-manage_your_maas_api_keys) the temporary key from step 7. The key leaves the active list, but the gateway remembers a valid key [for up to 60 seconds](../openshift-ai/README.md#maas-portal) and may still answer. After 90 seconds, as in our [functional test](#verify), run the application once more. *Expect* HTTP 401 or 403 and no model answer. The usage records stay. Always clear the key from the terminal.
+
+```bash
+unset MAAS_API_KEY
+```
+
+### Reference cluster
+
+In the [baseline cost comparison](../../../../demos/models-as-a-service/media/qwen-cost.jpg) for December 26, the eight-user run cost about $3 per million output tokens. The maximum throughput run cost $1.49 and included 10 refusals.
+
+**Playground usage before API traffic, 2026-12-28** — Over the same seven days, the Portal and OpenShift AI showed `ai-developer` one request, 349 tokens and no refusals. The cluster administrator saw that same row under **Developers** across three users. The developer saw no other user’s records. This was the Playground request in step 6.
+
+**Developer API, 2026-12-28 at `0772e99`** — On the reference cluster, `ai-developer` created a temporary **Developers** key, discovered Qwen and received a streamed answer (552 tokens). A separate 6,136-token check exhausted the budget. The next request returned HTTP 429. The same key worked again 69 seconds later (27 tokens). After revocation and the cache wait, the same short request returned HTTP 403.
+
+**Usage comparison** — The Portal’s 30-minute view showed four requests, one rate limited and 7K tokens. Three API calls succeeded, using 6,715 tokens. The provider’s seven-day view also included the earlier 349-token Playground call. It showed 7.06K tokens and four successful calls, with one refusal listed separately. The Developers counters confirmed 7,064 tokens, four authorized calls and one limited call. The two views cover different periods.
+
+**Gateway transition, 2026-12-26 (CET)** — During the rollback at `c112f27`, Qwen was ready on the Foundation gateway while the MaaS model reference and both subscriptions reported **Failed**. The rollout team reported restored Foundation access, an empty HTTP 404 through MaaS and no model restart. After Qwen returned to MaaS at `198acb2`, the model reference was **Ready**, both subscriptions were **Active** and the gateway and model token policies reported `Enforced=True`. The GIF in step 1 shows the restricted candidate. Step 5 shows the later developer policy.
+
+**Reference cluster evidence** — The visuals cover the period before and after promotion. Steps 10–12 passed their functional tests.
+
+| Step | What the team recorded |
+| --- | --- |
+| 1 | Before the promotion. [Captured as ai-admin](../../../../demos/models-as-a-service/README.md#step-1--follow-qwen-from-private-inference-to-maas) on 2026-12-26 at `d997623`. One ready deployment, two subscriptions, one restricted policy and one listing in Demo sandbox. |
+| 2 | [Captured as ai-admin](../../../../demos/models-as-a-service/README.md#step-2--measure-inference-performance) on 2026-12-28 at `0a092d2`. The 2026-12-26 MLflow runs show 50.43 and 311 output tokens per second. We repeated the eight-user run on the candidate on 2026-12-28. |
+| 3 | [Captured as ai-admin](../../../../demos/models-as-a-service/README.md#step-3--evaluate-coding-capabilities) on 2026-12-28 at `0a092d2`. The 2026-12-26 run scored 42% and recorded 56 truncated answers. The later run at `medium` scored 46% on 2026-12-28. An estimated 22 of 50 problems hit the limit. |
+| 4 | [The public commit](../../../../demos/models-as-a-service/README.md#step-4--review-the-decision-to-approve-and-publish-qwen), captured on 2026-12-28 without a login. The cost comparison was captured as ai-admin on the same day at `0a092d2`. The owner [approved Qwen for developer chat and demonstrations](../../models/qwen3-8-27b/README.md#promotion-decision) that day. Commit `3b206c0` published it. Only the reference cluster had the original MLflow tags. |
+| 5 | [Captured as ai-admin](../../../../demos/models-as-a-service/README.md#step-5--govern-access-and-consumption) on 2026-12-28 after promotion. Two policies and three subscriptions. Verify enforcement separately. |
+| 6 | [Captured as ai-developer](../../../../demos/models-as-a-service/README.md#step-6--explore-the-approved-model) on 2026-12-28 at `5ef3faf`. Only Demo sandbox and Model evaluation appeared. Created the Playground in Demo sandbox. Before API traffic, Developers went from no Qwen series to one call and 349 tokens, matching Response metrics. |
+| 7 | [Captured as ai-developer](../../../../demos/models-as-a-service/README.md#step-7--discover-and-consume-ai-as-a-service) on 2026-12-28 at `5ef3faf`. One Ready model, one subscription, 6,000 tokens per minute and zero active keys. The developer created a key off screen at `0772e99`. |
+| 8 | [Live response excerpt](../../../../demos/models-as-a-service/README.md#step-8--ask-qwen-from-an-application) at `0772e99`. The client reported 552 tokens. |
+| 9 | [Developer Portal](../../../../demos/models-as-a-service/README.md#step-9--understand-usage-and-cost) at `0772e99`. Personal usage, limit recovery and key revocation confirmed. [Before promotion](../../../../demos/models-as-a-service/media/maas-usage.jpg), this developer had no usage. |
+| 10 | [Captured as ai-admin](../../../../demos/models-as-a-service/README.md#step-10--compare-private-and-external-models) on 2026-12-29 at `9a00c9e`. The [automated account](../../models/external-models/README.md#verify) received an answer from each provider on 2026-12-28. The walkthrough covered discovery only. |
+| 11 | [Captured as ai-developer](../../../../demos/models-as-a-service/README.md#step-11--give-qwen-access-to-openshift) on 2026-12-29 at `577ed49`. Four tool calls, two answers that match the cluster, 35,228 tokens and no refusal. The session followed the [conditions of MCP-1](../openshift-mcp-servers/README.md#review-of-mcp-1), which the owner had approved. |
+| 12 | [The virtual server in the public repository](../../../../demos/models-as-a-service/README.md#step-12--can-the-assistant-change-the-cluster), captured on 2026-12-29 at `05ce039` without a login. The functional test passed at the same commit. |
+
+### Fresh environment
+
+The publication, the usage logs and the Portal were deployed from Git on 2026-12-28 at `ec16f9c`, after the owner accepted the [Foundation](../../README.md#foundation-results). **The owner accepted this profile on 2026-12-28 at `d3514ad`.**
+
+**Before the publication** — Artifact, serving configuration, images, hardware, audience and budget were [the same as approved](../../../../deployment/README.md#who-gets-access-at-stage-10), so no benchmark was repeated.
+
+| Check | Result |
+| --- | --- |
+| Deployment | All 19 Applications Synced and Healthy. No check failed or stayed pending. |
+| Both [mandatory tests](../../ARCHITECTURE.md#acceptance) | Passed right after the publication and again with the usage logs |
+| Limit | After 3,536 tokens the check account got 429, and the same key worked again a minute later |
+| Keys | The gateway refused a revoked key and an expired key |
+| Former gateway | Returned 404 for Qwen |
+| Subscription **Developers** | Active for `ai-developers` with 6,000 tokens a minute |
+| Accounting | Prometheus counted the tokens for the subscription and the model |
+| Usage records | Loki recorded the account, subscription, model and result. Each account saw only its own records. |
+| MaaS Portal | The Portal redirected signed-out users to the login page. |
+
+**Walkthrough as `ai-developer`** — An independent check on the second cluster confirmed the developer journey on 2026-12-28 at `65c2e82`.
+
+| Step | Result |
+| --- | --- |
+| [6](../../../../demos/models-as-a-service/README.md#step-6--explore-the-approved-model), Playground | Shared Playground created in **Demo sandbox** with 5 GiB of storage. Qwen answered through **Developers** with 380 tokens. |
+| [7](../../../../demos/models-as-a-service/README.md#step-7--discover-and-consume-ai-as-a-service), Portal | Found Qwen and the subscription with 6,000 tokens per minute. Created a temporary key. |
+| [8](../../../../demos/models-as-a-service/README.md#step-8--ask-qwen-from-an-application), application | The streamed request succeeded with 655 tokens. |
+| Limit | One request used 6,136 tokens. The next one got HTTP 429. |
+| Recovery | The same key worked again after 66 seconds, with 33 tokens. |
+| Revocation | HTTP 403, 90 seconds after the key was revoked |
+| [9](../../../../demos/models-as-a-service/README.md#step-9--understand-usage-and-cost), usage | The gateway counted 7,204 tokens, four successful calls and one refusal. The developer’s Portal showed the same. |
+
+Loki recorded all four requests and the refusal for `ai-developer`. In the same hours the check account used 3,590 tokens, which the developer’s Portal did not include.
+
+**As `ai-admin`** — Checked on 2026-12-28 at `d3514ad`. In the dashboard, **Usage** over six hours showed 11K tokens, 20 requests and 13 refusals of both accounts. Filtered for `ai-developer`, it showed 7.2K tokens, four successful requests and one refusal. The Portal offered only Qwen with the subscription **Evaluators**, and **My Usage** was empty, because this account had sent nothing.
+
+**Usage dashboard** — All panels failed when the data source [lost its login](../openshift-ai/README.md#login-of-the-page-usage). A manual repair restored the panels on 2026-12-28. On 2026-12-30 stage 09 repaired the login by itself on a new cluster. Open the page there to confirm that it shows data.
+
+**Accepted limitations** — Cleanup of old API keys failed and `maas-api` produced no metrics of its own. Neither affected access, limits or accounting. See [MAAS-2 and MAAS-3](#limitations).

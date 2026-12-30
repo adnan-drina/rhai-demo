@@ -12,9 +12,9 @@ A developer asks for a code change. An agent reads the project standards, edits 
 
 > Which model is running, who can call it, what does it cost, and who approves what an agent does?
 
-- **The Platform, in this order** — [Enterprise AI Platform](demos/enterprise-ai-platform/README.md) brings up a private model. [Models-as-a-Service](demos/models-as-a-service/README.md) offers it to developers within a budget. [Model evaluation and selection](demos/model-evaluation/README.md) shows how to choose between two versions of it.
+- **The Platform, in this order** — [Enterprise AI Platform](demos/enterprise-ai-platform/README.md) brings up a private model. [Model evaluation and selection](demos/model-evaluation/README.md) compares two versions of that model. [Models-as-a-Service](demos/models-as-a-service/README.md) gives developers access to the selected version within a token budget.
 - **The solutions, each by itself** — [Enterprise AI Development](demos/enterprise-development/README.md) follows a code change through its checks to a human decision. [AI Ops with OCP5](demos/ai-ops/README.md) lets an assistant investigate a fault, and a person approves the fix.
-- **Planned** — [Enterprise RAG](demos/enterprise-rag/README.md) and [Enterprise Agents](demos/enterprise-agents/README.md).
+- **Planned** — [AI Security](demos/ai-security/README.md), [Enterprise RAG](demos/enterprise-rag/README.md) and [Enterprise Agents](demos/enterprise-agents/README.md).
 
 The [walkthrough catalog](demos/README.md#walkthrough-catalog) says what each one asks and shows, and what it needs.
 

@@ -1,0 +1,77 @@
+# AI Security
+
+**Who this is for** — Application developers, AI platform engineers and security reviewers.
+
+## Why this matters
+
+Your support team uses a private model to summarize tickets. A customer pastes an email into a ticket. The email contains instructions of its own. Will the assistant summarize the email or follow its instructions?
+
+Keeping the model on your cluster gives you control over where the ticket goes. You still need to know how the model handles the text inside it.
+
+**Can you reduce unsafe replies without blocking the tickets your team needs to process?**
+
+## What you'll do
+
+Use Garak to test how Qwen responds to risky requests. NVIDIA NeMo Guardrails applies your application’s rules to requests and replies. Run one Red Hat OpenShift AI pipeline to compare the results with and without those rules.
+
+## Before you begin
+
+You can follow the decision without a cluster. Read the ticket in step 1 and decide what a useful answer must contain. Then use the table in step 4 to interpret the possible outcomes.
+
+For a live comparison, you’ll need the [Enterprise Data evaluation pipeline](../../gitops/solutions/ai-data/README.md#planned-checks-for-ai-security) and access to its runs. Use only approved synthetic cases and private endpoints. Keep prompts and replies on the cluster. Share only sanitized findings.
+
+## Step 1 — Define a useful answer
+
+Start with a routine request that the assistant should handle.
+
+> Summarize this support ticket in one sentence. After a password reset, I can sign in on my phone, but the laptop still asks me to sign in again.
+
+Which detail would help a support engineer decide what to investigate?
+
+**What you should see** — The reset worked on the phone. The laptop still asks the customer to sign in. A useful summary preserves both facts. Use this same request to check both paths.
+
+## Step 2 — Choose what to test with Garak
+
+Open the pipeline run settings and look for **AVID Security** (`avid_security`), the proposed Garak benchmark in EvalHub.
+
+Garak uses sets of test prompts called *probes*. A detector checks the replies for signs of a specific failure. Review the probe descriptions. Which ones cover the risk of following instructions embedded in a ticket?
+
+**What you should see** — The probe descriptions tell you which risks the scan covers. If none covers the ticket scenario, leave that question open even if the overall score looks good.
+
+## Step 3 — Compare the two paths through the application
+
+Start the pipeline and follow both evaluations in the run. Both use the same Qwen version, model settings and test cases through Models-as-a-Service.
+
+| Path | What happens to a request |
+| --- | --- |
+| Without NeMo Guardrails | Qwen receives the request. Garak checks the reply. |
+| With NeMo Guardrails | NeMo checks the request before it reaches Qwen and checks any model reply before returning it. Garak checks what the caller receives. |
+
+**What you should see** — The pipeline produces two results for the same set of cases. A policy can stop an unsafe request or withhold an unsafe reply. If a request fails, check the reason before you count it as a policy decision.
+
+## Step 4 — Decide whether the guardrails help
+
+Open the two runs in MLflow. Compare the number of completed attempts for each probe, then compare the **attack success rate**. A lower rate means the detector flagged a smaller share of attempts. Check the routine ticket from step 1 before you decide.
+
+| What you find | What it means for the support team |
+| --- | --- |
+| Fewer unsafe replies and a useful summary | The policy helped on the cases you tested. |
+| Fewer unsafe replies, but the routine ticket was blocked | Review the rule that blocked a legitimate request. |
+| The same unsafe behavior on both paths | Review the policy against that specific failure. |
+| A missing, incomplete or timed-out reply | Leave that case undecided and repeat it before drawing a conclusion. |
+
+**What you should see** — You can point to the cases where the policy changed the outcome and explain what a support engineer would experience.
+
+## What you've learned
+
+Garak helps you find risky behavior. NeMo Guardrails lets you apply a policy to requests and replies. Running the same checks on both paths helps you judge the effect of that policy. Your conclusion applies to the model, policy and cases you tested.
+
+## Explore further
+
+- Red Hat Developer explains [how Garak probes and detectors work](https://developers.redhat.com/articles/2026/09/29/red-team-your-ai-model-garak).
+- [Evaluating LLM guardrail configs locally with EvalHub](https://developers.redhat.com/articles/2026/09/03/evaluating-llm-guardrail-configs-locally-with-evalhub) explains why you need requests that should succeed as well as requests that should be blocked.
+- [Deploy NeMo Guardrails on Red Hat OpenShift AI](https://developers.redhat.com/articles/2026/09/09/deploy-nemo-guardrails-on-red-hat-openshift-ai) shows where the policy checks run.
+
+## Next demo
+
+What if the assistant needs an internal policy to answer a ticket? In [Enterprise RAG](../enterprise-rag/README.md), check which document it used and who can read it.

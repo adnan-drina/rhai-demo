@@ -2,7 +2,7 @@
 
 **Status** — Accepted by the project owner on 2026-12-23.
 
-**Last amended** — 2026-12-30. The owner approved publishing routine documentation without asking, and assignments that cover integration, publication, deployment and corrections. Git holds the earlier amendments.
+**Last amended** — 2026-12-30. The owner approved fast-forward as the preferred integration and cleanup as part of every change. Git holds the earlier amendments.
 
 ## Context
 
@@ -10,7 +10,10 @@ Several changes can be in progress at the same time. Development needs a single 
 
 ## Decision
 
-- Keep `main` as the only long-lived branch. Small isolated changes may land directly. Squash short-lived branches for larger changes, upgrades or parallel work, or fast-forward one whose commits are clean. Pull requests are optional.
+- Keep `main` as the only long-lived branch. Small isolated changes may land directly. Pull requests are optional.
+- Every change follows the same workflow, whether a person or an AI assistant makes it: **Implement → Validate → Integrate → Verify → Clean up**.
+- Prefer to fast-forward `main` to a short-lived branch with clean, logical commits. Squash only a fragmented or experimental history.
+- Whoever completes the integration coordinates the cleanup with the original contributor. After successful integration and verification, remove the completed worktree and its temporary branch. Preserve unintegrated work and active worktrees.
 - Contributors commit validated changes locally. [Who may publish](#who-may-publish) depends on the change.
 - Parallel changes are developed in native Git worktrees, each with its own short-lived branch. The primary checkout stays on `main` for integration, publication and live deployment. Only one integration or deployment runs at a time.
 - All worktrees share the accepted [governance baseline](../README.md#changing-a-decision). Only the owner accepts changes to it, in the primary checkout.

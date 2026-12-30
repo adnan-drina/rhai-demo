@@ -133,12 +133,13 @@ People review the rest, including the order of the stages against the [Platform 
 
 ## Git workflow
 
-[ADR 0017](docs/decisions/0017-git-workflow-and-demo-releases.md) keeps `main` as the only long-lived branch. Pull requests are optional.
+[ADR 0017](docs/decisions/0017-git-workflow-and-demo-releases.md) keeps `main` as the only long-lived branch. Pull requests are optional. Every change follows **Implement → Validate → Integrate → Verify → Clean up**, whoever makes it.
 
 1. **Start cleanly.** Check the branch, status, remote and upstream. Fetch when configured. Fast-forward a clean, behind-only `main`. Stop on divergence or overlapping edits. Develop in a [worktree](#work-in-parallel).
 2. **Choose the scope.** Commit directly on `main` only what belongs to an integration or a deployment, such as a small fix or its evidence. Use `feat/<name>`, `fix/<name>` or `upgrade/<name>` for larger changes and in every worktree. Keep each commit to one logical change with its documentation. Use a short `type(scope): description` such as `fix(platform): correct GPU readiness check`.
-3. **Review and integrate.** Stage explicit paths, inspect the staged diff and run the [light checks](#validation). If you [may publish](docs/decisions/0017-git-workflow-and-demo-releases.md#who-may-publish) the change, squash a temporary branch into `main`, or fast-forward `main` to one with clean commits. Remove only your own temporary branch after verifying integration. If Git refuses safe deletion after a squash, leave it and report it.
+3. **Review and integrate.** Stage explicit paths, inspect the staged diff and run the [light checks](#validation). If you [may publish](docs/decisions/0017-git-workflow-and-demo-releases.md#who-may-publish) the change, fast-forward `main` to the branch. Rebase an unpublished branch first if `main` has moved on. Squash only a fragmented or experimental history.
 4. **Publish deliberately.** Review all outgoing commits, the destination and the affected Applications. Publish only if all of them meet the [four conditions](docs/decisions/0017-git-workflow-and-demo-releases.md#who-may-publish). Name the verified GitHub remote and exactly one ref per push, for example `git push origin main` or `git push origin refs/tags/rhocp-5.0-rhoai-3.6-r1`. Confirm the remote SHA and report any remaining local changes. Use `git revert` for published mistakes and follow the [recovery procedure](#platform-lifecycle) for stateful changes.
+5. **Clean up.** The change is complete only after this step. Whoever completed the integration agrees it with the original contributor. Once the result is verified, remove the worktree with `git worktree remove <directory>` and the branch with `git branch -d <branch>`. Preserve unintegrated work and worktrees that are in use. If Git refuses safe deletion, for example after a squash, do not force it. Report the branch and why it stays.
 
 ### Work in parallel
 
@@ -156,7 +157,6 @@ Choose a directory outside the repository or one that Git ignores.
 - **Login** — All terminals on one computer share the `oc` login. Do not change it while other work uses it.
 - **Publication** — A push during a deployment moves Argo CD to another commit. Hold back whatever could disrupt a running deployment or demonstration.
 - **GPU** — Agree with its other users before you start an evaluation or stop a model.
-- **Clean up** — After integration, remove your own worktree with `git worktree remove <directory>`.
 
 Agreeing on a moment replaces no [authorization](docs/README.md#who-decides), and work in a worktree needs neither. In messages, three words describe the live environment. Nothing stores or tracks them.
 

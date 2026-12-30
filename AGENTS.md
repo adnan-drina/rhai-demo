@@ -53,5 +53,6 @@ Check branch, status and upstream before and after work. **Develop in a [worktre
 ## Finish
 
 - Run the [light checks](CONTRIBUTING.md#validation) once, against the finished change. After a deployment, verify the affected functions live and record the evidence and limitations in the README of the component.
-- Report decisions, results, risks, recovery, unpublished commits, open reserved decisions and AI assistance. Name what was not verified live. Never claim a cluster result from static checks.
+- After integration and verification, [clean up](CONTRIBUTING.md#git-workflow) the completed worktree and its temporary branch, together with the original contributor. Preserve unintegrated work and active worktrees.
+- Report decisions, results, risks, recovery, unpublished commits, retained branches with the reason, open reserved decisions and AI assistance. Name what was not verified live. Never claim a cluster result from static checks.
 - Keep temporary files outside Git.

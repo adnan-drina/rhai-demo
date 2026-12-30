@@ -59,7 +59,7 @@ Pipelines are in Git. A lost run is started again. Removing the Operator affects
 | --- | --- | --- | --- | --- |
 | Installation | [Release notes](https://docs.redhat.com/en/documentation/red_hat_openshift_pipelines/1.25/whats_new-review_the_latest_changes__1_25_) | Defaults of the Operator, no `TektonConfig` in Git | The Operator succeeds, and `TektonConfig` is ready. | Passed on 2026-12-29 |
 | Events from GitLab | [Pipelines as Code with GitLab](https://docs.redhat.com/en/documentation/red_hat_openshift_pipelines/1.25/integrate-op_using_pipelines_as_code_with_gitlab) | A webhook and a `Repository` for each project | A merge request starts a pipeline. | Passed on 2026-12-29 |
-| Console pages | [Console plugin](https://docs.redhat.com/en/documentation/red_hat_openshift_pipelines/1.25/develop-op_console_statistics) | `pipelines-console-plugin` | The console shows a run and its logs. | Partly passed on 2026-12-30. The console shows the runs, their tasks and the refused change. Their logs were already [lost](#limitations), so look at the log of the next run. |
+| Console pages | [Console plugin](https://docs.redhat.com/en/documentation/red_hat_openshift_pipelines/1.25/develop-op_console_statistics) | `pipelines-console-plugin` | The console shows a run and its logs. | Passed on 2026-12-30 with a new run. Logs from before the last restart are [lost](#limitations). |
 
 ## Limitations
 

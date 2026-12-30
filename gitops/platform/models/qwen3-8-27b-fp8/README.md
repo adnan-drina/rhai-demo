@@ -2,7 +2,7 @@
 
 The same model as our [promoted one](../qwen3-8-27b/README.md), quantized to FP8 instead of NVFP4. It exists only to be compared with it. Only evaluators may call it.
 
-> **Status, 2026-12-30** — Running for the comparison since 16:32 UTC, for evaluators only. The [start](#start-2026-12-29), the [access](#access-2026-12-29) and the [effective configuration](#effective-configuration-2026-12-29) are recorded below. The owner approved the comparison on 2026-12-29: one second GPU worker for at most 16 hours or about $54 in total, and evaluators only. That covers steps 1 to 6 of the [plan](#plan). The [results](#results-2026-12-30) are complete except for NVFP4 with MTP. Nobody has decided on a promotion.
+> **Status, 2026-12-30** — Not running. The cluster stopped at about 04:03 UTC, and AWS left the GPU machine stopped after the restart. The candidate ran for evaluators only. The [start](#start-2026-12-29), the [access](#access-2026-12-29) and the [effective configuration](#effective-configuration-2026-12-29) are recorded below. The owner approved the comparison on 2026-12-29: one second GPU worker for at most 16 hours or about $54 in total, and evaluators only. That covers steps 1 to 6 of the [plan](#plan). The [results](#results-2026-12-30) are complete except for NVFP4 with MTP and AIME on FP8 with MTP. Nobody has decided on a promotion.
 
 ## Architecture
 
@@ -73,7 +73,7 @@ vLLM decides the rest by default: prefix caching and chunked prefill are on, a b
 | 2. Equal conditions | The [runs](#runs) with both models | 2.5 | Done |
 | 3. FP8, native context | `--max-model-len=262144`, tested with about 60,000, 125,000 and 250,000 tokens, then the short runs again | 1 | Done |
 | 4. FP8, faster | MTP. Then `--kv-cache-dtype=fp8`, only if the cache limits step 3. The artifact has no scales for it, and vLLM warns of lower accuracy. | 1.5 | MTP done, in Git since 2026-12-30. The FP8 cache was not needed. |
-| 5. NVFP4, on the second GPU | A private test copy, so that the promoted model stays as it is. Kernel tuning with less GPU memory, 262,144 tokens, MTP, larger batches. | 4 | **Not done.** The copy was not ready in time. |
+| 5. NVFP4, on the second GPU | A private test copy, so that the promoted model stays as it is. Kernel tuning with less GPU memory, 262,144 tokens, MTP, larger batches. | 4 | **Not done.** The copy was not ready in time. The test and its GPU time are approved, publishing and deploying it are not. |
 | 6. Reasoning | `xhigh`, `low` and no thinking against `medium` | 2.5 | Done, mostly with NVFP4 |
 | 7. Extended context | YaRN with 524,288, then 1,000,000 tokens | 1 | Not approved, experimental |
 

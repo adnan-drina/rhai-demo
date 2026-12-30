@@ -31,6 +31,7 @@ Exit code 0 means that the environment is suitable, 1 that something failed, and
 
 **Check these yourself**, because the cluster cannot show them or a permanent check costs more than it saves:
 
+- the date and time when RHDP stops and destroys the environment. Both must be well after the planned run, because a stop interrupts it
 - the AWS vCPU quota and regional capacity for the chosen GPU instances, with AWS or RHDP
 - after a restart, that you can sign in to the console. The provider is a single Keycloak on the cluster.
 - that the `oc` client is close to the cluster release, with `oc version`
@@ -71,4 +72,4 @@ What RHDP supplied on 2026-12-23, before any project deployment. Expect to rerun
 - **Resume** after RHDP restarts the same environment. For overnight and weekend stops, verify separately that added GPU instances actually stop and return. Rerun [preflight](#preflight), which rechecks the target and user guard, then verify [nodes and Operators](https://docs.redhat.com/en/documentation/openshift_container_platform/5.0/administer-graceful_restart), storage, GitOps, GPUs, core readiness, selected inference services, approved model publications, MaaS controls and any selected consumers in order. Preserve existing data. Diagnose failures before any targeted recovery.
 - **Rebuild** typically monthly and within three months. Before destruction, agree which data to export and account for project-created AWS resources. Refresh local credentials and target settings, verify the replacement API and administrator, then repeat deployment from Git. Recreate demo data and restore only approved retained data. Verify the same demo outcomes without relying on the old cluster.
 
-[GitOps bootstrap](../../bootstrap/README.md) is installed on the current cluster, and its README holds the evidence. It was checked after unplanned stops and on a replacement cluster. An upgrade is still open. Record live evidence and unresolved items in the [backlog](../../../BACKLOG.md#rhdp-validation). See [ADR 0016](../../../docs/decisions/0016-demo-environment-ownership-and-lifecycle.md).
+The README of the [GitOps bootstrap](../../bootstrap/README.md) holds the evidence of both clusters so far, which no longer exist. It was checked after unplanned stops and on the replacement. An upgrade is still open. Record live evidence and unresolved items in the [backlog](../../../BACKLOG.md#rhdp-validation). See [ADR 0016](../../../docs/decisions/0016-demo-environment-ownership-and-lifecycle.md).

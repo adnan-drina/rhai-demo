@@ -55,8 +55,8 @@ Starting a GPU needs approval of its cost, about $3.36 an hour in us-east-2 in D
 ```
 
 - **Pause** stops this project’s models, waits until no pod holds a GPU, then removes the machine and waits until OpenShift reports it gone, which happens only after AWS ended the instance. If someone else’s work still holds it, the machine stays and the command says so.
-- **Resume** starts one machine in the zone you name, waits until its node offers the GPU, then starts the models. If AWS refuses the machine, the command fails. Pause, then try another zone. Nothing pauses it for you.
-- **During a deployment** — `apply --gpu <zone>` starts the same machine at stage 01, before the driver and the model need it. If AWS refuses it, the deployment stops there. Without the option the model stays stopped.
+- **Resume** starts one machine in the zone you name, waits until its node offers the GPU, then starts the models. If AWS refuses the machine, the command fails. Pause, then try another zone. Nothing pauses it for you, and AWS bills a machine that arrives later.
+- **During a deployment** — `apply --gpu <zone>` starts the same machine at stage 01, before the driver and the model need it. If AWS refuses it, the deployment stops there. A missing quota makes the Machine `Failed`. Without capacity it stays `Provisioning` and OpenShift keeps asking, so the check reads the condition `MachineCreation` too. This follows from the [source for 5.0](https://github.com/openshift/machine-api-provider-aws/blob/release-5.0/pkg/actuators/machine/instances.go), has not happened live, and no Red Hat page describing it was found. Without the option the model stays stopped.
 - **Before a shutdown of the environment**, pause. RHDP may not stop machines that were added later, or may stop them and [not start them again](../../../../deployment/README.md#return-after-a-shutdown).
 - **After an upgrade of the base workers**, pause and deploy the stage again, which copies the new image.
 

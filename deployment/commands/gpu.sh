@@ -74,6 +74,7 @@ case "$action" in
         done < <(jq -c '.[]' <<<"$sets")
         while read -r name _ phase _; do
             if [[ $phase == Stopped ]]; then report INFO "The GPU machine $name is stopped at AWS. See Return after a shutdown in deployment/README.md"
+            elif [[ $phase == Failed ]]; then report INFO "AWS did not provide the GPU machine $name. It can still arrive and be billed until ./deployment/deploy.sh gpu pause"
             elif [[ -n $name ]]; then report INFO "AWS bills the GPU machine $name ($phase)"; fi
         done <<<"$machines"
         [[ -n $machines ]] || report INFO "No GPU machine exists"
@@ -94,7 +95,7 @@ case "$action" in
         gpu_start "$zone" "$sets"
         refused=""
         wait_for offered || stop PENDING "No GPU is available yet in $zone" "The machine may already be billed. Inspect: oc get machines -n $MACHINES. If AWS has no capacity, pause and try another zone."
-        [[ -z $refused ]] || stop FAIL "AWS did not provide a GPU machine in $zone" "Inspect: oc describe machines -n $MACHINES. Often the quota or the capacity of the zone is missing. Then run ./deployment/deploy.sh gpu pause$option."
+        [[ -z $refused ]] || stop FAIL "AWS did not provide a GPU machine in $zone" "Inspect: oc describe machines -n $MACHINES. Often the quota or the capacity of the zone is missing. OpenShift can keep asking, and AWS bills a machine that arrives later. Run ./deployment/deploy.sh gpu pause$option before you choose another zone."
         report PASS "One GPU is available in $zone and billed until it is paused"
         mark_models "$STOP-"
         while read -r _ name _; do

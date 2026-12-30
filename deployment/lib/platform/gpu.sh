@@ -26,10 +26,12 @@ gpu_paused() {
 }
 # gpu_machines <GPU MachineSets>: their Machines as "<name> <MachineSet> <phase> <node>". A MachineSet no longer counts a Machine that is being removed,
 # but AWS still bills it. OpenShift deletes the Machine only after its instance is gone. A stop of the environment also stops the instance, and its Machine still says Running.
+# If AWS has no capacity, the Machine stays Provisioning, because OpenShift keeps asking. Only the condition MachineCreation shows the refusal, which counts as Failed here.
 gpu_machines() {
     read_list Machine.v1beta1.machine.openshift.io "$MACHINES" | jq -r --argjson sets "$1" '($sets | map(.metadata.name)) as $names | .items[]
         | .metadata.labels["machine.openshift.io/cluster-api-machineset"] as $set | select($set | IN($names[]))
-        | "\(.metadata.name) \($set) \(if .metadata.deletionTimestamp then "Deleting" elif .status.providerStatus.instanceState == "stopped" then "Stopped" else .status.phase // "Pending" end) \(.status.nodeRef.name // "-")"'
+        | (.status.nodeRef == null and any(.status.providerStatus.conditions[]?; .type == "MachineCreation" and .status == "False")) as $refused
+        | "\(.metadata.name) \($set) \(if .metadata.deletionTimestamp then "Deleting" elif .status.providerStatus.instanceState == "stopped" then "Stopped" elif $refused then "Failed" else .status.phase // "Pending" end) \(.status.nodeRef.name // "-")"'
 }
 gpu_scale() { # gpu_scale <MachineSet> <replicas>
     guard
@@ -169,7 +171,7 @@ validate_platform_gpu_workers() {
         elif ((requested > 1)); then report FAIL "$requested machines are requested as $kind, and the approved limit is one" "Run ./deployment/deploy.sh gpu pause$option."
         elif ((requested && nodes >= requested)); then report PASS "$nodes $kind Ready"
         elif ((requested)) && gpu_machines "$sets" | grep -q ' Failed '; then
-            report FAIL "AWS did not provide the $kind" "Inspect: oc describe machines -n $MACHINES. Often the quota or the capacity of the zone is missing. Run ./deployment/deploy.sh gpu pause$option, then try another zone."
+            report FAIL "AWS did not provide the $kind" "Inspect: oc describe machines -n $MACHINES. Often the quota or the capacity of the zone is missing. OpenShift can keep asking, and AWS bills a machine that arrives later. Run ./deployment/deploy.sh gpu pause$option before you choose another zone."
         elif ((requested)); then report PENDING "$nodes of $requested $kind Ready" "Allow about 15 minutes. Inspect: oc get machines -n $MACHINES. Check AWS quota and capacity."
         elif [[ $worker == candidate ]]; then report INFO "The $kind is paused. Only an evaluation needs it"
         elif [[ ${1:-} == --deployed ]]; then report INFO "GPU capacity is paused"

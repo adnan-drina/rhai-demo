@@ -102,18 +102,31 @@ settled() {
     degraded=PENDING check_component "$id" --deployed >"$work/readiness" 2>&1
     ((failed || !pending))
 }
-# deploy_component <ID>: Argo CD creates it, and its Operator waits until this approves the pinned build. Later sync waves wait for the Operator.
-deploy_component() {
-    local id=$1 look="Inspect: oc describe applications.argoproj.io $1 -n $INSTANCE_NS"
-    echo "$id"
+# start_component <ID>: Argo CD creates or updates it. All components of a stage start together.
+start_component() {
+    local id=$1
     wait_for generated "$id" || stop FAIL "The ApplicationSet did not generate Application $id" "Inspect: oc describe applicationset -n $INSTANCE_NS"
     # Argo CD looks at Git every few minutes. This asks it to look now.
     synced || oc --request-timeout=15s annotate application.argoproj.io "$id" -n "$INSTANCE_NS" argocd.argoproj.io/refresh=normal --overwrite >/dev/null 2>"$work/error" ||
         stop FAIL "Argo CD could not be asked to refresh $id" "Check permissions, then rerun."
-    # shellcheck disable=SC2034 # operator_ready reads bundle.
-    while read -r PACKAGE OPERATOR_NS pin bundle <&5; do
-        wait_for operator_ready || stop FAIL "$PACKAGE was not ready in time ($last)" "Inspect: oc describe subscription $PACKAGE -n $OPERATOR_NS. $look"
-    done 5< <(subscriptions "$id")
+}
+# approve_operators: succeed when every Operator of the stage runs its pinned build. OLM holds each one back until its InstallPlan is approved. Every pass
+# approves all that are due, so they install at the same time. No Operator needs another one of its own stage. $waiting describes the missing ones.
+approve_operators() {
+    local id
+    waiting=""
+    while read -r id <&4; do
+        # shellcheck disable=SC2034 # operator_ready reads bundle.
+        while read -r PACKAGE OPERATOR_NS pin bundle <&5; do
+            operator_ready || waiting="$waiting${waiting:+; }$PACKAGE in $OPERATOR_NS ($last)"
+        done 5< <(subscriptions "$id")
+    done 4<"$work/order"
+    [[ -z $waiting ]]
+}
+# finish_component <ID>: wait until it is synced, configure it and wait until it is ready. Its later sync waves wait for its Operator.
+finish_component() {
+    local id=$1 look="Inspect: oc describe applications.argoproj.io $1 -n $INSTANCE_NS"
+    echo "$id"
     wait_for synced || stop FAIL "Application $id did not sync commit ${expected:0:12}: $status" "$look"
     if has_step configure "$id"; then
         local code=0
@@ -122,7 +135,7 @@ deploy_component() {
     fi
     wait_for settled || true
     cat "$work/readiness"
-    ((failed + pending == 0)) || stop INFO "Stopped at $id. Nothing after it was started" "Follow the finding above, then rerun the same command. It continues here."
+    ((failed + pending == 0)) || stop INFO "Stopped at $id. What follows it is neither configured nor checked" "Follow the finding above, then rerun the same command. It continues here."
 }
 
 # The tests of the Foundation that no later stage affects. The others run again at the end: the model gets another gateway, and usage logs change the telemetry.
@@ -157,7 +170,9 @@ for stage in "$root/$module"/*; do
     ((failed + pending == 0)) || stop INFO "Nothing of ${stage##*/} was started"
     render "$root/$stage" | jq -c --arg revision "$revision" '.spec.template.spec.source.targetRevision = $revision' >"$work/set"
     apply "$work/set" ApplicationSet
-    while read -r id <&4; do deploy_component "$id"; done 4<"$work/order"
+    while read -r id <&4; do start_component "$id"; done 4<"$work/order"
+    wait_for approve_operators || stop FAIL "Not every Operator was ready in time: $waiting" "Inspect: oc get subscriptions,installplans,csv -n <namespace>. Then rerun the same command."
+    while read -r id <&4; do finish_component "$id"; done 4<"$work/order"
     report PASS "Deployed: ${stage##*/}"
     [[ $stage != "$target" ]] || break
     previous=$stage

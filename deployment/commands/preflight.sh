@@ -59,13 +59,21 @@ for catalog in redhat-operators certified-operators; do
 done
 
 # A catalog can drop an old build. OLM then never offers it, and a deployment would wait in vain. The list is large, so this takes a few seconds.
-git -C "$root" ls-files -z 'deployment/bootstrap/*.yaml' 'gitops/platform/*.yaml' | (cd "$root" && xargs -0 ruby -ryaml -e 'ARGV.each { |f| YAML.load_stream(File.read(f)) { |r|
-    puts r["spec"]["startingCSV"] if r.is_a?(Hash) && r["kind"] == "Subscription" && r["spec"]["startingCSV"] } }') | sort -u >"$work/pinned"
+# pinned_builds <pathspec>...: the builds that the Subscriptions in these files name.
+pinned_builds() {
+    git -C "$root" ls-files -z "$@" | (cd "$root" && xargs -0 ruby -ryaml -e 'ARGV.each { |f| YAML.load_stream(File.read(f)) { |r|
+        puts r["spec"]["startingCSV"] if r.is_a?(Hash) && r["kind"] == "Subscription" && r["spec"]["startingCSV"] } }') | sort -u
+}
+pinned_builds 'deployment/bootstrap/*.yaml' 'gitops/platform/*.yaml' >"$work/pinned"
+pinned_builds 'gitops/solutions/*.yaml' >"$work/pinned-solutions"
 if { oc --request-timeout=60s get packagemanifests -n openshift-marketplace -o json 2>"$work/error" | jq -r '.items[].status.channels[].entries[]?.name' &&
     read_list ClusterServiceVersion.v1alpha1.operators.coreos.com | jq -r '.items[].metadata.name'; } | sort -u >"$work/offered" && [[ -s $work/pinned && -s $work/offered ]]; then
     gone=$(comm -23 "$work/pinned" "$work/offered" | paste -sd ' ' -)
     if [[ -z $gone ]]; then report PASS "The catalogs offer every Operator build that Git pins for the Platform, or it is installed"; else
         report FAIL "No catalog offers these builds: $gone" "The owner decides about another build (ADR 0015)."; fi
+    # The Platform does not need them, so they never stop it. Without this line, the deployment of that solution would wait half an hour first.
+    gone=$(comm -23 "$work/pinned-solutions" "$work/offered" | paste -sd ' ' -)
+    [[ -z $gone ]] || report INFO "No catalog offers these builds of a solution: $gone. The owner decides about others before its deployment (ADR 0015)"
 else report PENDING "The builds of the catalogs could not be read" "$RERUN"; fi
 
 # ---- Existing installations that conflict. This project adopts nothing. ----
